@@ -8,7 +8,7 @@ import type { ReviewedRestore } from "./backup-review";
 import { prepareLoadedState } from "./migrations";
 import { resolveFieldConflict } from "./field-conflicts";
 import { validateLocalState, validateSyncedState, validatedState, validateStateEdit, type ValidatedState } from "./training-validation";
-import { loadTrainingState, resetTrainingData, saveSnapshot, saveValidatedState } from "./training-storage";
+import { loadTrainingState, resetTrainingData, saveSnapshot, saveValidatedState, clearQueuedState } from "./training-storage";
 
 /** GitHub Pages edition: local IndexedDB only. Backups are exported in Settings. */
 export function useTrainingPersistence() {
@@ -20,6 +20,10 @@ export function useTrainingPersistence() {
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [localSaveStatus, setLocalSaveStatus] = useState<"saving" | "saved" | "error">("saving");
+  const [localSaveError, setLocalSaveError] = useState<string | null>(null);
+  const localSaveStatusRef = useRef(localSaveStatus);
+  localSaveStatusRef.current = localSaveStatus;
+  const dirtyRef = useRef(false);
   const [localSaveRetry, setLocalSaveRetry] = useState(0);
   const demoRef = useRef<ValidatedState | null>(null);
   const [demoState, setDemoState] = useState<ValidatedState | null>(null);
@@ -49,6 +53,7 @@ export function useTrainingPersistence() {
     }
     catch { toast.error("This change is invalid; your saved log was kept"); return; }
     latestStateRef.current = checked;
+    dirtyRef.current = true;
     setLocalSaveStatus("saving");
     setReactState(checked);
   }, []);
@@ -84,15 +89,21 @@ export function useTrainingPersistence() {
     // IndexedDB status follows the start and completion of an external save.
     setLocalSaveStatus("saving");
     void Promise.resolve().then(() => saveValidatedState(state)).then(
-      () => { if (current && !operation.current) setLocalSaveStatus("saved"); },
-      () => { if (current && !operation.current) setLocalSaveStatus("error"); },
+      () => { if (current && !operation.current) { dirtyRef.current = false; setLocalSaveError(null); setLocalSaveStatus("saved"); } },
+      (error) => { if (current && !operation.current) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); } },
     );
     return () => { current = false; };
   }, [state, ready, localSaveRetry]);
 
   useEffect(() => {
     if (!ready) return;
-    const flush = () => { if (demoRef.current || operation.current) return; void saveValidatedState(latestStateRef.current).catch(() => setLocalSaveStatus("error")); };
+    const flush = () => {
+      if (demoRef.current || operation.current || (!dirtyRef.current && localSaveStatusRef.current === "saved")) return;
+      void saveValidatedState(latestStateRef.current).then(
+        () => { dirtyRef.current = false; },
+        (error) => { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); },
+      );
+    };
     const whenHidden = () => { if (document.visibilityState === "hidden") flush(); };
     document.addEventListener("visibilitychange", whenHidden);
     window.addEventListener("pagehide", flush);
@@ -114,7 +125,8 @@ export function useTrainingPersistence() {
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
-      latestStateRef.current = cleared; setReactState(cleared); setLocalSaveStatus("saved");
+      dirtyRef.current = false;
+      latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
       toast.success("This device's log was erased. One recovery copy of the previous log was kept");
     } catch { toast.error("Reset failed; your local log was retained"); }
     finally { operation.current = false; setBusy(false); }
@@ -124,8 +136,8 @@ export function useTrainingPersistence() {
     try {
       let candidate: ValidatedState;
       do { candidate = latestStateRef.current; await saveValidatedState(candidate); } while (candidate !== latestStateRef.current);
-      setLocalSaveStatus("saved");
-    } catch (error) { setLocalSaveStatus("error"); throw error; }
+      dirtyRef.current = false; setLocalSaveError(null); setLocalSaveStatus("saved");
+    } catch (error) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
   };
   /** Final confirmations publish success only after the transaction commits.
    * Keep the editable draft in memory on failure; prevent old lifecycle saves
@@ -140,9 +152,10 @@ export function useTrainingPersistence() {
     try {
       const next = validatedState(typeof update === "function" ? update(latestStateRef.current) : update);
       await saveValidatedState(next);
-      latestStateRef.current = next; setReactState(next); setLocalSaveStatus("saved");
+      dirtyRef.current = false;
+      latestStateRef.current = next; setReactState(next); setLocalSaveError(null); setLocalSaveStatus("saved");
       return next;
-    } catch (error) { setLocalSaveStatus("error"); throw error; }
+    } catch (error) { clearQueuedState?.(); setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
     finally { operation.current = false; setCommitting(false); }
   };
   const restoreBackup = async (backup: TrainingState, recover = false, mode: RestoreMode = "merge", reviewed?: ReviewedRestore) => {
@@ -156,8 +169,10 @@ export function useTrainingPersistence() {
       await saveSnapshot(latestStateRef.current, "before-restore");
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
       await saveValidatedState(next);
+      dirtyRef.current = false;
       latestStateRef.current = next;
       setReactState(next);
+      setLocalSaveError(null);
       setLocalSaveStatus("saved");
     } finally { operation.current = false; setBusy(false); }
   };
@@ -174,7 +189,7 @@ export function useTrainingPersistence() {
     state, setState: applyProjectedUpdate, busy, committing, commitState, flushLatest, displayedState: demoState ?? state, applyProjectedUpdate,
     demoActive: demoState !== null, enterDemo, exitDemo, liveStateRef,
     resolveConflict, restoreBackup, saveRecoveryCopy,
-    loadError, ready, syncFailure: null, localSaveStatus, setLocalSaveRetry,
+    loadError, ready, syncFailure: null, localSaveStatus, localSaveError, setLocalSaveRetry,
     syncStatus: "synced" as const, lastSyncedAt: null, resetMismatch: false,
     latestStateRef, retrySync: () => undefined, resetAll, openResetLog: async () => undefined,
   };

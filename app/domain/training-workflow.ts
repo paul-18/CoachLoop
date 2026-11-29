@@ -77,10 +77,23 @@ export function linkSupersetWithNext(workout: WorkoutSession, exerciseId: string
   if (!current || !nextEx) return workout;
   const now = new Date().toISOString();
   const groupId = current.supersetId ?? nextEx.supersetId ?? uid("superset");
+  const displacedOldGroupId = nextEx.supersetId && nextEx.supersetId !== groupId ? nextEx.supersetId : null;
+  const remainingInDisplaced = displacedOldGroupId
+    ? workout.exercises.filter(e => e.id !== nextEx.id && e.supersetId === displacedOldGroupId).length
+    : 0;
+  const clearSingletonDisplaced = displacedOldGroupId !== null && remainingInDisplaced < 2;
   return {
     ...workout,
     updatedAt: now,
-    exercises: workout.exercises.map(e => (e.id === current.id || e.id === nextEx.id) ? { ...e, supersetId: groupId, updatedAt: now } : e),
+    exercises: workout.exercises.map(e => {
+      if (e.id === current.id || e.id === nextEx.id) return { ...e, supersetId: groupId, updatedAt: now };
+      if (clearSingletonDisplaced && e.supersetId === displacedOldGroupId) {
+        const copy = { ...e, updatedAt: now };
+        delete copy.supersetId;
+        return copy;
+      }
+      return e;
+    }),
   };
 }
 

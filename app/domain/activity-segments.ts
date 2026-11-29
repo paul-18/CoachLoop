@@ -106,10 +106,11 @@ export const completeAllRemainingSegments = resolveUnknownSegments;
 
 /** v111: an iteration counts as done when nothing in it is unknown and at least one segment was done — a round with a skipped rest is still a finished round, while an all-skipped round is skipped, not done. This keeps the circuit rounds counter, the dots, and the group footers in agreement. */
 export function segmentGroupProgress(segments: readonly ActivitySegment[]) {
-  const iterations = new Map<number, ActivitySegment[]>();
+  const iterations = new Map<string, ActivitySegment[]>();
   segments.forEach(segment => {
     if (segment.iteration === undefined) return;
-    iterations.set(segment.iteration, [...(iterations.get(segment.iteration) ?? []), segment]);
+    const key = `${segment.groupId ?? ""}:${segment.iteration}`;
+    iterations.set(key, [...(iterations.get(key) ?? []), segment]);
   });
   const roundsDone = [...iterations.values()].filter(parts => parts.length && parts.every(segment => segment.status !== "unknown") && parts.some(doneStatus)).length;
   return { roundsDone, roundsTotal: iterations.size, ...segmentCounts(segments) };
@@ -171,8 +172,9 @@ export function appendSegmentGroupIteration(segments: readonly ActivitySegment[]
   const firstIteration = Math.min(...group.map(segment => segment.iteration ?? 1));
   const pattern = group.filter(segment => (segment.iteration ?? 1) === firstIteration);
   const nextIteration = Math.max(...group.map(segment => segment.iteration ?? 1)) + 1;
+  if (nextIteration > 50) throw new Error("A repeated block can have at most 50 repetitions.");
   if (segments.length + pattern.length > 100) throw new Error("A repeated block can create at most 100 segments.");
-  return [...segments, ...pattern.map(segment => ({
+  const added = pattern.map(segment => ({
     id: uid("segment"), kind: segment.kind,
     label: segment.label,
     plannedDurationSec: segment.plannedDurationSec ?? null,
@@ -181,7 +183,8 @@ export function appendSegmentGroupIteration(segments: readonly ActivitySegment[]
     actualDistanceM: null,
     status: "unknown" as const,
     groupId, iteration: nextIteration,
-  }))];
+  }));
+  return [...segments, ...added];
 }
 
 export function repeatedSegments(pattern: readonly ActivitySegment[], repetitions: number, groupId = uid("segment-group")): ActivitySegment[] {
@@ -222,12 +225,16 @@ export function completeActivity(activity: CardioEntry): CardioEntry {
   const allAsPrescribed = hasSegmentPrescription(activity)
     && activity.actualDurationMin === null && activity.actualDistanceKm === null
     && (!segments?.length || segments.every(segment => segment.status === "completed"));
+  const segmentsHaveDurationTarget = Boolean(segments?.some(segment => segment.plannedDurationSec != null));
+  const segmentsHaveDistanceTarget = Boolean(segments?.some(segment => segment.plannedDistanceM != null));
+  const copyPlannedDuration = !hasSegments || allAsPrescribed || !segmentsHaveDurationTarget;
+  const copyPlannedDistance = !hasSegments || allAsPrescribed || !segmentsHaveDistanceTarget;
   return {
     ...next,
     completed: true,
     completedAsPlanned: allAsPrescribed,
-    actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
-    actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
+    actualDurationMin: activity.actualDurationMin ?? (copyPlannedDuration ? activity.plannedDurationMin : null),
+    actualDistanceKm: activity.actualDistanceKm ?? (copyPlannedDistance ? activity.plannedDistanceKm : null),
   };
 }
 

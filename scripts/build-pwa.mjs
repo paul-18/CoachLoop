@@ -7,8 +7,11 @@ const dist = join(root, "dist");
 const walk = async folder => (await Promise.all((await readdir(folder, { withFileTypes: true })).filter(entry => !entry.name.startsWith(".")).map(async entry => {
   const path = join(folder, entry.name);
   return entry.isDirectory() ? walk(path) : [path];
-}))).flat();
-const files = (await walk(dist)).filter(path => !path.endsWith("/sw.js"));
+}))).flat().sort((a, b) => a.replaceAll("\\", "/").localeCompare(b.replaceAll("\\", "/")));
+const files = (await walk(dist)).filter(path => {
+  const rel = relative(dist, path).replaceAll("\\", "/");
+  return rel !== "sw.js" && rel !== "robots.txt";
+});
 const assets = files.map(path => relative(dist, path).replaceAll("\\", "/")).filter(path => path !== "index.html");
 const html = await readFile(join(dist, "index.html"), "utf8");
 const entry = /<script[^>]+src="([^"]+)"/.exec(html)?.[1];
@@ -52,7 +55,7 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
   // Prefer a version-tagged cache (":00124:<digest>"): timestamp-tagged caches
   // from v123 and earlier sort after them lexicographically ("1..." > "0..."),
   // so without this the oldest pre-v124 cache would be retained forever.
-  const tagged = names.filter(name => name !== CACHE && /:\d{5}:[0-9a-f]{20}$/.test(name));
+  const tagged = names.filter(name => name !== CACHE && /:\\d{5}:[0-9a-f]{20}$/.test(name));
   const prior = tagged.length ? tagged.at(-1) : names.filter(name => name !== CACHE).at(-1);
   const keep = new Set([CACHE, ...(prior ? [prior] : [])]);
   await Promise.all(names.filter(name => !keep.has(name)).map(name => caches.delete(name)));
@@ -120,7 +123,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== ROOT.origin) return;
   const relativePath = url.pathname.slice(ROOT.pathname.length);
-  const isStaticAsset = /\\.[a-z0-9]{1,12}$/i.test(relativePath);
+  const isStaticAsset = /\\.[a-z0-9]{1,12}$/i.test(relativePath) && relativePath !== "index.html";
   if (request.mode === "navigate" && url.pathname.startsWith(ROOT.pathname) && !isStaticAsset) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);

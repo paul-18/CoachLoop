@@ -16,43 +16,85 @@ export function serializeBackup(state: TrainingState): string {
 }
 export function parseBackup(text: string): TrainingState { return parseBackupReview(text).state; }
 
+class WorkerStartupError extends Error {}
+
 /** Parse a large backup in a worker so the page stays responsive. Falls back to the main thread when workers cannot start. */
-export async function parseBackupReviewLarge(file: File): Promise<ReturnType<typeof parseBackupReview>> {
+export async function parseBackupReviewLarge(file: File, options?: { signal?: AbortSignal }): Promise<ReturnType<typeof parseBackupReview>> {
   try {
-    return await parseBackupReviewInWorker(file);
+    return await parseBackupReviewInWorker(file, options?.signal);
   } catch (error) {
-    if (error instanceof Error && /worker/i.test(error.message)) return parseBackupReview(await file.text());
+    if (error instanceof WorkerStartupError && !options?.signal?.aborted) return parseBackupReview(await file.text());
     throw error;
   }
 }
 
-function parseBackupReviewInWorker(file: File): Promise<ReturnType<typeof parseBackupReview>> {
+function parseBackupReviewInWorker(file: File, signal?: AbortSignal): Promise<ReturnType<typeof parseBackupReview>> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
     let worker: Worker;
     try {
       worker = new Worker(new URL("./backup-worker.ts", import.meta.url), { type: "module" });
     } catch (error) {
-      reject(error instanceof Error ? error : new Error("Backup worker failed to start"));
+      reject(new WorkerStartupError(error instanceof Error ? error.message : "Backup worker failed to start"));
       return;
     }
-    worker.onmessage = (event: MessageEvent<{ ok: boolean; review?: ReturnType<typeof parseBackupReview>; message?: string }>) => {
+    let settled = false;
+    const cleanup = () => {
+      signal?.removeEventListener("abort", onAbort);
       worker.terminate();
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    worker.onmessage = (event: MessageEvent<{ ok: boolean; review?: ReturnType<typeof parseBackupReview>; message?: string }>) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       if (event.data.ok && event.data.review) resolve(event.data.review);
       else reject(new Error(event.data.message ?? "That file is not a valid Coach Loop backup"));
     };
+    worker.onmessageerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error("Backup worker returned an unreadable response"));
+    };
     worker.onerror = () => {
-      worker.terminate();
-      reject(new Error("Backup worker failed to start"));
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new WorkerStartupError("Backup worker failed to start"));
     };
     file.arrayBuffer().then(
-      (buffer) => worker.postMessage({ buffer }, [buffer]),
-      (error) => { worker.terminate(); reject(error instanceof Error ? error : new Error("Could not read the backup file")); },
+      (buffer) => {
+        if (settled) return;
+        try {
+          worker.postMessage({ buffer }, [buffer]);
+        } catch (error) {
+          settled = true;
+          cleanup();
+          reject(new WorkerStartupError(error instanceof Error ? error.message : "Backup worker failed to start"));
+        }
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(error instanceof Error ? error : new Error("Could not read the backup file"));
+      },
     );
   });
 }
 /** Returns migration disclosures without writing or mutating the selected file. */
-export function parseBackupReview(text: string): { state: TrainingState; notices: string[]; writtenByRelease: string | null; newerReleaseWarning: string | null } {
-  checkBackupSize(text);
+export function parseBackupReview(text: string, options?: { skipSizeCheck?: boolean }): { state: TrainingState; notices: string[]; writtenByRelease: string | null; newerReleaseWarning: string | null } {
+  if (!options?.skipSizeCheck) checkBackupSize(text);
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error("This JSON file is incomplete or corrupt"); }
   if (!raw || typeof raw !== "object" || !("version" in raw)) throw new Error("Choose a Coach Loop JSON backup");
@@ -71,19 +113,27 @@ export function parseBackupReview(text: string): { state: TrainingState; notices
       if (count) notices.push(`${count} legacy measurement timestamp(s) were missing. Their measurement dates at midnight UTC are used, rather than today's date. Merge can retain newer local measurements; Complete restore uses this backup.`);
     }
     const writtenByRelease = typeof obj.writtenByRelease === "string" ? obj.writtenByRelease : null;
-    const writtenNumber = releaseNumber(writtenByRelease);
-    const currentNumber = releaseNumber(APP_RELEASE);
-    const newerReleaseWarning = writtenNumber !== null && currentNumber !== null && writtenNumber > currentNumber
+    const writtenTuple = parseReleaseTuple(writtenByRelease);
+    const currentTuple = parseReleaseTuple(APP_RELEASE);
+    const newerReleaseWarning = writtenTuple && currentTuple && compareReleaseTuples(writtenTuple, currentTuple) > 0
       ? `This backup was written by Coach Loop ${writtenByRelease}, newer than this release (${APP_RELEASE}). Some newer details may not appear here.`
       : null;
     return { state, notices, writtenByRelease, newerReleaseWarning };
   } catch (error) { throw new Error(`Backup contains invalid data: ${error instanceof Error ? error.message.slice(0, 220) : "check its records"}`); }
 }
-function releaseNumber(value: string | null): number | null {
+function parseReleaseTuple(value: string | null): number[] | null {
   const match = value?.trim().match(/^v(\d+(?:\.\d+)*)$/i);
   if (!match) return null;
-  const number = Number(match[1]);
-  return Number.isFinite(number) ? number : null;
+  const parts = match[1].split(".").map(Number);
+  return parts.every(Number.isSafeInteger) ? parts : null;
+}
+function compareReleaseTuples(a: number[], b: number[]): number {
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }
 /** Deliberate recovery uses new IDs so existing tombstones still protect stale merges. */
 export function recoverDeleted(current: TrainingState, backup: TrainingState): TrainingState {
@@ -118,7 +168,7 @@ const cleanDeleted = (w: WorkoutSession): WorkoutSession => ({
 export function backupChanges(current: TrainingState, merged: TrainingState) {
   return {
     changed: merged.workouts.filter(w => { const prior = current.workouts.find(p => p.id === w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
-    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "scheduleContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
+    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
   };
 }
 

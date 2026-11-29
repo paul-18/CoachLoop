@@ -53,85 +53,101 @@ const isDateOrTimeInput = (target: EventTarget | null): target is HTMLInputEleme
 // when it takes over; focus landing on a real element is a genuine move.
 const focusLeftForNowhere = (relatedTarget: EventTarget | null) =>
   !(relatedTarget instanceof HTMLElement) || relatedTarget === document.body || relatedTarget === document.documentElement;
+const isOverlayTarget = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[data-slot="dialog-overlay"]') !== null;
+const isPickerOpenKey = (key: string) =>
+  key === " " || key === "Enter" || key === "ArrowDown" || key === "F4";
 
 function DialogContent({
   className,
+  overlayClassName,
   children,
   showCloseButton = true,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  ref: forwardedRef,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean
+  showCloseButton?: boolean;
+  overlayClassName?: string;
 }) {
   const returnFocus = React.useRef<HTMLElement | null>(null);
   // A native date/time picker lives outside the DOM: when it opens, focus can
   // leave the input for nowhere and a click on a day can arrive as an outside
-  // pointerdown/click. Track whether a date/time input in this dialog is the
-  // focused one (or just lost focus to nowhere, i.e. the picker took over)
-  // so those interactions never dismiss the dialog. The flag clears when a
-  // value is picked, or when focus lands on a real element.
+  // pointerdown/click. Track only explicit picker interaction (pointer/key or
+  // blur-to-nowhere from a date/time input), not passive mount auto-focus, and
+  // let genuine clicks on the dimmed overlay still dismiss after change/blur.
   const datePickerActive = React.useRef(false);
-  const suppressForDatePicker = (event: { target: EventTarget | null }, consume: boolean) => {
-    if (datePickerActive.current) {
-      // A suppressed outside pointer interaction is the picker's own click;
-      // consume the guard so the next genuine outside click still closes.
-      if (consume) datePickerActive.current = false;
+  const suppressedPointerDown = React.useRef(false);
+  const suppressForDatePicker = (event: { target: EventTarget | null }, isPointerDown: boolean) => {
+    if (event.target instanceof HTMLElement && event.target.closest('input[type="date"], input[type="time"]') !== null) {
       return true;
     }
-    const isDateOrTime = document.activeElement instanceof HTMLInputElement && (document.activeElement.type === "date" || document.activeElement.type === "time");
-    return isDateOrTime || (event.target instanceof HTMLElement && event.target.closest('input[type="date"], input[type="time"]') !== null);
+    const overlay = isOverlayTarget(event.target);
+    if (datePickerActive.current) {
+      if (isPointerDown && overlay) {
+        datePickerActive.current = false;
+      }
+      return true;
+    }
+    if (overlay) return false;
+    return isDateOrTimeInput(document.activeElement);
   };
-  // Native listeners attached via a callback ref, not React synthetic ones
-  // and not a mount effect: the dialog content mounts only while the dialog
-  // is open, so a mount effect runs while there is no node yet, and React's
-  // focus capture did not fire for a programmatic focus on the date input.
-  // A focusin/focusout listener on the content node itself sees every
-  // descendant focus change.
   const datePickerCleanup = React.useRef<(() => void) | null>(null);
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     datePickerCleanup.current?.();
     datePickerCleanup.current = null;
+    datePickerActive.current = false;
+    suppressedPointerDown.current = false;
+    if (typeof forwardedRef === "function") forwardedRef(node);
+    else if (forwardedRef && typeof forwardedRef === "object") forwardedRef.current = node;
     if (!node) return;
     const onFocusIn = (event: FocusEvent) => {
-      if (isDateOrTimeInput(event.target)) datePickerActive.current = true;
-      else if (event.target instanceof HTMLElement) datePickerActive.current = false;
+      if (!isDateOrTimeInput(event.target) && event.target instanceof HTMLElement) {
+        datePickerActive.current = false;
+      }
     };
     const onFocusOut = (event: FocusEvent) => {
       if (!isDateOrTimeInput(event.target)) return;
-      if (!focusLeftForNowhere(event.relatedTarget)) datePickerActive.current = false;
+      if (focusLeftForNowhere(event.relatedTarget)) datePickerActive.current = true;
+      else datePickerActive.current = false;
     };
     const onChange = (event: Event) => {
       if (isDateOrTimeInput(event.target)) datePickerActive.current = false;
     };
     const onPointerDown = (event: PointerEvent) => {
-      // The tap that opens the picker: focusin does not reliably fire for a
-      // date input in WebKit, so the pointerdown on the input itself is the
-      // dependable signal that the picker is about to open.
       if (isDateOrTimeInput(event.target)) datePickerActive.current = true;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isDateOrTimeInput(event.target) && isPickerOpenKey(event.key)) {
+        datePickerActive.current = true;
+      }
     };
     node.addEventListener("focusin", onFocusIn);
     node.addEventListener("focusout", onFocusOut);
     node.addEventListener("change", onChange);
     node.addEventListener("pointerdown", onPointerDown);
+    node.addEventListener("keydown", onKeyDown);
     datePickerCleanup.current = () => {
       node.removeEventListener("focusin", onFocusIn);
       node.removeEventListener("focusout", onFocusOut);
       node.removeEventListener("change", onChange);
       node.removeEventListener("pointerdown", onPointerDown);
+      node.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [forwardedRef]);
+  const derivedOverlayClass = overlayClassName ?? (/\bz-\[60\]/.test(className ?? "") ? "z-[60]" : undefined);
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay className={derivedOverlayClass} />
       <DialogPrimitive.Content
-        ref={contentRef}
         data-slot="dialog-content"
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
         {...props}
+        ref={contentRef}
         onOpenAutoFocus={event => {
           const active = document.activeElement;
           returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
@@ -139,13 +155,16 @@ function DialogContent({
         }}
         onPointerDownOutside={event => {
           if (suppressForDatePicker(event, true)) {
+            suppressedPointerDown.current = true;
             event.preventDefault();
             return;
           }
+          suppressedPointerDown.current = false;
           props.onPointerDownOutside?.(event);
         }}
         onInteractOutside={event => {
-          if (suppressForDatePicker(event, false)) {
+          if (event.defaultPrevented || suppressedPointerDown.current || suppressForDatePicker(event, false)) {
+            suppressedPointerDown.current = false;
             event.preventDefault();
             return;
           }

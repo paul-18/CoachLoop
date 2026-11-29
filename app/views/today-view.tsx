@@ -28,6 +28,7 @@ import { exampleSafeImportFitlog, parseFitlog, suggestFitlogFix } from "../inter
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { previewSegmentRows } from "../domain/activity-segments";
+import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
 import { trainingWeekStreak } from "../domain/training-streak";
 
@@ -162,11 +163,10 @@ export function ImportWorkoutDialog({
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <p className="text-sm font-semibold text-white">Safe example</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-white/70">
-                  <li>Easy bike — 5 minutes</li>
-                  <li>Barbell bench press — light warm-up, then four heavier sets</li>
-                  <li>Pull-up and dip — bodyweight</li>
-                  <li>Lateral raise — light dumbbells</li>
-                  <li>Easy mobility</li>
+                  <li>Barbell Bench Press — one warm-up, then three working sets</li>
+                  <li>Leg Press — three working sets with automatic plate math</li>
+                  <li>Interval run — 4 x (3 min run / 1 min walk)</li>
+                  <li>Easy mobility — hip flexor and doorway chest stretch</li>
                 </ul>
                 <button
                   type="button"
@@ -306,22 +306,30 @@ export function SkipWorkoutDialog({
   workout: WorkoutSession | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSkip: (id: string, reason: string, importReplacement: boolean) => void;
+  onSkip: (id: string, reason: string, importReplacement: boolean) => Promise<boolean> | boolean | void;
 }) {
   const [reason, setReason] = useState("Time / work / study");
   const [details, setDetails] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setReason("Time / work / study");
     setDetails("");
+    setSaving(false);
   }, [open]);
 
   if (!workout) return null;
   const completeReason = details.trim() ? `${reason}: ${details.trim()}` : reason;
-  const finish = (replacement: boolean) => {
-    onSkip(workout.id, completeReason, replacement);
-    onOpenChange(false);
+  const finish = async (replacement: boolean) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const ok = await onSkip(workout.id, completeReason, replacement);
+      if (ok !== false) onOpenChange(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -351,10 +359,10 @@ export function SkipWorkoutDialog({
           </label>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => finish(false)} className="border-white/10 bg-white/[0.025] text-white hover:bg-white/8">
+          <Button variant="outline" disabled={saving} onClick={() => void finish(false)} className="border-white/10 bg-white/[0.025] text-white hover:bg-white/8">
             <X /> Mark skipped
           </Button>
-          <Button onClick={() => finish(true)} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+          <Button disabled={saving} onClick={() => void finish(true)} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
             <Import /> Skip & import replacement
           </Button>
         </DialogFooter>
@@ -563,10 +571,11 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
 
 function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void }) {
   const [date, setDate] = useState(workout?.date ?? "");
+  const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
   const supersets = useMemo(() => workout ? supersetLabels(workout) : new Map<string, string>(), [workout]);
-  return <Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
-    <DialogHeader><DialogTitle>{workout?.name}</DialogTitle><DialogDescription className="text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
+  return <Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
+    <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1}>{workout?.name}</DialogTitle><DialogDescription className="text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
     {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
@@ -602,6 +611,7 @@ export function TodayView({
   syncStatus,
   updateReady = false,
   onOpenUpdate,
+  demoActive = false,
 }: {
   existingWorkoutRequest?: string | null;
   onExistingWorkoutOpened?: () => void;
@@ -629,15 +639,17 @@ export function TodayView({
   syncStatus: SyncStatus;
   updateReady?: boolean;
   onOpenUpdate?: () => void;
+  demoActive?: boolean;
 }) {
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [pendingTemplateDelete, setPendingTemplateDelete] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {
     if (!existingWorkoutRequest || !state.workouts.some(workout => workout.id === existingWorkoutRequest && workout.status === "planned")) return;
     setPreviewId(existingWorkoutRequest);
     onExistingWorkoutOpened?.();
   }, [existingWorkoutRequest, onExistingWorkoutOpened, state.workouts]);
   const [dismissedNudge, setDismissedNudge] = useState<string | null>(() => typeof window === "undefined" ? null : safeNudge());
-  const active = state.workouts.find((workout) => workout.id === state.activeWorkoutId);
+  const active = selectedActiveWorkout(state);
   const nextActiveBlock = active ? nextOpenBlock(active) : undefined;
   const nextActiveLabel = nextActiveBlock?.type === "exercise" ? nextActiveBlock.exercise.name : nextActiveBlock?.activity.name;
   const planned = [...state.workouts]
@@ -685,7 +697,7 @@ export function TodayView({
 
       {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><h2>How this sample plan works</h2><p>It is an example you added, not a finished workout. Preview it, then start it. Tick a set to accept the suggested load, or type your own. Finish the workout when you stop. Remove starter stays available until you change that plan.</p></section>}
 
-      {starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove the example plan and return to a blank Today screen. Your other workouts stay untouched.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
+      {!demoActive && starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove the example plan and return to a blank Today screen. Your other workouts stay untouched.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
 
       {!active && coachingPromptVisible(state) && <section className="starter-guide"><p>{state.settings.welcomeChoice === "blank" ? "Add coaching preferences if you want them included when you copy a brief for your own AI chat." : "The coach profile is still the starter text. Change it before you ask an AI for a plan."}</p><div className="first-steps-actions"><Button type="button" variant="outline" onClick={onOpenCoachingPreferences}>Set coaching preferences</Button><Button type="button" variant="ghost" onClick={onDismissCoachingPrompt}>Not now</Button></div></section>}
 
@@ -822,7 +834,7 @@ export function TodayView({
                       size="icon-sm"
                       variant="ghost"
                       aria-label={`Remove template ${template.name}`}
-                      onClick={() => onDeleteTemplate(template.id)}
+                      onClick={() => setPendingTemplateDelete({ id: template.id, name: template.name })}
                       className="template-card-remove text-white/55 hover:bg-white/8 hover:text-white"
                     >
                       <X className="size-3.5" />
@@ -832,6 +844,18 @@ export function TodayView({
               );
             })}
           </div>
+          <AlertDialog open={Boolean(pendingTemplateDelete)} onOpenChange={(open) => { if (!open) setPendingTemplateDelete(null); }}>
+            <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove template “{pendingTemplateDelete?.name}”?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/60">This removes the template from your library. Sessions already logged stay in History.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep template</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => { if (pendingTemplateDelete && onDeleteTemplate) onDeleteTemplate(pendingTemplateDelete.id); setPendingTemplateDelete(null); }}>Remove template</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </section>
       )}
 

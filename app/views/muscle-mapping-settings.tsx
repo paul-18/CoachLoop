@@ -31,7 +31,7 @@ export function MuscleMappingSettings({ state, setState }: { state: TrainingStat
     setEditing(null);
   };
   return <details className="settings-panel profile-editor muscle-mapping-panel">
-    <summary><span><strong>Exercise muscle mapping</strong><small>{entries.length} exercises · {reviewedCount} reviewed · {entries.length - reviewedCount} to review</small></span><ChevronDown /></summary>
+    <summary><span><strong>Exercise muscle mapping</strong><small>{entries.length} {entries.length === 1 ? "exercise" : "exercises"} · {reviewedCount} reviewed · {entries.length - reviewedCount} to review</small></span><ChevronDown /></summary>
     <div className="mapping-content">
       <p>Review the automatic matches or choose your own. Changes apply to this exercise throughout your history and future workouts.</p>
       <Input aria-label="Search exercise muscle mappings" placeholder="Find an exercise…" value={query} onChange={(event) => setQuery(event.target.value)} />

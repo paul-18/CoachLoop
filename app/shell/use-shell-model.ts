@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTrainingPersistence } from "../persistence/use-training-persistence";
 import { useOfflineStatus } from "../pwa/use-offline-status";
-import { useShellNavigation } from "./use-shell-navigation";
+import { useShellNavigation, VIEW_TITLES } from "./use-shell-navigation";
 import { useWorkoutController } from "./use-workout-controller";
 import { useProgressActions } from "./use-progress-actions";
 
@@ -10,6 +10,12 @@ export function useShellModel() {
   const persistence = useTrainingPersistence();
   const navigation = useShellNavigation();
   const workouts = useWorkoutController(persistence, navigation.navigateTab);
+  const { closeEditor } = workouts;
+  const { setOnLeaveToday } = navigation;
+  useEffect(() => {
+    setOnLeaveToday(closeEditor);
+    return () => setOnLeaveToday(null);
+  }, [setOnLeaveToday, closeEditor]);
   const progress = useProgressActions(persistence);
   const offline = useOfflineStatus();
   const [updating, setUpdating] = useState(false);
@@ -29,8 +35,10 @@ export function useShellModel() {
     if (typeof document === "undefined") return;
     if (workouts.workoutOpen && workouts.displayedWorkout) {
       document.title = `${workouts.displayedWorkout.name} · Coach Loop`;
+    } else {
+      document.title = VIEW_TITLES[navigation.view] ?? "Coach Loop";
     }
-  }, [workouts.workoutOpen, workouts.displayedWorkout]);
+  }, [workouts.workoutOpen, workouts.displayedWorkout, navigation.view]);
   const restart = async () => { await flushLatest(); window.location.reload(); };
   const onApplyUpdate = async () => {
     setUpdating(true);

@@ -21,7 +21,7 @@ export function useOfflineStatus() {
     const installing = registration.installing;
     if (installing && installing.state === "installing") {
       await new Promise<void>(resolve => {
-        const timer = setTimeout(() => { installing.removeEventListener("statechange", onChange); resolve(); }, 5_000);
+        const timer = setTimeout(() => { installing.removeEventListener("statechange", onChange); resolve(); }, 15_000);
         const onChange = () => {
           if (installing.state !== "installing") {
             clearTimeout(timer);
@@ -48,6 +48,7 @@ export function useOfflineStatus() {
     let registration: ServiceWorkerRegistration | undefined;
     let observedWorker: ServiceWorker | null = null;
     let lastCheck = 0;
+    let offlineCheckId = 0;
     const checkOfflineReady = async (current: ServiceWorkerRegistration) => {
       let worker = navigator.serviceWorker.controller ?? current.active;
       if (!worker) {
@@ -72,16 +73,22 @@ export function useOfflineStatus() {
       if (!registration || disposed) return false;
       const pending = (!!registration.waiting && !!navigator.serviceWorker.controller) || !!coordinator.current?.hasPending();
       setUpdateReady(pending);
-      void checkOfflineReady(registration).then(result => { if (!disposed) { setOfflineReady(result.ready ? "ready" : "failed"); setRelease(result.release); } }).catch(() => { if (!disposed) setOfflineReady("failed"); });
+      const id = ++offlineCheckId;
+      void checkOfflineReady(registration).then(result => {
+        if (!disposed && id === offlineCheckId) { setOfflineReady(result.ready ? "ready" : "failed"); setRelease(result.release); }
+      }).catch(() => { if (!disposed && id === offlineCheckId) setOfflineReady("failed"); });
       return pending;
     };
     refreshRef.current = refresh;
     const onState = () => { if (["installed", "activated"].includes(observedWorker?.state ?? "")) refresh(); };
     const onUpdate = () => { observedWorker?.removeEventListener("statechange", onState); observedWorker = registration?.installing ?? null; observedWorker?.addEventListener("statechange", onState); };
+    const maybeUpdateRegistration = () => {
+      if (navigator.onLine !== false && Date.now() - lastCheck > 60_000) { lastCheck = Date.now(); void registration?.update().catch(() => undefined); }
+    };
     const foreground = () => {
       if (document.visibilityState !== "visible") return;
       refresh();
-      if (navigator.onLine !== false && Date.now() - lastCheck > 60_000) { lastCheck = Date.now(); void registration?.update().catch(() => undefined); }
+      maybeUpdateRegistration();
     };
     const register = async () => {
       try {
@@ -90,7 +97,9 @@ export function useOfflineStatus() {
         registrationRef.current = registration;
         registration.addEventListener("updatefound", onUpdate);
         navigator.serviceWorker.addEventListener("controllerchange", refresh);
-        onUpdate(); refresh(); foreground();
+        onUpdate();
+        if (document.visibilityState === "visible") foreground();
+        else refresh();
       } catch { if (!disposed) setOfflineReady("failed"); }
     };
     if (document.readyState === "complete") void register(); else window.addEventListener("load", register, { once: true });

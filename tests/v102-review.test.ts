@@ -132,14 +132,14 @@ test("the first-workout note is on History when it is due, and absent after Got 
   const visible = renderToStaticMarkup(createElement(HistoryView, {
     state: showing, onEdit: () => {}, onRepeat: () => {}, onReplan: () => {}, onDelete: () => {}, onDismissFirstNote: () => {},
   }));
-  assert.match(visible, /Saved on this phone/);
+  assert.match(visible, /Saved on this device/);
   assert.match(visible, /Got it/);
   const dismissed = defaultState();
   dismissed.settings.firstWorkoutNote = "dismissed";
   const hidden = renderToStaticMarkup(createElement(HistoryView, {
     state: dismissed, onEdit: () => {}, onRepeat: () => {}, onReplan: () => {}, onDelete: () => {}, onDismissFirstNote: () => {},
   }));
-  assert.doesNotMatch(hidden, /Saved on this phone/);
+  assert.doesNotMatch(hidden, /Saved on this device/);
 });
 
 test("demo wording, sample preview, and Not now stay distinct", () => {

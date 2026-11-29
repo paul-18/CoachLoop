@@ -40,14 +40,20 @@ export function planDifferences(workout: WorkoutSession): string[] {
     const planned: string[] = [];
     const actual: string[] = [];
     const segmentPlannedDurationMin = activity.segments?.length ? (() => { const total = activity.segments.reduce((sum, segment) => sum + (segment.plannedDurationSec ?? 0), 0); return total > 0 ? total / 60 : null; })() : null;
-    const segmentPlannedDistanceKm = activity.segments?.length ? (() => { const total = activity.segments.reduce((sum, segment) => sum + (segment.plannedDistanceM ?? 0), 0); return total > 0 ? total / 1000 : null; })() : null;
+    const segmentPlannedDistanceKm = activity.segments?.length ? (() => {
+      const distanceSegments = activity.segments.filter((segment) => segment.kind !== "rest");
+      if (!distanceSegments.length || distanceSegments.some((segment) => segment.plannedDistanceM == null)) return null;
+      const total = distanceSegments.reduce((sum, segment) => sum + (segment.plannedDistanceM ?? 0), 0);
+      return total > 0 ? total / 1000 : null;
+    })() : null;
     const plannedDurationMin = activity.plannedDurationMin ?? segmentPlannedDurationMin;
     const plannedDistanceKm = activity.plannedDistanceKm ?? segmentPlannedDistanceKm;
     const durationIncomplete = activity.segments?.length ? (() => { const measure = segmentMeasure(activity, "duration"); return measure !== null && measure.done > 0 && !measure.fullyRecorded; })() : false;
     const distanceIncomplete = activity.segments?.length ? (() => { const measure = segmentMeasure(activity, "distance"); return measure !== null && measure.done > 0 && !measure.fullyRecorded; })() : false;
-    if (plannedDurationMin !== null && performedDuration(activity) !== plannedDurationMin) {
+    const actualDurationMin = performedDuration(activity);
+    if (plannedDurationMin !== null && (actualDurationMin === null || Math.abs(actualDurationMin - plannedDurationMin) > 0.0001)) {
       planned.push(`${formatMeasure(plannedDurationMin)} min`);
-      actual.push(performedDuration(activity) === null ? (durationIncomplete ? "Not fully recorded" : "— min") : `${formatMeasure(performedDuration(activity)!)} min`);
+      actual.push(actualDurationMin === null ? (durationIncomplete ? "Not fully recorded" : "— min") : `${formatMeasure(actualDurationMin)} min`);
     }
     if (plannedDistanceKm !== null && (performedDistance(activity) === null || Math.abs(performedDistance(activity)! - plannedDistanceKm) > 0.0001)) {
       planned.push(`${formatMeasure(plannedDistanceKm)} km`);

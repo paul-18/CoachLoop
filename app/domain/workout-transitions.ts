@@ -1,5 +1,6 @@
 import { hasGenuineTraining } from "./completion";
-import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
+import { hyroxSegmentElapsed } from "./hyrox";
+import { localDate, timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
 
 /** Restored logs can contain more than one unfinished session. Never orphan one. */
 export function selectedActiveWorkout(state: TrainingState): WorkoutSession | null {
@@ -26,7 +27,18 @@ export function startWorkoutState(state: TrainingState, workout: WorkoutSession,
 
 export function finishWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString()): TrainingState {
   if (!state.workouts.some(w => w.id === workout.id)) throw new Error("This workout is no longer in the log");
-  const completed: WorkoutSession = { ...workout, status: "completed", completedAt: workout.completedAt ?? now, skippedAt: null, skipReason: "", updatedAt: now };
+  const nowMs = timestampMs(now) || Date.now();
+  const frozenWorkout = workout.hyrox && workout.hyrox.runningSince !== null
+    ? {
+        ...workout,
+        hyrox: {
+          ...workout.hyrox,
+          segmentElapsedMs: hyroxSegmentElapsed(workout.hyrox, nowMs),
+          runningSince: null,
+        },
+      }
+    : workout;
+  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", updatedAt: now };
   const alreadyNoted = state.settings.firstWorkoutNote === "dismissed" || state.settings.firstWorkoutNote === "show";
   const firstReal = !alreadyNoted && hasGenuineTraining(completed) && !state.workouts.some(existing => existing.id !== completed.id && existing.status === "completed" && hasGenuineTraining(existing));
   const next = {

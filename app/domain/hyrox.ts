@@ -1,4 +1,4 @@
-import { makeWorkout, makeCardio, type WorkoutSession, type Unit } from "./training-types";
+import { makeWorkout, makeCardio, timestampMs, type WorkoutSession, type Unit } from "./training-types";
 
 export const HYROX_RULEBOOK = "https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf";
 export const HYROX_SEASON = "2026/27";
@@ -62,12 +62,14 @@ export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" |
   if (!workout.hyrox) return workout;
   const session = structuredClone(workout.hyrox);
   const current = hyroxCurrentIndex(session);
-  if (action === "start" && current >= 0 && session.runningSince === null && !workout.completedAt) { session.runningSince = now; session.started = true; }
+  if (action === "start" && current >= 0 && session.runningSince === null && !workout.completedAt) { session.runningSince = now; session.started = true; session.endedEarly = false; }
   if (action === "pause" && session.runningSince !== null) { session.segmentElapsedMs = hyroxSegmentElapsed(session, now); session.runningSince = null; session.paused = true; }
   if (action === "complete" && current >= 0 && session.runningSince !== null) {
     session.segments[current].splitMs = hyroxSegmentElapsed(session, now);
     session.segmentElapsedMs = 0;
-    session.runningSince = current === session.segments.length - 1 ? null : now;
+    const finishedAll = current === session.segments.length - 1;
+    session.runningSince = finishedAll ? null : now;
+    if (finishedAll) session.endedEarly = false;
   }
   if (action === "undo") {
     const last = current < 0 ? session.segments.length - 1 : current - 1;
@@ -75,6 +77,7 @@ export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" |
       session.segmentElapsedMs = hyroxSegmentElapsed(session, now) + (session.segments[last].splitMs ?? 0);
       session.segments[last].splitMs = null;
       session.runningSince = session.runningSince === null ? null : now;
+      session.endedEarly = false;
     }
   }
   if (action === "end") {
@@ -122,6 +125,8 @@ export function hyroxComparisonKey(session: HyroxSession) {
 export function comparableHyrox(workout: WorkoutSession, history: WorkoutSession[]) {
   const h = workout.hyrox;
   if (!h || h.endedEarly || h.segments.some(s=>s.splitMs===null)) return [];
-  return history.filter(w=>w.id!==workout.id && w.status==='completed' && w.date<=workout.date && w.hyrox && !w.hyrox.endedEarly && w.hyrox.segments.every(s=>s.splitMs!==null) && hyroxComparisonKey(w.hyrox)===hyroxComparisonKey(h))
-    .sort((a,b)=>b.date.localeCompare(a.date)||(b.completedAt??'').localeCompare(a.completedAt??''));
+  const targetCompletedMs = timestampMs(workout.completedAt ?? workout.updatedAt ?? workout.createdAt);
+  return history
+    .filter(w => w.id !== workout.id && w.status === "completed" && (w.date < workout.date || (w.date === workout.date && (!targetCompletedMs || timestampMs(w.completedAt ?? w.updatedAt ?? w.createdAt) <= targetCompletedMs))) && w.hyrox && !w.hyrox.endedEarly && w.hyrox.segments.every(s => s.splitMs !== null) && hyroxComparisonKey(w.hyrox) === hyroxComparisonKey(h))
+    .sort((a, b) => b.date.localeCompare(a.date) || timestampMs(b.completedAt ?? b.updatedAt ?? b.createdAt) - timestampMs(a.completedAt ?? a.updatedAt ?? a.createdAt));
 }

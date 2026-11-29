@@ -1,4 +1,5 @@
 import { validRepTarget } from "../domain/rep-target";
+import { canonicalExerciseName } from "../domain/exercise-identity";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -20,12 +21,6 @@ const normalizedFitlogText = (source: string) => source
   .replace(/[\u2018\u2019]/g, "'")
   .replace(/[\u201c\u201d]/g, '"')
   .replace(/[\u2013\u2014]/g, "-");
-
-const exerciseKey = (name: string) => name
-  .toLowerCase()
-  .replace(/[^a-z0-9]+/g, " ")
-  .trim()
-  .replace(/\s+/g, " ");
 
 /** Stable enough to warn about an exact accidental re-paste; it is not a security hash. */
 export const fitlogFingerprint = (source: string) => {
@@ -127,7 +122,13 @@ const parseEffortTarget = (value: string) => {
   const text = value.trim();
   if (!text) return { plannedRpe: "", plannedRir: "" };
   const match = /^(RPE|RIR)\s*(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?$/i.exec(text);
-  if (!match || Number(match[2]) > 10 || (match[3] && (Number(match[3]) > 10 || Number(match[3]) < Number(match[2])))) {
+  if (!match) {
+    throw new Error("SET effort: use RPE 7-8 or RIR 2, or leave the field blank.");
+  }
+  const minAllowed = /^rpe$/i.test(match[1]) ? 1 : 0;
+  const low = Number(match[2]);
+  const high = match[3] ? Number(match[3]) : low;
+  if (low < minAllowed || low > 10 || high > 10 || high < low) {
     throw new Error("SET effort: use RPE 7-8 or RIR 2, or leave the field blank.");
   }
   const target = match[3] ? `${match[2]}-${match[3]}` : match[2];
@@ -158,7 +159,7 @@ Common rules:
 - Keep warm-ups minimal and clearly lighter than working sets; mark them WARMUP. General warm-up can be handled independently.
 
 Don't-miss-fields checklist — check every block against this list before responding:
-- Every EXERCISE needs a name and at least one SET line. Every SET needs reps (a positive whole number or increasing range, numeric only), a load (explicit total, each, or added; Bodyweight; or blank if unspecified), and an RPE or RIR target or a blank effort column. Use one REST line per exercise; it applies to the whole block, not one set. Never prescribe conflicting REST values within a block; describe exceptions in NOTES.
+- Every EXERCISE needs a name and at least one SET line. Every SET needs reps (a positive whole number or increasing range, numeric only), a load (explicit total, each, or added; Bodyweight; or blank if unspecified), and an RPE or RIR target or a blank effort column. Use one REST line per exercise; it applies to the whole block, not one set. Never prescribe conflicting REST values within a block; describe exceptions in NOTES. For paired exercises/supersets, add SUPERSET|A (or SUPERSET|B) to each paired EXERCISE block.
 - The SET reps column must contain ONLY a positive whole number or increasing range, such as 10 or 8-10. Never include "each side", "/side", seconds, units or other text in that column. Invalid example (do not output): SET|10 each side|10 lb total|RPE 7.
 - For unilateral work, use numeric reps per side and put the side instruction in NOTES:
 EXERCISE|Pallof Press
@@ -359,7 +360,7 @@ SEGMENT|run|10 min|
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);
-  if (/\[FITLOG:[123]\]/i.test(cleaned) && !/\[\/FITLOG\]/i.test(cleaned)) {
+  if (/\[FITLOG:[123]\]/i.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Your AI response may have been cut off—ask your AI to output the complete block.");
   }
   const firstVersion = cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
@@ -373,7 +374,7 @@ export const suggestFitlogFix = (message: string): string | null => {
   if (/missing closing \[\/FITLOG\]/i.test(message)) return "Add [/FITLOG] on its own last line — the reply may have been cut off.";
   if (/pipe-separated|pipe characters/i.test(message)) return "Remove the | inside a name or note — use a comma instead, and keep one command per line.";
   if (/MODE/.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
-  if (/SET:.*rep target/i.test(message)) return "Reps take only a number or range (6 or 6-8); put “each side” in the load, e.g. 40 lb each.";
+  if (/SET:.*rep target/i.test(message)) return "Reps take only a positive whole number or range (6 or 6-8); put per-side instructions in NOTES (e.g. 10 each side) and use 40 lb each for per-hand weight.";
   return null;
 };
 
@@ -387,7 +388,7 @@ const parseFitlogV1 = (
   // Version dispatch applies only to new imports. Stored workouts are structured
   // evidence and must never be reparsed using this or a future FITLOG grammar.
   const versions = [...cleanedSource.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map((match) => match[1]);
-  if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1. Your saved history is unchanged.");
+  if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1, 2, or 3. Your saved history is unchanged.");
   const blocks = [...cleanedSource.matchAll(/\[FITLOG:1\]([\s\S]*?)\[\/FITLOG\]/gi)];
   const openingTags = cleanedSource.match(/\[FITLOG:1\]/gi) ?? [];
   if (blocks.length !== 1 || openingTags.length !== 1) {
@@ -451,7 +452,7 @@ const parseFitlogV1 = (
         currentCardio = null;
       } else if (command === "EXERCISE") {
         const rawName = value || "Exercise";
-        const canonicalName = aliases[rawName.toLowerCase()] ?? aliases[exerciseKey(rawName)] ?? rawName;
+        const canonicalName = canonicalExerciseName(rawName, aliases) || rawName;
         currentExercise = {
           id: uid("exercise"),
           name: canonicalName,
@@ -702,6 +703,9 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
   const segmentWarnings: string[] = [];
   let current: FitlogV2Activity | null = null;
   let repeat: RepeatPattern | null = null;
+  let exerciseIndex = -1;
+  let inExercise = false;
+  const exerciseSupersets = new Map<number, string>();
   const expansionLimit = 100;
 
   for (const line of rawLines) {
@@ -709,25 +713,40 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     const fields = line.text.split("|").map(field => field.trim());
     const command = fields[0]?.toUpperCase();
     if (repeat && command !== "SEGMENT" && command !== "ENDREPEAT" && command !== "REPEAT") throw new Error(`Line ${line.number}: REPEAT may contain only SEGMENT lines before ENDREPEAT.`);
-    if (command === "WORKOUT" || command === "EXERCISE") current = null;
+    if (command === "WORKOUT") { current = null; inExercise = false; }
+    if (command === "EXERCISE") {
+      current = null;
+      inExercise = true;
+      exerciseIndex += 1;
+    }
     if (command === "CARDIO" || command === "MOBILITY") {
+      inExercise = false;
       current = { mode: null, modeLine: line.number, line: line.number, explicitType: false, segments: [] };
       specs.push(current);
+    } else if (command === "SUPERSET") {
+      if (version !== 3) throw new Error(`Line ${line.number}: SUPERSET is supported in FITLOG version 3.`);
+      if (!inExercise || exerciseIndex < 0) throw new Error(`Line ${line.number}: SUPERSET must follow an EXERCISE line.`);
+      if (fields.length !== 2 || !fields[1]) throw new Error(`Line ${line.number}: SUPERSET expects a group label such as SUPERSET|A.`);
+      if (exerciseSupersets.has(exerciseIndex)) throw new Error(`Line ${line.number}: each EXERCISE may have only one SUPERSET line.`);
+      exerciseSupersets.set(exerciseIndex, fields[1].toLowerCase());
+    } else if (command === "EFFORT" && current) {
+      if (current.mode === "segments") throw new Error(`Line ${line.number}: EFFORT lines cannot be combined with MODE|segments; use MODE|summary or omit MODE.`);
     } else if (command === "TYPE" && current) {
       const type = (fields[1] ?? "").toLowerCase().replace(/[ -]/g, "_");
       if (!["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"].includes(type)) throw new Error(`Line ${line.number}: TYPE: choose a supported activity such as run, water_polo, circuit, or ruck`);
       current.explicitType = true;
     } else if (command === "MODE") {
       if (!current) throw new Error(`Line ${line.number}: MODE must follow a CARDIO or MOBILITY line.`);
-      if (fields[1] !== "summary" && fields[1] !== "segments") throw new Error(`Line ${line.number}: MODE must be summary or segments.`);
+      const modeWord = (fields[1] ?? "").toLowerCase();
+      if (modeWord !== "summary" && modeWord !== "segments") throw new Error(`Line ${line.number}: MODE must be summary or segments.`);
       if (current.mode !== null) throw new Error(`Line ${line.number}: each activity may have only one MODE line.`);
-      if (fields.length > 2) {
-        const extras = fields.slice(2).filter(Boolean).join(", ");
-        segmentWarnings.push(fields[1] === "summary"
+      const extras = fields.slice(2).filter(Boolean).join(", ");
+      if (extras) {
+        segmentWarnings.push(modeWord === "summary"
           ? `Line ${line.number}: MODE|summary had extra values (${extras}) that were ignored — put them on DURATION and DISTANCE lines instead (bare numbers: minutes and kilometres).`
           : `Line ${line.number}: MODE|segments had extra values (${extras}) that were ignored — the MODE line takes only the mode word; each SEGMENT line carries its own duration and distance.`);
       }
-      current.mode = fields[1];
+      current.mode = modeWord;
       current.modeLine = line.number;
     } else if (command === "SEGMENT") {
       if (!current) throw new Error(`Line ${line.number}: SEGMENT must appear inside an activity block.`);
@@ -775,13 +794,27 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
 
   const bodyStart = block.index! + `[FITLOG:${version}]`.length;
   const bodyEnd = bodyStart + block[1].length;
-  const v1Body = rawLines.map(line => /^(?:(?:MODE|SEGMENT|REPEAT)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
+  const v1Body = rawLines.map(line => /^(?:(?:MODE|SEGMENT|REPEAT|SUPERSET)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
   const v1Source = `${cleaned.slice(0, bodyStart).replace(new RegExp(`\\[FITLOG:${version}\\]`, "i"), "[FITLOG:1]")}${v1Body}${cleaned.slice(bodyEnd)}`;
   const workout = parseFitlogV1(v1Source, defaultUnit, aliases);
   workout.importFingerprint = fitlogFingerprint(cleaned);
   if (segmentWarnings.length) workout.importWarnings = [...(workout.importWarnings ?? []), ...segmentWarnings];
+  if (exerciseSupersets.size) {
+    const counts = new Map<string, number>();
+    exerciseSupersets.forEach((group) => counts.set(group, (counts.get(group) ?? 0) + 1));
+    const supersetIdForGroup = new Map<string, string>();
+    counts.forEach((count, group) => { if (count >= 2) supersetIdForGroup.set(group, uid("superset")); });
+    workout.exercises = workout.exercises.map((exercise, index) => {
+      const group = exerciseSupersets.get(index);
+      const supersetId = group ? supersetIdForGroup.get(group) : undefined;
+      return supersetId ? { ...exercise, supersetId } : exercise;
+    });
+  }
   if (workout.cardio.length !== specs.length) throw new Error(`FITLOG version ${version} activity modes do not match its CARDIO and MOBILITY blocks.`);
   workout.cardio = workout.cardio.map((activity, index) => specs[index]?.mode === "segments" ? { ...activity, segments: specs[index].segments } : activity);
+  if (workout.cardio.some(activity => (activity.efforts?.length ?? 0) > 0 && (activity.segments?.length ?? 0) > 0)) {
+    throw new Error("EFFORT lines cannot be combined with SEGMENT lines in one activity.");
+  }
   if (workout.cardio.some(activity => activity.activityType === "yoga" && (activity.segments?.length ?? 0) > 0)) throw new Error("Yoga is recorded after the session: use MODE|summary with DURATION and NOTES, not SEGMENT lines.");
   if (version === 3) {
     for (const [type, display] of [["grappling", "Grappling"], ["soccer", "Soccer"], ["water_polo", "Water polo"]] as const) {

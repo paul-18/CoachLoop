@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MainView } from "../views/shared";
 
 const VALID_VIEWS = new Set<MainView>(["today", "history", "coach", "progress", "settings"]);
-const VIEW_TITLES: Record<MainView, string> = {
+export const VIEW_TITLES: Record<MainView, string> = {
   today: "Today · Coach Loop",
   history: "History · Coach Loop",
   coach: "Coach · Coach Loop",
@@ -28,20 +28,53 @@ export function useShellNavigation() {
   const [settingsSection, setSettingsSection] = useState<"coach-profile" | "training-goals" | "backup" | null>(null);
   const consumeSettingsSection = useCallback(() => setSettingsSection(null), []);
   const consumeCalendarRequest = useCallback(() => setCalendarRequest(0), []);
+  const skipScrollResetRef = useRef(false);
+  const pendingScrollRef = useRef<number | null>(null);
+  const onLeaveTodayRef = useRef<(() => void) | null>(null);
+  const setOnLeaveToday = useCallback((fn: (() => void) | null) => {
+    onLeaveTodayRef.current = fn;
+  }, []);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    let raf = 0;
+    if (pendingScrollRef.current !== null) {
+      const targetTop = pendingScrollRef.current;
+      pendingScrollRef.current = null;
+      skipScrollResetRef.current = false;
+      raf = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: targetTop, behavior: "instant" });
+      });
+    } else if (skipScrollResetRef.current) {
+      skipScrollResetRef.current = false;
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     if (typeof document !== "undefined") {
       document.title = VIEW_TITLES[view] ?? "Coach Loop";
     }
+    return () => { if (raf) window.cancelAnimationFrame(raf); };
   }, [view]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onPopState = () => setView(initialViewFromLocation());
+    const onPopState = () => {
+      const next = initialViewFromLocation();
+      if (next !== "today") onLeaveTodayRef.current?.();
+      setView(next);
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
-  const navigateTab = (value: MainView) => {
-    setCalendarRequest(0);
+
+  const navigateTab = (value: MainView, options?: { preserveCalendar?: boolean; preserveScroll?: boolean; scrollTop?: number | null }) => {
+    if (!options?.preserveCalendar) setCalendarRequest(0);
+    if (options?.scrollTop !== undefined && options.scrollTop !== null) {
+      pendingScrollRef.current = options.scrollTop;
+      skipScrollResetRef.current = true;
+    } else if (options?.preserveScroll) {
+      skipScrollResetRef.current = true;
+    }
+    if (value !== "today") onLeaveTodayRef.current?.();
     setView(value);
     if (typeof window !== "undefined") {
       try {
@@ -54,7 +87,14 @@ export function useShellNavigation() {
       } catch { /* Ignore history state errors in restricted test contexts. */ }
     }
   };
-  const openSettingsSection = (section: "coach-profile" | "training-goals" | "backup") => { setSettingsSection(section); navigateTab("settings"); };
+  const openSettingsSection = (section: "coach-profile" | "training-goals" | "backup") => {
+    setSettingsSection(section);
+    navigateTab("settings", { preserveScroll: true });
+  };
+  const openTrainingCalendar = () => {
+    setCalendarRequest((value) => value + 1);
+    navigateTab("progress", { preserveCalendar: true, preserveScroll: true });
+  };
   // Keep direct view updates reflected in the URL; navigateTab writes synchronously.
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -70,5 +110,5 @@ export function useShellNavigation() {
     setCalendarRequest(0);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  return { existingWorkoutRequest, setExistingWorkoutRequest, consumeExistingWorkoutRequest, view, setView, bodyweightPromptOpen, setBodyweightPromptOpen, calendarRequest, setCalendarRequest, settingsSection, consumeSettingsSection, openSettingsSection, consumeCalendarRequest, navigateTab, returnTabToTop };
+  return { existingWorkoutRequest, setExistingWorkoutRequest, consumeExistingWorkoutRequest, view, setView, bodyweightPromptOpen, setBodyweightPromptOpen, calendarRequest, setCalendarRequest, settingsSection, consumeSettingsSection, openSettingsSection, openTrainingCalendar, consumeCalendarRequest, navigateTab, returnTabToTop, setOnLeaveToday };
 }

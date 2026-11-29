@@ -48,12 +48,15 @@ const run=(name,event)=>new Promise((resolve,reject)=>events[name]({...event,wai
 await run('install');const current=[...stores.keys()][0];
 for(const name of ["apple-touch-icon.png","icon-192-maskable.png","icon-512-maskable.png"]) assert.ok([...stores.get(current).keys()].some(url=>url.endsWith("/"+name)),`${name} is included in the precache`);
 const prefix=current.slice(0,current.lastIndexOf(':')+1);
-// Current scope cleanup keeps one earlier release, unrelated apps and legacy caches.
-stores.set(prefix+'older',new Map());stores.set(prefix+'previous',new Map());stores.set('coach-loop-pages:%2FOther%2F:release',new Map());stores.set('coach-loop-pages-legacy',new Map());
-await run('activate');assert.ok(claimed);assert.ok(!stores.has(prefix+'older'));assert.ok(stores.has(prefix+'previous'));assert.ok(stores.has('coach-loop-pages:%2FOther%2F:release'));assert.ok(stores.has('coach-loop-pages-legacy'));
+// Current scope cleanup keeps one earlier release (preferring version-tagged over legacy timestamp-tagged), unrelated apps and legacy caches.
+const olderVersionTag = prefix+'00124:0123456789abcdef0123';
+const prevVersionTag = prefix+'00125:0123456789abcdef0123';
+const legacyTimestampTag = prefix+'1764000000000:0123456789abcdef0123';
+stores.set(olderVersionTag,new Map());stores.set(prevVersionTag,new Map());stores.set(legacyTimestampTag,new Map());stores.set('coach-loop-pages:%2FOther%2F:release',new Map());stores.set('coach-loop-pages-legacy',new Map());
+await run('activate');assert.ok(claimed);assert.ok(!stores.has(olderVersionTag));assert.ok(stores.has(prevVersionTag),'retains true previous version-tagged cache');assert.ok(!stores.has(legacyTimestampTag),'prunes legacy timestamp-tagged cache');assert.ok(stores.has('coach-loop-pages:%2FOther%2F:release'));assert.ok(stores.has('coach-loop-pages-legacy'));
 let readiness;await run('message',{data:{type:'COACH_LOOP_CHECK_OFFLINE'},ports:[{postMessage(v){readiness=v;}}]});assert.equal(readiness.ready,true);
 const fetchResponse=async(url,mode='cors')=>{let response;events.fetch({request:{method:'GET',url,mode},respondWith(p){response=p;}});return await response;};
-online=false;for(const url of stores.get(current).keys())assert.ok(await fetchResponse(url,url===root.href?'navigate':'cors'));assert.equal(network,0);
+online=false;for(const url of stores.get(current).keys())assert.ok(await fetchResponse(url,url===root.href?'navigate':'cors'));assert.ok(await fetchResponse(new URL('index.html',root).href,'navigate'),'index.html opens offline');assert.equal(network,0);
 // Missing shell repairs online and subsequently opens offline, without a deploy.
 const entry=[...stores.get(current).keys()].find(url=>url.endsWith('.js'));stores.get(current).delete(root.href);
 online=true;assert.ok(await fetchResponse(root.href,'navigate'));assert.equal(network,1);
@@ -72,17 +75,17 @@ assert.ok(stores.get(current).has(root.href));
 stores.get(current).delete(entry);online=true;const count=network;assert.ok(await fetchResponse(entry));assert.equal(network,count+1);assert.ok(stores.get(current).has(entry));
 online=false;assert.ok(await fetchResponse(entry));
 // A preceding release asset remains available during the controller/reload transition.
-const old=root.href+'assets/old-hash.js';stores.get(prefix+'previous').set(old,new Response('old release'));assert.equal(await (await fetchResponse(old)).text(),'old release');
+const old=root.href+'assets/old-hash.js';stores.get(prevVersionTag).set(old,new Response('old release'));assert.equal(await (await fetchResponse(old)).text(),'old release');
 // Stable-name previous responses must match THIS release. Matching bytes repair
 // the current cache; mismatches cannot be served, even when the network differs.
 for(const path of ['icon-192.png','manifest.webmanifest','favicon.svg']){
  const url=new URL(path,root).href;stores.get(current).delete(url);
- stores.get(prefix+'previous').set(url,new Response('old incompatible bytes'));
+ stores.get(prevVersionTag).set(url,new Response('old incompatible bytes'));
  online=true;assetOverride='different network release';
  const rejected=await fetchResponse(url);assert.equal(rejected.status,503);
  assert.equal(stores.get(current).has(url),false);
  online=false;assert.equal((await fetchResponse(url)).status,503);
- const bytes=await readFile(dist+path);stores.get(prefix+'previous').set(url,new Response(bytes));
+ const bytes=await readFile(dist+path);stores.get(prevVersionTag).set(url,new Response(bytes));
  const before=network;assert.deepEqual(Buffer.from(await (await fetchResponse(url)).arrayBuffer()),bytes);
  assert.equal(network,before);assert.ok(stores.get(current).has(url));
 }

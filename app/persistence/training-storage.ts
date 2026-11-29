@@ -83,17 +83,41 @@ const transact = async <T>(
   });
 };
 
+const isRoutineSnapshot = (item: SnapshotMetadata) =>
+  item.reason !== "before-restore" && item.reason !== "before-evidence-migration" && item.reason !== "before-reset";
+
+let routineSnapshotsPresent: boolean | null = null;
+
 export const loadTrainingState = async (): Promise<TrainingState | null> => {
-  return (await transact<TrainingState | undefined>(
-      STATE_STORE,
-      "readonly",
-      (store) => store.get(STATE_KEY),
-  )) ?? null;
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    let transaction: IDBTransaction | undefined;
+    const fail = (error: unknown) => { database.close(); reject(error ?? new Error("Local transaction failed")); };
+    try {
+      transaction = database.transaction([STATE_STORE, SNAPSHOT_META_STORE], "readonly");
+      const stateRequest = transaction.objectStore(STATE_STORE).get(STATE_KEY);
+      const metaRequest = transaction.objectStore(SNAPSHOT_META_STORE).getAll();
+      transaction.oncomplete = () => {
+        database.close();
+        const metas = Array.isArray(metaRequest.result) ? (metaRequest.result as SnapshotMetadata[]) : [];
+        routineSnapshotsPresent = metas.some(isRoutineSnapshot);
+        resolve((stateRequest.result as TrainingState | undefined) ?? null);
+      };
+      transaction.onerror = () => fail(transaction?.error ?? stateRequest.error);
+      transaction.onabort = () => fail(transaction?.error ?? new Error("Local transaction aborted"));
+    } catch (error) {
+      try { transaction?.abort(); } catch { /* Transaction may be inactive. */ }
+      fail(error);
+    }
+  });
 };
 
 let pendingSave: Promise<unknown> = Promise.resolve();
 let queuedState: TrainingState | null = null;
 let draining: Promise<void> | null = null;
+export const clearQueuedState = () => {
+  queuedState = null;
+};
 export const saveTrainingState = (state: TrainingState): Promise<void> => {
   return enqueueState(structuredClone(validateSyncedState(state)));
 };
@@ -103,6 +127,74 @@ export const saveValidatedState = (state: ValidatedState): Promise<void> => {
   assertValidatedState(state);
   return enqueueState(state);
 };
+const putStateOnDatabase = (database: IDBDatabase, snapshot: TrainingState): Promise<void> =>
+  new Promise((resolve, reject) => {
+    let transaction: IDBTransaction | undefined;
+    const fail = (error: unknown) => reject(error ?? new Error("Local transaction failed"));
+    try {
+      transaction = database.transaction(STATE_STORE, "readwrite");
+      const request = transaction.objectStore(STATE_STORE).put(snapshot, STATE_KEY);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => fail(transaction?.error ?? request.error);
+      transaction.onabort = () => fail(transaction?.error ?? new Error("Local transaction aborted"));
+    } catch (error) {
+      try { transaction?.abort(); } catch { /* Transaction may be inactive. */ }
+      fail(error);
+    }
+  });
+
+const pruneRoutineSnapshotsOnDatabase = (database: IDBDatabase): Promise<number> =>
+  new Promise((resolve, reject) => {
+    let transaction: IDBTransaction | undefined;
+    let deleted = 0;
+    try {
+      transaction = database.transaction([SNAPSHOT_STORE, SNAPSHOT_META_STORE], "readwrite");
+      const store = transaction.objectStore(SNAPSHOT_STORE);
+      const metadata = transaction.objectStore(SNAPSHOT_META_STORE);
+      const allRequest = metadata.getAll();
+      allRequest.onsuccess = () => {
+        const snapshots = allRequest.result as SnapshotMetadata[];
+        for (const item of snapshots) {
+          if (isRoutineSnapshot(item)) {
+            store.delete(item.id);
+            metadata.delete(item.id);
+            deleted += 1;
+          }
+        }
+      };
+      transaction.oncomplete = () => {
+        routineSnapshotsPresent = false;
+        resolve(deleted);
+      };
+      const fail = () => reject(transaction?.error ?? new Error("Snapshot prune failed"));
+      transaction.onerror = fail;
+      transaction.onabort = fail;
+    } catch (error) {
+      try { transaction?.abort(); } catch { /* Already inactive. */ }
+      reject(error);
+    }
+  });
+
+const putStateWithQuotaRecovery = async (snapshot: TrainingState): Promise<void> => {
+  const database = await openDatabase();
+  try {
+    try {
+      await putStateOnDatabase(database, snapshot);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "QuotaExceededError" && routineSnapshotsPresent !== false) {
+        const deleted = await pruneRoutineSnapshotsOnDatabase(database).catch(() => 0);
+        if (deleted > 0) {
+          await putStateOnDatabase(database, snapshot);
+          return;
+        }
+      }
+      throw error;
+    }
+  } finally {
+    database.close();
+  }
+};
+
 const enqueueState = (snapshot: TrainingState): Promise<void> => {
   queuedState = snapshot;
   if (!draining) {
@@ -112,7 +204,7 @@ const enqueueState = (snapshot: TrainingState): Promise<void> => {
         while (queuedState) {
           inFlight = queuedState;
           queuedState = null;
-          await transact(STATE_STORE, "readwrite", store => store.put(inFlight, STATE_KEY));
+          await putStateWithQuotaRecovery(inFlight);
           inFlight = null;
         }
       } catch (error) {
@@ -145,6 +237,7 @@ export const saveSnapshot = async (state: TrainingState, reason: string) => {
       const store = transaction.objectStore(SNAPSHOT_STORE);
       const metadata = transaction.objectStore(SNAPSHOT_META_STORE);
       const info: SnapshotMetadata = { id: uid("snapshot"), createdAt: new Date().toISOString(), reason };
+      if (isRoutineSnapshot(info)) routineSnapshotsPresent = true;
       store.add({ ...info, state }); // IndexedDB clones once inside its transaction.
       metadata.add(info);
       const allRequest = metadata.getAll();
@@ -178,9 +271,13 @@ export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> 
   transact<TrainingSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(id));
 
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
+  queuedState = null;
+  routineSnapshotsPresent = false;
   const snapshot = structuredClone(nextState);
   const retained = checkpoint ? structuredClone(checkpoint) : undefined;
   const reset = pendingSave.catch(() => undefined).then(async () => {
+    queuedState = null;
+    routineSnapshotsPresent = false;
     const database = await openDatabase();
     await new Promise<void>((resolve, reject) => {
       let transaction: IDBTransaction | undefined;

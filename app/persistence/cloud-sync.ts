@@ -61,11 +61,12 @@ export const mergeTrainingStates = (
   local: TrainingState,
   remote: TrainingState,
 ): TrainingState => {
-  const deletedWorkoutIds = compactTombstones([...new Set([
+  const allDeletedWorkoutIds = [...new Set([
     ...(local.deletedWorkoutIds ?? []),
     ...(remote.deletedWorkoutIds ?? []),
-  ])]);
-  const deleted = new Set(deletedWorkoutIds);
+  ])];
+  const deleted = new Set(allDeletedWorkoutIds);
+  const deletedWorkoutIds = compactTombstones(allDeletedWorkoutIds);
   const workouts = new Map<string, WorkoutSession>();
 
   for (const workout of [...remote.workouts, ...local.workouts]) {
@@ -76,9 +77,14 @@ export const mergeTrainingStates = (
 
   // Provenance is not identity: distinct IDs must retain their own evidence.
   const deduped = [...workouts.values()];
-  const exerciseMuscleOverrides = { ...(remote.exerciseMuscleOverrides ?? {}) };
+  const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  const exerciseMuscleOverrides: Record<string, ExerciseMuscleTarget> = {};
+  for (const [key, value] of Object.entries(remote.exerciseMuscleOverrides ?? {})) {
+    if (!UNSAFE_KEYS.has(key) && Object.hasOwn(remote.exerciseMuscleOverrides ?? {}, key)) exerciseMuscleOverrides[key] = value;
+  }
   Object.entries(local.exerciseMuscleOverrides ?? {}).forEach(([key, localTarget]) => {
-    const remoteTarget = exerciseMuscleOverrides[key];
+    if (UNSAFE_KEYS.has(key)) return;
+    const remoteTarget = Object.hasOwn(exerciseMuscleOverrides, key) ? exerciseMuscleOverrides[key] : undefined;
     const localTime = localTarget.updatedAt ?? "1970-01-01T00:00:00.000Z";
     const remoteTime = remoteTarget?.updatedAt ?? "1970-01-01T00:00:00.000Z";
     if (!remoteTarget || timestampValue(localTime) >= timestampValue(remoteTime)) exerciseMuscleOverrides[key] = localTarget;
@@ -100,20 +106,29 @@ export const mergeTrainingStates = (
     .find((id): id is string => typeof id === "string" && activeIds.has(id))
     ?? (activeIds.size === 1 ? [...activeIds][0] : null);
 
-  const bodyweights = new Map<string, TrainingState["bodyweightEntries"][number]>();
-  for (const entry of [...(remote.bodyweightEntries ?? []), ...(local.bodyweightEntries ?? [])]) {
-    const current = bodyweights.get(entry.date);
-    if (!current || timestampValue(entry.updatedAt) >= timestampValue(current.updatedAt)) bodyweights.set(entry.date, entry);
+  const mergeDatedEntries = <T extends { id: string; date: string; updatedAt: string }>(localItems: T[] = [], remoteItems: T[] = []) => {
+    const byId = new Map<string, T>();
+    for (const entry of [...remoteItems, ...localItems]) {
+      const current = byId.get(entry.id);
+      if (!current || timestampValue(entry.updatedAt) >= timestampValue(current.updatedAt)) byId.set(entry.id, entry);
+    }
+    const byDate = new Map<string, T>();
+    for (const entry of byId.values()) {
+      const current = byDate.get(entry.date);
+      if (!current || timestampValue(entry.updatedAt) >= timestampValue(current.updatedAt)) byDate.set(entry.date, entry);
+    }
+    return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  };
+  const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries);
+  const waists = mergeDatedEntries(local.waistEntries, remote.waistEntries);
+  const loadIncrements: NonNullable<TrainingState["loadIncrements"]> = {};
+  for (const [key, value] of Object.entries(remote.loadIncrements ?? {})) {
+    if (!UNSAFE_KEYS.has(key) && Object.hasOwn(remote.loadIncrements ?? {}, key)) loadIncrements[key] = value;
   }
-
-  const waists = new Map<string, NonNullable<TrainingState["waistEntries"]>[number]>();
-  for (const entry of [...(remote.waistEntries ?? []), ...(local.waistEntries ?? [])]) {
-    const current = waists.get(entry.date);
-    if (!current || timestampValue(entry.updatedAt) >= timestampValue(current.updatedAt)) waists.set(entry.date, entry);
-  }
-  const loadIncrements = {...remote.loadIncrements};
   for (const [key, value] of Object.entries(local.loadIncrements ?? {})) {
-    if (!loadIncrements[key] || timestampValue(value.updatedAt) >= timestampValue(loadIncrements[key].updatedAt)) loadIncrements[key] = value;
+    if (UNSAFE_KEYS.has(key)) continue;
+    const remoteValue = Object.hasOwn(loadIncrements, key) ? loadIncrements[key] : undefined;
+    if (!remoteValue || timestampValue(value.updatedAt) >= timestampValue(remoteValue.updatedAt)) loadIncrements[key] = value;
   }
   const goals = pickNewestSection(local.goals, remote.goals, local.goalsUpdatedAt, remote.goalsUpdatedAt);
   const coachProfile = pickNewestSection(local.coachProfile, remote.coachProfile, local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt);
@@ -121,13 +136,13 @@ export const mergeTrainingStates = (
   return {
     ...remote,
     ...local,
-    waistEntries: [...waists.values()],
+    waistEntries: waists,
     loadIncrements,
     workouts: deduped,
     pendingConflicts: [...new Map([...(remote.pendingConflicts ?? []), ...(local.pendingConflicts ?? [])].map((item) => [item.id, item])).values()].filter((item) => !new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])]).has(item.id)),
     resolvedConflictIds: [...new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])])],
     deletedWorkoutIds,
-    bodyweightEntries: [...bodyweights.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    bodyweightEntries: bodyweights,
     benchmarks: mergeScheduleItems(local.benchmarks, remote.benchmarks).map((item) => {
       const left = local.benchmarks?.find((entry) => entry.id === item.id);
       const right = remote.benchmarks?.find((entry) => entry.id === item.id);

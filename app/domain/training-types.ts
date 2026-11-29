@@ -203,6 +203,7 @@ export const DEFAULT_QUICK_LOG_ACTIVITIES: QuickLogActivityType[] = QUICK_LOG_OP
 export interface AppSettings {
   colorTheme?: ColorTheme;
   portraitLock?: boolean;
+  restTimerSound?: boolean;
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";
@@ -303,6 +304,12 @@ export const uid = (prefix = "id") => {
 export const localDate = (date = new Date()) => {
   const offset = date.getTimezoneOffset();
   return new Date(date.getTime() - offset * 60_000).toISOString().slice(0, 10);
+};
+
+export const timestampMs = (value?: string | null): number => {
+  if (!value) return 0;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 };
 
 export const makeSet = (

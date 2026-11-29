@@ -1,7 +1,7 @@
 import { localDate, type TrainingSet, type TrainingState, type WorkoutSession, type Unit, type WeightMode } from "./training-types";
 
 export { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
-import { canonicalExerciseName } from "./exercise-identity";
+import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, formatMeasure, roundedMeasure, displayedDistance } from "./completion";
 import { parseExactReps, performedReps, performedWeight } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
@@ -54,29 +54,35 @@ export type StrengthRecord = {
 };
 
 export const strengthRecords = (state: TrainingState, targetUnit: Unit, sinceDate?: string, throughDate = localDate()) => {
-  const records = new Map<string, StrengthRecord>();
+  const byIdentity = new Map<string, { displayName: string; record: StrengthRecord }>();
   state.workouts
     .filter((workout) => workout.status === "completed" && workout.date <= throughDate && (!sinceDate || workout.date >= sinceDate))
     .forEach((workout) => workout.exercises.forEach((exercise) => exercise.sets.forEach((set) => {
       const name = canonicalExerciseName(exercise.name, state.exerciseAliases);
-      if (!isPrimaryStrengthExercise(name) || !set.completed || set.warmup || set.loadType !== "weighted" || set.weightMode !== "total") return;
+      const identity = exerciseIdentity(exercise.name, state.exerciseAliases);
+      if (!identity || !isPrimaryStrengthExercise(name) || !set.completed || set.skipped || set.warmup || set.loadType !== "weighted" || set.weightMode !== "total") return;
       const reps = parseExactReps(performedReps(set));
       const weight = performedWeight(set);
       if (reps === null || weight === null || !Number.isFinite(weight) || weight <= 0) return;
       const normalizedWeight = convertWeight(weight, set.unit, targetUnit);
       const e1rm = estimatedOneRepMax(normalizedWeight, reps);
       if (e1rm === null) return;
-      const current = records.get(name);
-      if (!current || e1rm > current.e1rm) {
-        records.set(name, {
-          weight,
-          unit: set.unit,
-          reps,
-          e1rm,
-          display: `${weight} ${set.unit} ${weightModeLabel(set.weightMode)} × ${reps}`,
+      const current = byIdentity.get(identity);
+      if (!current || e1rm > current.record.e1rm) {
+        byIdentity.set(identity, {
+          displayName: current?.displayName ?? name,
+          record: {
+            weight,
+            unit: set.unit,
+            reps,
+            e1rm,
+            display: `${weight} ${set.unit} ${weightModeLabel(set.weightMode)} × ${reps}`,
+          },
         });
       }
     })));
+  const records = new Map<string, StrengthRecord>();
+  byIdentity.forEach(({ displayName, record }) => records.set(displayName, record));
   return records;
 };
 

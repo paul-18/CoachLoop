@@ -16,7 +16,9 @@ const roundsNumber = z.number().int().min(0).max(500).optional();
 const bodyweightNumber = finite.positive().max(5000);
 const hrNumber = finite.min(0).max(300).nullable();
 const elevationNumber = finite.min(0).max(100000).nullable();
-const identifier = z.string().min(1);
+const identifier = z.string().min(1).max(500);
+const shortText = z.string();
+const noteText = z.string();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
@@ -24,23 +26,24 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 const unit = z.enum(["lb", "kg"]);
 const loadType = z.enum(["weighted", "bodyweight", "unrecorded"]);
 const weightMode = z.enum(["total", "per_hand", "added"]);
-const stringArray = z.array(z.string());
+const stringArray = z.array(shortText).max(10000);
+const boundedKeys = (record: Record<string, unknown>) => Object.keys(record).length <= 2000;
 const timestamp = z.string().datetime({ offset: true }).transform(value => new Date(value).toISOString());
 
 const setSchema = z.object({
-  id: identifier, plannedReps: z.string(), plannedWeight: loadNumber,
-  plannedRpe: z.string(), plannedRir: z.string(), actualReps: z.string(),
+  id: identifier, plannedReps: shortText, plannedWeight: loadNumber,
+  plannedRpe: shortText, plannedRir: shortText, actualReps: shortText,
   actualWeight: loadNumber, loadType, weightMode, unit,
-  rpe: z.string(), rir: z.string(), completed: z.boolean(),
-  completedAsPlanned: z.boolean(), warmup: z.boolean(), notes: z.string(),
+  rpe: shortText, rir: shortText, completed: z.boolean(),
+  completedAsPlanned: z.boolean(), warmup: z.boolean(), notes: noteText,
   updatedAt: timestamp, skipped: z.boolean().optional(),
 }).passthrough();
 const exerciseSchema = z.object({
-  id: identifier, name: z.string(), restSec: restSecNumber, notes: z.string(),
-  coachNotes: z.string(), sets: z.array(setSchema).max(500), deletedSetIds: stringArray.optional(),
-  updatedAt: timestamp, substitutedFor: z.string().optional(), supersetId: identifier.optional(),
+  id: identifier, name: shortText, restSec: restSecNumber, notes: noteText,
+  coachNotes: noteText, sets: z.array(setSchema).max(500), deletedSetIds: stringArray.optional(),
+  updatedAt: timestamp, substitutedFor: shortText.optional(), supersetId: identifier.optional(),
 }).passthrough();
-const moveSchema = z.object({ id: identifier, name: z.string(), prescription: z.string() }).passthrough();
+const moveSchema = z.object({ id: identifier, name: shortText, prescription: shortText }).passthrough();
 const effortSchema = z.object({
   id: identifier, plannedDistanceM: distanceMNumber, actualDistanceM: distanceMNumber,
   plannedDurationSec: durationSecNumber, actualDurationSec: durationSecNumber,
@@ -51,78 +54,79 @@ const activitySegmentSchema = z.object({
   kind: z.enum(["run", "walk", "rest", "other"]),
   plannedDurationSec: durationSecNumber.optional(), actualDurationSec: durationSecNumber.optional(),
   plannedDistanceM: distanceMNumber.optional(), actualDistanceM: distanceMNumber.optional(),
-  label: z.string().optional(),
+  label: shortText.optional(),
   status: z.enum(["completed", "modified", "skipped", "unknown"]),
   groupId: identifier.optional(), iteration: z.number().int().min(1).max(50).optional(),
 }).passthrough().refine(segment => (segment.groupId === undefined) === (segment.iteration === undefined), "Repeated segments must include both groupId and iteration");
 const activitySchema = z.object({
-  id: identifier, name: z.string(),
-  externalSourceId: z.string().optional(),
+  id: identifier, name: shortText,
+  externalSourceId: shortText.optional(),
   activityType: z.enum(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"]),
   loggingStyle: z.enum(["single", "routine", "efforts"]).optional(),
-  efforts: z.array(effortSchema).optional(), segments: z.array(activitySegmentSchema).optional(), roundsDone: roundsNumber, effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
+  efforts: z.array(effortSchema).max(500).optional(), segments: z.array(activitySegmentSchema).max(500).optional(), roundsDone: roundsNumber, effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
   plannedDurationMin: durationMinNumber, actualDurationMin: durationMinNumber,
   plannedDistanceKm: distanceKmNumber, actualDistanceKm: distanceKmNumber,
   ruckLoad: loadNumber, ruckLoadUnit: unit, averageHr: hrNumber,
-  elevationM: elevationNumber, pace: z.string(), intensity: z.string(), intervals: z.string(),
-  mobilityMoves: z.array(moveSchema), effort: z.string(), notes: z.string(),
-  coachNotes: z.string(), completed: z.boolean(), completedAsPlanned: z.boolean(),
+  elevationM: elevationNumber, pace: shortText, intensity: shortText, intervals: noteText,
+  mobilityMoves: z.array(moveSchema).max(200), effort: shortText, notes: noteText,
+  coachNotes: noteText, completed: z.boolean(), completedAsPlanned: z.boolean(),
   skipped: z.boolean().optional(),
   updatedAt: timestamp,
 }).passthrough();
 const segmentSchema = z.object({
-  id: identifier, kind: z.enum(["run", "station"]), name: z.string(),
+  id: identifier, kind: z.enum(["run", "station"]), name: shortText,
   distanceM: distanceMNumber, reps: repsNumber, loadKg: loadNumber,
-  loadCount: finite, targetM: nullableNumber, cue: z.string(), splitMs: nullableNumber,
+  loadCount: finite.nonnegative(), targetM: nullableNumber, cue: noteText, splitMs: nullableNumber,
   corrected: z.boolean().optional(),
-});
+}).passthrough();
 const hyroxSchema = z.object({
   version: z.literal(1), division: z.enum(["men_open", "women_open", "men_pro", "women_pro"]),
-  season: z.string(), setupLabel: z.string().optional(), focused: z.boolean().optional(),
-  segments: z.array(segmentSchema), runningSince: nullableNumber,
-  segmentElapsedMs: finite, started: z.boolean(), modified: z.boolean(),
+  season: shortText, setupLabel: shortText.optional(), focused: z.boolean().optional(),
+  segments: z.array(segmentSchema).max(100), runningSince: nullableNumber,
+  segmentElapsedMs: finite.nonnegative(), started: z.boolean(), modified: z.boolean(),
   paused: z.boolean(), endedEarly: z.boolean(),
-});
-const workoutSchema = z.object({
-  id: identifier, name: z.string(), date, timezone: z.string(), createdAt: timestamp,
-  startedAt: timestamp.nullable(), completedAt: timestamp.nullable(),
-  skippedAt: timestamp.nullable(), skipReason: z.string(),
-  status: z.enum(["planned", "active", "completed", "skipped"]),
-  exercises: z.array(exerciseSchema), cardio: z.array(activitySchema),
-  deletedExerciseIds: stringArray.optional(), deletedActivityIds: stringArray.optional(),
-  blockOrder: z.array(z.object({ type: z.enum(["exercise", "activity"]), id: identifier })),
-  notes: z.string(), sessionRpe: z.string(),
-  source: z.enum(["manual", "fitlog", "repeat", "history"]),
-  importWarnings: stringArray.optional(), importFingerprint: z.string().optional(),
-  originKey: z.string().optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
-const checkInSchema = z.object({ date: z.string(), energy: z.string(), sleep: z.string(), soreness: z.string(), restrictions: z.string(), schedule: z.string() });
+const workoutSchema = z.object({
+  id: identifier, name: shortText, date, timezone: shortText, createdAt: timestamp,
+  startedAt: timestamp.nullable(), completedAt: timestamp.nullable(),
+  skippedAt: timestamp.nullable(), skipReason: noteText,
+  status: z.enum(["planned", "active", "completed", "skipped"]),
+  exercises: z.array(exerciseSchema).max(200), cardio: z.array(activitySchema).max(200),
+  deletedExerciseIds: stringArray.optional(), deletedActivityIds: stringArray.optional(),
+  blockOrder: z.array(z.object({ type: z.enum(["exercise", "activity"]), id: identifier })).max(400),
+  notes: noteText, sessionRpe: shortText,
+  source: z.enum(["manual", "fitlog", "repeat", "history"]),
+  importWarnings: z.array(noteText).max(200).optional(), importFingerprint: shortText.optional(),
+  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
+}).passthrough();
+const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText });
 const conflictSchema = z.object({
-  id: identifier, recordId: identifier, fieldPath: z.string().min(1).refine(safeConflictPath),
+  id: identifier, recordId: identifier, fieldPath: z.string().min(1).max(500).refine(safeConflictPath),
   base: z.unknown(), remoteValue: z.unknown(), raisingDeviceId: identifier,
   raisingDeviceValue: z.unknown(), createdAt: timestamp,
 });
 
 /** The complete schema used at the cloud boundary and after legacy migration. */
 export const storedStateBoundary = z.object({
-  version: z.literal(1), evidenceVersion: z.literal(2).optional(), workouts: z.array(workoutSchema),
-  bodyweightEntries: z.array(z.object({ id: identifier, date, weight: bodyweightNumber, unit, updatedAt: timestamp })),
-  benchmarks: z.array(z.object({ id: identifier, name: z.string().min(1), protocol: z.string(), result: z.string(), testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: z.string().min(1), protocol: z.string(), updatedAt: timestamp })).optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).optional(),
-  waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive(), updatedAt: timestamp, deletedAt: timestamp.optional() })).optional(),
-  loadIncrements: z.record(z.string(), z.object({ value: finite.nonnegative(), updatedAt: timestamp })).optional(),
+  version: z.literal(1), evidenceVersion: z.literal(2).optional(), workouts: z.array(workoutSchema).max(5000),
+  bodyweightEntries: z.array(z.object({ id: identifier, date, weight: bodyweightNumber, unit, updatedAt: timestamp })).max(5000),
+  benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
+  waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
+  loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
-  goals: stringArray, goalsUpdatedAt: timestamp, coachProfile: z.string(), coachProfileUpdatedAt: timestamp,
-  exerciseAliases: z.record(z.string(), z.string()),
-  exerciseMuscleOverrides: z.record(z.string(), z.object({
+  goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: noteText, coachProfileUpdatedAt: timestamp,
+  exerciseAliases: z.record(shortText, shortText).refine(boundedKeys),
+  exerciseMuscleOverrides: z.record(shortText, z.object({
     primary: stringArray, secondary: stringArray.optional(), updatedAt: timestamp.optional(), deletedAt: timestamp.optional(),
-  })),
+  })).refine(boundedKeys),
   scheduleContext: z.object({
-    events: z.array(z.object({ id: identifier, date, label: z.string(), updatedAt: timestamp.optional(), deletedAt: timestamp.optional() })),
-    phases: z.array(z.object({ id: identifier, start: date, end: date, label: z.string(), updatedAt: timestamp.optional(), deletedAt: timestamp.optional() })),
+    events: z.array(z.object({ id: identifier, date, label: shortText, updatedAt: timestamp.optional(), deletedAt: timestamp.optional() })).max(500),
+    phases: z.array(z.object({ id: identifier, start: date, end: date, label: shortText, updatedAt: timestamp.optional(), deletedAt: timestamp.optional() })).max(500),
   }),
   settings: z.object({
     colorTheme: z.enum(COLOR_THEMES.map(theme => theme.id) as [ColorTheme, ...ColorTheme[]]).optional(),
     portraitLock: z.boolean().optional(),
+    restTimerSound: z.boolean().optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar", "records"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
@@ -135,22 +139,22 @@ export const storedStateBoundary = z.object({
     coachingPromptDismissed: z.boolean().optional(),
   }).passthrough(),
   settingsUpdatedAt: timestamp,
-  pendingConflicts: z.array(conflictSchema).optional(), resolvedConflictIds: stringArray.optional(),
+  pendingConflicts: z.array(conflictSchema).max(500).optional(), resolvedConflictIds: stringArray.optional(),
 }).passthrough();
 
 /** Before normalization, allow missing legacy optional fields, but never malformed nesting. */
 const legacyStateBoundary = z.object({
-  version: z.literal(1), evidenceVersion: z.union([z.literal(1), z.literal(2)]).optional(), goals: stringArray,
+  version: z.literal(1), evidenceVersion: z.union([z.literal(1), z.literal(2)]).optional(), goals: z.array(noteText).max(200),
   workouts: z.array(z.object({
     id: identifier, date, exercises: z.array(z.object({
-      id: identifier, name: z.string(), sets: z.array(z.object({
-        id: identifier, plannedReps: z.string(), actualReps: z.string(),
+      id: identifier, name: shortText, sets: z.array(z.object({
+        id: identifier, plannedReps: shortText, actualReps: shortText,
         plannedWeight: loadNumber, actualWeight: loadNumber,
-        completed: z.boolean(), rpe: z.string(), rir: z.string(),
-      }).passthrough()),
-    }).passthrough()),
-    cardio: z.array(z.object({ id: identifier }).passthrough()),
-  }).passthrough()),
+        completed: z.boolean(), rpe: shortText, rir: shortText,
+      }).passthrough()).max(500),
+    }).passthrough()).max(200),
+    cardio: z.array(z.object({ id: identifier }).passthrough()).max(200),
+  }).passthrough()).max(5000),
 }).passthrough();
 
 export const validateLocalState = (raw: unknown): TrainingState =>
@@ -175,6 +179,7 @@ function validateWorkoutIntegrity(w: WorkoutSession) {
     if (exercise.sets.some(s => s.completed && s.skipped)) throw new Error("A set cannot be completed and skipped");
   }
   for (const activity of w.cardio) {
+    if (activity.completed && activity.skipped) throw new Error("An activity cannot be completed and skipped");
     unique((activity.efforts ?? []).map(e => e.id), "effort");
     const segments = activity.segments ?? [];
     unique(segments.map(segment => segment.id), "activity segment");
@@ -205,11 +210,30 @@ export type ValidatedState = TrainingState & { readonly [validatedBrand]: true }
 const admittedStates = new WeakSet<object>();
 const admittedWorkouts = new WeakSet<object>();
 const frozenObjects = new WeakSet<object>();
-function freezeJson(value: unknown): void {
-  if (!value || typeof value !== "object" || frozenObjects.has(value)) return;
-  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) throw new Error("Training data must contain plain records, not mutable class instances");
-  Object.values(value).forEach(freezeJson);
-  Object.freeze(value); frozenObjects.add(value);
+const MAX_FREEZE_DEPTH = 64;
+function freezeJson(root: unknown): void {
+  const stack: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }];
+  const postOrder: object[] = [];
+  const visited = new WeakSet<object>();
+  while (stack.length) {
+    const { value, depth } = stack.pop()!;
+    if (!value || typeof value !== "object" || frozenObjects.has(value) || visited.has(value)) continue;
+    if (depth > MAX_FREEZE_DEPTH) throw new Error("Training data nesting depth exceeded");
+    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+      throw new Error("Training data must contain plain records, not mutable class instances");
+    }
+    visited.add(value);
+    postOrder.push(value);
+    const children = Object.values(value);
+    for (let i = 0; i < children.length; i += 1) {
+      const child = children[i];
+      if (child && typeof child === "object") stack.push({ value: child, depth: depth + 1 });
+    }
+  }
+  for (let i = postOrder.length - 1; i >= 0; i -= 1) {
+    Object.freeze(postOrder[i]);
+    frozenObjects.add(postOrder[i]);
+  }
 }
 function admit(state: TrainingState): ValidatedState {
   freezeJson(state);

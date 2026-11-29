@@ -45,12 +45,12 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => ({
         updatedAt: workout.updatedAt ?? workout.completedAt ?? workout.skippedAt ?? workout.createdAt,
         skippedAt: workout.skippedAt ?? null,
         skipReason: workout.skipReason ?? "",
-        exercises: workout.exercises.map((exercise) => ({
+        exercises: (Array.isArray(workout.exercises) ? workout.exercises : []).map((exercise) => ({
           ...makeExercise(state.settings?.defaultUnit ?? "lb", exercise.restSec),
           ...exercise,
           coachNotes: exercise.coachNotes ?? "",
           updatedAt: exercise.updatedAt ?? workout.updatedAt ?? workout.completedAt ?? workout.createdAt,
-          sets: exercise.sets.map((set) => ({
+          sets: (Array.isArray(exercise.sets) ? exercise.sets : []).map((set) => ({
             ...makeSet(set.unit ?? state.settings?.defaultUnit ?? "lb"),
             ...set,
             plannedRpe: set.plannedRpe ?? "",
@@ -63,7 +63,7 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => ({
             updatedAt: set.updatedAt ?? exercise.updatedAt ?? workout.updatedAt ?? workout.completedAt ?? workout.createdAt,
           })),
         })),
-        cardio: workout.cardio.map((activity) => ({
+        cardio: (Array.isArray(workout.cardio) ? workout.cardio : []).map((activity) => ({
           ...makeCardio(activity.activityType ?? "other"),
           ...activity,
           coachNotes: activity.coachNotes ?? "",
@@ -104,7 +104,7 @@ export const prepareLoadedState = (raw: unknown): TrainingState => {
   const accepted = validateLocalState(raw);
   const currentFormat = accepted.evidenceVersion === 2;
   if (accepted.bodyweightEntries?.some(e => !e || !Number.isFinite(e.weight) || e.weight <= 0 || !validMeasurementDate(e.date) || !["lb", "kg"].includes(e.unit) || ((currentFormat || e.updatedAt !== undefined) && typeof e.updatedAt !== "string"))) throw new Error("Invalid bodyweight record: check weight, date, lb/kg unit and updatedAt timestamp");
-  if (accepted.waistEntries?.some(e => !e || !Number.isFinite(e.cm) || e.cm <= 0 || !validMeasurementDate(e.date) || ((currentFormat || e.updatedAt !== undefined) && typeof e.updatedAt !== "string"))) throw new Error("Invalid waist record: check measurement, date and updatedAt timestamp");
+  if (accepted.waistEntries?.some(e => !e || !Number.isFinite(e.cm) || e.cm <= 0 || e.cm > 500 || !validMeasurementDate(e.date) || ((currentFormat || e.updatedAt !== undefined) && typeof e.updatedAt !== "string"))) throw new Error("Invalid waist record: check measurement, date and updatedAt timestamp");
   const normalized = normalizeLoadedState(migrateAcceptedEvidence(accepted));
   return validateSyncedState({ ...normalized, activeWorkoutId: selectedActiveWorkout(normalized)?.id ?? null });
 };

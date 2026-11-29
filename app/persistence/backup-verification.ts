@@ -1,9 +1,7 @@
 import { parseBackupReview } from "./backup-tools";
 
-/** Read-only inspection of a file the user actually selected. No storage imports
- * or callbacks: this cannot restore data or mark an export as externally saved. */
-export function verifyBackup(text: string) {
-  const { state, notices } = parseBackupReview(text);
+export function summarizeBackupReview(review: ReturnType<typeof parseBackupReview>) {
+  const { state, notices } = review;
   const dates = state.workouts.map(w => w.date);
   return {
     notices,
@@ -24,4 +22,10 @@ export function verifyBackup(text: string) {
     firstDate: dates.reduce<string | null>((a, b) => a === null || b < a ? b : a, null),
     lastDate: dates.reduce<string | null>((a, b) => a === null || b > a ? b : a, null),
   };
+}
+
+/** Read-only inspection of a file the user actually selected. No storage imports
+ * or callbacks: this cannot restore data or mark an export as externally saved. */
+export function verifyBackup(text: string) {
+  return summarizeBackupReview(parseBackupReview(text));
 }

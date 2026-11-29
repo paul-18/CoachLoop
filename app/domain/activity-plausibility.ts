@@ -31,42 +31,47 @@ function distanceText(kilometres: number, type: CardioEntry["activityType"]) {
 /** Warn only when both actual distance and actual duration were entered. Planned numbers never count. */
 export function unusualActivityWarning(activity: CardioEntry): string | null {
   if (activity.skipped) return null;
+  const warnings: string[] = [];
   if (activity.segments?.length) {
-    const warnings = activity.segments.flatMap((segment, index) => {
-      if (segment.status !== "completed" && segment.status !== "modified") return [];
-      if (segment.kind !== "run" && segment.kind !== "walk") return [];
-      const limit = FASTEST_MIN_PER_KM[segment.kind];
+    for (let index = 0; index < activity.segments.length; index++) {
+      const segment = activity.segments[index];
+      if (segment.status !== "completed" && segment.status !== "modified") continue;
+      if (segment.kind === "rest") continue;
+      const effectiveType = segment.kind === "other" ? activity.activityType : segment.kind;
+      const limit = FASTEST_MIN_PER_KM[effectiveType];
       const metres = segment.status === "completed" ? segment.plannedDistanceM : segment.actualDistanceM;
       const seconds = segment.status === "completed" ? segment.plannedDurationSec : segment.actualDurationSec;
-      if (metres == null || metres <= 0 || seconds == null || seconds < 0 || limit === undefined) return [];
+      if (metres == null || metres <= 0 || seconds == null || seconds < 0 || limit === undefined) continue;
       const distance = metres / 1000;
       const duration = seconds / 60;
-      if (duration > 0 && duration / distance >= limit) return [];
-      return [`${activity.name}, ${segment.kind} segment ${index + 1}: ${distanceText(distance, segment.kind)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`];
-    });
-    return warnings.length ? warnings.join(" ") : null;
+      if (duration > 0 && duration / distance >= limit) continue;
+      warnings.push(`${activity.name}, ${segment.kind} segment ${index + 1}: ${distanceText(distance, effectiveType)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`);
+    }
   }
   const limit = FASTEST_MIN_PER_KM[activity.activityType];
-  if (activity.efforts?.length) {
-    const warnings = activity.efforts.flatMap((effort, index) => {
+  if (!activity.segments?.length && activity.efforts?.length) {
+    activity.efforts.forEach((effort, index) => {
       const metres = finite(effort.actualDistanceM);
       const seconds = finite(effort.actualDurationSec);
       // Check entered results before completion too. Prescriptions are never results.
-      if (metres === null || metres <= 0 || seconds === null || seconds < 0) return [];
+      if (metres === null || metres <= 0 || seconds === null || seconds < 0) return;
       const distance = metres / 1000;
       const duration = seconds / 60;
-      if (duration > 0 && (limit === undefined || duration / distance >= limit)) return [];
-      return [`${activity.name}, effort ${index + 1}: ${distanceText(distance, activity.activityType)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`];
+      if (duration > 0 && (limit === undefined || duration / distance >= limit)) return;
+      warnings.push(`${activity.name}, effort ${index + 1}: ${distanceText(distance, activity.activityType)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`);
     });
     return warnings.length ? warnings.join(" ") : null;
   }
 
   const distance = finite(activity.actualDistanceKm);
   const duration = finite(activity.actualDurationMin);
-  if (distance === null || distance <= 0 || duration === null || duration < 0) return null;
-  const tooFast = limit !== undefined && duration / distance < limit;
-  if (duration > 0 && !tooFast) return null;
-  return `${activity.name}: ${distanceText(distance, activity.activityType)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`;
+  if (distance !== null && distance > 0 && duration !== null && duration >= 0) {
+    const tooFast = limit !== undefined && duration / distance < limit;
+    if (duration <= 0 || tooFast) {
+      warnings.push(`${activity.name}: ${distanceText(distance, activity.activityType)} in ${formatMeasure(duration)} min. ${UNUSUAL_ENTRY_MESSAGE}`);
+    }
+  }
+  return warnings.length ? warnings.join(" ") : null;
 }
 
 export function unusualWorkoutWarning(workout: WorkoutSession): string | null {

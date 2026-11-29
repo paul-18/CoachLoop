@@ -22,10 +22,14 @@ export function useWakeLock() {
         const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } }).wakeLock;
         if (!wakeLock) throw new Error("unsupported");
         const next = await wakeLock.request("screen");
-        if (disposed || document.visibilityState !== "visible") { await next.release(); return; }
-        sentinel = next; retries = 0; setWakeLockHeld(true);
+        if (disposed || document.visibilityState !== "visible") { await next.release().catch(() => undefined); return; }
+        const acquiredAt = Date.now();
+        sentinel = next; setWakeLockHeld(true);
+        const resetTimer = setTimeout(() => { if (!disposed && sentinel === next) retries = 0; }, 5000);
         next.addEventListener("release", () => {
+          clearTimeout(resetTimer);
           if (sentinel !== next) return;
+          if (Date.now() - acquiredAt >= 5000) retries = 0;
           sentinel = null; setWakeLockHeld(false);
           if (disposed || document.visibilityState !== "visible" || retries >= maxRetries) return;
           const delay = Math.min(4000, 250 * 2 ** retries++);
@@ -65,7 +69,7 @@ export function useWakeLock() {
       document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("pageshow", onResume);
       window.removeEventListener("focus", onResume);
-      void sentinel?.release(); setWakeLockHeld(false);
+      void sentinel?.release().catch(() => undefined); setWakeLockHeld(false);
     };
   }, [keepAwakeRequested]);
   return { keepAwakeRequested, setKeepAwakeRequested, wakeLockHeld };

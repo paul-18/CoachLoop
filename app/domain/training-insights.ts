@@ -25,7 +25,7 @@ const recentBestPoints = (points: TrendPoint[]) => {
   return points.map(point => {
     const start = dateDaysEarlier(point.date, RECENT_STRENGTH_WINDOW_DAYS - 1);
     while (head < deque.length && deque[head].date < start) head++;
-    while (deque.length > head && deque.at(-1)!.value < point.value) deque.pop();
+    while (deque.length > head && deque.at(-1)!.value <= point.value) deque.pop();
     deque.push(point);
     const best = deque[head];
     return best === point ? point : { ...point, value: best.value, setLabel: `Recent best: ${best.setLabel} (${best.date})`, effort: best.effort };

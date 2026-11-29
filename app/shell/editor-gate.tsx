@@ -8,13 +8,19 @@ import { downloadText } from "../views/shared";
 
 function downloadSavedLog() {
   void loadTrainingState()
-    .then(raw => downloadText(JSON.stringify(raw, null, 2), "coach-loop-saved-log.json", "application/json"))
+    .then(raw => {
+      if (!raw) {
+        toast.error("No saved log found on this device yet");
+        return;
+      }
+      downloadText(JSON.stringify(raw, null, 2), "coach-loop-saved-log.json", "application/json");
+    })
     .catch(() => toast.error("Could not read the saved log"));
 }
 
 export function EditorLeaseNotice({ lease, onRetry }: { lease: "busy" | "unsupported" | "interrupted"; onRetry: () => void }) {
   if (lease === "busy") {
-    return <div><p>Your log is open in another window.</p><Button className="mt-3 min-h-11" variant="outline" onClick={downloadSavedLog}>Download saved log</Button><p className="mt-2 max-w-sm text-sm leading-6 text-white/60">Finish your edits there, then close that Safari tab or Home Screen app. This window will open automatically when the log is available.</p><details className="mt-4 max-w-sm text-sm text-white/60"><summary className="cursor-pointer py-3">Still waiting?</summary><p>Close the other Coach Loop windows, including Safari and the installed app, then return here. You do not need to clear your training data.</p></details></div>;
+    return <div className="max-w-sm text-center"><p>Your log is open in another window.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button className="min-h-11" onClick={onRetry}>Try again</Button><Button className="min-h-11" variant="outline" onClick={downloadSavedLog}>Download saved log</Button></div><p className="mt-3 text-sm leading-6 text-white/60">Finish your edits there, then close that Safari tab or Home Screen app. This window will open automatically when the log is available.</p><details className="mt-4 text-left text-sm text-white/60"><summary className="cursor-pointer py-3">Still waiting?</summary><p>Close the other Coach Loop windows, including Safari and the installed app, then tap Try again. You do not need to clear your training data.</p></details></div>;
   }
   const interrupted = lease === "interrupted";
   return <div className="max-w-sm text-center">

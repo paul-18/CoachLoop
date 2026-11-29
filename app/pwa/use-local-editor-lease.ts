@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { acquireEditorLease, leaseAfterFinish } from "./editor-lease";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { acquireEditorLease, editorLeaseChannelName, leaseAfterFinish } from "./editor-lease";
 
 type Lease = "checking" | "owner" | "busy" | "unsupported" | "interrupted";
+
+const BUSY_RETRY_DELAYS = [100, 250, 500];
 
 /** Keep one writable Coach Loop context for the shared IndexedDB snapshot. */
 export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
   const [lease, setLease] = useState<Lease>("checking");
   const [attempt, setAttempt] = useState(0);
+  const needsReacquireRef = useRef(false);
   const retry = useCallback(() => {
-    setLease("checking");
+    needsReacquireRef.current = false;
+    setLease(current => current === "owner" ? current : "checking");
     setAttempt((value) => value + 1);
   }, []);
   useEffect(() => {
     let disposed = false;
+    let hiddenByPageHide = false;
+    let backoffTimer = 0;
+    let currentRequest: ReturnType<typeof acquireEditorLease> | null = null;
     if (!navigator.locks) {
       // The HTTP development preview is not a secure context, so Web Locks is absent.
       // Production keeps the single-editor guard; this only permits local QA.
@@ -21,36 +28,74 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
       setLease(import.meta.env?.PROD ? "unsupported" : "owner");
       return;
     }
-    // A reload may race the previous document releasing its lock. Stay queued
-    // and open automatically; do not require repeated reloads or storage resets.
-    const waiting = window.setTimeout(() => { if (!disposed) setLease("busy"); }, 750);
-    const request = acquireEditorLease(navigator.locks, () => {
-      window.clearTimeout(waiting);
-      if (!disposed) setLease("owner");
-    });
-    const settle = (settled: "fulfilled" | "rejected", error?: unknown) => {
-      window.clearTimeout(waiting);
-      if (settled === "rejected" && error instanceof DOMException && error.name === "NotAllowedError") setLease("busy");
-      else if (leaseAfterFinish(settled, error, disposed) === "interrupted") setLease("interrupted");
+    const onPageHide = () => { hiddenByPageHide = true; };
+    window.addEventListener("pagehide", onPageHide);
+
+    const tryAcquire = (busyRetryIndex: number) => {
+      if (disposed) return;
+      hiddenByPageHide = false;
+      const req = acquireEditorLease(navigator.locks, () => {
+        if (!disposed) {
+          needsReacquireRef.current = false;
+          setLease("owner");
+        }
+      });
+      currentRequest = req;
+      const settle = (settled: "fulfilled" | "rejected", error?: unknown) => {
+        if (disposed || currentRequest !== req) return;
+        if (settled === "rejected" && error instanceof DOMException && error.name === "NotAllowedError") {
+          if (busyRetryIndex < BUSY_RETRY_DELAYS.length) {
+            backoffTimer = window.setTimeout(() => tryAcquire(busyRetryIndex + 1), BUSY_RETRY_DELAYS[busyRetryIndex]);
+            return;
+          }
+          needsReacquireRef.current = false;
+          setLease("busy");
+          return;
+        }
+        if (hiddenByPageHide) {
+          // Released cleanly for background/bfcache without unmounting app state;
+          // reacquire on return to foreground.
+          needsReacquireRef.current = true;
+          return;
+        }
+        if (leaseAfterFinish(settled, error, disposed) === "interrupted") {
+          needsReacquireRef.current = false;
+          setLease("interrupted");
+        }
+      };
+      void req.finished.then(() => settle("fulfilled"), (error: unknown) => settle("rejected", error));
     };
-    void request.finished.then(() => settle("fulfilled"), (error: unknown) => settle("rejected", error));
-    return () => { disposed = true; window.clearTimeout(waiting); request.dispose(); };
+
+    tryAcquire(0);
+    return () => {
+      disposed = true;
+      window.clearTimeout(backoffTimer);
+      window.removeEventListener("pagehide", onPageHide);
+      currentRequest?.dispose();
+    };
   }, [attempt]);
   useEffect(() => {
-    if (lease !== "interrupted" && lease !== "busy") return;
-    let used = false;
-    const onVisible = () => {
-      if (used || document.visibilityState !== "visible") return;
-      used = true;
-      retry();
+    const onResume = () => {
+      if (document.visibilityState !== "visible") return;
+      if (lease === "interrupted" || lease === "busy" || needsReacquireRef.current) {
+        retry();
+      }
     };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", onVisible);
-    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("pageshow", onResume);
+    window.addEventListener("focus", onResume);
+    let channel: BroadcastChannel | null = null;
+    if (lease === "busy" && typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(editorLeaseChannelName());
+        channel.onmessage = () => retry();
+      } catch { /* Ignore BroadcastChannel restrictions. */ }
+    }
     return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("pageshow", onVisible);
-      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("pageshow", onResume);
+      window.removeEventListener("focus", onResume);
+      channel?.close();
     };
   }, [lease, retry]);
   return { lease, retry };

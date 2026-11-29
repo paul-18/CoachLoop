@@ -1,11 +1,11 @@
-import { localDate, type PinnedBenchmark } from "./training-types";
+import { localDate, timestampMs, type PinnedBenchmark } from "./training-types";
 
 export function benchmarkAttempts(item: PinnedBenchmark) {
   const attempts = [...(item.attempts ?? [])];
   if (item.result && item.testedOn && !attempts.some((entry) => entry.result === item.result && entry.date === item.testedOn)) {
     attempts.push({ id: `legacy-${item.id}-${item.testedOn}`, date: item.testedOn, result: item.result, protocol: item.protocol, updatedAt: item.updatedAt });
   }
-  return attempts.sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt));
+  return attempts.sort((a, b) => b.date.localeCompare(a.date) || timestampMs(b.updatedAt) - timestampMs(a.updatedAt) || b.id.localeCompare(a.id));
 }
 
 export function benchmarkDueDate(item: PinnedBenchmark): string | null {

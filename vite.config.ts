@@ -6,6 +6,7 @@ export default defineConfig({
   base: "./",
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
+  worker: { format: "es" },
   build: {
     outDir: "dist",
     rolldownOptions: {

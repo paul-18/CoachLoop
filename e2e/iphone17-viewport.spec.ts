@@ -48,7 +48,7 @@ test("iPhone 17 viewport: no overflow across views, rest timer aligned, Finish r
   const alignment = await page.evaluate(() => {
     const timerText = document.querySelector(".rest-timer-copy")!.getBoundingClientRect();
     const card = document.querySelector(".exercise-card")!.getBoundingClientRect();
-    const skip = document.querySelector(".rest-timer button")!.getBoundingClientRect();
+    const skip = Array.from(document.querySelectorAll(".rest-timer button")).find((button) => button.textContent?.trim() === "Skip")!.getBoundingClientRect();
     return { timerLeft: timerText.left, cardLeft: card.left, skipRight: skip.right, cardRight: card.right };
   });
   expect(Math.abs(alignment.timerLeft - alignment.cardLeft)).toBeLessThanOrEqual(2);
@@ -112,7 +112,7 @@ test("RestTimer aligns with the exercise column at desktop width too", async ({ 
   const alignment = await page.evaluate(() => {
     const timerText = document.querySelector(".rest-timer-copy")!.getBoundingClientRect();
     const card = document.querySelector(".exercise-card")!.getBoundingClientRect();
-    const skip = document.querySelector(".rest-timer button")!.getBoundingClientRect();
+    const skip = Array.from(document.querySelectorAll(".rest-timer button")).find((button) => button.textContent?.trim() === "Skip")!.getBoundingClientRect();
     return { timerLeft: timerText.left, cardLeft: card.left, skipRight: skip.right, cardRight: card.right };
   });
   expect(Math.abs(alignment.timerLeft - alignment.cardLeft)).toBeLessThanOrEqual(2);

@@ -12,8 +12,7 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 import { type CardioEntry, type ExerciseBlock, type WorkoutSession } from "../domain/training-types";
 
-import { performedDuration, performedDistance, hasCompletedActivityWork, unconfirmedActualActivities, formatMeasure, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
-import { segmentMeasure } from "../domain/activity-segments";
+import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, unconfirmedActualActivities, formatMeasure, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 export type MainView = "today" | "history" | "coach" | "progress" | "settings";
 
@@ -64,11 +63,14 @@ export function DecimalInput({
     }
     baseline.current = value;
   }, [value]);
-  return (
-    <Input
-      {...props}
-      inputMode="decimal"
-      value={raw}
+    const parsedCurrent = raw === "" || raw === "." || raw === "-" ? null : Number(raw);
+    const outOfRange = parsedCurrent !== null && Number.isFinite(parsedCurrent) && parsedCurrent !== clamp(parsedCurrent);
+    return (
+      <Input
+        {...props}
+        aria-invalid={props["aria-invalid"] ?? (outOfRange || undefined)}
+        inputMode="decimal"
+        value={raw}
       onFocus={(event) => {
         focused.current = true;
         baseline.current = value;
@@ -159,8 +161,9 @@ export const summarizeWorkout = (workout: WorkoutSession) => {
     pieces.push(`${usedExercises.length} exercise${usedExercises.length === 1 ? "" : "s"}`);
   }
   if (sets) pieces.push(`${sets} completed set${sets === 1 ? "" : "s"}`);
-  const durationIncomplete = activities.some(activity => { const measure = activity.segments?.length ? segmentMeasure(activity, "duration") : null; return measure !== null && measure.done > 0 && !measure.fullyRecorded; });
-  const distanceIncomplete = activities.some(activity => { const measure = activity.segments?.length ? segmentMeasure(activity, "distance") : null; return measure !== null && measure.done > 0 && !measure.fullyRecorded; });
+  const measures = activities.map(performedActivityMeasure);
+  const durationIncomplete = measures.some(measure => measure.minutesIncomplete);
+  const distanceIncomplete = measures.some(measure => measure.distanceIncomplete);
   if (duration) pieces.push(`${formatMeasure(duration)} cardio min${durationIncomplete ? " · not fully recorded" : ""}`);
   if (distance) pieces.push(`${formatMeasure(distance)} km${distanceIncomplete ? " · not fully recorded" : ""}`);
   if (activities.length && !duration && !distance) {

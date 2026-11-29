@@ -35,7 +35,12 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, localDate, uid, type FieldConflict, type TrainingState, type Unit } from "../domain/training-types";
+import { DEFAULT_QUICK_LOG_ACTIVITIES, localDate, timestampMs, uid, type FieldConflict, type TrainingState, type Unit } from "../domain/training-types";
+
+const previewJson = (value: unknown) => {
+  const json = JSON.stringify(value) ?? "";
+  return json.length > 800 ? `${json.slice(0, 800)}… (${json.length.toLocaleString()} chars)` : json;
+};
 
 import { DecimalInput, shareTextFile, downloadText, formatDate } from "./shared";
 import { cn } from "@/lib/utils";
@@ -73,15 +78,22 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   const [textEdit, setTextEdit] = useState<{ kind: "goal" | "new-goal" | "profile"; index?: number; value: string; starter?: boolean } | null>(null);
   useEffect(() => {
     if (!openSection) return;
+    let raf = 0;
     const target = document.getElementById(openSection);
     if (target instanceof HTMLDetailsElement) target.open = true;
-    target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    raf = window.requestAnimationFrame(() => {
+      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    });
     if (openSection === "coach-profile" && !state.coachProfile.trim()) setTextEdit({ kind: "profile", value: DEFAULT_COACH_PROFILE, starter: true });
     onSectionOpened?.();
+    return () => { if (raf) window.cancelAnimationFrame(raf); };
   }, [openSection, onSectionOpened, state.coachProfile]);
   const { health, refresh: refreshStorageHealth } = useStorageHealth();
   const [recover, setRecover] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [readingBackup, setReadingBackup] = useState(false);
+  const restoreReadRequest = useRef(0);
+  useEffect(() => () => { restoreReadRequest.current++; }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const [snapshots, setSnapshots] = useState<SnapshotMetadata[]>([]);
   const [installed, setInstalled] = useState(false);
@@ -92,9 +104,11 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   const [restoreWarning, setRestoreWarning] = useState<string | null>(null);
   const [restoreWarningAcknowledged, setRestoreWarningAcknowledged] = useState(false);
   const lastBackupAt = state.settings.lastBackupAt;
+  const lastBackupMs = lastBackupAt ? timestampMs(lastBackupAt) : 0;
   const sessionsSinceBackup = state.workouts.filter((workout) => {
-    if (workout.status !== "completed" || !lastBackupAt) return false;
-    return (workout.completedAt ?? workout.updatedAt ?? workout.createdAt) > lastBackupAt;
+    if (workout.status !== "completed") return false;
+    if (!lastBackupAt) return true;
+    return timestampMs(workout.completedAt ?? workout.updatedAt ?? workout.createdAt) > lastBackupMs;
   }).length;
 
   useEffect(() => { setInstalled(window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true); }, []);
@@ -118,9 +132,12 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
     void refreshStorageHealth(true);
     if (demoActive) { toast.error("Exit demo before backing up"); return; }
     try {
-      const text = serializeBackup(portableBackup(canonicalState, state));
+      const backedUpAt = new Date().toISOString();
+      const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
+      const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
+      const text = serializeBackup(portableBackup(canonicalStamped, displayedStamped));
       downloadText(text, `coach-loop-backup-${localDate()}.json`, "application/json");
-      updateSettings((settings) => ({ ...settings, lastBackupAt: new Date().toISOString() }));
+      updateSettings((settings) => ({ ...settings, lastBackupAt: backedUpAt }));
       toast(new Blob([text]).size > LARGE_BACKUP_BYTES ? "Large backup requested. Allow time to save it and confirm it is in Files." : "Backup download requested");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Backup could not be prepared; keep your log"); }
   };
@@ -128,9 +145,12 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
     void refreshStorageHealth(true);
     if (demoActive) { toast.error("Exit demo before backing up"); return; }
     try {
-      const text = serializeBackup(portableBackup(canonicalState, state));
+      const backedUpAt = new Date().toISOString();
+      const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
+      const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
+      const text = serializeBackup(portableBackup(canonicalStamped, displayedStamped));
       await shareTextFile(text, `coach-loop-backup-${localDate()}.json`, "application/json");
-      updateSettings(settings => ({ ...settings, lastBackupAt: new Date().toISOString() }));
+      updateSettings(settings => ({ ...settings, lastBackupAt: backedUpAt }));
       toast("Backup shared; confirm it is saved in Files");
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
@@ -144,13 +164,18 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   };
   const restore = async (file: File) => {
     if (demoActive) { toast.error("Exit demo before restoring a backup"); return; }
+    const id = ++restoreReadRequest.current;
+    setReadingBackup(true);
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup exceeds the 50 MB limit; keep the file and your existing log");
       if (file.size > LARGE_BACKUP_BYTES) toast("Reading large backup…");
       const review = file.size > LARGE_BACKUP_BYTES ? await parseBackupReviewLarge(file) : parseBackupReview(await file.text());
+      if (id !== restoreReadRequest.current) return;
       setRestoreMode("merge"); setRecover(false); setRestoreNotices(review.notices); setRestoreWarning(review.newerReleaseWarning); setRestoreWarningAcknowledged(!review.newerReleaseWarning); setRestoreCandidate(review.state);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "That file is not a valid Coach Loop backup");
+      if (id === restoreReadRequest.current) toast.error(error instanceof Error ? error.message : "That file is not a valid Coach Loop backup");
+    } finally {
+      if (id === restoreReadRequest.current) setReadingBackup(false);
     }
   };
   const restoreReview = useMemo(() => restoreCandidate ? reviewRestore(canonicalState, restoreCandidate, restoreMode, recover) : { review: null, error: "" }, [canonicalState, restoreCandidate, restoreMode, recover]);
@@ -172,12 +197,12 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <p className="text-sm text-white/65">After restore: {restorePreview?.goals.length ?? 0} goals, {restorePreview?.bodyweightEntries.length ?? 0} bodyweight entries; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
         {restoreReview.error && <p role="alert" className="text-sm text-red-200">Could not preview this method: {restoreReview.error} Your log has not changed. You can cancel or choose Complete restore.</p>}
         {provenance.length > 0 && <p className="text-sm text-amber-100">Possible duplicates share an old import origin. All distinct workouts are kept: {provenance.map(group => group.map(w => `${w.name} (${w.date})`).join(", ")).join("; ")}. Review them after restore before deleting anything.</p>}
-        {restorePreview && <details><summary className="min-h-11 cursor-pointer">Review exact changes</summary><div className="space-y-3 break-words text-sm text-white/70">{details.map(item => <details key={item.id}><summary className="min-h-11 cursor-pointer">{item.date} · {item.name}</summary><ul className="list-disc space-y-2 pl-5">{item.lines.map((line, i) => <li key={i}>{line}</li>)}</ul></details>)}{changes?.sections.map(key => <details key={key}><summary className="min-h-11 cursor-pointer">{key}</summary><p>Current: {JSON.stringify(canonicalState[key])}</p><p>After restore: {JSON.stringify(restorePreview[key])}</p></details>)}</div></details>}
+        {restorePreview && <details><summary className="min-h-11 cursor-pointer">Review exact changes</summary><div className="space-y-3 break-words text-sm text-white/70">{details.map(item => <details key={item.id}><summary className="min-h-11 cursor-pointer">{item.date} · {item.name}</summary><ul className="list-disc space-y-2 pl-5">{item.lines.map((line, i) => <li key={i}>{line}</li>)}</ul></details>)}{changes?.sections.map(key => <details key={key}><summary className="min-h-11 cursor-pointer">{key}</summary><p>Current: {previewJson(canonicalState[key])}</p><p>After restore: {previewJson(restorePreview[key])}</p></details>)}</div></details>}
         {restoreMode === "merge" && <><label className="flex min-h-11 items-center gap-3"><Checkbox checked={recover} disabled={restoring} onCheckedChange={value => setRecover(value === true)} />Recover deleted records with new IDs</label><p className="text-sm text-white/60">Use recovery only for accidental deletions. Ordinary merge keeps deletion protection.</p></>}
         <DialogFooter><Button disabled={restoring} variant="outline" onClick={() => setRestoreCandidate(null)}>Cancel</Button><Button disabled={restoring || !restoreReview.review || (Boolean(restoreWarning) && !restoreWarningAcknowledged)} onClick={async () => { if (!restoreCandidate || !restoreReview.review || (restoreWarning && !restoreWarningAcknowledged)) return; setRestoring(true); try { await onRestoreBackup(restoreCandidate, recover, restoreMode, restoreReview.review); setRestoreCandidate(null); toast.success("Backup restored and saved"); } catch (error) { toast.error(error instanceof Error ? error.message : "Restore could not be saved; original log retained"); } finally { setRestoring(false); } }}>{restoring ? "Saving…" : restoreMode === "replace" ? "Complete restore" : "Merge backup"}</Button></DialogFooter></DialogContent></Dialog>
       {Boolean(state.pendingConflicts?.length) && <section className="settings-panel"><h2 className="text-lg font-bold">Needs review · {state.pendingConflicts?.length}</h2><p className="mt-1 text-sm text-white/55">This backup contains unresolved edits. Choose one value for each field.</p><div className="mt-4 space-y-3">{state.pendingConflicts?.map((conflict) => <ConflictReviewItem key={conflict.id} conflict={conflict} onResolve={onResolveConflict} />)}</div></section>}
       <section className="settings-panel">
-        <div className="settings-title"><div><h2>On this device</h2></div><DatabaseBackup className="text-[var(--lime)]" /></div>
+        <div className="settings-title"><div><h2>On this device</h2></div><DatabaseBackup className="shrink-0 text-[var(--lime)]" /></div>
         <p className="text-sm text-white/65">Workouts save in this browser. Download a backup file regularly from below; this edition does not sync between devices.</p>
         <p className="mt-2 text-sm text-white/60">Storage: {health.persisted === true ? "This device is set to keep your log" : health.persisted === false ? "This device may clear storage — keep a backup" : "Storage status unavailable — keep a backup"}{health.usage !== undefined && health.quota ? ` · ${(health.usage / 1048576).toFixed(1)} MB used of ${(health.quota / 1048576).toFixed(0)} MB estimated quota` : ""}</p><details className="settings-sync-details"><summary>Offline files</summary><p>{offlineReady === "ready" ? "Ready for offline use" : offlineReady === "failed" ? "Could not be prepared yet; open while online and try again" : "Preparing…"}</p></details>
         <p className="mt-3 text-sm" role="status">{demoActive ? "Demo · not saved on this device" : localSaveStatus === "error" ? "Latest changes are not saved" : localSaveStatus === "saving" ? "Saving…" : "Saved on this device"} · {APP_RELEASE}{release ? ` · ${release.split(":").at(-1)?.slice(0, 8)}` : ""}</p>
@@ -196,11 +221,11 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         })}</div><Button variant="outline" className="mt-3" onClick={() => updateSettings(settings => { const next = { ...settings }; delete next.quickLogActivities; return next; })}>Restore default shortcuts</Button></div>
       </div></details>
       <section id="backup" className="settings-panel">
-        <div className="settings-title"><div><h2>Backup & export</h2><p>{demoActive ? "Backup, restore, and export are off in demo mode. Exit demo to use your real log." : "Save a backup file for recovery. Merge keeps newer revisions; Complete restore replaces the current log with the backup. Backup export and restore support up to 50 MB. The file is structured workout data this app can read back. Export CSV to view your training in a spreadsheet."}</p></div><DatabaseBackup className="text-[var(--lime)]" /></div>
-        <div className="grid gap-3 sm:grid-cols-2"><Button disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={exportBackup} className={cn("h-12 font-black", demoActive ? "border border-white/10 bg-white/5 text-white/40" : "bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90")}><FileJson /> Download full backup</Button><Button variant="outline" disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={exportCsv} className="h-12 border-white/10 bg-white/[0.025] text-white"><Download /> Export CSV</Button><Button variant="outline" disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => { toast("Opening file chooser…"); fileRef.current?.click(); }} className="h-12 border-white/10 bg-white/[0.025] text-white sm:col-span-2"><Import /> Restore backup</Button><input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void restore(file); event.target.value = ""; }} /></div>
-        <div className="flex flex-wrap gap-3"><Button variant="outline" className="mt-3 min-h-11" disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => void shareBackup()}>Share backup / Save to Files</Button><BackupVerification /></div><p className="mt-4 text-xs leading-5 text-white/60">Last backup requested: {state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt).toLocaleString() : "Never"}.{sessionsSinceBackup > 0 ? ` ${sessionsSinceBackup} completed session${sessionsSinceBackup === 1 ? "" : "s"} since that backup — worth saving a fresh copy.` : ""} Save that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files or a drive you trust. iCloud Drive is not on every device. Verify saved backup lets you inspect the file without restoring it.</p>
+        <div className="settings-title"><div><h2>Backup & export</h2><p>{demoActive ? "Backup, restore, and export are off in demo mode. Exit demo to use your real log." : "Save a backup file for recovery. Merge keeps newer revisions; Complete restore replaces the current log with the backup. Backup export and restore support up to 50 MB. The file is structured workout data this app can read back. Export CSV to view your training in a spreadsheet."}</p></div><DatabaseBackup className="shrink-0 text-[var(--lime)]" /></div>
+        <div className="grid gap-3 sm:grid-cols-2"><Button disabled={demoActive || readingBackup} title={demoActive ? "Disabled in demo mode" : undefined} onClick={exportBackup} className={cn("h-12 font-black", demoActive ? "border border-white/10 bg-white/5 text-white/40" : "bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90")}><FileJson /> Download full backup</Button><Button variant="outline" disabled={demoActive || readingBackup} title={demoActive ? "Disabled in demo mode" : undefined} onClick={exportCsv} className="h-12 border-white/10 bg-white/[0.025] text-white"><Download /> Export CSV</Button><Button variant="outline" disabled={demoActive || readingBackup || restoring} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => { toast("Opening file chooser…"); fileRef.current?.click(); }} className="h-12 border-white/10 bg-white/[0.025] text-white sm:col-span-2"><Import /> {readingBackup ? "Reading backup…" : "Restore backup"}</Button><input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void restore(file); event.target.value = ""; }} /></div>
+        <div className="flex flex-wrap gap-3"><Button variant="outline" className="mt-3 min-h-11" disabled={demoActive || readingBackup} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => void shareBackup()}>Share backup / Save to Files</Button><BackupVerification /></div><p className="mt-4 text-xs leading-5 text-white/60">Last backup requested: {state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt).toLocaleString() : "Never"}.{sessionsSinceBackup > 0 ? ` ${sessionsSinceBackup} completed session${sessionsSinceBackup === 1 ? "" : "s"} ${lastBackupAt ? "since that backup" : "not yet backed up"} — worth saving a ${lastBackupAt ? "fresh " : ""}copy.` : ""} Save that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files or a drive you trust. iCloud Drive is not on every device. Verify saved backup lets you inspect the file without restoring it.</p>
       </section>
-      <details className="page-disclosure" onToggle={event => { if (!demoActive && event.currentTarget.open) void listSnapshots().then(setSnapshots).catch(() => toast.error("Recovery copies could not be read")); }}><summary><span>Recovery copies<small>{demoActive ? "Downloads are off in demo mode" : "Automatic copies saved on this device"}</small></span><ChevronDown /></summary><div className="settings-panel space-y-3"><Button variant="outline" size="sm" disabled={demoActive} onClick={() => void listSnapshots().then(setSnapshots).catch(() => toast.error("Recovery copies could not be read"))}>Refresh copies</Button>{snapshots.length ? snapshots.map((snapshot) => <div key={snapshot.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3"><p className="text-sm">{new Date(snapshot.createdAt).toLocaleString()} · {({ "workout-complete": "Workout saved", "before-start": "Before starting a workout", "before-restore": "Before restoring a backup", "before-reset": "Before resetting data" } as Record<string, string>)[snapshot.reason] ?? "Saved checkpoint"}</p><Button size="sm" variant="outline" disabled={demoActive} onClick={() => void loadSnapshot(snapshot.id).then((copy) => { if (copy) downloadText(JSON.stringify(copy.state, null, 2), `coach-loop-recovery-${copy.id}.json`, "application/json"); }).catch(() => toast.error("Copy could not be downloaded"))}>Download copy</Button></div>) : <p className="text-sm text-white/50">{demoActive ? "Exit demo to download a recovery copy." : "No recovery copies yet."}</p>}</div></details>
+      <details className="page-disclosure" onToggle={event => { if (!demoActive && event.currentTarget.open) void listSnapshots().then(setSnapshots).catch(() => toast.error("Recovery copies could not be read")); }}><summary><span>Recovery copies<small>{demoActive ? "Downloads are off in demo mode" : "Automatic copies saved on this device"}</small></span><ChevronDown /></summary><div className="settings-panel space-y-3"><Button variant="outline" size="sm" disabled={demoActive} onClick={() => void listSnapshots().then(setSnapshots).catch(() => toast.error("Recovery copies could not be read"))}>Refresh copies</Button>{snapshots.length ? snapshots.map((snapshot) => <div key={snapshot.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3"><p className="text-sm">{new Date(snapshot.createdAt).toLocaleString()} · {({ "workout-complete": "Workout saved", "before-start": "Before starting a workout", "before-skip": "Before skipping a planned workout", "before-evidence-migration": "Before data format upgrade", "before-restore": "Before restoring a backup", "before-reset": "Before resetting data" } as Record<string, string>)[snapshot.reason] ?? "Saved checkpoint"}</p><Button size="sm" variant="outline" disabled={demoActive} onClick={() => void loadSnapshot(snapshot.id).then((copy) => { if (copy) downloadText(JSON.stringify(copy.state, null, 2), `coach-loop-recovery-${copy.id}.json`, "application/json"); }).catch(() => toast.error("Copy could not be downloaded"))}>Download copy</Button></div>) : <p className="text-sm text-white/50">{demoActive ? "Exit demo to download a recovery copy." : "No recovery copies yet."}</p>}</div></details>
       <details id="training-goals" className="settings-panel profile-editor">
         <summary><span><strong>Training goals</strong><small>{goalsAreStarter(state.goals, state.settings.defaultUnit) ? "Starter goals · edit anytime" : "Included in every coach brief"}</small></span><ChevronDown /></summary>
         <div className="pt-4">
@@ -232,6 +257,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           <label className="field-label">Default rest (seconds)<DecimalInput min={0} max={3600} value={state.settings.defaultRestSec} onValueChange={(defaultRestSec) => updateSettings((settings) => ({ ...settings, defaultRestSec: defaultRestSec ?? 0 }))} className="mt-2 border-white/8 bg-black/15" /></label>
           <label className="field-label">Pound bar weight<DecimalInput min={0} max={200} value={state.settings.barWeightLb} onValueChange={(barWeightLb) => updateSettings((settings) => ({ ...settings, barWeightLb: barWeightLb ?? 45 }))} className="mt-2 border-white/8 bg-black/15" /></label>
           <label className="field-label">Kilogram bar weight<DecimalInput min={0} max={100} value={state.settings.barWeightKg} onValueChange={(barWeightKg) => updateSettings((settings) => ({ ...settings, barWeightKg: barWeightKg ?? 20 }))} className="mt-2 border-white/8 bg-black/15" /></label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 pt-1 text-sm text-white/85 sm:col-span-2"><Checkbox checked={state.settings.restTimerSound !== false} onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, restTimerSound: checked === true }))} />Rest timer chime when countdown ends</label>
         </div>
         </div>
       </details>
@@ -268,7 +294,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       {!installed && <details className="settings-panel profile-editor">
         <summary><span><strong>Install on iPhone</strong><small>Home Screen and offline use</small></span><ChevronDown /></summary>
         <div className="pt-4">
-        <div className="settings-title"><div><h2>Install on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen. The tracker works offline after the first load.</p></div><Save className="text-sky-300" /></div>
+        <div className="settings-title"><div><h2>Install on iPhone</h2><p>In Safari, tap Share, then Add to Home Screen. The tracker works offline after the first load.</p></div><Save className="shrink-0 text-sky-300" /></div>
         </div>
       </details>}
       {onEnterDemo && !demoActive && <details className="settings-panel profile-editor"><summary><span><strong>Explore a sample log</strong><small>Sample log in this window only</small></span><ChevronDown /></summary><div className="pt-4"><p className="text-sm text-white/65">Opens sample workouts in this window. Your saved log is not changed. Exit demo, or refresh the page, to come back. Changes are discarded when you exit or refresh.</p><Button type="button" variant="outline" className="mt-3" onClick={onEnterDemo}>Explore a sample log</Button></div></details>}

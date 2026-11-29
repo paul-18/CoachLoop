@@ -8,8 +8,8 @@ const { environment, until, wait } = require("./helpers/dom-environment.cjs");
 
 test('skip planned workout commits through commitState and leaves non-planned sessions untouched', () => {
   const controller = fs.readFileSync(require.resolve('../app/shell/use-workout-controller.ts'), 'utf8');
-  assert.match(controller, /void commitState\(\(current\) => \{[\s\S]*?skipPlannedWorkoutState\(current, id, reason, skippedAt\)/);
-  assert.match(controller, /\}\)\.catch\(saveFailure\);/);
+  assert.match(controller, /commitState\(\(current\) => \{[\s\S]*?skipPlannedWorkoutState\(current, id, reason, skippedAt\)/);
+  assert.match(controller, /catch \(error\) \{[\s\S]*?saveFailure\(error\)/);
 
   const { defaultState, makeWorkout } = require('../app/domain/training-types.ts');
   const state = defaultState();

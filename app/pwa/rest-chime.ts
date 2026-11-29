@@ -6,39 +6,73 @@
 
 let sharedContext: AudioContext | null = null;
 
+function ensureContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (sharedContext && sharedContext.state === "closed") sharedContext = null;
+  if (!sharedContext) {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    sharedContext = new Ctor();
+  }
+  return sharedContext;
+}
+
 export function unlockRestAudio() {
   try {
-    if (typeof window === "undefined") return;
-    if (!sharedContext) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      sharedContext = new Ctor();
+    const ctx = ensureContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended" || (ctx.state as string) === "interrupted") {
+      void ctx.resume().catch(() => undefined);
     }
-    if (sharedContext.state === "suspended") void sharedContext.resume();
   } catch {
     sharedContext = null;
   }
 }
 
+export function suspendRestChime() {
+  try {
+    if (sharedContext && sharedContext.state === "running") {
+      void sharedContext.suspend().catch(() => undefined);
+    }
+  } catch {
+    // Ignore audio suspend failures.
+  }
+}
+
 export function playRestChime() {
   try {
-    if (!sharedContext || sharedContext.state !== "running") return;
     const ctx = sharedContext;
-    const start = ctx.currentTime + 0.01;
-    [880, 1174.66].forEach((frequency, index) => {
-      const offset = index * 0.18;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start + offset);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.16);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start + offset);
-      osc.stop(start + offset + 0.18);
-    });
+    if (!ctx || ctx.state === "closed") return;
+    if ((ctx.state as string) === "interrupted" || ctx.state === "suspended") {
+      void ctx.resume().then(() => {
+        if (ctx.state === "running") triggerBeeps(ctx);
+      }).catch(() => undefined);
+      return;
+    }
+    if (ctx.state !== "running") return;
+    triggerBeeps(ctx);
   } catch {
     // Audio is best-effort; the "Rest complete" toast still fires.
   }
+}
+
+function triggerBeeps(ctx: AudioContext) {
+  const start = ctx.currentTime + 0.01;
+  [880, 1174.66].forEach((frequency, index) => {
+    const offset = index * 0.18;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.onended = () => {
+      try { osc.disconnect(); } catch { /* Already disconnected. */ }
+      try { gain.disconnect(); } catch { /* Already disconnected. */ }
+    };
+    osc.start(start + offset);
+    osc.stop(start + offset + 0.18);
+  });
 }

@@ -1,4 +1,4 @@
-import { canonicalExerciseName } from "./exercise-identity";
+import { canonicalExerciseName, exerciseKey as identityExerciseKey } from "./exercise-identity";
 import { convertWeight, parseExactReps, performedReps } from "./training-metrics";
 import { localDate, type CoverageMuscle, type ExerciseMuscleTarget, type TrainingState, type Unit } from "./training-types";
 import { dateInWindow } from "./training-insights";
@@ -10,7 +10,7 @@ export type MuscleCoverage = { muscle: MuscleGroup; effectiveSets: number; days:
 export const MUSCLE_GROUPS: MuscleGroup[] = ["Chest", "Lats", "Upper back", "Front delts", "Side delts", "Rear delts", "Biceps", "Triceps", "Abs", "Quads", "Hamstrings", "Glutes", "Calves"];
 const groups = MUSCLE_GROUPS;
 
-const exerciseKey = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+const exerciseKey = identityExerciseKey;
 
 export const normalizeExerciseMuscleOverrides = (value: unknown): Record<string, ExerciseMuscleTarget> => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -25,25 +25,26 @@ export const normalizeExerciseMuscleOverrides = (value: unknown): Record<string,
 };
 
 export const targetForCoverage = (exerciseName: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
-  const custom = overrides[exerciseKey(exerciseName)];
+  const legacyKey = exerciseName.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  const custom = overrides[exerciseKey(exerciseName)] ?? overrides[legacyKey];
   if (custom?.primary.length && !custom.deletedAt) return custom;
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
-  if (/\b(?:bench press|push ?ups?|chest press|chest fly|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
+  if (/\b(?:bench press|push ?ups?|chest press|chest fly(?:es|s)?|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
   if (/\b(?:weighted )?dips?\b/.test(name)) return { primary: ["Chest", "Triceps"], secondary: ["Front delts"] };
-  if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:down)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back"] };
-  if (/\b(?:rows?|face pull)\b/.test(name)) return { primary: ["Upper back"], secondary: [/\bface pull\b/.test(name) ? "Rear delts" : "Lats", "Biceps"] };
-  if (/\blateral raise\b/.test(name)) return { primary: ["Side delts"] };
-  if (/\b(?:rear delt|reverse fly)\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
+  if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:downs?)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back"] };
+  if (/\b(?:rows?|face pulls?)\b/.test(name)) return { primary: ["Upper back"], secondary: [/\bface pulls?\b/.test(name) ? "Rear delts" : "Lats", "Biceps"] };
+  if (/\blateral raises?\b/.test(name)) return { primary: ["Side delts"] };
+  if (/\b(?:rear delts?|reverse fly(?:es|s)?)\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (/\b(?:shoulder press|overhead press|military press)\b/.test(name)) return { primary: ["Front delts"], secondary: ["Triceps", "Side delts"] };
-  if (/\b(?:leg curl|hamstring curl|nordic curl)\b/.test(name)) return { primary: ["Hamstrings"] };
+  if (/\b(?:leg curls?|hamstring curls?|nordic curls?)\b/.test(name)) return { primary: ["Hamstrings"] };
   if (/\bcurls?\b/.test(name)) return { primary: ["Biceps"] };
-  if (/\b(?:triceps|skull crusher|rope push|pushdown)\b/.test(name)) return { primary: ["Triceps"] };
-  if (/\b(?:squats?|leg press|split squat|lunges?|step ups?)\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes"] };
-  if (/\b(?:deadlift|romanian|rdl|good morning|back extension)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
-  if (/\bleg extension\b/.test(name)) return { primary: ["Quads"] };
-  if (/\b(?:hip thrust|glute bridge)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
-  if (/\bcalves?\b/.test(name)) return { primary: ["Calves"] };
-  if (/\b(?:crunch|leg raise|plank|pallof|dead bug|ab wheel|ab rollout)\b/.test(name)) return { primary: ["Abs"] };
+  if (/\b(?:triceps?|skull crushers?|rope push(?:downs?)?|pushdowns?)\b/.test(name)) return { primary: ["Triceps"] };
+  if (/\b(?:squats?|leg press|split squats?|lunges?|step ups?)\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes"] };
+  if (/\b(?:deadlifts?|romanian|rdls?|good mornings?|back extensions?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
+  if (/\bleg extensions?\b/.test(name)) return { primary: ["Quads"] };
+  if (/\b(?:hip thrusts?|glute bridges?)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
+  if (/\b(?:calf|calves)\b/.test(name)) return { primary: ["Calves"] };
+  if (/\b(?:crunch(?:es)?|leg raises?|planks?|pallof|dead bugs?|ab wheels?|ab rollouts?)\b/.test(name)) return { primary: ["Abs"] };
   return null;
 };
 
@@ -120,9 +121,15 @@ import { hasCompletedActivityWork, performedActivityMeasure } from "./completion
 type ActivityTotals = { sessions: number; minutes: number; distanceKm: number; dates: string[]; minutesIncomplete: boolean; distanceIncomplete: boolean };
 const emptyActivityTotals = (): ActivityTotals => ({ sessions: 0, minutes: 0, distanceKm: 0, dates: [], minutesIncomplete: false, distanceIncomplete: false });
 
-export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, days = 7) => {
+export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, days = 7, today = localDate()) => {
   const result = { runs: emptyActivityTotals(), waterPolo: emptyActivityTotals(), rucks: { ...emptyActivityTotals(), loadDistance: 0, unit }, circuits: emptyActivityTotals() };
-  state.workouts.filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days)).forEach((workout) => {
+  const counted = new Map<ActivityTotals, Set<string>>([
+    [result.runs, new Set()],
+    [result.waterPolo, new Set()],
+    [result.rucks, new Set()],
+    [result.circuits, new Set()],
+  ]);
+  state.workouts.filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today)).forEach((workout) => {
     let loggedCircuit = false;
     workout.cardio.forEach((item) => {
       if (!hasCompletedActivityWork(item)) return;
@@ -133,7 +140,11 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
       const distance = measure.distanceKm ?? 0;
       if (measure.minutesIncomplete) totals.minutesIncomplete = true;
       if (measure.distanceIncomplete) totals.distanceIncomplete = true;
-      totals.sessions += 1;
+      const seen = counted.get(totals)!;
+      if (!seen.has(workout.id)) {
+        seen.add(workout.id);
+        totals.sessions += 1;
+      }
       totals.minutes += minutes;
       totals.distanceKm += distance;
       if (!totals.dates.includes(workout.date)) totals.dates.push(workout.date);
@@ -143,8 +154,12 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
     // A manually titled circuit still counts as a session when its movements
     // were logged as sets instead of as a circuit activity.
     if (!loggedCircuit && /\bcircuit\b/i.test(workout.name) && !/\bforce\b/i.test(workout.name) && !workout.cardio.some((item) => item.completed && item.activityType === "force") && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed))) {
-      result.circuits.sessions += 1;
-      result.circuits.dates.push(workout.date);
+      const seenCircuits = counted.get(result.circuits)!;
+      if (!seenCircuits.has(workout.id)) {
+        seenCircuits.add(workout.id);
+        result.circuits.sessions += 1;
+      }
+      if (!result.circuits.dates.includes(workout.date)) result.circuits.dates.push(workout.date);
     }
   });
   return result;

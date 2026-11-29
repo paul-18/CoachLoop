@@ -1,6 +1,6 @@
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { convertWeight, estimatedOneRepMax, formatLoad, isPrimaryStrengthExercise, parseExactReps, performedReps, performedWeight } from "./training-metrics";
-import type { LoadType, TrainingState, WeightMode, WorkoutSession } from "./training-types";
+import { timestampMs, type LoadType, type TrainingState, type WeightMode, type WorkoutSession } from "./training-types";
 
 export type PersonalRecordKind = "Load PR" | "e1RM PR" | "Rep PR";
 
@@ -25,9 +25,7 @@ const isPriorWorkout = (candidate: WorkoutSession, target: WorkoutSession): bool
   if (candidate.status !== "completed" || candidate.id === target.id) return false;
   if (candidate.date !== target.date) return candidate.date < target.date;
   if (target.status !== "completed") return true;
-  const candidateTime = candidate.completedAt ?? candidate.createdAt;
-  const targetTime = target.completedAt ?? target.createdAt;
-  return candidateTime < targetTime;
+  return timestampMs(candidate.completedAt ?? candidate.createdAt) < timestampMs(target.completedAt ?? target.createdAt);
 };
 
 const bucketKey = (identity: string, loadType: LoadType, weightMode: WeightMode) =>
@@ -115,6 +113,7 @@ export function workoutPersonalRecords(
         if (!bucket?.hasPrior) continue;
         const normWeight = Number(convertWeight(weight, set.unit, targetUnit).toFixed(4));
         const e1rm = primary && set.weightMode === "total" ? estimatedOneRepMax(normWeight, reps) : null;
+        const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
         const maxRepsAtOrAbove = bucket.sets
           .filter((item) => item.weight >= normWeight - 1e-6)
           .reduce((max, item) => Math.max(max, item.reps), 0);
@@ -124,7 +123,7 @@ export function workoutPersonalRecords(
           kind = "Load PR";
         } else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) {
           kind = "e1RM PR";
-        } else if (maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove) {
+        } else if (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove) {
           kind = "Rep PR";
         }
 

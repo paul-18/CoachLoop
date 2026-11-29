@@ -1,10 +1,12 @@
-import { performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { performedDuration, performedDistance, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { normalizedBlockOrder } from "../domain/block-order";
+import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { formatSegmentMeasure, hasSegmentPrescription, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 import { hyroxExport } from "../domain/hyrox";
 import { FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER } from "./fitlog";
 import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
-import { benchmarkDueDate } from "../domain/benchmarks";
-import { localDate } from "../domain/training-types";
+import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
+import { localDate, timestampMs } from "../domain/training-types";
 import { localDateDaysEarlier } from "../domain/training-insights";
 import type {
   CoachOptions,
@@ -75,17 +77,17 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
 export const workoutToText = (workout: WorkoutSession, includePlanned = true) => {
   const lines = [`${workout.date} — ${workout.name}`];
   if (workout.status === "completed" && !hasTrainingEvidence(workout)) lines.push("Saved session · no completed working training evidence recorded (excluded from training-day counts).");
-  if (workout.hyrox) return [...lines, ...hyroxExport(workout, true), ...(workout.notes ? [`Your notes: ${workout.notes}`] : [])].join("\n");
+  if (workout.hyrox) return [
+    ...lines,
+    ...hyroxExport(workout, true),
+    ...(workout.sessionRpe ? [`Session effort: ${workout.sessionRpe}/10`] : []),
+    ...(workout.notes ? [`Your notes: ${workout.notes}`] : []),
+  ].join("\n");
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
-  const seen = new Set<string>();
-  const order = [...(workout.blockOrder ?? [])];
-  workout.exercises.forEach((item) => { if (!order.some((block) => block.id === item.id)) order.push({ type: "exercise", id: item.id }); });
-  workout.cardio.forEach((item) => { if (!order.some((block) => block.id === item.id)) order.push({ type: "activity", id: item.id }); });
+  const order = normalizedBlockOrder(workout);
   order.forEach((block) => {
-    if (seen.has(block.id)) return;
-    seen.add(block.id);
     if (block.type === "exercise") {
       const exercise = exerciseById.get(block.id);
       if (!exercise) return;
@@ -102,22 +104,42 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       lines.push("- SKIPPED");
       return;
     }
-    const activityDone = activity.segments?.length ? hasCompletedActivityWork(activity) : activity.completed;
+    const activityDone = hasCompletedActivityWork(activity);
     if (activity.segments?.length) {
-      if (activity.completedAsPlanned && hasSegmentPrescription(activity)) lines.push("- Completed as prescribed");
+      if (activityDone && activity.completedAsPlanned && hasSegmentPrescription(activity)) lines.push("- Completed as prescribed");
       lines.push(`- Segments: ${segmentCountLabel(activity.segments)}`);
-      const duration = segmentMeasure(activity, "duration");
-      const distance = segmentMeasure(activity, "distance");
-      lines.push(`- Total duration: ${formatSegmentMeasure(duration, "duration")}`);
-      if (!duration?.fullyRecorded && (activity.actualDurationMin !== null || activity.plannedDurationMin !== null)) {
-        const sessionMin = activity.actualDurationMin ?? activity.plannedDurationMin!;
-        lines.push(`- Session duration: ${formatMeasure(sessionMin)} min${activity.actualDurationMin === null ? " as prescribed" : ""}`);
-      }
-      lines.push(`- Total distance: ${formatSegmentMeasure(distance, "distance")}`);
-      if (activity.activityType === "run") {
-        lines.push(`- Running only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "run"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "run"), "distance")}`);
-        lines.push(`- Walking only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "walk"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "walk"), "distance")}`);
-        if (activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
+      if (activityDone) {
+        const measure = performedActivityMeasure(activity);
+        const duration = segmentMeasure(activity, "duration");
+        const distance = segmentMeasure(activity, "distance");
+        if (activity.actualDurationMin !== null) {
+          lines.push(`- Total duration: ${formatMeasure(activity.actualDurationMin)} min`);
+          if (duration?.fullyRecorded && duration.value !== null) {
+            lines.push(`- Segment duration breakdown: ${formatSegmentMeasure(duration, "duration")}`);
+          }
+        } else {
+          lines.push(`- Total duration: ${measure.minutesIncomplete ? "Not fully recorded" : formatSegmentMeasure(duration, "duration")}`);
+          if (!duration?.fullyRecorded && activity.plannedDurationMin !== null) {
+            lines.push(`- Session duration: ${formatMeasure(activity.plannedDurationMin)} min as prescribed`);
+          }
+        }
+        if (activity.actualDistanceKm !== null) {
+          lines.push(`- Total distance: ${formatMeasure(activity.actualDistanceKm)} km`);
+          if (distance?.fullyRecorded && distance.value !== null) {
+            lines.push(`- Segment distance breakdown: ${formatSegmentMeasure(distance, "distance")}`);
+          }
+        } else {
+          lines.push(`- Total distance: ${measure.distanceIncomplete ? "Not fully recorded" : formatSegmentMeasure(distance, "distance")}`);
+        }
+        if (activity.activityType === "run") {
+          if (activity.segments.some((segment) => segment.kind === "run")) {
+            lines.push(`- Running only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "run"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "run"), "distance")}`);
+          }
+          if (activity.segments.some((segment) => segment.kind === "walk")) {
+            lines.push(`- Walking only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "walk"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "walk"), "distance")}`);
+          }
+          if (activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
+        }
       }
       const segmentLine = (segment: NonNullable<typeof activity.segments>[number]) => {
         const values = segment.status === "completed"
@@ -180,7 +202,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       if (activity.elevationM !== null) lines.push(`- Elevation: ${activity.elevationM} m`);
       if (activity.activityType === "ruck" && activity.ruckLoad !== null) lines.push(`- Ruck load: ${activity.ruckLoad} ${activity.ruckLoadUnit}`);
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
-      else if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
+      if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
       if (activity.effort) lines.push(`- Effort: ${activity.effort}/10`);
       if (activity.notes) lines.push(`- Your notes: ${activity.notes}`);
     }
@@ -200,7 +222,7 @@ export const buildQuickTrainingExtract = (
 ) => {
   const completed = state.workouts
     .filter((workout) => workout.status === "completed" && workout.date <= today)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.completedAt ?? a.createdAt).localeCompare(b.completedAt ?? b.createdAt));
+    .sort((a, b) => a.date.localeCompare(b.date) || timestampMs(a.completedAt ?? a.createdAt) - timestampMs(b.completedAt ?? b.createdAt));
   const daysAgo = range === "today" ? 0
     : range === "two-days" ? 1
     : range === "seven-days" ? 6
@@ -233,43 +255,47 @@ export const buildCoachPrompt = (
   const cutoff = new Date(`${today}T12:00:00`);
   cutoff.setDate(cutoff.getDate() - Math.max(0, options.days - 1));
   const cutoffDate = options.since ?? localDate(cutoff);
-  const sinceAt = options.sinceAt ?? null;
+  const sinceAtMs = options.sinceAt ? timestampMs(options.sinceAt) : null;
   const completed = state.workouts
     .filter((workout) => workout.status === "completed" && workout.date <= today)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
+    .sort((a, b) => a.date.localeCompare(b.date) || timestampMs(a.completedAt) - timestampMs(b.completedAt));
   const workouts = options.since
-    ? completed.filter((workout) => workout.date >= cutoffDate || Boolean(sinceAt && (workout.updatedAt ?? workout.completedAt ?? workout.createdAt) >= sinceAt))
+    ? completed.filter((workout) => workout.date >= cutoffDate || Boolean(sinceAtMs !== null && timestampMs(workout.updatedAt ?? workout.completedAt ?? workout.createdAt) >= sinceAtMs))
     : options.days === 0
     ? completed.slice(-1)
     : completed.filter((workout) => workout.date >= cutoffDate);
   const skipped = state.workouts
     .filter(
       (workout) =>
-        (Boolean(options.since) || options.days !== 0) && workout.status === "skipped" && workout.date <= today && (workout.date >= cutoffDate || Boolean(sinceAt && (workout.updatedAt ?? workout.skippedAt ?? workout.createdAt) >= sinceAt)),
+        (Boolean(options.since) || options.days !== 0) && workout.status === "skipped" && workout.date <= today && (workout.date >= cutoffDate || Boolean(sinceAtMs !== null && timestampMs(workout.updatedAt ?? workout.skippedAt ?? workout.createdAt) >= sinceAtMs)),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
   const planned = state.workouts
     .filter((workout) => workout.status === "planned" && !workout.isTemplate)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const active = state.activeWorkoutId
-    ? state.workouts.find((workout) => workout.id === state.activeWorkoutId && workout.status === "active")
-    : undefined;
+  const selectedActive = selectedActiveWorkout(state);
+  const active = selectedActive && selectedActive.date <= today ? selectedActive : undefined;
 
   const records = personalRecords(state, today);
-  const bodyweight = [...state.bodyweightEntries].filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const waist = [...(state.waistEntries ?? [])].filter(e=>!e.deletedAt && e.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const bodyweight = [...state.bodyweightEntries].filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || timestampMs(b.updatedAt) - timestampMs(a.updatedAt))[0];
+  const waist = [...(state.waistEntries ?? [])].filter(e => !e.deletedAt && e.date <= today).sort((a, b) => b.date.localeCompare(a.date) || timestampMs(b.updatedAt) - timestampMs(a.updatedAt))[0];
   const schedule = [
     ...state.scheduleContext.events.filter((entry) => !entry.deletedAt && entry.date >= today).sort((a, b) => a.date.localeCompare(b.date)).map((entry) => `- ${entry.date}: ${entry.label}`),
     ...state.scheduleContext.phases.filter((phase) => !phase.deletedAt && phase.end >= today).sort((a, b) => a.start.localeCompare(b.start)).map((phase) => `- ${phase.start} to ${phase.end}: ${phase.label}`),
   ];
   const recentTestCutoff = new Date(`${today}T12:00:00Z`);
   recentTestCutoff.setUTCDate(recentTestCutoff.getUTCDate() - 28);
+  const recentCutoffStr = recentTestCutoff.toISOString().slice(0, 10);
   const nearTestHorizon = new Date(`${today}T12:00:00Z`);
   nearTestHorizon.setUTCDate(nearTestHorizon.getUTCDate() + 14);
+  const nearHorizonStr = nearTestHorizon.toISOString().slice(0, 10);
   const benchmarks = (state.benchmarks ?? []).filter((item) => !item.deletedAt).flatMap((item) => {
-    const due = benchmarkDueDate(item);
-    if (!(due && due <= nearTestHorizon.toISOString().slice(0, 10)) && !(item.testedOn && item.testedOn >= recentTestCutoff.toISOString().slice(0, 10) && item.testedOn <= today)) return [];
-    return [`- ${item.name}${item.protocol ? ` (${item.protocol})` : ""}: ${item.result ? `${item.result} on ${item.testedOn}` : "no result"}${due ? `; re-test ${due}` : ""}`];
+    const asOfAttempt = benchmarkAttempts(item).find((attempt) => attempt.date <= today);
+    if (!asOfAttempt) return [];
+    const asOfItem = { ...item, testedOn: asOfAttempt.date, result: asOfAttempt.result, protocol: asOfAttempt.protocol };
+    const due = benchmarkDueDate(asOfItem);
+    if (!(due && due <= nearHorizonStr) && !(asOfAttempt.date >= recentCutoffStr && asOfAttempt.date <= today)) return [];
+    return [`- ${item.name}${asOfAttempt.protocol ? ` (${asOfAttempt.protocol})` : ""}: ${asOfAttempt.result ? `${asOfAttempt.result} on ${asOfAttempt.date}` : "no result"}${due ? `; re-test ${due}` : ""}`];
   });
   const opening = options.mode === "new"
     ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.

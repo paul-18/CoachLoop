@@ -8,7 +8,7 @@ export function useLocalDay() {
       if (document.visibilityState !== "visible") return;
       setDay(localDate()); clearTimeout(timer);
       const next = new Date(); next.setHours(24, 0, 1, 0);
-      timer = setTimeout(refresh, next.getTime() - Date.now());
+      timer = setTimeout(refresh, Math.max(1000, next.getTime() - Date.now()));
     };
     refresh();
     document.addEventListener("visibilitychange", refresh);

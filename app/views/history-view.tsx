@@ -30,7 +30,7 @@ import { localDate, type TrainingState, type Unit, type WorkoutSession } from ".
 import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { FirstWorkoutNote } from "./first-workout-note";
 
-import { performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
@@ -184,12 +184,8 @@ export function HistoryView({
   const [exportTo, setExportTo] = useState("");
   const [exportExercise, setExportExercise] = useState("");
   const exportText = useMemo(() => exportOpen ? exportCompletedHistory(state, { from: exportFrom, to: exportTo, exercise: exportExercise }) : "", [exportOpen, state, exportFrom, exportTo, exportExercise]);
+  const exportTitleRef = useRef<HTMLHeadingElement>(null);
   const exportExercises = useMemo(() => exportOpen ? [...new Set(state.workouts.filter((workout) => workout.status === "completed").flatMap((workout) => workout.exercises.filter((exercise) => exercise.sets.some((set) => set.completed)).map((exercise) => exercise.name.trim())))].sort((a, b) => a.localeCompare(b)) : [], [state.workouts, exportOpen]);
-  const isWorkoutFullySkipped = (workout: WorkoutSession) =>
-    workout.status === "skipped" ||
-    ((workout.exercises.some((e) => e.sets.some((s) => s.skipped)) || workout.cardio.some((c) => c.skipped)) &&
-      !workout.exercises.some((e) => e.sets.some((s) => s.completed)) &&
-      !workout.cardio.some((c) => hasCompletedActivityWork(c)));
   const workouts = useMemo(() => [...state.workouts]
     .filter((workout) => workout.status === "completed" || workout.status === "skipped")
     .filter((workout) => {
@@ -238,8 +234,8 @@ export function HistoryView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
       <section className="topline"><h1>History</h1><DropdownMenu><DropdownMenuTrigger asChild><Button ref={historyOptionsRef} size="icon" variant="ghost" aria-label="History options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white"><DropdownMenuItem disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onSelect={() => setExportOpen(true)}><Download /> Export history</DropdownMenuItem></DropdownMenuContent></DropdownMenu></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto overflow-x-hidden max-w-[calc(100vw-2rem)] border-white/10 bg-[#151713] text-white sm:max-w-lg">
-          <DialogHeader><DialogTitle>Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
+        <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto overflow-x-hidden max-w-[calc(100vw-2rem)] border-white/10 bg-[#151713] text-white sm:max-w-lg">
+          <DialogHeader><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="field-label block min-w-0">From<Input type="date" value={exportFrom} onChange={(event) => setExportFrom(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
             <label className="field-label block min-w-0">To<Input type="date" value={exportTo} onChange={(event) => setExportTo(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>

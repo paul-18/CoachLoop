@@ -34,21 +34,50 @@ export const performedDistance = (activity: CardioEntry) => {
   return null;
 };
 
+export const DISTANCE_ACTIVITY_TYPES = ["run", "ruck", "swim", "bike", "row", "walk", "hike"] as const;
+export const isDistanceActivityType = (type: CardioEntry["activityType"]) =>
+  (DISTANCE_ACTIVITY_TYPES as readonly string[]).includes(type);
+
 /** One shared performed measure for an activity, used by every view that
  * totals it (History, Progress cards, Activity histories, Monthly review,
  * coach export): the summary wins and the segments are the breakdown. An
  * activity is "not fully recorded" only when it has completed work whose
- * segments are partly recorded and there is no summary to stand in. */
+ * segments or efforts are partly recorded and there is no summary to stand in. */
 export const performedActivityMeasure = (activity: CardioEntry) => {
   const minutes = performedDuration(activity);
   const distanceKm = performedDistance(activity);
-  const durationMeasure = activity.segments?.length ? segmentMeasure(activity, "duration") : null;
-  const distanceMeasure = activity.segments?.length ? segmentMeasure(activity, "distance") : null;
+  if (activity.segments?.length) {
+    const durationMeasure = segmentMeasure(activity, "duration");
+    const distanceMeasure = segmentMeasure(activity, "distance");
+    return {
+      minutes,
+      distanceKm,
+      minutesIncomplete: minutes === null && durationMeasure !== null && durationMeasure.done > 0 && !durationMeasure.fullyRecorded,
+      distanceIncomplete: distanceKm === null && distanceMeasure !== null && distanceMeasure.done > 0 && !distanceMeasure.fullyRecorded,
+    };
+  }
+  if (activity.efforts?.length) {
+    const completedEfforts = activity.efforts.filter((effort) => effort.completed);
+    return {
+      minutes,
+      distanceKm,
+      minutesIncomplete:
+        minutes === null &&
+        completedEfforts.length > 0 &&
+        completedEfforts.some((effort) => effort.actualDurationSec !== null || effort.plannedDurationSec !== null) &&
+        completedEfforts.some((effort) => effort.actualDurationSec === null),
+      distanceIncomplete:
+        distanceKm === null &&
+        completedEfforts.length > 0 &&
+        completedEfforts.some((effort) => effort.actualDistanceM !== null || effort.plannedDistanceM !== null) &&
+        completedEfforts.some((effort) => effort.actualDistanceM === null),
+    };
+  }
   return {
     minutes,
     distanceKm,
-    minutesIncomplete: minutes === null && ((durationMeasure !== null && durationMeasure.done > 0 && !durationMeasure.fullyRecorded) || durationMeasure === null),
-    distanceIncomplete: distanceKm === null && ((distanceMeasure !== null && distanceMeasure.done > 0 && !distanceMeasure.fullyRecorded) || distanceMeasure === null),
+    minutesIncomplete: activity.completed && minutes === null && activity.plannedDurationMin !== null,
+    distanceIncomplete: activity.completed && distanceKm === null && activity.plannedDistanceKm !== null,
   };
 };
 
@@ -82,7 +111,7 @@ export const parseExactReps = (value: string) => {
   const trimmed = value.trim();
   if (!/^[1-9]\d*$/.test(trimmed)) return null;
   const number = Number(trimmed);
-  return Number.isFinite(number) && number > 0 ? number : null;
+  return Number.isFinite(number) && number > 0 && number <= 5000 ? number : null;
 };
 
 /** Validation for actual evidence, not editable prescription ranges. Legacy
@@ -112,6 +141,25 @@ export const hasWorkingStrength = (workout: WorkoutSession) => workout.exercises
 export const hasTrainingActivity = (workout: WorkoutSession) => workout.cardio.some(hasCompletedActivityWork) || !!workout.hyrox?.segments.some(s => s.splitMs !== null);
 export const hasTrainingEvidence = (workout: WorkoutSession) => hasWorkingStrength(workout) || hasTrainingActivity(workout);
 
+export const isWorkoutFullySkipped = (workout: WorkoutSession) =>
+  workout.status === "skipped" ||
+  ((workout.exercises.some((e) => e.sets.some((s) => s.skipped)) || workout.cardio.some((c) => c.skipped)) &&
+    !workout.exercises.some((e) => e.sets.some((s) => s.completed)) &&
+    !workout.cardio.some((c) => hasCompletedActivityWork(c)));
+
+/** Finish-gating check: includes completed warm-ups, legacy completed sets,
+ * completed activities (excluding rest-only segments), HYROX early ends with
+ * elapsed work, and (when editing a completed session) all-skipped sessions. */
+export const hasSessionWork = (workout: WorkoutSession, { allowFullySkipped = false } = {}) => {
+  if (workout.exercises.some((e) => e.sets.some((s) => s.completed && !s.skipped))) return true;
+  if (workout.cardio.some((c) => !c.skipped && (c.segments?.length
+    ? c.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
+    : hasCompletedActivityWork(c)))) return true;
+  if (workout.hyrox && (workout.hyrox.segments.some((s) => s.splitMs !== null) || (workout.hyrox.endedEarly && workout.hyrox.segmentElapsedMs > 0))) return true;
+  if (allowFullySkipped && workout.status === "completed" && isWorkoutFullySkipped(workout)) return true;
+  return false;
+};
+
 export const performedReps = (set: TrainingSet) =>
   set.actualReps;
 
@@ -123,10 +171,10 @@ export const performedWeight = (set: TrainingSet) =>
 export const completedSetValues = (set: TrainingSet) => {
   const enteredReps = set.actualReps.trim();
   if (enteredReps && !/^[1-9]\d*$/.test(enteredReps)) throw new Error("Enter the reps you performed as a positive whole number");
-  if (!enteredReps && !/^[1-9]\d*$/.test(set.plannedReps.trim())) throw new Error("Enter the reps you performed for this target");
   if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(set.plannedReps.trim()) && !/^[1-9]\d*$/.test(enteredReps)) {
     throw new Error(`Enter the reps you performed for the ${set.plannedReps} rep target.`);
   }
+  if (!enteredReps && !/^[1-9]\d*$/.test(set.plannedReps.trim())) throw new Error("Enter the reps you performed for this target");
   const actualReps = enteredReps ? set.actualReps : set.plannedReps;
   const error = setEvidenceError({ ...set, actualReps });
   if (error) throw new Error(error);
@@ -286,6 +334,9 @@ export function workoutProgressCopy(workout: WorkoutSession): string {
   const efforts = effortActivities.flatMap(activity => activity.efforts ?? []);
   const doneEfforts = efforts.filter(effort => effort.completed).length;
   const doneSingles = singles.filter(activity => activity.completed).length;
+  const openRounds = singles
+    .filter(activity => !activity.completed && (activity.roundsDone ?? 0) > 0)
+    .map(activity => `${activity.name} ${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"}`);
   const piece = (done: number, total: number, singular: string, plural: string) => total ? `${done}/${total} ${total === 1 ? singular : plural}` : "";
   const partProgress = segmented.map(activity => {
     const counts = segmentCounts(activity.segments ?? []);
@@ -296,20 +347,31 @@ export function workoutProgressCopy(workout: WorkoutSession): string {
     : skippedSets > 0
     ? `0 sets · ${skippedSets} skipped`
     : "";
-  const counts = [setPiece, piece(doneEfforts, efforts.length, "effort", "efforts"), piece(doneSingles, singles.length, "activity", "activities"), ...partProgress].filter(Boolean);
+  const counts = [setPiece, piece(doneEfforts, efforts.length, "effort", "efforts"), piece(doneSingles, singles.length, "activity", "activities"), ...openRounds, ...partProgress].filter(Boolean);
   return counts.join(" · ");
 }
 
 /** Keep completed efforts visible even when their parent activity is unfinished. */
 export function workoutCompletionSummary(workout: WorkoutSession): string {
   const progress = workoutProgressCopy(workout);
-  const anyDone = progress.split(" · ").some(part => Number(/(\d+)\s*\//.exec(part)?.[1] ?? 0) > 0);
+  const sets = countableSets(workout);
+  const doneSets = sets.filter(set => set.completed && !set.skipped).length;
+  const activities = openActivities(workout);
+  const doneEfforts = activities
+    .filter(activity => !activity.segments?.length && activity.efforts?.length)
+    .flatMap(activity => activity.efforts ?? [])
+    .filter(effort => effort.completed).length;
+  const doneSingles = activities.filter(activity => !activity.segments?.length && !activity.efforts?.length && hasCompletedActivityWork(activity)).length;
+  const doneSegments = activities
+    .filter(activity => activity.segments?.length)
+    .reduce((sum, activity) => sum + segmentCounts(activity.segments ?? []).done, 0);
+  const anyDone = doneSets > 0 || doneEfforts > 0 || doneSingles > 0 || doneSegments > 0;
   if (!anyDone) return "Nothing is marked complete yet.";
   return `${progress} complete.`;
 }
 
 /** Names used by more than one exercise in a workout, by canonical identity. Blank names and the "New exercise" placeholder are not counted. */
-export const duplicateExerciseNames = (workout: WorkoutSession, aliases: Record<string, string> = {}): string[] => {
+export const duplicateExerciseEntries = (workout: WorkoutSession, aliases: Record<string, string> = {}): Array<{ name: string; count: number }> => {
   const counts = new Map<string, { name: string; count: number }>();
   workout.exercises.forEach((exercise) => {
     const name = exercise.name.trim();
@@ -320,13 +382,14 @@ export const duplicateExerciseNames = (workout: WorkoutSession, aliases: Record<
     if (entry) entry.count += 1;
     else counts.set(identity, { name: canonicalExerciseName(name, aliases), count: 1 });
   });
-  return [...counts.values()].filter((entry) => entry.count > 1).map((entry) => entry.name);
+  return [...counts.values()].filter((entry) => entry.count > 1);
 };
 
+export const duplicateExerciseNames = (workout: WorkoutSession, aliases: Record<string, string> = {}): string[] =>
+  duplicateExerciseEntries(workout, aliases).map((entry) => entry.name);
+
 export function hasGenuineTraining(workout: WorkoutSession) {
-  const workingSet = workout.exercises.some(exercise => exercise.sets.some(set => set.completed && !set.skipped && !set.warmup));
-  const activity = workout.cardio.some(hasCompletedActivityWork);
-  return workingSet || activity;
+  return hasTrainingEvidence(workout);
 }
 
 /** Same completed-set rule as the workout header: skipped work is left out. */
