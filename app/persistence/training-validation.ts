@@ -116,6 +116,7 @@ export const storedStateBoundary = z.object({
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
   goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: noteText, coachProfileUpdatedAt: timestamp,
   exerciseAliases: z.record(shortText, shortText).refine(boundedKeys),
+  exerciseAliasesUpdatedAt: timestamp.optional(),
   exerciseMuscleOverrides: z.record(shortText, z.object({
     primary: stringArray, secondary: stringArray.optional(), updatedAt: timestamp.optional(), deletedAt: timestamp.optional(),
   })).refine(boundedKeys),
@@ -127,7 +128,7 @@ export const storedStateBoundary = z.object({
     colorTheme: z.enum(COLOR_THEMES.map(theme => theme.id) as [ColorTheme, ...ColorTheme[]]).optional(),
     portraitLock: z.boolean().optional(),
     restTimerSound: z.boolean().optional(),
-    weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "other"])).refine(values => new Set(values).size === values.length).optional(),
+    weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar", "records"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "swim", "bike", "ruck", "circuit", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),

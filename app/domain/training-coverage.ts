@@ -129,7 +129,7 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
     [result.rucks, new Set()],
     [result.circuits, new Set()],
   ]);
-  state.workouts.filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today)).forEach((workout) => {
+  state.workouts.filter((workout) => workout.status === "completed" && !workout.hyrox && dateInWindow(workout.date, days, today)).forEach((workout) => {
     let loggedCircuit = false;
     workout.cardio.forEach((item) => {
       if (!hasCompletedActivityWork(item)) return;

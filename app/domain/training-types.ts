@@ -266,6 +266,7 @@ export interface TrainingState {
   coachProfile: string;
   coachProfileUpdatedAt: string;
   exerciseAliases: Record<string, string>;
+  exerciseAliasesUpdatedAt?: string;
   exerciseMuscleOverrides: Record<string, ExerciseMuscleTarget>;
   scheduleContext: {
     events: Array<{ id: string; date: string; label: string; updatedAt?: string; deletedAt?: string }>;

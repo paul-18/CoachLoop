@@ -80,7 +80,19 @@ export function mergeConcurrentState(
         destination[field] = outcome.remote;
         const fieldPath = `${path}/${segment(field)}`;
         const existing = [...pending.values()].find((item) => item.fieldPath === fieldPath && same(item.base, outcome.base));
-        if (existing) continue;
+        if (existing) {
+          if (same(existing.remoteValue, outcome.remote) && same(existing.raisingDeviceValue, outcome.local)) continue;
+          const refreshed: FieldConflict = {
+            ...existing,
+            remoteValue: outcome.remote,
+            raisingDeviceId: deviceId,
+            raisingDeviceValue: outcome.local,
+            createdAt: new Date().toISOString(),
+          };
+          pending.set(existing.id, refreshed);
+          raised.push(refreshed);
+          continue;
+        }
         const conflict: FieldConflict = {
           id: uid("conflict"), recordId, fieldPath,
           base: outcome.base, remoteValue: outcome.remote,
@@ -139,6 +151,7 @@ export function resolveFieldConflict(state: TrainingState, id: string, value: un
   if (conflict.fieldPath.startsWith("/settings/")) next.settingsUpdatedAt = new Date().toISOString();
   if (conflict.fieldPath === "/coachProfile") next.coachProfileUpdatedAt = new Date().toISOString();
   if (conflict.fieldPath === "/goals") next.goalsUpdatedAt = new Date().toISOString();
+  if (conflict.fieldPath.startsWith("/exerciseAliases")) next.exerciseAliasesUpdatedAt = new Date().toISOString();
   next.pendingConflicts = next.pendingConflicts?.filter((item) => item.id !== id);
   next.resolvedConflictIds = [...new Set([...(next.resolvedConflictIds ?? []), id])];
   validateSyncedState(next);

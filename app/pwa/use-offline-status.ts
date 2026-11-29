@@ -20,8 +20,9 @@ export function useOfflineStatus() {
     await registration.update();
     const installing = registration.installing;
     if (installing && installing.state === "installing") {
+      let timedOut = false;
       await new Promise<void>(resolve => {
-        const timer = setTimeout(() => { installing.removeEventListener("statechange", onChange); resolve(); }, 15_000);
+        const timer = setTimeout(() => { timedOut = true; installing.removeEventListener("statechange", onChange); resolve(); }, 15_000);
         const onChange = () => {
           if (installing.state !== "installing") {
             clearTimeout(timer);
@@ -31,6 +32,13 @@ export function useOfflineStatus() {
         };
         installing.addEventListener("statechange", onChange);
       });
+      const finalState = installing.state as ServiceWorkerState;
+      if (finalState === "redundant") {
+        throw new Error("Update failed to install. Check your connection and try again.");
+      }
+      if (timedOut && finalState === "installing") {
+        throw new Error("Update check timed out while installing. Try again on a stronger connection.");
+      }
     }
     const hasUpdate = refreshRef.current ? refreshRef.current() : Boolean(registration.waiting || coordinator.current?.hasPending());
     return hasUpdate ? "update-ready" : "up-to-date";
@@ -63,7 +71,7 @@ export function useOfflineStatus() {
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
         return await new Promise<{ ready: boolean; release: string | null }>((resolve, reject) => {
-          timeout = setTimeout(() => reject(new Error("Offline check timed out")), 5_000);
+          timeout = setTimeout(() => reject(new Error("Offline check timed out")), 15_000);
           channel.port1.onmessage = event => resolve({ ready: event.data?.ready === true, release: typeof event.data?.release === "string" ? event.data.release : null });
           worker!.postMessage({ type: "COACH_LOOP_CHECK_OFFLINE", repair: navigator.onLine !== false }, [channel.port2]);
         });
@@ -102,12 +110,20 @@ export function useOfflineStatus() {
         else refresh();
       } catch { if (!disposed) setOfflineReady("failed"); }
     };
-    if (document.readyState === "complete") void register(); else window.addEventListener("load", register, { once: true });
+    let rafId = 0;
+    const scheduleRegister = () => {
+      if (typeof window.requestAnimationFrame === "function") {
+        rafId = window.requestAnimationFrame(() => { if (!disposed) void register(); });
+      } else {
+        void Promise.resolve().then(() => { if (!disposed) void register(); });
+      }
+    };
+    if (document.readyState === "complete") scheduleRegister(); else window.addEventListener("load", scheduleRegister, { once: true });
     document.addEventListener("visibilitychange", foreground); window.addEventListener("online", foreground);
     return () => {
       coordinator.current?.dispose(); coordinator.current = null;
       refreshRef.current = null;
-      disposed = true; window.removeEventListener("load", register); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground);
+      disposed = true; if (rafId && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(rafId); window.removeEventListener("load", scheduleRegister); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground);
       navigator.serviceWorker.removeEventListener("controllerchange", refresh); registration?.removeEventListener("updatefound", onUpdate); observedWorker?.removeEventListener("statechange", onState);
     };
   }, []);

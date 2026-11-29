@@ -3,7 +3,7 @@ import { normalizedBlockOrder } from "./block-order";
 import { segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export const hasCompletedActivityWork = (activity: CardioEntry) => !activity.skipped && (activity.segments?.length
-  ? segmentCounts(activity.segments).done > 0
+  ? activity.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
   : activity.completed || !!activity.efforts?.some((e) => e.completed) || (activity.roundsDone ?? 0) > 0);
 export const performedDuration = (activity: CardioEntry) => {
   if (activity.actualDurationMin !== null) return activity.actualDurationMin;
@@ -147,11 +147,11 @@ export const isWorkoutFullySkipped = (workout: WorkoutSession) =>
     !workout.exercises.some((e) => e.sets.some((s) => s.completed)) &&
     !workout.cardio.some((c) => hasCompletedActivityWork(c)));
 
-/** Finish-gating check: includes completed warm-ups, legacy completed sets,
- * completed activities (excluding rest-only segments), HYROX early ends with
- * elapsed work, and (when editing a completed session) all-skipped sessions. */
+/** Finish-gating check: requires working (non-warmup) completed sets,
+ * completed activities (excluding rest-only segments), HYROX splits or early
+ * elapsed work, or (when editing a completed session) all-skipped sessions. */
 export const hasSessionWork = (workout: WorkoutSession, { allowFullySkipped = false } = {}) => {
-  if (workout.exercises.some((e) => e.sets.some((s) => s.completed && !s.skipped))) return true;
+  if (workout.exercises.some((e) => e.sets.some((s) => s.completed && !s.skipped && !s.warmup))) return true;
   if (workout.cardio.some((c) => !c.skipped && (c.segments?.length
     ? c.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
     : hasCompletedActivityWork(c)))) return true;
@@ -467,7 +467,7 @@ export function shouldPromptForUnconfirmedActuals(workout: WorkoutSession, ackno
   return key.length > 0 && key !== acknowledgedKey;
 }
 
-/** Mark the listed activities complete without copying planned numbers into blank actual fields. */
+/** Mark the listed activities complete and apply missing planned summary targets when resolved. */
 export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readonly string[]): WorkoutSession {
   const chosen = new Set(ids);
   return {
@@ -476,13 +476,31 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
       if (!chosen.has(activity.id) || activity.skipped) return activity;
       if (activity.segments?.length) {
         const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? { ...segment, status: "modified" as const } : segment);
-        return { ...activity, segments, completed: segments.every(segment => segment.status !== "unknown"), completedAsPlanned: false };
+        const completed = segments.every(segment => segment.status !== "unknown");
+        const segmentsHaveDurationTarget = segments.some(segment => segment.plannedDurationSec != null);
+        const segmentsHaveDistanceTarget = segments.some(segment => segment.plannedDistanceM != null);
+        return {
+          ...activity,
+          segments,
+          completed,
+          completedAsPlanned: false,
+          ...(completed ? {
+            actualDurationMin: activity.actualDurationMin ?? (!segmentsHaveDurationTarget ? activity.plannedDurationMin : null),
+            actualDistanceKm: activity.actualDistanceKm ?? (!segmentsHaveDistanceTarget ? activity.plannedDistanceKm : null),
+          } : {}),
+        };
       }
       if (activity.efforts?.length) {
         const efforts = activity.efforts.map((effort) => !effort.completed && effortHasTypedActual(effort) ? { ...effort, completed: true } : effort);
         return { ...activity, efforts, completed: efforts.length > 0 && efforts.every((effort) => effort.completed), completedAsPlanned: false };
       }
-      return { ...activity, completed: true, completedAsPlanned: false };
+      return {
+        ...activity,
+        completed: true,
+        completedAsPlanned: false,
+        actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
+        actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
+      };
     }),
   };
 }

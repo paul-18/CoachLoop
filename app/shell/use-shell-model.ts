@@ -9,13 +9,13 @@ import { useProgressActions } from "./use-progress-actions";
 export function useShellModel() {
   const persistence = useTrainingPersistence();
   const navigation = useShellNavigation();
-  const workouts = useWorkoutController(persistence, navigation.navigateTab);
-  const { closeEditor } = workouts;
+  const workouts = useWorkoutController(persistence, navigation.navigateTab, navigation.pushEditorHistory, navigation.queuePendingScroll);
+  const { leaveEditor } = workouts;
   const { setOnLeaveToday } = navigation;
   useEffect(() => {
-    setOnLeaveToday(closeEditor);
+    setOnLeaveToday(leaveEditor);
     return () => setOnLeaveToday(null);
-  }, [setOnLeaveToday, closeEditor]);
+  }, [setOnLeaveToday, leaveEditor]);
   const progress = useProgressActions(persistence);
   const offline = useOfflineStatus();
   const [updating, setUpdating] = useState(false);

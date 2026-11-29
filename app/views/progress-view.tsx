@@ -4,7 +4,7 @@
 import { useLocalDay } from "../pwa/use-local-day";
 
 import { Activity, Backpack, BarChart3, ChevronLeft, ChevronRight, ChevronDown, Footprints, RotateCcw, Save, Scale, Waves, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { validMeasurementDate } from "../domain/training-workflow";
 
@@ -17,7 +17,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
 import { ActivityHistory, WaistTracking, MonthlyReview } from "./training-review";
 
-import { BodyCoverageMap, coverageColor, COVERAGE_LEVELS } from "./body-coverage-map";
+import { coverageColor, COVERAGE_LEVELS } from "./coverage-scale";
+const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
 import { convertWeight, strengthRecords } from "../domain/training-metrics";
 import { buildExerciseTrends, localDateDaysEarlier, RECENT_STRENGTH_WINDOW_DAYS, type TrendPoint, type TrendSeries } from "../domain/training-insights";
 import { coverageForLastDays, coverageSources, unmappedExerciseNamesLastDays, type MuscleGroup } from "../domain/training-coverage";
@@ -47,7 +48,7 @@ function StrengthCoverageCard({ state, today }: { state: TrainingState; today: s
   const unmappedExercises = unmappedExerciseNamesLastDays(state, 7, today);
   return <section className="progress-panel coverage-panel">
     <div className="coverage-heading"><div><p className="eyebrow">Last 7 days</p><h2>Strength coverage</h2></div><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; bronze through pale gold means more completed set credit"><span>Less</span><div className="coverage-swatches">{COVERAGE_LEVELS.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} effective sets`} />)}</div><span>More</span></div></div>
-    <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></div>
+    <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><Suspense fallback={<div className="coverage-body-map-skeleton" role="status" aria-label="Loading muscle map" />}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
     {active ? <><div className="coverage-detail"><div><span className="coverage-selected-label">Selected muscle</span><h3>{active.muscle}</h3><p>{active.days} training day{active.days === 1 ? "" : "s"}</p></div><strong>{active.effectiveSets % 1 ? active.effectiveSets.toFixed(1) : active.effectiveSets}<small> effective sets</small></strong></div>
     <details className="coverage-method"><summary>Where {active.muscle.toLowerCase()} credit came from</summary>{sources.length ? <div className="mt-2 space-y-1">{sources.map((item) => <p key={item.id} className="text-xs text-white/50">{formatDate(item.date)} · {item.exercise} · {item.sets} {item.sets === 1 ? "set" : "sets"} = {item.effective} credited</p>)}</div> : <p>No completed working sets were counted this week.</p>}</details></> : <p className="coverage-scale-note">Tap a muscle to see its effective sets and contributing exercises.</p>}
     <details className="coverage-list-disclosure"><summary>View all muscle totals</summary><div className="coverage-list">{coverage.map((entry) => <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}><i style={{ background: coverageColor(entry) }} /><span>{entry.muscle}</span><em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em></button>)}</div></details>
@@ -84,8 +85,8 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
     day.setDate(day.getDate() - 6 + index);
     return { date: localDate(day), label: new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(day) };
   });
-  const icons = { strength: BarChart3, run: Footprints, ruck: Backpack, water_polo: Waves, circuit: RotateCcw };
-  const colors = { strength: "var(--lime)", run: "#7cbad9", ruck: "#bdd879", water_polo: "#6bcbd0", circuit: "#d0a9d9" };
+  const icons = { strength: BarChart3, run: Footprints, ruck: Backpack, water_polo: Waves, circuit: RotateCcw, hyrox: Activity };
+  const colors = { strength: "var(--lime)", run: "#7cbad9", ruck: "#bdd879", water_polo: "#6bcbd0", circuit: "#d0a9d9", hyrox: "#ffba66" };
   const cards = weeklyCards(state).map(card => ({ ...card, icon: icons[card.id as keyof typeof icons] ?? Activity, color: colors[card.id as keyof typeof colors] ?? "var(--lime)" }));
   const visibleCards = cards.filter(card => !card.empty);
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;

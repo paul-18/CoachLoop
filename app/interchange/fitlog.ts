@@ -369,11 +369,59 @@ export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: R
   return parseFitlogV1(source, defaultUnit, aliases);
 };
 
+/** Try strict parsing first; when an import fails only on isolated malformed lines,
+ * preview the valid workout with explicit line-skip warnings so the user can review before importing. */
+export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
+  try {
+    return parseFitlog(source, defaultUnit, aliases);
+  } catch (initialError) {
+    const cleaned = normalizedFitlogText(source);
+    const lines = cleaned.split(/\r?\n/);
+    const removed = new Set<number>();
+    const skippedWarnings: string[] = [];
+    let currentSource = cleaned;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        const recovered = parseFitlog(currentSource, defaultUnit, aliases);
+        if (recovered.exercises.length + recovered.cardio.length === 0) throw initialError;
+        return {
+          ...recovered,
+          importFingerprint: fitlogFingerprint(cleaned),
+          importWarnings: [...skippedWarnings, ...(recovered.importWarnings ?? [])],
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        const match = /^Line (\d+)(?:\s*·[^:]*)?:\s*(.+)$/.exec(message);
+        if (!match) throw attempt === 0 ? initialError : err;
+        const lineNum = Number(match[1]);
+        if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > lines.length || removed.has(lineNum)) {
+          throw attempt === 0 ? initialError : err;
+        }
+        if (/^(?:\[\/?FITLOG[^\]]*\]|WORKOUT\|)/i.test(lines[lineNum - 1].trim())) throw initialError;
+        removed.add(lineNum);
+        skippedWarnings.push(`Skipped invalid line ${lineNum}: ${match[2]}`);
+        lines[lineNum - 1] = "";
+        currentSource = lines.join("\n");
+      }
+    }
+    throw initialError;
+  }
+};
+
 /** One-line fix for the most common AI mistakes, shown under an import error. Returns null when the error already says what to do. */
 export const suggestFitlogFix = (message: string): string | null => {
   if (/missing closing \[\/FITLOG\]/i.test(message)) return "Add [/FITLOG] on its own last line — the reply may have been cut off.";
+  if (/EFFORT lines cannot be combined with MODE\|segments/i.test(message)) return "Remove MODE|segments when using EFFORT lines, or switch to MODE|summary.";
+  if (/MODE must follow a CARDIO or MOBILITY line/i.test(message)) return "Place MODE|summary or MODE|segments directly under a CARDIO or MOBILITY block.";
+  if (/each activity may have only one MODE line/i.test(message)) return "Keep only one MODE line inside each CARDIO or MOBILITY block.";
+  if (/REPEAT requires an activity with MODE\|segments/i.test(message)) return "Put MODE|segments above the REPEAT block inside the activity.";
+  if (/needs MODE\|summary or MODE\|segments/i.test(message)) return "Add MODE|summary for single-total sessions or MODE|segments when listing SEGMENT lines.";
+  if (/MODE\|summary cannot contain SEGMENT lines/i.test(message)) return "Switch MODE|summary to MODE|segments if you want individual SEGMENT rows, or remove SEGMENT lines.";
+  if (/MODE\|segments requires at least one SEGMENT line/i.test(message)) return "Add at least one SEGMENT|kind|duration|distance line or change MODE|segments to MODE|summary.";
+  if (/recorded after the session:.*SEGMENT lines/i.test(message) || /Mobility uses MOVE lines, not SEGMENT lines/i.test(message)) return "Use MODE|summary with DURATION/NOTES (or MOVE lines for mobility) instead of SEGMENT lines.";
+  if (/MODE must be summary or segments/i.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
+  if (/RPE.*from 1 to 10/i.test(message)) return "Set RPE or target RPE to a number from 1 to 10 (e.g. RPE|8).";
   if (/pipe-separated|pipe characters/i.test(message)) return "Remove the | inside a name or note — use a comma instead, and keep one command per line.";
-  if (/MODE/.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
   if (/SET:.*rep target/i.test(message)) return "Reps take only a positive whole number or range (6 or 6-8); put per-side instructions in NOTES (e.g. 10 each side) and use 40 lb each for per-hand weight.";
   return null;
 };

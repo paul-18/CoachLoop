@@ -116,6 +116,8 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
           lines.push(`- Total duration: ${formatMeasure(activity.actualDurationMin)} min`);
           if (duration?.fullyRecorded && duration.value !== null) {
             lines.push(`- Segment duration breakdown: ${formatSegmentMeasure(duration, "duration")}`);
+          } else if (activity.completedAsPlanned && activity.plannedDurationMin !== null && activity.actualDurationMin === activity.plannedDurationMin) {
+            lines.push(`- Session duration: ${formatMeasure(activity.plannedDurationMin)} min as prescribed`);
           }
         } else {
           lines.push(`- Total duration: ${measure.minutesIncomplete ? "Not fully recorded" : formatSegmentMeasure(duration, "duration")}`);
@@ -309,7 +311,7 @@ CURRENT DATE
 ${today}
 
 GOALS — RANKED IN PRIORITY ORDER
-${state.goals.map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}
+${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}
 
 RECORDED STRENGTH BENCHMARKS — ALL TIME
 ${records.length ? records.join("\n") : "- No recorded strength PRs yet"}

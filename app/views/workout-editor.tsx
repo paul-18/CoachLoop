@@ -1093,6 +1093,7 @@ function amrapParts(text: string): { head: string; items: string[] } | null {
 
 function CardioEditor({
   isNext,
+  isQuickLog = false,
   initiallyOpen = false,
   openOverride,
   onOpenChange,
@@ -1108,6 +1109,7 @@ function CardioEditor({
   onRemove,
 }: {
   isNext: boolean;
+  isQuickLog?: boolean;
   initiallyOpen?: boolean;
   openOverride?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -1231,7 +1233,7 @@ function CardioEditor({
             // v111 circuit: a Done action that resolves every round completes the activity; its toast Undo reopens it.
             if (opts.completed) {
               const done = completeActivity({ ...currentActivity, segments });
-              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned }, true);
+              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
             } else update({ segments, completed: false, completedAsPlanned: false }, true);
           } else update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
         }} /> : <ActivityStepper activity={activity} onChange={segments => {
@@ -1244,7 +1246,7 @@ function CardioEditor({
           if (opts && opts.completed !== undefined) {
             if (opts.completed) {
               const done = completeActivity({ ...currentActivity, segments });
-              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned }, true);
+              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
             } else update({ segments, completed: false, completedAsPlanned: false }, true);
           } else update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
         }} /> : <ActivityStepper activity={activity} onChange={segments => {
@@ -1339,7 +1341,7 @@ function CardioEditor({
           }}
           className={activity.completed ? "border-[var(--lime)]/25 bg-[var(--lime)]/8 text-[var(--lime)]" : "border-white/10 bg-white/[0.025] text-white"}
         >
-          <Check />{activity.completed ? " Activity complete" : activity.activityType === "circuit" && activity.segments?.length ? " Mark complete" : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
+          <Check />{activity.completed ? " Activity complete" : (isQuickLog || (activity.activityType === "circuit" && activity.segments?.length)) ? <> Mark complete<span className="sr-only">: {activity.name}</span></> : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
         </Button>}
         {style === "efforts" && <p className="text-xs text-white/50">Complete each effort above. Unfinished efforts stay incomplete when you finish the workout.</p>}
       </CardContent>
@@ -1358,6 +1360,7 @@ export function WorkoutEditor({
   workout,
   state,
   onUpdate,
+  onUpdateSettings,
   onSaveTemplate,
   onFinish,
   onDiscard,
@@ -1370,6 +1373,7 @@ export function WorkoutEditor({
   workout: WorkoutSession;
   state: TrainingState;
   onUpdate: (workout: WorkoutSession) => void;
+  onUpdateSettings?: (update: (settings: TrainingState["settings"]) => TrainingState["settings"]) => void;
   onSaveTemplate?: (workout: WorkoutSession) => void;
   saveStatus?: "saving" | "saved" | "error";
   onFinish: (updated?: WorkoutSession) => Promise<boolean | void>;
@@ -1415,6 +1419,14 @@ export function WorkoutEditor({
     } catch { return null; }
   });
   const [restMuted, setRestMuted] = useState(() => state.settings.restTimerSound === false);
+  const soundEnabled = onUpdateSettings ? state.settings.restTimerSound !== false : !restMuted;
+  const toggleRestSound = () => {
+    if (onUpdateSettings) {
+      onUpdateSettings((settings) => ({ ...settings, restTimerSound: settings.restTimerSound === false }));
+    } else {
+      setRestMuted((muted) => !muted);
+    }
+  };
   const [discardOpen, setDiscardOpen] = useState(false);
   const setRestUntil = useCallback((deadline: number | null, from?: { blockId: string; setId?: string } | null) => {
     updateRestUntil(deadline);
@@ -1696,8 +1708,10 @@ export function WorkoutEditor({
   const finishFromActualsPrompt = (markComplete: boolean) => {
     const current = latestWorkout.current;
     const next = markComplete ? markTypedActivitiesComplete(current, unconfirmedActualActivities(current).map((activity) => activity.id)) : current;
-    if (!markComplete && !hasSessionWork(next, { allowFullySkipped: isEditingHistory })) {
-      toast.error("Nothing is marked complete yet — mark these results complete to finish this workout.");
+    if (!hasSessionWork(next, { allowFullySkipped: isEditingHistory })) {
+      toast.error(markComplete
+        ? "Nothing is marked complete yet — complete at least one working set or non-rest segment to finish this workout."
+        : "Nothing is marked complete yet — mark these results complete to finish this workout.");
       return;
     }
     acknowledgedActuals.current = markComplete ? null : unconfirmedActualKey(current);
@@ -1710,7 +1724,7 @@ export function WorkoutEditor({
   return (
     <div ref={shellRef} className={`workout-shell ${restUntil ? "has-rest-timer" : ""} ${demoMode ? "in-demo" : ""}`}>
       <header ref={headerRef} className="workout-header">
-        <Button variant="ghost" size="icon" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={backLabel}><ArrowLeft /></Button>
+        <Button variant="ghost" size="sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-xs font-semibold text-white/75 hover:bg-white/8 hover:text-white" aria-label={backLabel}><ArrowLeft className="size-4 shrink-0" /><span className="max-w-[7.5rem] truncate">{backLabel}</span></Button>
         <div className="workout-header-title min-w-0 flex-1 overflow-hidden">
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...workout, name: event.target.value })} onBlur={() => setRenaming(false)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === "Escape") setRenaming(false); }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.04em] shadow-none focus-visible:ring-2" /> : <h1 className="truncate text-lg font-black tracking-[-0.04em]">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"} · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved"}</span></p>
@@ -1719,7 +1733,7 @@ export function WorkoutEditor({
       </header>
 
       <ExerciseSubstitution returnFocus={substitutionAnchor} exercise={workout.exercises.find(e=>e.id===substitutionId)??null} state={state} onClose={()=>setSubstitutionId(null)} onSelect={name=>{const next=substituteExercise(latestWorkout.current,substitutionId!,name,state.settings.defaultUnit);commitUpdate(next);warnDuplicateName(next,name);setSubstitutionId(null);toast.success("Replacement added; previous sets preserved");}} />
-      <RestTimer restUntil={restUntil} onChange={setRestUntil} nextLabel={nextLabel} measureRef={restTimerRef} soundEnabled={!restMuted} onToggleSound={() => setRestMuted((muted) => !muted)} />
+      <RestTimer restUntil={restUntil} onChange={setRestUntil} nextLabel={nextLabel} measureRef={restTimerRef} soundEnabled={soundEnabled} onToggleSound={toggleRestSound} />
 
       <div className="workout-main mx-auto w-full max-w-4xl space-y-4 px-3 pb-40 sm:px-6">
         {(() => {
@@ -1759,7 +1773,7 @@ export function WorkoutEditor({
                   onSubstitute={(anchor) => { substitutionAnchor.current = anchor; setSubstitutionId(block.exercise.id); }}
                   onChange={(nextExercise) => { dirtyRef.current = true; updateExercise(nextExercise); }}
                   onNameBlur={() => warnDuplicateName(latestWorkout.current, block.exercise.name)}
-                  onCompleteSet={(setId, seconds) => { if (!restMuted) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
+                  onCompleteSet={(setId, seconds) => { if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
                   onRemove={() => removeExercise(block.exercise.id)}
                   personalRecords={personalRecords}
                   supersetLabel={supersets.get(block.exercise.id)}
@@ -1774,13 +1788,14 @@ export function WorkoutEditor({
             <CardioEditor
               key={block.activity.id}
               activity={block.activity}
+              isQuickLog={quickLogActivityId === block.activity.id}
               initiallyOpen={quickLogActivityId === block.activity.id}
               openOverride={openActivityIds.includes(block.activity.id)}
               onOpenChange={(open) => setOpenActivityIds((ids) => open ? (ids.includes(block.activity.id) ? ids : [...ids, block.activity.id]) : ids.filter((id) => id !== block.activity.id))}
               onCollapseOthers={workout.exercises.length + workout.cardio.length > 1 ? () => collapseOthers(block.activity.id) : undefined}
               isNext={nextBlock?.type === "activity" && nextBlock.activity.id === block.activity.id}
               onChange={(nextCardio) => { dirtyRef.current = true; updateCardio(nextCardio); }}
-              onCompleteEffort={(seconds, setId) => { if (!restMuted) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
+              onCompleteEffort={(seconds, setId) => { if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
               onLater={() => { commitUpdate(moveBlockLater(workout, block.activity.id)); toast.success("Moved to the end of this workout"); }}
               {...moveFor(block.activity.id)}
               onRemove={() => {

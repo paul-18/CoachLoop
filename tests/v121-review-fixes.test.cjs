@@ -162,9 +162,9 @@ test("v121: substituteExercise preserves plannedRpe and plannedRir; repeatWorkou
   assert.equal(replanned.cardio[0].pace, "");
 });
 
-test("v121: dialog close button keeps sleek size-4 X icon with subtle invisible touch padding", () => {
+test("v121/v128: dialog close button keeps size-4 X icon with full 44x44 touch target", () => {
   const dialogSrc = readFileSync(join(root, "components/ui/dialog.tsx"), "utf8");
   assert.match(dialogSrc, /data-slot="dialog-close"/);
-  assert.match(dialogSrc, /-m-2 rounded-xs p-2/);
+  assert.match(dialogSrc, /min-h-11 min-w-11/);
   assert.match(dialogSrc, /size-4/);
 });

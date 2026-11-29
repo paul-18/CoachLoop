@@ -26,8 +26,9 @@ export function trainingWeekStreak(state: TrainingState, today = localDate()) {
     weeks.get(key)!.add(workout.date);
   }
   const currentWeek = monday(today);
-  const daysThisWeek = weeks.get(currentWeek)?.size ?? 0;
-  let cursor = daysThisWeek >= WEEKLY_DAYS ? currentWeek : priorWeek(currentWeek);
+  const rawDaysThisWeek = weeks.get(currentWeek)?.size ?? 0;
+  const daysThisWeek = Math.min(rawDaysThisWeek, WEEKLY_DAYS);
+  let cursor = rawDaysThisWeek >= WEEKLY_DAYS ? currentWeek : priorWeek(currentWeek);
   let count = 0;
   while ((weeks.get(cursor)?.size ?? 0) >= WEEKLY_DAYS && count < 520) {
     count += 1;

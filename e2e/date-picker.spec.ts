@@ -21,6 +21,9 @@ test("date picker day click does not dismiss the Log bodyweight dialog", async (
   const dateInput = page.getByRole("dialog", { name: "Log bodyweight" }).locator('input[type="date"]');
   await dateInput.click();
   await expect(dateInput).toBeFocused();
+  await dateInput.fill("2026-10-15");
+  await expect(dateInput).toHaveValue("2026-10-15");
+  await expect(page.getByRole("dialog", { name: "Log bodyweight" })).toBeVisible();
 
   // Simulate the native picker taking focus (focus leaves the input for
   // nowhere) and the day-click arriving as outside pointerdown + click.

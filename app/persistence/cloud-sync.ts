@@ -34,16 +34,23 @@ const pickNewestSection = <T>(local: T, remote: T, localUpdatedAt?: string, remo
 
 const mergeExercise = (left: ExerciseBlock, right: ExerciseBlock): ExerciseBlock => {
   const newer = timestampValue(right.updatedAt) >= timestampValue(left.updatedAt) ? right : left;
-  const deletedSetIds = compactTombstones([...new Set([...(left.deletedSetIds ?? []), ...(right.deletedSetIds ?? [])])]);
-  return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: mergeById<TrainingSet>(left.sets, right.sets).filter((set) => !deletedSetIds.includes(set.id)) };
+  const allDeletedSetIds = [...new Set([...(left.deletedSetIds ?? []), ...(right.deletedSetIds ?? [])])];
+  const deletedSets = new Set(allDeletedSetIds);
+  const deletedSetIds = compactTombstones(allDeletedSetIds);
+  return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: mergeById<TrainingSet>(left.sets, right.sets).filter((set) => !deletedSets.has(set.id)) };
 };
 
 const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSession => {
   const newer = timestampValue(workoutTime(right)) >= timestampValue(workoutTime(left)) ? right : left;
-  const deletedExerciseIds = compactTombstones([...new Set([...(left.deletedExerciseIds ?? []), ...(right.deletedExerciseIds ?? [])])]);
-  const deletedActivityIds = compactTombstones([...new Set([...(left.deletedActivityIds ?? []), ...(right.deletedActivityIds ?? [])])]);
+  const allDeletedExerciseIds = [...new Set([...(left.deletedExerciseIds ?? []), ...(right.deletedExerciseIds ?? [])])];
+  const deletedExercises = new Set(allDeletedExerciseIds);
+  const deletedExerciseIds = compactTombstones(allDeletedExerciseIds);
+  const allDeletedActivityIds = [...new Set([...(left.deletedActivityIds ?? []), ...(right.deletedActivityIds ?? [])])];
+  const deletedActivities = new Set(allDeletedActivityIds);
+  const deletedActivityIds = compactTombstones(allDeletedActivityIds);
   const exercises = new Map<string, ExerciseBlock>();
   for (const exercise of [...left.exercises, ...right.exercises]) {
+    if (deletedExercises.has(exercise.id)) continue;
     const current = exercises.get(exercise.id);
     exercises.set(exercise.id, current ? mergeExercise(current, exercise) : exercise);
   }
@@ -51,8 +58,8 @@ const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSessi
     ...newer,
     ...(deletedExerciseIds.length ? { deletedExerciseIds } : {}),
     ...(deletedActivityIds.length ? { deletedActivityIds } : {}),
-    exercises: [...exercises.values()].filter((exercise) => !deletedExerciseIds.includes(exercise.id)),
-    cardio: mergeById<CardioEntry>(left.cardio, right.cardio).filter((activity) => !deletedActivityIds.includes(activity.id)),
+    exercises: [...exercises.values()],
+    cardio: mergeById<CardioEntry>(left.cardio, right.cardio).filter((activity) => !deletedActivities.has(activity.id)),
   };
   return { ...merged, blockOrder: normalizedBlockOrder(merged) };
 };
@@ -133,6 +140,22 @@ export const mergeTrainingStates = (
   const goals = pickNewestSection(local.goals, remote.goals, local.goalsUpdatedAt, remote.goalsUpdatedAt);
   const coachProfile = pickNewestSection(local.coachProfile, remote.coachProfile, local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt);
   const settings = pickNewestSection(local.settings, remote.settings, local.settingsUpdatedAt, remote.settingsUpdatedAt);
+  const remoteNewerAliases = timestampValue(remote.exerciseAliasesUpdatedAt) > timestampValue(local.exerciseAliasesUpdatedAt);
+  const exerciseAliases: Record<string, string> = {};
+  const copyAliases = (source?: Record<string, string>) => {
+    if (!source) return;
+    for (const key of Object.keys(source)) {
+      if (!UNSAFE_KEYS.has(key) && Object.hasOwn(source, key)) exerciseAliases[key] = source[key];
+    }
+  };
+  if (remoteNewerAliases) {
+    copyAliases(local.exerciseAliases);
+    copyAliases(remote.exerciseAliases);
+  } else {
+    copyAliases(remote.exerciseAliases);
+    copyAliases(local.exerciseAliases);
+  }
+  const exerciseAliasesUpdatedAt = pickNewestSection(local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt, local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt);
   return {
     ...remote,
     ...local,
@@ -163,7 +186,8 @@ export const mergeTrainingStates = (
     goalsUpdatedAt: pickNewestSection(local.goalsUpdatedAt, remote.goalsUpdatedAt, local.goalsUpdatedAt, remote.goalsUpdatedAt),
     coachProfile,
     coachProfileUpdatedAt: pickNewestSection(local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt, local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt),
-    exerciseAliases: { ...remote.exerciseAliases, ...local.exerciseAliases },
+    exerciseAliases,
+    ...(exerciseAliasesUpdatedAt ? { exerciseAliasesUpdatedAt } : {}),
     exerciseMuscleOverrides: exerciseMuscleOverrides as Record<string, ExerciseMuscleTarget>,
     scheduleContext,
     settings,

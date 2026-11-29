@@ -5,7 +5,7 @@ import { useLocalDay } from "../pwa/use-local-day";
 import { QuickLogButtons } from "./quick-log-buttons";
 import { APP_RELEASE } from "../app-release";
 
-import { Activity, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Redo2, Save, X } from "lucide-react";
+import { Activity, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Redo2, Save, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -24,7 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
-import { exampleSafeImportFitlog, parseFitlog, suggestFitlogFix } from "../interchange/fitlog";
+import { exampleSafeImportFitlog, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { previewSegmentRows } from "../domain/activity-segments";
@@ -63,7 +63,7 @@ export function ImportWorkoutDialog({
   text: string;
   onTextChange: (value: string) => void;
   state: TrainingState;
-  onStart: (workout: WorkoutSession) => Promise<void>;
+  onStart: (workout: WorkoutSession, options?: { preserveDate?: boolean }) => Promise<void>;
   onSave: (workout: WorkoutSession) => Promise<void>;
   onOpenExisting?: (workout: WorkoutSession) => void;
   listFirst?: boolean;
@@ -71,6 +71,7 @@ export function ImportWorkoutDialog({
   const [preview, setPreview] = useState<WorkoutSession | null>(null);
   const [error, setError] = useState("");
   const [warningsReviewed, setWarningsReviewed] = useState(false);
+  const [keepImportedDate, setKeepImportedDate] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const keepPreview = useRef(false);
@@ -81,9 +82,15 @@ export function ImportWorkoutDialog({
       setPreview(null);
       setError("");
       setWarningsReviewed(false);
+      setKeepImportedDate(true);
+      setSaving(false);
+      setSaveError("");
       listed.current = false;
     }
   }, [open]);
+  useEffect(() => {
+    if (preview) setKeepImportedDate(true);
+  }, [preview]);
   useEffect(() => {
     if (keepPreview.current) {
       keepPreview.current = false;
@@ -97,7 +104,7 @@ export function ImportWorkoutDialog({
     if (!open || !listFirst || listed.current || !text.trim()) return;
     listed.current = true;
     try {
-      setPreview(parseFitlog(text, state.settings.defaultUnit, state.exerciseAliases));
+      setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
       setError("");
       setWarningsReviewed(false);
     } catch (cause) {
@@ -110,7 +117,7 @@ export function ImportWorkoutDialog({
     setWarningsReviewed(false);
     try {
       setPreview(
-        parseFitlog(text, state.settings.defaultUnit, state.exerciseAliases),
+        parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases),
       );
       setError("");
     } catch (cause) {
@@ -126,10 +133,21 @@ export function ImportWorkoutDialog({
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
-    setSaving(true); setSaveError("");
-    try { await (start ? onStart(preview) : onSave(preview)); onOpenChange(false); onTextChange(""); }
-    catch { setSaveError("Could not save this import. Your preview and pasted text are retained; retry when storage is available."); }
-    finally { setSaving(false); }
+    const candidate = preview;
+    const priorText = text;
+    const preserveDate = start && candidate.date < localDate() && keepImportedDate;
+    setSaving(true);
+    setSaveError("");
+    onOpenChange(false);
+    onTextChange("");
+    try {
+      await (start ? onStart(candidate, preserveDate ? { preserveDate: true } : undefined) : onSave(candidate));
+    } catch {
+      onTextChange(priorText);
+      toast.error("Could not save this import. Retry when storage is available.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -176,7 +194,7 @@ export function ImportWorkoutDialog({
                     onTextChange(sample);
                     setWarningsReviewed(false);
                     try {
-                      setPreview(parseFitlog(sample, state.settings.defaultUnit, state.exerciseAliases));
+                      setPreview(parseFitlogWithRecovery(sample, state.settings.defaultUnit, state.exerciseAliases));
                       setError("");
                     } catch (cause) {
                       setPreview(null);
@@ -206,6 +224,15 @@ export function ImportWorkoutDialog({
                     {preview.importWarnings?.length ? "Review warnings" : "Valid FITLOG"}
                   </Badge>
                 </div>
+                {preview.date < localDate() && (
+                  <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.08] p-3 text-sm text-amber-100">
+                    <p>This plan is dated in the past ({formatDate(preview.date)}).</p>
+                    <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                      <Checkbox checked={keepImportedDate} onCheckedChange={(checked) => setKeepImportedDate(checked === true)} />
+                      Keep imported date ({formatDate(preview.date)}) when starting
+                    </label>
+                  </div>
+                )}
               </div>
               {preview.importWarnings?.length ? (
                 <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/80">
@@ -519,7 +546,7 @@ export function CoachDialog({
             <span className="mt-1 block text-xs font-normal leading-4 text-white/55">Included in this brief only. Not remembered after closing or added to your profile.</span>
           </label>
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-            <summary className="cursor-pointer text-xs font-bold text-white/70">Optional request details</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/70">Optional request details</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="field-label">Time available<Input value={options.timeAvailable} onChange={(event) => field("timeAvailable", event.target.value)} placeholder="60 minutes" className="mt-1.5 border-white/10 bg-black/20" /></label>
               <label className="field-label">Equipment<Input value={options.equipment} onChange={(event) => field("equipment", event.target.value)} placeholder="Full gym" className="mt-1.5 border-white/10 bg-black/20" /></label>
@@ -527,7 +554,7 @@ export function CoachDialog({
             </div>
           </details>
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-            <summary className="cursor-pointer text-xs font-bold text-white/70">Preview copied text</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/70">Preview copied text</summary>
             <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/60">{prompt}</pre>
           </details>
         </div>
@@ -569,7 +596,7 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
   </section>;
 }
 
-function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void }) {
+function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
   const [date, setDate] = useState(workout?.date ?? "");
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
@@ -580,7 +607,7 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
     </section>)}{workout?.notes && <p className="text-sm text-white/65">{workout.notes}</p>}</div>
-    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => onSaveTemplate(workout.id)}><Save /> Save as template</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
+    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => onSaveTemplate(workout.id)}><Save /> Save as template</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
   </DialogContent></Dialog>;
 }
 
@@ -597,6 +624,7 @@ export function TodayView({
   onStartPlan,
   onSaveTemplate,
   onDeleteTemplate,
+  onDeletePlan,
   onReschedulePlan,
   onSkipPlan,
   onHistory,
@@ -625,6 +653,7 @@ export function TodayView({
   onStartPlan: (id: string) => void;
   onSaveTemplate?: (id: string) => void;
   onDeleteTemplate?: (id: string) => void;
+  onDeletePlan?: (id: string) => void;
   onReschedulePlan: (id: string, date: string) => void;
   onSkipPlan: (id: string) => void;
   onHistory: () => void;
@@ -643,6 +672,7 @@ export function TodayView({
 }) {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [pendingTemplateDelete, setPendingTemplateDelete] = useState<{ id: string; name: string } | null>(null);
+  const [pendingPlanDelete, setPendingPlanDelete] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {
     if (!existingWorkoutRequest || !state.workouts.some(workout => workout.id === existingWorkoutRequest && workout.status === "planned")) return;
     setPreviewId(existingWorkoutRequest);
@@ -670,7 +700,7 @@ export function TodayView({
 
   return (
     <div className="page-stack today-stack">
-      <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} />
+      <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       <section className="topline">
         <div>
           <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>
@@ -755,11 +785,24 @@ export function TodayView({
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" onClick={() => setPreviewId(workout.id)} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="text-white/60 hover:bg-white/7 hover:text-white"><X /></Button>
+                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="text-white/60 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
                   </div>
                 </article>
               );
             })}
           </div>
+          <AlertDialog open={Boolean(pendingPlanDelete)} onOpenChange={(open) => { if (!open) setPendingPlanDelete(null); }}>
+            <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete planned workout “{pendingPlanDelete?.name}”?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/60">Remove from your planned queue. This does not add a skipped entry to History.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep plan</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => { if (pendingPlanDelete && onDeletePlan) onDeletePlan(pendingPlanDelete.id); setPendingPlanDelete(null); }}>Delete plan</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </section>
       )}
 

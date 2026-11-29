@@ -48,7 +48,13 @@ export function createUpdateCoordinator(env: UpdateEnvironment, timeoutMs = 15_0
 
   const apply = async (save: () => Promise<void>, safe: () => boolean) => {
     if (disposed) throw new Error("Update coordinator is closed");
-    if (reloaded || requesting) throw new Error("An update restart is already running");
+    if (reloaded) throw new Error("An update restart is already running");
+    if (intent && env.controller() === intent.worker) {
+      await reconcile();
+      if (reloaded) return;
+      throw new Error("Update activation is still pending. Restart will wait until this window is visible, idle and saved.");
+    }
+    if (requesting) throw new Error("An update restart is already running");
     if (intent) {
       await reconcile();
       if (reloaded) return;
@@ -69,7 +75,20 @@ export function createUpdateCoordinator(env: UpdateEnvironment, timeoutMs = 15_0
           worker, save, safe, resolve, reject, channel,
           timer: setTimeout(() => {
             if (intent === current && env.controller() === current.worker) {
-              void reconcile();
+              void reconcile().then(() => {
+                if (!reloaded && !disposed && intent === current) {
+                  current.timer = setTimeout(function poll() {
+                    if (intent !== current || reloaded || disposed) return;
+                    if (env.controller() === current.worker) {
+                      void reconcile().then(() => {
+                        if (!reloaded && !disposed && intent === current) {
+                          current.timer = setTimeout(poll, Math.min(timeoutMs, 2_000));
+                        }
+                      });
+                    }
+                  }, Math.min(timeoutMs, 2_000));
+                }
+              });
               return;
             }
             if (intent === current) clear(current);

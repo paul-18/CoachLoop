@@ -45,6 +45,8 @@ export function portableBackup(canonical: TrainingState, displayed: TrainingStat
       if (target) target.updatedAt = newerThan(baseEntry?.updatedAt);
     } else if (parts[0] === "loadIncrements" && parts[1] && backup.loadIncrements?.[parts[1]]) {
       backup.loadIncrements[parts[1]].updatedAt = newerThan(canonical.loadIncrements?.[parts[1]]?.updatedAt);
+    } else if (parts[0] === "exerciseAliases") {
+      backup.exerciseAliasesUpdatedAt = newerThan(canonical.exerciseAliasesUpdatedAt);
     } else if (parts[0] === "exerciseMuscleOverrides" && parts[1] && backup.exerciseMuscleOverrides[parts[1]]) {
       backup.exerciseMuscleOverrides[parts[1]].updatedAt = newerThan(canonical.exerciseMuscleOverrides[parts[1]]?.updatedAt);
     }

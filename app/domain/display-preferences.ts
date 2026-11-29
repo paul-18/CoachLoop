@@ -17,7 +17,7 @@ export const WEEKLY_CARD_OPTIONS = [
   { id: "walk", label: "Walking" }, { id: "hike", label: "Hiking" },
   { id: "soccer", label: "Soccer" }, { id: "grappling", label: "Grappling" },
   { id: "yoga", label: "Yoga" }, { id: "mobility", label: "Mobility" },
-  { id: "force", label: "FORCE" }, { id: "other", label: "Other activities" },
+  { id: "force", label: "FORCE" }, { id: "hyrox", label: "HYROX" }, { id: "other", label: "Other activities" },
 ] as const;
 export type WeeklyCard = (typeof WEEKLY_CARD_OPTIONS)[number]["id"];
 export const DEFAULT_WEEKLY_CARDS: WeeklyCard[] = ["strength", "run", "ruck", "circuit"];

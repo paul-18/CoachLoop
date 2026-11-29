@@ -13,11 +13,12 @@ export function resumeWorkoutState(state: TrainingState, id: string): TrainingSt
   return { ...state, activeWorkoutId: id };
 }
 
-export function startWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString(), today = localDate(), timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"): TrainingState {
+export function startWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString(), today = localDate(), timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", options?: { preserveDate?: boolean }): TrainingState {
   if (state.workouts.some(w => w.status === "active" && w.id !== workout.id)) throw new Error("Finish or discard the active workout first");
+  const replaceDate = workout.status === "planned" && !options?.preserveDate;
   const active: WorkoutSession = {
-    ...workout, date: workout.status === "planned" ? today : workout.date,
-    timezone: workout.status === "planned" ? timezone : workout.timezone,
+    ...workout, date: replaceDate ? today : workout.date,
+    timezone: replaceDate ? timezone : workout.timezone,
     status: "active", startedAt: workout.startedAt ?? now, completedAt: null,
     skippedAt: null, skipReason: "", updatedAt: now,
   };
@@ -26,7 +27,9 @@ export function startWorkoutState(state: TrainingState, workout: WorkoutSession,
 }
 
 export function finishWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString()): TrainingState {
-  if (!state.workouts.some(w => w.id === workout.id)) throw new Error("This workout is no longer in the log");
+  const existing = state.workouts.find(w => w.id === workout.id);
+  if (!existing) throw new Error("This workout is no longer in the log");
+  if (existing.status !== "active" && existing.status !== "completed") throw new Error("Only an active or completed workout can be finished");
   const nowMs = timestampMs(now) || Date.now();
   const frozenWorkout = workout.hyrox && workout.hyrox.runningSince !== null
     ? {

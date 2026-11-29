@@ -93,6 +93,7 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => ({
   pendingConflicts: Array.isArray(state.pendingConflicts) ? state.pendingConflicts : [],
   resolvedConflictIds: Array.isArray(state.resolvedConflictIds) ? state.resolvedConflictIds : [],
   exerciseAliases: state.exerciseAliases ?? defaultState().exerciseAliases,
+  ...(typeof state.exerciseAliasesUpdatedAt === "string" ? { exerciseAliasesUpdatedAt: state.exerciseAliasesUpdatedAt } : {}),
   exerciseMuscleOverrides: normalizeExerciseMuscleOverrides(state.exerciseMuscleOverrides),
   scheduleContext: {
     events: Array.isArray(state.scheduleContext?.events) ? state.scheduleContext.events : [],

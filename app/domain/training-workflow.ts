@@ -121,8 +121,8 @@ export function incrementKey(name: string, unit: Unit, mode: string, aliases: Tr
   return `${exerciseIdentity(name, aliases)}|${unit}|${mode}`;
 }
 export const readableNumber = (n:number) => Number(n.toFixed(2)).toLocaleString();
-export function activityRows(state:TrainingState, type?:string, from='', to='9999-12-31') {
-  return state.workouts.filter(w => w.status==='completed' && w.date>=from && w.date<=to)
+export function activityRows(state:TrainingState, type?:string, from='', to='9999-12-31', { includeHyrox = false } = {}) {
+  return state.workouts.filter(w => w.status==='completed' && (includeHyrox || !w.hyrox) && w.date>=from && w.date<=to)
     .flatMap(workout => workout.cardio.filter(a => hasCompletedActivityWork(a) && (!type || a.activityType===type)).map(activity => ({workout,activity})))
     .sort((a,b)=>b.workout.date.localeCompare(a.workout.date));
 }

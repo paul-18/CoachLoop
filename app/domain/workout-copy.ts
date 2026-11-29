@@ -63,8 +63,8 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
       sets: exercise.sets.map((set) => ({
         ...set,
         id: uid("set"),
-        plannedReps: (set.completed || (original.status === "active" && set.actualReps.trim())) ? (performedReps(set) || set.plannedReps) : set.plannedReps,
-        plannedWeight: (set.completed || (original.status === "active" && set.actualWeight !== null)) ? (performedWeight(set) ?? set.plannedWeight) : set.plannedWeight,
+        plannedReps: set.completed ? (performedReps(set) || set.plannedReps) : set.plannedReps,
+        plannedWeight: set.completed ? (performedWeight(set) ?? set.plannedWeight) : set.plannedWeight,
         actualReps: "",
         actualWeight: null,
         rpe: "",
@@ -200,7 +200,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
 
 /** Creates a reusable template workout draft that preserves prescriptions and supersets without actual results. */
 export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
-  const base = original.status === "completed" || original.status === "active" ? repeatWorkoutDraft(original) : replanWorkoutDraft(original);
+  const base = original.status === "completed" ? repeatWorkoutDraft(original) : replanWorkoutDraft(original);
   return {
     ...base,
     id: uid("template"),

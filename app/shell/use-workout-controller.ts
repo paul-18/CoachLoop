@@ -4,18 +4,25 @@ import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
-import { makeHyroxWorkout } from "../domain/hyrox";
 import { makeCardio, makeWorkout, type CardioEntry, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
+import type { LeaveTodayInfo } from "./use-shell-navigation";
 
-type NavigateTabFn = (value: MainView, options?: { preserveCalendar?: boolean; preserveScroll?: boolean; scrollTop?: number | null }) => void;
+type NavigateTabFn = (value: MainView, options?: { preserveCalendar?: boolean; preserveScroll?: boolean; scrollTop?: number | null; skipLeaveToday?: boolean }) => void;
 
-export function useWorkoutController(persistence: ReturnType<typeof useTrainingPersistence>, navigateTab: NavigateTabFn) {
+export function useWorkoutController(
+  persistence: ReturnType<typeof useTrainingPersistence>,
+  navigateTab: NavigateTabFn,
+  pushEditorHistory?: () => void,
+  queuePendingScroll?: (top: number | null) => void,
+) {
   const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef, demoActive } = persistence;
   const [workoutOpen, setWorkoutOpen] = useState(false);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
+  const editingWorkoutIdRef = useRef<string | null>(null);
+  editingWorkoutIdRef.current = editingWorkoutId;
   const historyScrollRef = useRef<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importDraft, setImportDraft] = useState("");
@@ -32,6 +39,7 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
   const displayedWorkout = editingWorkout ?? activeWorkout;
 
   const closeEditor = useCallback(() => {
+    editingWorkoutIdRef.current = null;
     setEditingWorkoutId(null);
     setWorkoutOpen(false);
     setQuickLogActivityId(null);
@@ -40,18 +48,20 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
   const openActiveWorkout = useCallback(() => {
     setEditingWorkoutId(null);
     setWorkoutOpen(true);
+    pushEditorHistory?.();
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
+  }, [pushEditorHistory]);
 
   const putWorkout = (workout: WorkoutSession) =>
     applyProjectedUpdate((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === workout.id ? { ...workout, updatedAt: new Date().toISOString() } : item) }));
 
-  const startWorkout = async (workout: WorkoutSession) => {
+  const startWorkout = async (workout: WorkoutSession, options?: { preserveDate?: boolean }) => {
     const before = liveStateRef.current;
     setEditingWorkoutId(null);
-    await commitState(current => startWorkoutState(current, workout));
+    await commitState(current => startWorkoutState(current, workout, undefined, undefined, undefined, options));
     navigateTab("today");
     setWorkoutOpen(true);
+    pushEditorHistory?.();
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     saveRecoveryCopy(before, "before-start");
   };
@@ -80,9 +90,7 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
         toast.error("Finish the active workout first");
         return;
       }
-      const copy = workout.hyrox
-        ? makeHyroxWorkout(workout.hyrox.division, workout.hyrox.segments, workout.hyrox.setupLabel)
-        : repeatWorkoutDraft(workout);
+      const copy = repeatWorkoutDraft(workout);
       void startWorkout(copy).catch(saveFailure);
       return;
     }
@@ -184,25 +192,42 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
     navigateTab("today");
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const leaveEditor = () => {
-    const returningToHistory = Boolean(editingWorkoutId);
+  const leaveEditor = useCallback((info?: LeaveTodayInfo) => {
+    const returningToHistory = Boolean(editingWorkoutIdRef.current);
     const savedHistoryScroll = historyScrollRef.current;
     historyScrollRef.current = null;
     closeEditor();
-    if (returningToHistory) {
-      navigateTab("history", { scrollTop: savedHistoryScroll });
+    const fromPopState = Boolean(info && info.fromPopState);
+    if (fromPopState) {
+      if (returningToHistory && info?.targetView === "history") {
+        queuePendingScroll?.(savedHistoryScroll);
+      }
+      return;
     }
-  };
+    if (typeof window !== "undefined" && (window.history.state as { editor?: boolean } | null)?.editor) {
+      try {
+        window.history.replaceState({ view: "today" }, "", window.location.href);
+      } catch { /* Ignore history state errors in restricted test contexts. */ }
+    }
+    if (returningToHistory) {
+      navigateTab("history", { scrollTop: savedHistoryScroll, skipLeaveToday: true });
+    }
+  }, [closeEditor, navigateTab, queuePendingScroll]);
   const finishEditor = async (updated?: WorkoutSession): Promise<boolean> => {
     if (editingWorkoutId) {
       const candidate = updated ?? displayedWorkout ?? undefined;
-      if (candidate && !hasSessionWork(candidate, { allowFullySkipped: true })) {
+      if (!candidate || !liveStateRef.current.workouts.some((item) => item.id === candidate.id && item.status === "completed")) {
+        leaveEditor();
+        toast.error("This workout is no longer in history");
+        return false;
+      }
+      if (!hasSessionWork(candidate, { allowFullySkipped: true })) {
         toast.error("Nothing is marked complete yet — this edit would leave an empty session. Complete at least one set or activity, or delete the workout from History.");
         return false;
       }
-      await commitState(current => candidate ? { ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) } : current);
+      await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
       leaveEditor();
-      toast("History edit complete");
+      toast.success("History edit saved");
       return true;
     }
     return await finishWorkout(updated);
@@ -212,11 +237,6 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
     if (liveStateRef.current.activeWorkoutId) return toast.error("Finish the active workout first");
     const original = liveStateRef.current.workouts.find((workout) => workout.id === id);
     if (!original) return;
-    if (original.hyrox) {
-      const fresh = makeHyroxWorkout(original.hyrox.division, original.hyrox.segments, original.hyrox.setupLabel);
-      void startWorkout(fresh).catch(saveFailure);
-      return;
-    }
     const repeated = repeatWorkoutDraft(original);
     void startWorkout(repeated).catch(saveFailure);
   };
@@ -226,11 +246,6 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
       (workout) => workout.id === id && (workout.status === "skipped" || (workout.status === "completed" && isWorkoutFullySkipped(workout))),
     );
     if (!original) return;
-    if (original.hyrox) {
-      await savePlannedWorkout(makeHyroxWorkout(original.hyrox.division, original.hyrox.segments, original.hyrox.setupLabel));
-      navigateTab("today");
-      return;
-    }
     const replanned = replanWorkoutDraft(original);
     await commitState((current) => ({ ...current, workouts: [replanned, ...current.workouts] }));
     navigateTab("today");
@@ -239,8 +254,10 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
 
   const replanWorkout = (id: string) => { void replan(id).catch(saveFailure); };
 
-  const deleteWorkout = async (id: string): Promise<boolean> => {
+  const deleteWorkout = async (id: string, options?: { showUndo?: boolean }): Promise<boolean> => {
     if (demoActive) { toast.error("Exit demo before deleting a workout"); return false; }
+    const existingIndex = liveStateRef.current.workouts.findIndex((workout) => workout.id === id);
+    const deleted = existingIndex >= 0 ? liveStateRef.current.workouts[existingIndex] : undefined;
     try {
       await commitState((current) => ({
         ...current,
@@ -248,6 +265,32 @@ export function useWorkoutController(persistence: ReturnType<typeof useTrainingP
         deletedWorkoutIds: [...new Set([...current.deletedWorkoutIds, id])],
         activeWorkoutId: current.activeWorkoutId === id ? null : current.activeWorkoutId,
       }));
+      if (options?.showUndo !== false && deleted) {
+        toast(`Deleted “${deleted.name}”`, {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void commitState((current) => {
+                if (current.workouts.some((workout) => workout.id === deleted.id)) {
+                  return {
+                    ...current,
+                    deletedWorkoutIds: current.deletedWorkoutIds.filter((deletedId) => deletedId !== deleted.id),
+                  };
+                }
+                const restored = { ...deleted, updatedAt: new Date().toISOString() };
+                const nextWorkouts = [...current.workouts];
+                nextWorkouts.splice(Math.min(existingIndex, nextWorkouts.length), 0, restored);
+                return {
+                  ...current,
+                  workouts: nextWorkouts,
+                  deletedWorkoutIds: current.deletedWorkoutIds.filter((deletedId) => deletedId !== deleted.id),
+                  activeWorkoutId: restored.status === "active" && !current.activeWorkoutId ? restored.id : current.activeWorkoutId,
+                };
+              }).then(() => toast.success(`Restored “${deleted.name}”`)).catch(saveFailure);
+            },
+          },
+        });
+      }
       return true;
     } catch (error) {
       saveFailure(error);

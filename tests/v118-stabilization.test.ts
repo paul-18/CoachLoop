@@ -17,8 +17,8 @@ import { defaultState } from "../app/domain/training-types";
 import { parseFitlog, exampleSafeImportFitlog } from "../app/interchange/fitlog";
 import { storedStateBoundary } from "../app/persistence/training-validation";
 
-test("v127: APP_RELEASE is v127", () => {
-  assert.equal(APP_RELEASE, "v127");
+test("v128: APP_RELEASE is v128", () => {
+  assert.equal(APP_RELEASE, "v128");
 });
 
 test("v118 (P1): performedDuration and performedDistance return null when any completed effort is missing measurements", () => {

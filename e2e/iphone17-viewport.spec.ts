@@ -137,3 +137,43 @@ test("iPhone 17 width 402px: wrapped Lift balance notes have 16px bottom padding
   expect(measurements.noteHeight).toBeGreaterThanOrEqual(measurements.lineHeight * 1.9);
   expect(measurements.paddingBottom).toBeGreaterThanOrEqual(16);
 });
+
+test("iPhone 17 width 402px: Workout Preview modal action buttons fit inside dialog bounds", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: /Import workout/ }).click();
+  await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
+  await page.getByRole("button", { name: "Save for later", exact: true }).click();
+  const previewBtn = page.getByRole("button", { name: "Preview", exact: true }).first();
+  await expect(previewBtn).toBeVisible();
+  await previewBtn.click();
+
+  const dialog = page.locator(".plan-preview-dialog");
+  await expect(dialog).toBeVisible();
+
+  const bounds = await dialog.evaluate((el) => {
+    const dialogRect = el.getBoundingClientRect();
+    const buttons = Array.from(el.querySelectorAll(".plan-preview-actions button")).map((btn) => {
+      const rect = btn.getBoundingClientRect();
+      return {
+        label: btn.textContent?.trim() ?? "",
+        left: rect.left,
+        right: rect.right,
+        width: rect.width,
+        clippedLeft: rect.left < dialogRect.left - 1,
+        clippedRight: rect.right > dialogRect.right + 1,
+      };
+    });
+    return { dialogLeft: dialogRect.left, dialogRight: dialogRect.right, buttons };
+  });
+
+  expect(bounds.buttons.length).toBeGreaterThanOrEqual(2);
+  for (const btn of bounds.buttons) {
+    expect(btn.clippedLeft, `${btn.label} must not clip off the left edge`).toBe(false);
+    expect(btn.clippedRight, `${btn.label} must not clip off the right edge`).toBe(false);
+  }
+  expect(pageErrors).toEqual([]);
+});

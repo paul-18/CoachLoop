@@ -67,7 +67,6 @@ export function useTrainingPersistence() {
   }, [setState]);
 
   useEffect(() => {
-    void navigator.storage?.persist?.().catch(() => undefined);
     let disposed = false;
     void loadTrainingState().then(async (stored) => {
       if (stored && stored.evidenceVersion !== 2) {
@@ -82,6 +81,14 @@ export function useTrainingPersistence() {
     }).catch(() => { if (!disposed) setLoadError(true); });
     return () => { disposed = true; };
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      void navigator.storage?.persist?.().catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || operation.current || demoRef.current) return;
@@ -162,9 +169,11 @@ export function useTrainingPersistence() {
     if (demoRef.current) throw new Error("Exit demo before restoring a backup");
     if (operation.current) throw new Error("Recovery is already running");
     operation.current = true; setBusy(true);
+    let writingStorage = false;
     try {
       validateSyncedState(backup);
       if (reviewed && JSON.stringify(reviewed.base) !== JSON.stringify(latestStateRef.current)) throw new Error("Your log changed after preview. Review the restore again before applying it.");
+      writingStorage = true;
       await saveValidatedState(latestStateRef.current);
       await saveSnapshot(latestStateRef.current, "before-restore");
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
@@ -174,6 +183,13 @@ export function useTrainingPersistence() {
       setReactState(next);
       setLocalSaveError(null);
       setLocalSaveStatus("saved");
+    } catch (error) {
+      if (writingStorage) {
+        clearQueuedState?.();
+        setLocalSaveError(error instanceof Error ? error.message : null);
+        setLocalSaveStatus("error");
+      }
+      throw error;
     } finally { operation.current = false; setBusy(false); }
   };
   const saveRecoveryCopy = (snapshot: TrainingState, reason: string) => {
