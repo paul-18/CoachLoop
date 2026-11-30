@@ -35,9 +35,8 @@ REST|150
 
   await page.getByRole("button", { name: "Import template", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
-  await expect(dialog.getByRole("tab", { name: "Save as template" })).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("button", { name: "Save as template" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplatesFitlog);
-  await dialog.getByRole("button", { name: "Review import" }).click();
 
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();
   await dialog.getByLabel("Also add to split rotation on Today").click();
@@ -48,15 +47,13 @@ REST|150
   await expect(splitCard).toContainText("Day 1 of 2");
   await expect(splitCard).toContainText("Upper A");
 
-  await splitCard.getByRole("button", { name: "Skip day", exact: true }).click();
+  await splitCard.getByRole("button", { name: "Next day", exact: true }).click();
   await expect(splitCard).toContainText("Day 2 of 2");
   await expect(splitCard).toContainText("Lower A");
 
-  // Multi-day week schedule import
+  // Multi-day week schedule import (auto-detects multi-block workout schedule)
   await page.getByRole("button", { name: /Import workout/ }).click();
-  await dialog.getByRole("tab", { name: "Week / multi-day" }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplatesFitlog);
-  await dialog.getByRole("button", { name: "Review import" }).click();
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();
   await dialog.getByRole("button", { name: "Schedule 2 workouts" }).click();
 
@@ -86,7 +83,6 @@ SET|8|185 lb total|RIR 2
 EXERCISE|Overhead Press
 SET|8|95 lb total|RIR 2
 [/FITLOG]`);
-  await dialog.getByRole("button", { name: "Review import" }).click();
 
   await expect(dialog.locator(".import-diff-badge--warn")).toContainText("+85 lb");
   await expect(dialog.locator(".import-diff-warning")).toContainText("Large load jump");
@@ -112,7 +108,6 @@ SET|8|135 lb total|RIR 2
 SET|8|135 lb total|RIR 2
 REST|90
 [/FITLOG]`);
-  await dialog.getByRole("button", { name: "Review import" }).click();
   await dialog.getByRole("button", { name: "Start workout", exact: true }).click();
 
   await expect(page.getByText("Session coach cue")).toBeVisible();

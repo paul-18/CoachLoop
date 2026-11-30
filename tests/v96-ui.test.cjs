@@ -32,13 +32,13 @@ async function choose(triggerLabel, action) {
   return trigger;
 }
 
-test("finish opened from the menu returns focus to Workout options", async () => {
+test("change date opened from the menu returns focus to Workout options", async () => {
   const { dom, root } = await openEditor();
   try {
-    const options = await choose("Workout options", "Finish workout");
-    await until(() => document.querySelector('[role="alertdialog"], [role="dialog"]'), "finish dialog");
-    [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Keep training").click();
-    await until(() => !document.querySelector('[role="alertdialog"]'), "finish closed");
+    const options = await choose("Workout options", "Change workout date");
+    await until(() => document.querySelector('[role="dialog"]'), "date dialog");
+    [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Cancel").click();
+    await until(() => !document.querySelector('[role="dialog"]'), "date closed");
     await until(() => document.activeElement === options, "focus returns to Workout options");
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });

@@ -27,7 +27,6 @@ SET|8|135 lb total|RIR 2
 SET|8|135 lb total|RIR 2
 REST|120
 [/FITLOG]`);
-  await dialog.getByRole("button", { name: "Review import" }).click();
   await dialog.getByRole("button", { name: "Start workout", exact: true }).click();
 
   // P0: Import dialog must unmount immediately on Start
@@ -97,7 +96,6 @@ SET|8|135 lb total|RIR 2
   await page.getByRole("button", { name: "Import template", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
-  await dialog.getByRole("button", { name: "Review import" }).click();
   await dialog.getByLabel("Also add to split rotation on Today").click();
   await dialog.getByRole("button", { name: "Save 2 templates" }).click();
   await expect(dialog).toBeHidden();
@@ -114,10 +112,12 @@ SET|8|135 lb total|RIR 2
   await expect(splitCard).toContainText("Day 2 of 2");
   await expect(splitCard).toContainText("Pull Day");
 
-  // M10: Queue refuses second duplicate for Today
-  await splitCard.getByRole("button", { name: "Queue", exact: true }).click();
+  // M10: Queue (from Preview) refuses second duplicate for Today
+  await splitCard.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Queue for Today", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(1);
-  await splitCard.getByRole("button", { name: "Queue", exact: true }).click();
+  await splitCard.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Queue for Today", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(1);
 
   // M8: Delete Pull Day template -> split drops -> Undo restores both template and split day 2
@@ -128,19 +128,17 @@ SET|8|135 lb total|RIR 2
   await expect(splitCard).toContainText("Day 2 of 2");
   await expect(splitCard).toContainText("Pull Day");
 
-  // B3 + P2: Switch mode tabs without auto-submitting; clearing date disables Schedule
+  // B3 + QoL #12: Auto-preview multi-day batch; clearing date disables Schedule
   await page.getByRole("button", { name: /Import workout/ }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
-  await dialog.getByRole("tab", { name: "Week / multi-day" }).click();
   await expect(dialog.getByLabel("FITLOG workout text")).toBeVisible();
-  await dialog.getByRole("button", { name: "Review import" }).click();
   await dialog.getByLabel("Scheduled date for Pull Day").fill("");
   await expect(dialog.getByText("Choose a valid date")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Schedule 2 workouts" })).toBeDisabled();
   expect(pageErrors).toEqual([]);
 });
 
-test("Diff warning gates Save/Start, MuscleMappingDialog closes immediately, and Coach Brief supports multi-workout & templates", async ({ page }) => {
+test("Diff warning renders without blocking Save/Start, MuscleMappingDialog closes immediately, and Coach Brief supports multi-workout & templates", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -152,7 +150,7 @@ test("Diff warning gates Save/Start, MuscleMappingDialog closes immediately, and
   await seedTrainingState(page, makeSeedState([prior, unmapped]));
   await page.reload();
 
-  // M17: +85 lb jump warning disables Save/Start until acknowledged
+  // QoL #12: +85 lb jump warning renders immediately without mandatory acknowledgment gate
   await page.getByRole("button", { name: /Import workout/ }).click();
   const importDialog = page.getByRole("dialog", { name: "Bring a workout in" });
   await importDialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
@@ -160,9 +158,7 @@ WORKOUT|Big Jump|2026-12-01
 EXERCISE|Barbell Bench Press
 SET|8|185 lb total|RIR 2
 [/FITLOG]`);
-  await importDialog.getByRole("button", { name: "Review import" }).click();
-  await expect(importDialog.getByRole("button", { name: "Save for later", exact: true })).toBeDisabled();
-  await importDialog.getByLabel("I reviewed these warnings").click();
+  await expect(importDialog.locator(".import-diff-badge--warn")).toContainText("+85 lb");
   await expect(importDialog.getByRole("button", { name: "Save for later", exact: true })).toBeEnabled();
   await importDialog.getByRole("button", { name: "Close", exact: true }).first().click();
 

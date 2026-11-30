@@ -1,5 +1,12 @@
 # Changelog
 
+## v132 — release
+
+- **Correctness Fixes (`F-1`–`F-6`)**: Clean return-to-planned discard without tombstones (`F-1`), activity-type change sanitization (`F-2`), metres formatting below 1 km (`F-3`), Distance tile exclusion for `water_polo`/`circuit` (`F-4`), rowing pace hint (`F-5`), and clear working-set + warm-up progress copy (`F-6`).
+- **Quality of Life (`QoL #1`–`#25`)**: Unified **Best lifts** card (`42d`/`All`, ratios, `× BW`, expandable `All lifts`) + 4 clean Progress defaults; auto-preview FITLOG import with 2-option destination toggle; remembered Coach `equipment`/`timeAvailable`, auto-mark-sent on Copy, and collapsed readiness/more-options disclosures; 15-type `Add activity` picker Dialog; configurable Settings weight steps + `Fill remaining` / `+{step}` buttons & `+30s` rest button; inline editable Mobility moves, Bike `Speed (km/h)`, Circuit builder + auto-complete; `Templates` inline `In split` + `↑`/`↓` controls; labeled `.plan-card` actions; clickable Progress calendar sessions -> History; `Save as template` in History & Finish dialog; single merged Today nudge; streamlined header/toasts/Finish dialog & concise copy.
+- **Merged Interval Redesign (`Interval #1`–`#8`)**: Plan-ready `Build intervals` parser + live summary line; Warm-up/Work/Rest/Cool-down color left rails; always-visible rows with inline `m:ss` + metres editor, `−15s`/`+15s` & preset chips; `[⋯]` Duplicate / Move / Label / Skip / Undo / Remove; collapsed repeat group cards with logged-round floor & uncompleted-only pattern edits; auto-complete on final resolution; unified bottom `[Run | Walk | Rest | Other]` + `[Time m:ss] [Metres] [+ Add]`.
+- **Tests & verification**: Added unit and WebKit E2E coverage in `tests/v132-qol-and-intervals.test.ts` and `e2e/v132-qol-and-intervals.spec.ts`. Release notes index every change by number in `docs/releases/V132-UPDATE-NOTES.md`.
+
 ## v131 — release
 
 - **Focused Coach Brief & Template UX**: Added direct `Plan 2–5 workouts` and `Design templates` buttons on Coach (`coach-view.tsx`), tailored `buildCoachPrompt` in `templates` mode to emphasize athlete profile, goals, benchmarks, existing templates, equipment, constraints, and optional training log while omitting daily readiness (`Energy`/`Sleep`/`Soreness`) and queued plans, decluttered `CoachDialog`, and raised form/helper contrast.

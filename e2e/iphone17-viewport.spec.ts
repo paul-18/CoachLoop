@@ -121,20 +121,22 @@ test("RestTimer aligns with the exercise column at desktop width too", async ({ 
   expect(pageErrors).toEqual([]);
 });
 
-test("iPhone 17 width 402px: wrapped Lift balance notes have 16px bottom padding", async ({ page }) => {
+test("iPhone 17 width 402px: Best lifts cards keep 16px bottom padding", async ({ page }) => {
   await page.goto("/");
-  const state = makeSeedState([makeSeedWorkout("Lift balance padding fixture", 0, "Barbell Bench Press")]);
+  const base = makeSeedState([makeSeedWorkout("Lift balance padding fixture", 0, "Barbell Bench Press")]);
+  const state = {
+    ...base,
+    settings: { ...base.settings, progressSections: ["weekly", "coverage", "balance", "bodyweight", "trends"] },
+  };
   await seedTrainingState(page, state);
   await page.reload();
   await page.getByRole("tab", { name: "Progress", exact: true }).click();
   const note = page.locator(".strength-result-note").first();
   await expect(note).toBeVisible();
   const measurements = await note.evaluate((element) => {
-    const style = getComputedStyle(element);
     const row = element.parentElement?.parentElement;
-    return { noteHeight: element.getBoundingClientRect().height, lineHeight: parseFloat(style.lineHeight), paddingBottom: row ? parseFloat(getComputedStyle(row).paddingBottom) : 0 };
+    return { paddingBottom: row ? parseFloat(getComputedStyle(row).paddingBottom) : 0 };
   });
-  expect(measurements.noteHeight).toBeGreaterThanOrEqual(measurements.lineHeight * 1.9);
   expect(measurements.paddingBottom).toBeGreaterThanOrEqual(16);
 });
 

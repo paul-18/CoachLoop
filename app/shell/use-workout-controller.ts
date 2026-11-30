@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
-import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
+import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
@@ -90,7 +90,6 @@ export function useWorkoutController(
     };
     await commitState((current) => ({ ...current, workouts: [planned, ...current.workouts] }));
     if (workout.source === "fitlog") setLastImportId(workout.id);
-    toast.success("Workout saved for later");
   };
 
   const startPlannedWorkout = (id: string) => {
@@ -183,7 +182,6 @@ export function useWorkoutController(
         } : {}),
       };
     });
-    toast.success(`Saved ${templates.length === 1 ? "template" : `${templates.length} templates`}`);
   };
 
   const queueTemplateForLater = (templateId: string, date = localDate()) => {
@@ -230,7 +228,7 @@ export function useWorkoutController(
         },
       },
       settingsUpdatedAt: now,
-    })).then(() => toast.success(uniqueIds.length ? "Split rotation updated" : "Split rotation cleared")).catch(saveFailure);
+    })).catch(saveFailure);
   };
 
   const skipNextSplitDay = () => {
@@ -242,13 +240,12 @@ export function useWorkoutController(
       ...current,
       settings: advanceSplitRotation(current.settings, next.template.id, now),
       settingsUpdatedAt: now,
-    })).then(() => toast.success(`Skipped “${next.template.name}” in split`)).catch(saveFailure);
+    })).catch(saveFailure);
   };
 
   const reschedulePlan = (id: string, date: string) => {
     if (!validMeasurementDate(date)) return toast.error("Choose a valid plan date");
     void commitState((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === id && item.status === "planned" ? reschedulePlannedWorkout(item, date, new Date().toISOString()) : item) }))
-      .then(() => toast.success(`Plan moved to ${formatDate(date)}`))
       .catch(saveFailure);
   };
 
@@ -292,7 +289,7 @@ export function useWorkoutController(
     const finishingWorkout = updatedWorkout ?? selectedActiveWorkout(liveStateRef.current);
     if (!finishingWorkout) return false;
     if (!hasSessionWork(finishingWorkout)) {
-      toast.error("Nothing is marked complete yet — complete at least one set or activity, or discard this workout.");
+      toast.error("Complete something first, or discard this workout.");
       return false;
     }
     const now = new Date().toISOString();
@@ -317,13 +314,40 @@ export function useWorkoutController(
     // never discard the wrong session; leaveEditor() clears workoutOpen,
     // editingWorkoutId and quickLogActivityId (a quick-log id left behind
     // would leak into the next opened workout).
+    let outcome: { restoredPlan: boolean; discarded?: WorkoutSession; index: number } = { restoredPlan: false, index: -1 };
     void commitState(current => {
-      const target = selectedActiveWorkout(current);
+      const idx = current.workouts.findIndex(w => w.id === (selectedActiveWorkout(current)?.id ?? ""));
+      const target = idx >= 0 ? current.workouts[idx]! : selectedActiveWorkout(current);
       if (!target) throw new Error("Only an unfinished workout can be discarded");
-      return discardWorkoutState(current, target.id);
+      const res = discardOrRestoreWorkoutState(current, target.id);
+      outcome = { restoredPlan: res.restoredPlan, discarded: target, index: idx };
+      return res.state;
     }).then(() => {
       leaveEditor();
-      toast.success("Workout discarded");
+      if (outcome.restoredPlan) {
+        toast("Returned to planned workouts");
+      } else if (outcome.discarded) {
+        const snapshot = outcome.discarded;
+        const insertAt = outcome.index;
+        toast("Workout discarded", {
+          action: {
+            label: "Undo",
+            onClick: () => {
+              void commitState((current) => {
+                if (current.workouts.some(w => w.id === snapshot.id)) return current;
+                const list = [...current.workouts];
+                list.splice(Math.min(Math.max(0, insertAt), list.length), 0, { ...snapshot, updatedAt: new Date().toISOString() });
+                return {
+                  ...current,
+                  workouts: list,
+                  deletedWorkoutIds: current.deletedWorkoutIds.filter(did => did !== snapshot.id),
+                  activeWorkoutId: current.activeWorkoutId ?? snapshot.id,
+                };
+              }).catch(saveFailure);
+            },
+          },
+        });
+      }
     }).catch(saveFailure);
   };
 

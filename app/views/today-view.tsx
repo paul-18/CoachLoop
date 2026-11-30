@@ -39,7 +39,6 @@ import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from 
 
 import { localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
-import { goalsAreStarter } from "./goal-examples";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 
@@ -86,7 +85,7 @@ export function ImportWorkoutDialog({
   onSaveBatch,
   onSaveTemplates,
   onOpenExisting,
-  listFirst = false,
+  listFirst: _listFirst = false,
   initialMode = "single",
   demoActive = false,
 }: {
@@ -104,108 +103,76 @@ export function ImportWorkoutDialog({
   initialMode?: ImportMode;
   demoActive?: boolean;
 }) {
-  const [mode, setMode] = useState<ImportMode>(initialMode);
+  const [destination, setDestination] = useState<"workout" | "template">(initialMode === "template" ? "template" : "workout");
   const [preview, setPreview] = useState<WorkoutSession | null>(null);
   const [batchPreview, setBatchPreview] = useState<WorkoutSession[] | null>(null);
   const [batchSkipped, setBatchSkipped] = useState<Array<{ index: number; error: string }>>([]);
   const [addBatchToSplit, setAddBatchToSplit] = useState(false);
-  const [detectedMultiCount, setDetectedMultiCount] = useState(0);
   const [error, setError] = useState("");
-  const [warningsReviewed, setWarningsReviewed] = useState(false);
   const [keepImportedDate, setKeepImportedDate] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const keepPreview = useRef(false);
-  const listed = useRef(false);
 
-  const runPreviewForMode = (targetMode: ImportMode) => {
-    setWarningsReviewed(false);
-    setDetectedMultiCount(0);
-    setBatchSkipped([]);
-    if (targetMode === "single") {
-      try {
-        setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
-        setBatchPreview(null);
-        setError("");
-      } catch (cause) {
-        setPreview(null);
-        setBatchPreview(null);
-        let multi = 0;
-        try { multi = extractFitlogBlocks(text).length; } catch { multi = 0; }
-        setDetectedMultiCount(multi > 1 ? multi : 0);
-        setError(cause instanceof Error ? cause.message : "This workout could not be read.");
-      }
-      return;
-    }
-    try {
-      const parsed = parseFitlogBatchWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases);
-      setBatchPreview(parsed.workouts);
-      setBatchSkipped(parsed.skippedBlocks);
-      setPreview(null);
-      setError("");
-    } catch (cause) {
-      setPreview(null);
-      setBatchPreview(null);
-      setBatchSkipped([]);
-      setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
-    }
-  };
+  const resolvedMode: ImportMode = destination === "template" ? "template" : batchPreview ? "week" : "single";
 
   useEffect(() => {
     if (open) {
-      setMode(initialMode);
+      setDestination(initialMode === "template" ? "template" : "workout");
     } else {
       setPreview(null);
       setBatchPreview(null);
       setBatchSkipped([]);
       setAddBatchToSplit(false);
-      setDetectedMultiCount(0);
       setError("");
-      setWarningsReviewed(false);
       setKeepImportedDate(true);
       setSaving(false);
       setSaveError("");
-      listed.current = false;
     }
   }, [open, initialMode]);
+
   useEffect(() => {
     if (preview) setKeepImportedDate(true);
   }, [preview]);
+
   useEffect(() => {
-    if (keepPreview.current) {
-      keepPreview.current = false;
+    if (!open) return;
+    if (!text.trim()) {
+      setPreview(null);
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError("");
       return;
     }
-    setPreview(null);
-    setBatchPreview(null);
-    setBatchSkipped([]);
-    setDetectedMultiCount(0);
-    setError("");
-    setWarningsReviewed(false);
-  }, [text]);
-  useEffect(() => {
-    if (!open || !listFirst || listed.current || !text.trim()) return;
-    listed.current = true;
-    runPreviewForMode(initialMode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, listFirst, initialMode, text, state.settings.defaultUnit, state.exerciseAliases]);
-
-  const review = () => runPreviewForMode(mode);
-  const selectModeTab = (nextMode: ImportMode) => {
-    setMode(nextMode);
-    setError("");
-    setDetectedMultiCount(0);
-    setWarningsReviewed(false);
-    setPreview(null);
-    setBatchPreview(null);
-    setBatchSkipped([]);
-  };
-  const switchModeAndReview = (nextMode: ImportMode) => {
-    setMode(nextMode);
-    if (text.trim()) {
-      runPreviewForMode(nextMode);
+    let blockCount = 0;
+    try { blockCount = extractFitlogBlocks(text).length; } catch { blockCount = 0; }
+    if (destination === "template" || blockCount > 1) {
+      try {
+        const parsed = parseFitlogBatchWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases);
+        setBatchPreview(parsed.workouts);
+        setBatchSkipped(parsed.skippedBlocks);
+        setPreview(null);
+        setError("");
+      } catch (cause) {
+        setPreview(null);
+        setBatchPreview(null);
+        setBatchSkipped([]);
+        setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
+      }
+      return;
     }
-  };
+    try {
+      setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError("");
+    } catch (cause) {
+      setPreview(null);
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError(cause instanceof Error ? cause.message : "This workout could not be read.");
+    }
+  }, [open, text, destination, state.settings.defaultUnit, state.exerciseAliases]);
+
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
     : [];
@@ -218,13 +185,13 @@ export function ImportWorkoutDialog({
     [preview, state],
   );
   const batchDiffWarnings = useMemo(
-    () => (mode === "week" && batchPreview
+    () => (resolvedMode === "week" && batchPreview
       ? batchPreview.flatMap((workout) => workout.exercises.flatMap((ex) => {
         const diff = computeExerciseImportDiff(state, ex);
         return diff.hallucinationWarnings.map((w) => `${workout.name} · ${ex.name}: ${w}`);
       }))
       : []),
-    [mode, batchPreview, state],
+    [resolvedMode, batchPreview, state],
   );
   const batchWarnings = [
     ...batchSkipped.map((item) => `Skipped workout ${item.index}: ${item.error}`),
@@ -233,14 +200,13 @@ export function ImportWorkoutDialog({
     ),
     ...batchDiffWarnings,
   ];
-  const invalidBatchDates = mode === "week" && Boolean(batchPreview?.some((item) => !validMeasurementDate(item.date)));
+  const invalidBatchDates = resolvedMode === "week" && Boolean(batchPreview?.some((item) => !validMeasurementDate(item.date)));
   const duplicateBatchDates = useMemo(() => {
-    if (mode !== "week" || !batchPreview) return false;
+    if (resolvedMode !== "week" || !batchPreview) return false;
     const validDates = batchPreview.map((item) => item.date).filter((d) => validMeasurementDate(d));
     return new Set(validDates).size < validDates.length;
-  }, [mode, batchPreview]);
+  }, [resolvedMode, batchPreview]);
   const singleHasReviewables = Boolean(preview?.importWarnings?.length || singleDiffWarnings.length);
-  const needsWarningReview = (singleHasReviewables || batchWarnings.length > 0) && !warningsReviewed;
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
@@ -285,115 +251,66 @@ export function ImportWorkoutDialog({
     }
   };
 
-  const modeDescription = mode === "week"
-    ? "Paste 1–14 FITLOG blocks from your AI coach to review and schedule a whole week at once."
-    : mode === "template"
-      ? "Paste 1–14 FITLOG blocks to save reusable workouts directly into your Routine library."
-      : "Paste your AI’s reply. Only the FITLOG block is read, and you review it before anything is saved.";
-
   const hasPreview = Boolean(preview || batchPreview);
 
   return (
     <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
       <DialogContent onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="max-h-[88dvh] overflow-y-auto border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
-        <DialogHeader className="border-b border-white/8 p-6 pb-5 text-left">
+        <DialogHeader className="border-b border-white/8 p-5 pb-4 text-left">
           <DialogTitle className="text-xl font-black tracking-[-0.035em]">
             Bring a workout in
           </DialogTitle>
-          <DialogDescription className="leading-6 text-white/48">
-            {modeDescription}
+          <DialogDescription className="text-sm text-white/55">
+            Nothing saved yet. Unrecognised lines aren’t saved.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 p-6" inert={saving}>
+        <div className="space-y-4 p-5" inert={saving}>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
-          {!hasPreview ? (
-            <>
-              <div className="import-mode-tabs" role="tablist" aria-label="Import mode">
-                {([
-                  { value: "single", label: "Single workout" },
-                  { value: "week", label: "Week / multi-day" },
-                  { value: "template", label: "Save as template" },
-                ] as const).map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === option.value}
-                    className={mode === option.value ? "active" : ""}
-                    onClick={() => selectModeTab(option.value)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="field-label">FITLOG workout text</span>
+              <div className="flex items-center gap-2">
+                {!text.trim() && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => onTextChange(exampleSafeImportFitlog(state.settings.defaultUnit))} className="min-h-11 px-2 text-xs font-semibold text-[var(--lime)]">
+                    Load a safe example
+                  </Button>
+                )}
+                {text.trim() && (
+                  <Button type="button" size="sm" variant="ghost" onClick={() => onTextChange("")} className="min-h-11 px-2 text-xs text-white/60 hover:text-white">
+                    Clear
+                  </Button>
+                )}
               </div>
-              <Textarea
-                value={text}
-                onChange={(event) => onTextChange(event.target.value)}
-                aria-label="FITLOG workout text"
-                placeholder={mode === "week" ? "Paste multiple [FITLOG:3]...[/FITLOG] blocks for your training week…" : mode === "template" ? "Paste one or more [FITLOG:3]...[/FITLOG] blocks to save as templates…" : "Paste your AI chat’s reply here…"}
-                className="min-h-56 resize-y border-white/10 bg-black/20 font-mono text-sm leading-6 text-white placeholder:text-white/25"
-              />
-              {error && (
-                <div className="rounded-xl border border-red-400/20 bg-red-400/8 p-4 text-sm leading-6 text-red-100">
-                  <p>{error} Use the Coach screen first so your AI chat receives the exact format.</p>
-                  {fixHint && <p className="mt-2 font-semibold">Fix: {fixHint}</p>}
-                  {mode === "single" && detectedMultiCount > 1 && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Button type="button" size="sm" onClick={() => switchModeAndReview("week")} className="min-h-11 bg-[var(--lime)] font-black text-[#11140d]">
-                        Switch to Week / multi-day ({detectedMultiCount} workouts)
-                      </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => switchModeAndReview("template")} className="min-h-11 border-white/20 bg-transparent text-white">
-                        Save all as templates
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-sm font-semibold text-white">Safe example</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-white/70">
-                  <li>Barbell Bench Press — one warm-up, then three working sets</li>
-                  <li>Leg Press — three working sets with automatic plate math</li>
-                  <li>Interval run — 4 x (3 min run / 1 min walk)</li>
-                  <li>Easy mobility — hip flexor and doorway chest stretch</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const sample = exampleSafeImportFitlog(state.settings.defaultUnit);
-                    keepPreview.current = true;
-                    onTextChange(sample);
-                    setWarningsReviewed(false);
-                    try {
-                      setPreview(parseFitlogWithRecovery(sample, state.settings.defaultUnit, state.exerciseAliases));
-                      setError("");
-                    } catch (cause) {
-                      setPreview(null);
-                      setError(cause instanceof Error ? cause.message : "This workout could not be read.");
-                    }
-                  }}
-                  className="mt-3 min-h-11 text-left text-sm font-semibold text-[var(--lime)]"
-                >
-                  Load a safe example
-                </button>
-                <p className="mt-1 text-sm leading-6 text-white/60">Puts that plan in the box and lists it for review. Change it if it does not fit you. It is not saved until you start or save it.</p>
-              </div>
-            </>
-          ) : preview ? (
+            </div>
+            <Textarea
+              value={text}
+              onChange={(event) => onTextChange(event.target.value)}
+              aria-label="FITLOG workout text"
+              placeholder="Paste one or more [FITLOG:3]...[/FITLOG] blocks here…"
+              className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-sm leading-6 text-white placeholder:text-white/25`}
+            />
+          </div>
+          {error && (
+            <div className="rounded-xl border border-red-400/20 bg-red-400/8 p-3.5 text-sm leading-6 text-red-100">
+              <p>{error}</p>
+              {fixHint && <p className="mt-1.5 font-semibold">Fix: {fixHint}</p>}
+            </div>
+          )}
+          {preview ? (
           <div className="space-y-4">
               <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">
-                      {preview.importWarnings?.length ? "Needs review" : "Ready to import"}
+                      {preview.importWarnings?.length ? "Check before saving" : "Ready to import"}
                     </p>
                     <h3 className="mt-2 text-xl font-black tracking-[-0.035em]">{preview.name}</h3>
-                    {preview.name.startsWith("Example session") && <p className="mt-2 text-sm leading-6 text-white/60">Example only. Change the weights if they do not fit you. Go back to the text if you want a different plan.</p>}
+                    {preview.name.startsWith("Example session") && <p className="mt-2 text-sm leading-6 text-white/60">Example only. Edit loads after starting if needed.</p>}
                     <p className="mt-1 text-sm text-white/60">{formatDate(preview.date)}</p>
                   </div>
                   <Badge className={preview.importWarnings?.length ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-[var(--lime)]/20 bg-[var(--lime)]/10 text-[var(--lime)]"}>
-                    {preview.importWarnings?.length ? "Review warnings" : "Valid FITLOG"}
+                    {preview.importWarnings?.length ? "Warnings" : "Valid FITLOG"}
                   </Badge>
                 </div>
                 {preview.coachNotes && <p className="coach-cue mt-3"><strong>Session coach cue</strong>{preview.coachNotes}</p>}
@@ -409,12 +326,11 @@ export function ImportWorkoutDialog({
               </div>
               {singleHasReviewables ? (
                 <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/85">
-                  <strong>Review before importing</strong>
+                  <strong>Heads up</strong>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
                     {(preview.importWarnings ?? []).map((warning) => <li key={warning}>{warning}</li>)}
                     {singleDiffWarnings.map((warning) => <li key={warning}>{warning}</li>)}
                   </ul>
-                  <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><Checkbox checked={warningsReviewed} onCheckedChange={(checked) => setWarningsReviewed(checked === true)} />I reviewed these warnings</label>
                 </div>
               ) : null}
               {duplicate ? (
@@ -433,7 +349,7 @@ export function ImportWorkoutDialog({
                   <div className="mt-3 flex flex-wrap gap-2">
                     {block.exercise.sets.map((set) => (
                       <span key={set.id} className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs text-white/65">
-                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : set.plannedRir ? ` · target RIR ${set.plannedRir}` : ""}
+                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : ""}
                       </span>
                     ))}
                   </div>
@@ -463,12 +379,12 @@ export function ImportWorkoutDialog({
             <div className="space-y-4">
               <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
                 <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">
-                  {mode === "template" ? "Save reusable templates" : "Week / multi-day batch"}
+                  {resolvedMode === "template" ? "Save as templates" : "Multi-day schedule"}
                 </p>
                 <h3 className="mt-1 text-xl font-black tracking-[-0.035em]">
                   Found {countLabel(batchPreview.length, "workout")}
                 </h3>
-                {mode === "template" && (
+                {resolvedMode === "template" && (
                   <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-white/85">
                     <Checkbox checked={addBatchToSplit} onCheckedChange={(checked) => setAddBatchToSplit(checked === true)} />
                     Also add to split rotation on Today
@@ -477,21 +393,20 @@ export function ImportWorkoutDialog({
               </div>
               {duplicateBatchDates && (
                 <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
-                  Multiple workouts in this batch are scheduled on the same date. Adjust dates below if you meant consecutive days.
+                  Multiple workouts share a date. Adjust dates below if you meant consecutive days.
                 </p>
               )}
-              {mode === "template" && demoActive && (
+              {resolvedMode === "template" && demoActive && (
                 <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
-                  Saving templates is disabled in Demo mode. Exit demo to save reusable templates.
+                  Saving templates is disabled in Demo mode.
                 </p>
               )}
               {batchWarnings.length > 0 && (
                 <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/80">
-                  <strong>Review before importing</strong>
+                  <strong>Heads up</strong>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
                     {batchWarnings.map((warning, idx) => <li key={`${warning}-${idx}`}>{warning}</li>)}
                   </ul>
-                  <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><Checkbox checked={warningsReviewed} onCheckedChange={(checked) => setWarningsReviewed(checked === true)} />I reviewed these warnings</label>
                 </div>
               )}
               {batchPreview.map((item, idx) => {
@@ -502,7 +417,7 @@ export function ImportWorkoutDialog({
                   <div key={item.id} className="space-y-2.5 rounded-xl border border-white/8 bg-white/[0.025] p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        {mode === "template" ? (
+                        {resolvedMode === "template" ? (
                           <Input
                             value={item.name}
                             aria-label={`Template ${idx + 1} name`}
@@ -533,7 +448,7 @@ export function ImportWorkoutDialog({
                         </Button>
                       )}
                     </div>
-                    {mode === "week" && (
+                    {resolvedMode === "week" && (
                       <label className="block text-xs font-semibold text-white/60">
                         Scheduled date
                         <Input
@@ -552,7 +467,7 @@ export function ImportWorkoutDialog({
                       </label>
                     )}
                     {item.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{item.coachNotes}</p>}
-                    {item.exercises.length > 0 && mode === "week" && (
+                    {item.exercises.length > 0 && resolvedMode === "week" && (
                       <div className="import-diff-row">
                         {diffSummary.newCount > 0 && <span className="import-diff-badge import-diff-badge--new">{diffSummary.newCount} new</span>}
                         {diffSummary.changedCount > 0 && <span className="import-diff-badge import-diff-badge--up">{diffSummary.changedCount} progressed</span>}
@@ -579,53 +494,47 @@ export function ImportWorkoutDialog({
           ) : null}
         </div>
 
-        <DialogFooter className="border-t border-white/8 p-5">
+        <DialogFooter className="flex-col gap-3 border-t border-white/8 p-5 sm:flex-col">
+          <div className="import-mode-tabs w-full" role="group" aria-label="Save destination">
+            <button type="button" aria-pressed={destination === "workout"} className={destination === "workout" ? "active" : ""} onClick={() => setDestination("workout")}>
+              Workout / Schedule
+            </button>
+            <button type="button" aria-pressed={destination === "template"} className={destination === "template" ? "active" : ""} onClick={() => setDestination("template")}>
+              Save as template
+            </button>
+          </div>
           {preview ? (
-            <>
-              <Button disabled={saving} variant="ghost" onClick={() => setPreview(null)} className="text-white/65 hover:bg-white/6 hover:text-white">
-                Back to text
-              </Button>
+            <div className="flex w-full flex-wrap justify-end gap-2">
               <Button
                 onClick={() => void apply(false)}
                 variant="outline"
-                disabled={needsWarningReview || saving}
+                disabled={saving}
                 className="border-white/10 bg-white/[0.025] font-bold text-white hover:bg-white/8"
               >
                 <Save /> {saving ? "Saving…" : duplicate ? "Save another copy" : "Save for later"}
               </Button>
               <Button
                 onClick={() => void apply(true)}
-                disabled={Boolean(state.activeWorkoutId) || needsWarningReview || saving}
+                disabled={Boolean(state.activeWorkoutId) || saving}
                 className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
               >
                 <Play /> {duplicate ? "Start another copy" : "Start workout"}
               </Button>
-            </>
+            </div>
           ) : batchPreview ? (
-            <>
-              <Button disabled={saving} variant="ghost" onClick={() => setBatchPreview(null)} className="text-white/65 hover:bg-white/6 hover:text-white">
-                Back to text
-              </Button>
+            <div className="flex w-full justify-end gap-2">
               <Button
-                onClick={() => void applyBatch(mode === "template" ? "template" : "week")}
-                disabled={needsWarningReview || saving || batchPreview.length === 0 || invalidBatchDates || (mode === "template" && demoActive)}
+                onClick={() => void applyBatch(resolvedMode === "template" ? "template" : "week")}
+                disabled={saving || batchPreview.length === 0 || invalidBatchDates || (resolvedMode === "template" && demoActive)}
                 className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
               >
-                {mode === "template" ? <Save /> : <ClipboardCheck />}
-                {mode === "template"
+                {resolvedMode === "template" ? <Save /> : <ClipboardCheck />}
+                {resolvedMode === "template"
                   ? `Save ${countLabel(batchPreview.length, "template")}`
                   : `Schedule ${countLabel(batchPreview.length, "workout")}`}
               </Button>
-            </>
-          ) : (
-            <Button
-              onClick={review}
-              disabled={!text.trim()}
-              className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-            >
-              <ClipboardCheck /> Review import
-            </Button>
-          )}
+            </div>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -772,6 +681,8 @@ export function CoachDialog({
       soreness: checkIn.soreness,
       restrictions: checkIn.restrictions,
       schedule: checkIn.schedule,
+      equipment: checkIn.equipment ?? "",
+      timeAvailable: checkIn.timeAvailable ?? "",
     });
   }, [open, today, initialPlanKind, state.settings.coachCheckIn, state.settings.lastCoachBriefAt]);
 
@@ -779,9 +690,9 @@ export function CoachDialog({
     setOptions((current) => ({ ...current, [key]: value }));
 
   const clearToday = () => {
-    setOptions((current) => ({ ...current, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", timeAvailable: "", equipment: "", request: "", emphasis: "" }));
-    onRemember({ date: today, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "" });
-    toast.success("Today’s fields cleared — profile, goals and history kept");
+    setOptions((current) => ({ ...current, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", request: "", emphasis: "" }));
+    onRemember({ date: today, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", equipment: options.equipment, timeAvailable: options.timeAvailable });
+    toast.success("Today’s fields cleared — equipment, profile, goals and history kept");
   };
 
   const planKind = options.planKind ?? "single";
@@ -906,9 +817,9 @@ export function CoachDialog({
               <div className="coach-mode-picker col-span-2" aria-label="Chat context">
                 <button type="button" aria-pressed={options.mode === "continue"} className={options.mode === "continue" ? "active" : ""} onClick={() => field("mode", "continue")}>
                   <Redo2 />
-                  <span><strong>Continue existing chat</strong><small>Recent log and today’s readiness</small></span>
+                  <span><strong>Continue existing chat</strong><small>Recent log and readiness</small></span>
                 </button>
-                <button type="button" aria-pressed={options.mode === "new"} className={options.mode === "new" ? "active" : ""} onClick={() => setOptions((current) => ({ ...current, mode: "new", days: current.days < 14 ? 14 : current.days }))}>
+                <button type="button" aria-pressed={options.mode === "new"} className={options.mode === "new" ? "active" : ""} onClick={() => field("mode", "new")}>
                   <CirclePlus />
                   <span><strong>Start a new chat</strong><small>Full athlete profile plus recent log</small></span>
                 </button>
@@ -939,24 +850,19 @@ export function CoachDialog({
                   </label>
                 </div>
               )}
-              <label className="field-label col-span-2">
-                Training history
-                <NativeSelect
-                  value={options.days}
-                  onChange={(event) => setOptions((current) => ({ ...current, days: Number(event.target.value) as CoachOptions["days"], since: null, sinceAt: null }))}
-                  className="mt-1.5 w-full border-white/10 bg-black/20 text-white"
-                >
-                  <NativeSelectOption value="0">Latest completed session</NativeSelectOption>
-                  <NativeSelectOption value="1">Last 1 day</NativeSelectOption>
-                  <NativeSelectOption value="2">Last 2 days</NativeSelectOption>
-                  <NativeSelectOption value="7">Last 7 days</NativeSelectOption>
-                  <NativeSelectOption value="14">Last 14 days</NativeSelectOption>
-                  <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
-                  <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
-                </NativeSelect>
-                {state.settings.lastCoachBriefAt && <button type="button" onClick={() => setOptions((current) => ({ ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt }))} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+              <label className="field-label col-span-2 sm:col-span-1">
+                Equipment
+                <Input value={options.equipment} onChange={(event) => field("equipment", event.target.value)} placeholder="Full gym" className="mt-1.5 border-white/10 bg-black/20" />
               </label>
-              <details className="col-span-2 rounded-xl border border-white/10 bg-black/15 p-3" open={planKind === "single"}>
+              <label className="field-label col-span-2 sm:col-span-1">
+                Time available
+                <Input value={options.timeAvailable} onChange={(event) => field("timeAvailable", event.target.value)} placeholder="60 minutes" className="mt-1.5 border-white/10 bg-black/20" />
+              </label>
+              <label className="field-label min-w-0 col-span-2">
+                Anything to emphasize?
+                <Textarea value={options.emphasis ?? ""} onChange={(event) => field("emphasis", event.target.value)} placeholder="Goals, preferences, changes since your last chat, or custom request…" className="mt-1.5 min-h-20 border-white/10 bg-black/20" />
+              </label>
+              <details className="col-span-2 rounded-xl border border-white/10 bg-black/15 p-3">
                 <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
                   <span>Today’s readiness & context</span>
                 </summary>
@@ -1012,17 +918,40 @@ export function CoachDialog({
                   </label>
                 </div>
               </details>
-              <label className="field-label min-w-0 col-span-2">
-                Anything to emphasize?
-                <Textarea value={options.emphasis ?? ""} onChange={(event) => field("emphasis", event.target.value)} placeholder="What matters for this request? Changes since your last chat, what you want to focus on…" className="mt-1.5 min-h-20 border-white/10 bg-black/20" />
-                <span className="mt-1 block text-xs font-normal leading-4 text-white/75">Included in this brief only. Not remembered after closing or added to your profile.</span>
-              </label>
               <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Optional request details</summary>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="field-label">Time available<Input value={options.timeAvailable} onChange={(event) => field("timeAvailable", event.target.value)} placeholder="60 minutes" className="mt-1.5 border-white/10 bg-black/20" /></label>
-                  <label className="field-label">Equipment<Input value={options.equipment} onChange={(event) => field("equipment", event.target.value)} placeholder="Full gym" className="mt-1.5 border-white/10 bg-black/20" /></label>
-                  <label className="field-label sm:col-span-2">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
+                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">More options</summary>
+                <div className="mt-3 grid gap-3">
+                  <label className="field-label">
+                    Training history
+                    <NativeSelect
+                      value={options.days}
+                      onChange={(event) => setOptions((current) => ({ ...current, days: Number(event.target.value) as CoachOptions["days"], since: null, sinceAt: null }))}
+                      className="mt-1.5 w-full border-white/10 bg-black/20 text-white"
+                    >
+                      <NativeSelectOption value="0">Latest completed session</NativeSelectOption>
+                      <NativeSelectOption value="1">Last 1 day</NativeSelectOption>
+                      <NativeSelectOption value="2">Last 2 days</NativeSelectOption>
+                      <NativeSelectOption value="7">Last 7 days</NativeSelectOption>
+                      <NativeSelectOption value="14">Last 14 days</NativeSelectOption>
+                      <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
+                      <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
+                    </NativeSelect>
+                    {state.settings.lastCoachBriefAt && <button type="button" onClick={() => setOptions((current) => ({ ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt }))} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+                  </label>
+                  <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
+                      onMarkSent();
+                      toast.success("Marked as sent — next brief can filter to newer sessions");
+                    }}
+                    className="min-h-11 justify-start border-white/10 bg-transparent text-white hover:bg-white/8"
+                  >
+                    <Check /> Mark sent without copying
+                  </Button>
                 </div>
               </details>
             </>
@@ -1035,10 +964,9 @@ export function CoachDialog({
         <DialogFooter className="border-t border-white/8 p-5">
           <Button
             onClick={async () => {
-              if (!isTemplates) {
-                onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule });
-              }
+              onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
               if (await copyText(prompt)) {
+                if (!isTemplates) onMarkSent();
                 toast.success("Coach brief copied — paste it into your AI chat");
                 onOpenChange(false);
               } else {
@@ -1049,16 +977,6 @@ export function CoachDialog({
           >
             <Copy /> {isTemplates ? "Copy template brief" : options.mode === "new" ? "Copy full context" : "Copy recent update"}
           </Button>
-          {!isTemplates && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => { onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule }); onMarkSent(); toast.success("Marked as sent — the next brief can use only newer sessions"); }}
-              className="border-white/10 bg-transparent text-white hover:bg-white/8"
-            >
-              <Check /> Mark sent
-            </Button>
-          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1216,7 +1134,6 @@ export function TodayView({
   onHistory,
   onBodyweightLog,
   onTrainingCalendar,
-  onEditGoals,
   onOpenBackup,
   onSnoozeBackup,
   onRemoveStarter,
@@ -1317,54 +1234,22 @@ export function TodayView({
             <span>{APP_RELEASE}</span>
             <span className="today-version-tag">Update</span>
           </button>
-        ) : (
-          <span className="text-xs text-white/50" aria-label={`Published app version ${APP_RELEASE}`}>{APP_RELEASE}</span>
-        )}
+        ) : null}
         {(syncStatus === "offline" || syncStatus === "error") && <span className="data-pill sync-exception"><CloudOff />{syncCopy[syncStatus]}</span>}
       </section>
 
-      {blankStartReversible(state) && <section className="starter-guide"><p>Nothing is filled in yet. Back returns to the two ways to start.</p><Button type="button" variant="outline" onClick={onUndoBlank}>Back</Button></section>}
+      {blankStartReversible(state) && <section className="starter-guide"><p>Nothing is filled in yet.</p><Button type="button" variant="outline" onClick={onUndoBlank}>Back</Button></section>}
 
-      {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><h2>How this sample plan works</h2><p>It is an example you added, not a finished workout. Preview it, then start it. Tick a set to accept the suggested load, or type your own. Finish the workout when you stop. Remove starter stays available until you change that plan.</p></section>}
+      {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><h2>Sample plan</h2><p>Preview, start, tap sets to log, and finish when done.</p></section>}
 
-      {!demoActive && starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove the example plan and return to a blank Today screen. Your other workouts stay untouched.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
+      {!demoActive && starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove starter plan to start from blank.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
 
-      {!active && coachingPromptVisible(state) && <section className="starter-guide"><p>{state.settings.welcomeChoice === "blank" ? "Add coaching preferences if you want them included when you copy a brief for your own AI chat." : "The coach profile is still the starter text. Change it before you ask an AI for a plan."}</p><div className="first-steps-actions"><Button type="button" variant="outline" onClick={onOpenCoachingPreferences}>Set coaching preferences</Button><Button type="button" variant="ghost" onClick={onDismissCoachingPrompt}>Not now</Button></div></section>}
+      {!active && coachingPromptVisible(state) && <section className="starter-guide"><p>{state.settings.welcomeChoice === "blank" ? "Add coaching preferences in Settings to include them in AI briefs." : "Update your starter coach profile before asking an AI."}</p><div className="first-steps-actions"><Button type="button" variant="outline" onClick={onOpenCoachingPreferences}>Set coaching preferences</Button><Button type="button" variant="ghost" onClick={onDismissCoachingPrompt}>Not now</Button></div></section>}
 
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
-      {!active && state.goals.some(goal => goal.trim()) && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-goals">
-        <div className="section-heading">
-          <div><p className="eyebrow">Goals</p><h2>{goalsAreStarter(state.goals, state.settings.defaultUnit) ? "Starter goals" : "Your goals"}</h2></div>
-          <Button type="button" variant="ghost" onClick={onEditGoals}>Edit</Button>
-        </div>
-        <ol>{state.goals.filter(goal => goal.trim()).map((goal, index) => <li key={`${index}:${goal}`}>{goal}</li>)}</ol>
-      </section>}
-
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
       {!active && state.workouts.length > 0 && <button type="button" className="today-context-line today-streak-link" onClick={onTrainingCalendar} title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."><span className="font-semibold text-[var(--lime)]">{streak.weeks > 0 ? `${streak.weeks}-week training streak` : "Build a training streak"}</span> · {streak.daysThisWeek}/{streak.targetDays} days this week <ChevronRight aria-hidden="true" size={15} /></button>}
-      {!active && latestWeightDate && weightAge >= 7 && dismissedNudge !== nudgeKey && <div className="today-bodyweight-nudge"><button type="button" onClick={onBodyweightLog}>Haven’t logged bodyweight in a while — log now?</button><button type="button" aria-label="Dismiss bodyweight reminder" onClick={() => { try { localStorage.setItem("coach-loop-bodyweight-nudge", nudgeKey); } catch { /* Optional preference. */ } setDismissedNudge(nudgeKey); }}><X size={16} /></button></div>}
-      {!active && !demoActive && backupReminder && !isBackupNudgeSnoozed(backupSnoozedUntil, today) && onOpenBackup && (
-        <div className="today-bodyweight-nudge today-backup-nudge">
-          <button type="button" onClick={onOpenBackup}>
-            {backupReminder.daysSinceBackup !== null
-              ? `Last backup was ${backupReminder.daysSinceBackup} days ago (${countLabel(backupReminder.sessionsSinceBackup, "new session")}) — save a copy?`
-              : `${countLabel(backupReminder.sessionsSinceBackup, "logged session")} without a backup yet — save a copy?`}
-          </button>
-          <button
-            type="button"
-            aria-label="Dismiss backup reminder"
-            onClick={() => {
-              const until = nextBackupSnoozeDate(today);
-              try { localStorage.setItem("coach-loop-backup-nudge-until", until); } catch { /* Optional preference. */ }
-              setLocalBackupSnoozedUntil(until);
-              onSnoozeBackup?.(until);
-            }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
 
       {!active && nextSplit && (
         <section className="split-next-card" aria-label="Next workout in split rotation">
@@ -1391,14 +1276,9 @@ export function TodayView({
             <Button type="button" size="sm" onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90 sm:flex-none">
               <Play /> Start
             </Button>
-            {onQueueTemplate && (
-              <Button type="button" size="sm" variant="outline" onClick={() => onQueueTemplate(nextSplit.template.id)} className="min-h-11 flex-1 border-white/10 bg-white/[0.025] text-white hover:bg-white/8 sm:flex-none">
-                Queue
-              </Button>
-            )}
             {onSkipSplitDay && nextSplit.total > 1 && (
               <Button type="button" size="sm" variant="ghost" onClick={onSkipSplitDay} className="min-h-11 text-white/70 hover:bg-white/8 hover:text-white">
-                Skip day
+                Next day
               </Button>
             )}
           </div>
@@ -1445,9 +1325,10 @@ export function TodayView({
                     <p className="mt-1 text-xs text-white/70">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
                   </div>
                   <div className="plan-card-actions">
-                    <Button size="sm" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 min-w-11 text-white/70 hover:bg-white/7 hover:text-white"><X /></Button>
-                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+                    <Button size="sm" onClick={() => onStartPlan(workout.id)} className="plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Play /> Start</Button>
+                    <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
+                    <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-10 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
+                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-10 min-w-10 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
                   </div>
                 </article>
               );
@@ -1493,6 +1374,33 @@ export function TodayView({
         </button>
       </section>}
 
+      {!active && !demoActive && backupReminder && !isBackupNudgeSnoozed(backupSnoozedUntil, today) && onOpenBackup ? (
+        <div className="today-bodyweight-nudge today-backup-nudge">
+          <button type="button" onClick={onOpenBackup}>
+            {backupReminder.daysSinceBackup !== null
+              ? `Last backup was ${backupReminder.daysSinceBackup} days ago (${countLabel(backupReminder.sessionsSinceBackup, "new session")}) — save a copy?`
+              : `${countLabel(backupReminder.sessionsSinceBackup, "logged session")} without a backup yet — save a copy?`}
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss backup reminder"
+            onClick={() => {
+              const until = nextBackupSnoozeDate(today);
+              try { localStorage.setItem("coach-loop-backup-nudge-until", until); } catch { /* Optional preference. */ }
+              setLocalBackupSnoozedUntil(until);
+              onSnoozeBackup?.(until);
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      ) : !active && latestWeightDate && weightAge >= 7 && dismissedNudge !== nudgeKey ? (
+        <div className="today-bodyweight-nudge">
+          <button type="button" onClick={onBodyweightLog}>Haven’t logged bodyweight in a while — log now?</button>
+          <button type="button" aria-label="Dismiss bodyweight reminder" onClick={() => { try { localStorage.setItem("coach-loop-bodyweight-nudge", nudgeKey); } catch { /* Optional preference. */ } setDismissedNudge(nudgeKey); }}><X size={16} /></button>
+        </div>
+      ) : null}
+
       {!active && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && <section>
         <div className="section-heading">
           <div>
@@ -1506,9 +1414,9 @@ export function TodayView({
       {!active && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
       {!active && (templates.length > 0 || onImportTemplates) && (
-        <section className="template-library" aria-label="Routine library">
+        <section className="template-library" aria-label="Templates">
           <div className="template-library-head">
-            <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Routine library</strong></span>
+            <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Templates</strong></span>
             <div className="flex flex-wrap items-center gap-1.5">
               {templates.length > 0 && onUpdateSplitRotation && !demoActive && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-xs font-bold text-white/75 hover:bg-white/8 hover:text-white">
@@ -1523,7 +1431,18 @@ export function TodayView({
               {templates.length > 0 && <span className="text-xs font-semibold text-white/55">{templates.length} saved</span>}
             </div>
           </div>
-          {templates.length > 0 ? (
+          {templates.length > 0 ? (() => {
+            const splitIds = activeSplitTemplates(state).map((item) => item.id);
+            const moveTemplateInSplit = (index: number, delta: -1 | 1) => {
+              if (!onUpdateSplitRotation) return;
+              const target = index + delta;
+              if (target < 0 || target >= splitIds.length) return;
+              const copy = [...splitIds];
+              const [moved] = copy.splice(index, 1);
+              copy.splice(target, 0, moved!);
+              onUpdateSplitRotation(copy);
+            };
+            return (
             <div className="template-library-list">
               {templates.map((template) => {
                 const blockNames = [
@@ -1534,8 +1453,10 @@ export function TodayView({
                 const summary = blockNames.length
                   ? `${blockNames.slice(0, 3).join(" · ")}${blockNames.length > 3 ? ` +${blockNames.length - 3}` : ""}${exerciseSets ? ` · ${countLabel(exerciseSets, "set")}` : ""}`
                   : `${countLabel(template.exercises.length + template.cardio.length, "block")} · ${countLabel(exerciseSets, "set")}`;
+                const splitIndex = splitIds.indexOf(template.id);
+                const inSplit = splitIndex >= 0;
                 return (
-                  <div key={template.id} className="template-card">
+                  <div key={template.id} className="template-card flex-wrap">
                     <button
                       type="button"
                       onClick={() => onStartPlan(template.id)}
@@ -1556,6 +1477,26 @@ export function TodayView({
                     >
                       Preview
                     </Button>
+                    {onUpdateSplitRotation && !demoActive && (
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-pressed={inSplit}
+                          onClick={() => onUpdateSplitRotation(inSplit ? splitIds.filter((id) => id !== template.id) : [...splitIds, template.id])}
+                          className={`min-h-11 px-2 text-xs font-semibold ${inSplit ? "bg-[var(--lime)]/12 text-[var(--lime)]" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
+                        >
+                          {inSplit ? `In split · D${splitIndex + 1}` : "In split"}
+                        </Button>
+                        {inSplit && splitIds.length > 1 && (
+                          <>
+                            <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === 0} aria-label={`Move ${template.name} up in split`} onClick={() => moveTemplateInSplit(splitIndex, -1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowUp className="size-3.5" /></Button>
+                            <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === splitIds.length - 1} aria-label={`Move ${template.name} down in split`} onClick={() => moveTemplateInSplit(splitIndex, 1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowDown className="size-3.5" /></Button>
+                          </>
+                        )}
+                      </div>
+                    )}
                     {onDeleteTemplate && (
                       <Button
                         size="icon-sm"
@@ -1571,7 +1512,8 @@ export function TodayView({
                 );
               })}
             </div>
-          ) : (
+            );
+          })() : (
             <p className="text-xs text-white/55">Save reusable workouts from History or paste FITLOG templates to build a split rotation.</p>
           )}
           <AlertDialog open={Boolean(pendingTemplateDelete)} onOpenChange={(open) => { if (!open) setPendingTemplateDelete(null); }}>

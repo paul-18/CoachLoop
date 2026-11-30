@@ -39,7 +39,6 @@ test('v110: import dialog mentions v3 and a v3 block imports end to end with lab
     const dialog = document.querySelector('[role="dialog"]');
     assert.match(dialog.textContent, /FITLOG/, 'dialog names the FITLOG block');
     change(dom, document.querySelector('[role="dialog"] textarea'), block); await wait(30);
-    button('Review import').click();
     await until(() => document.querySelector('.import-preview-lines'), 'preview lines render');
     const preview = [...document.querySelectorAll('.import-preview-lines li')].map(li => li.textContent).join(' | ');
     assert.match(preview, /Repeat 4x \| Push-ups x15 \| Goblet squat x12 \| Rest 20 sec/, 'preview group rows carry station labels on separate lines');

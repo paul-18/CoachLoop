@@ -1636,3 +1636,39 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   align-items: center;
   gap: 2px;
 }
+
+.set-number-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.activity-stepper-part.is-current-row {
+  border-color: rgba(var(--theme-accent-rgb), 0.55);
+  background: rgba(var(--theme-accent-rgb), 0.06);
+}
+
+.interval-rail-warmup { border-left: 3px solid #f5b942; }
+.interval-rail-work { border-left: 3px solid var(--lime); }
+.interval-rail-rest { border-left: 3px solid rgba(148, 163, 184, 0.55); }
+.interval-rail-cooldown { border-left: 3px solid #38bdf8; }
+
+.interval-group-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.interval-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}

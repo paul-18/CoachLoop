@@ -321,12 +321,27 @@ export function nextRestTarget(workout: WorkoutSession, fromBlockId: string, fro
 const countableSets = (workout: WorkoutSession) => workout.exercises.flatMap(exercise => exercise.sets).filter(set => !set.skipped || set.completed);
 const openActivities = (workout: WorkoutSession) => workout.cardio.filter(activity => !activity.skipped);
 
+function formatSetCountPiece(sets: Array<{ completed: boolean; skipped?: boolean; warmup?: boolean }>) {
+  const skippedSets = sets.filter(set => set.skipped && !set.completed).length;
+  const countable = sets.filter(set => !set.skipped || set.completed);
+  if (!countable.length) {
+    return skippedSets > 0 ? `0 sets · ${skippedSets} skipped` : "";
+  }
+  const hasWarmup = countable.some(set => Boolean(set.warmup));
+  const working = countable.filter(set => !set.warmup);
+  if (hasWarmup && working.length > 0) {
+    const workingDone = working.filter(set => set.completed && !set.skipped).length;
+    const warmups = countable.length - working.length;
+    return `${workingDone}/${working.length} working · ${warmups} warm-up${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
+  }
+  const done = countable.filter(set => set.completed && !set.skipped).length;
+  return `${done}/${countable.length} ${countable.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
+}
+
 /** The same counts for the workout header and the finish dialog. Skipped work is left out. */
 export function workoutProgressCopy(workout: WorkoutSession): string {
   const allSets = workout.exercises.flatMap(exercise => exercise.sets);
-  const skippedSets = allSets.filter(set => set.skipped && !set.completed).length;
   const sets = countableSets(workout);
-  const doneSets = sets.filter(set => set.completed && !set.skipped).length;
   const activities = openActivities(workout);
   const segmented = activities.filter(activity => activity.segments?.length);
   const effortActivities = activities.filter(activity => !activity.segments?.length && activity.efforts?.length);
@@ -342,11 +357,7 @@ export function workoutProgressCopy(workout: WorkoutSession): string {
     const counts = segmentCounts(activity.segments ?? []);
     return `${activity.name} ${piece(counts.done, counts.total, "interval", "intervals")}`;
   });
-  const setPiece = sets.length
-    ? `${doneSets}/${sets.length} ${sets.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`
-    : skippedSets > 0
-    ? `0 sets · ${skippedSets} skipped`
-    : "";
+  const setPiece = sets.length || allSets.some(set => set.skipped && !set.completed) ? formatSetCountPiece(allSets) : "";
   const counts = [setPiece, piece(doneEfforts, efforts.length, "effort", "efforts"), piece(doneSingles, singles.length, "activity", "activities"), ...openRounds, ...partProgress].filter(Boolean);
   return counts.join(" · ");
 }
@@ -392,27 +403,25 @@ export function hasGenuineTraining(workout: WorkoutSession) {
   return hasTrainingEvidence(workout);
 }
 
-/** Same completed-set rule as the workout header: skipped work is left out. */
-export function exerciseSetProgress(sets: Array<{ completed: boolean; skipped?: boolean }>) {
+/** Same completed-set rule as the workout header: skipped work is left out. F-6: when warm-ups and working sets coexist, count working sets separately. */
+export function exerciseSetProgress(sets: Array<{ completed: boolean; skipped?: boolean; warmup?: boolean }>) {
   const countable = sets.filter(set => !set.skipped || set.completed);
-  const done = countable.filter(set => set.completed && !set.skipped).length;
+  const hasWarmup = countable.some(set => Boolean(set.warmup));
+  const working = countable.filter(set => !set.warmup);
+  const target = hasWarmup && working.length > 0 ? working : countable;
+  const done = target.filter(set => set.completed && !set.skipped).length;
   return {
     done,
-    total: countable.length,
+    total: target.length,
+    workingOnly: hasWarmup && working.length > 0,
     skippedOnly: sets.length > 0 && sets.every(set => Boolean(set.skipped) && !set.completed),
   };
 }
 
 /** Matches workoutProgressCopy setPiece format for card headers and summaries. */
-export function exerciseProgressCopy(sets: Array<{ completed: boolean; skipped?: boolean }>): string {
-  const skippedSets = sets.filter(set => set.skipped && !set.completed).length;
-  const countable = sets.filter(set => !set.skipped || set.completed);
-  const done = countable.filter(set => set.completed && !set.skipped).length;
+export function exerciseProgressCopy(sets: Array<{ completed: boolean; skipped?: boolean; warmup?: boolean }>): string {
   if (!sets.length) return "";
-  if (countable.length === 0) {
-    return `0 sets · ${skippedSets} skipped`;
-  }
-  return `${done}/${countable.length} ${countable.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
+  return formatSetCountPiece(sets);
 }
 
 /** History badge. An explicit skip stays Skipped; a missing flag stays unfinished, not skipped. */

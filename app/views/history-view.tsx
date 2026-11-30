@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
-import { DailyReview } from "./training-review";
 import { RunPlan } from "./run-plan";
 
 import { HyroxResults } from "./hyrox-ui";
@@ -63,9 +62,10 @@ function compactSegments(activity: WorkoutSession["cardio"][number]) {
     }
     const segment = parts[0];
     if (!segment) return { key, label: "" };
+    const segDist = (m: number) => m >= 1000 ? `${formatMeasure(m / 1000)} km` : `${formatMeasure(m)} m`;
     const metrics = segment.status === "completed"
-      ? [segment.plannedDurationSec != null ? `${formatMeasure(segment.plannedDurationSec / 60)} min as prescribed` : "", segment.kind !== "rest" && segment.plannedDistanceM != null ? `${formatMeasure(segment.plannedDistanceM / 1000)} km as prescribed` : ""]
-      : segment.status === "modified" ? [segment.actualDurationSec != null ? `${formatMeasure(segment.actualDurationSec / 60)} min measured` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${formatMeasure(segment.actualDistanceM / 1000)} km measured` : ""] : [];
+      ? [segment.plannedDurationSec != null ? `${formatMeasure(segment.plannedDurationSec / 60)} min` : "", segment.kind !== "rest" && segment.plannedDistanceM != null ? segDist(segment.plannedDistanceM) : ""]
+      : segment.status === "modified" ? [segment.actualDurationSec != null ? `${formatMeasure(segment.actualDurationSec / 60)} min measured` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${segDist(segment.actualDistanceM)} measured` : ""] : [];
     return { key, label: `${segment.label?.trim() ? `${segment.label.trim()} · ` : ""}${segment.kind} · ${segment.status}${metrics.filter(Boolean).length ? ` · ${metrics.filter(Boolean).join(" · ")}` : ""}` };
   });
 }
@@ -129,7 +129,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
               {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{item.roundsDone} {item.roundsDone === 1 ? "round" : "rounds"} done</strong></div>}
-              {!(["mobility", "soccer", "grappling", "yoga"].includes(item.activityType)) && (distance !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Distance</small><strong>{distanceLabel}</strong></div>}
+              {!(["mobility", "soccer", "grappling", "yoga", "water_polo", "circuit"].includes(item.activityType)) && (distance !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Distance</small><strong>{distanceLabel}</strong></div>}
               {!item.skipped && item.activityType === "ruck" && <div><small>Ruck load</small><strong>{item.ruckLoad !== null ? `${item.ruckLoad} ${item.ruckLoadUnit}` : "Not recorded"}</strong></div>}
             </div>
             {item.activityType === "run" && item.intervals && <RunPlan text={item.intervals} />}
@@ -285,6 +285,7 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
+                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => onSaveTemplate(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}
                       <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{demoActive && <div role="note" className="px-2 py-1.5 text-xs text-white/60">Read-only in Demo mode</div>}{workout.status === "completed" && <DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={() => onSaveTemplate(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
@@ -302,7 +303,6 @@ export function HistoryView({
         <EmptyPanel icon={History} title={search ? "No matching sessions" : "Your history starts here"} text={search ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
       )}
       {pageControls && <Button variant="outline" onClick={() => historyStart.current?.scrollIntoView({ block: "start", behavior: "instant" })}>Back to history pages</Button>}
-      <DailyReview state={state} onOpen={id=>{ const all = state.workouts.filter(w => w.status === "completed" || w.status === "skipped").sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")); setSearch("");setStatusFilter("all");setExpanded(id);setPage(Math.floor(Math.max(0, all.findIndex(w => w.id === id)) / pageSize)); }} />
     </div>
   );
 }

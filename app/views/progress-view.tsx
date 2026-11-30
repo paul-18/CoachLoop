@@ -75,7 +75,7 @@ function StrengthCoverageCard({
       </div>
     )}
     <details className="coverage-list-disclosure"><summary>View all muscle totals</summary><div className="coverage-list">{coverage.map((entry) => <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}><i style={{ background: coverageColor(entry) }} /><span>{entry.muscle}</span><em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em></button>)}</div></details>
-    <details className="coverage-method"><summary>How exercises are matched</summary><p>The app uses built-in name rules—not an AI chat—and your custom mappings from Progress or Settings. For example, bench press counts toward chest; rows count toward upper back. A completed working set adds 1 set to its primary muscle and 0.5 to an optional secondary muscle. Warm-ups and cardio are excluded. {unmappedExercises.length ? `${unmappedExercises.length} recent exercise name${unmappedExercises.length === 1 ? " is" : "s are"} still unmapped: ${unmappedExercises.join(", ")}.` : "Names the app cannot match are left out rather than guessed; you can assign them here or in Settings."}</p></details>
+    <details className="coverage-method"><summary>How exercises are matched</summary><p>Uses built-in movement rules and your custom mappings (Progress or Settings). Completed working sets add 1 set to primary muscles and 0.5 to secondary; warm-ups and cardio are excluded.{unmappedExercises.length ? ` Unmapped: ${unmappedExercises.join(", ")}.` : ""}</p></details>
     {onSaveMuscleMapping && (
       <MuscleMappingDialog
         exerciseName={mappingExercise}
@@ -90,9 +90,14 @@ function StrengthCoverageCard({
   </section>;
 }
 
-function StrengthProfileCard({ state }: { state: TrainingState }) {
+function StrengthProfileCard({ state, today, currentBodyweight }: { state: TrainingState; today: string; currentBodyweight: number | null }) {
   const unit = state.settings.defaultUnit;
-  const lifts = strengthProfile(state, unit);
+  const [windowMode, setWindowMode] = useState<"42d" | "all">("42d");
+  const lifts = strengthProfile(state, unit, windowMode === "all" ? 36500 : 42);
+  const allRecords = useMemo(
+    () => [...strengthRecords(state, unit, windowMode === "42d" ? localDateDaysEarlier(41, today) : undefined).entries()].sort((a, b) => b[1].e1rm - a[1].e1rm),
+    [state, unit, windowMode, today],
+  );
   const order = ["Bench press", "Squat", "Deadlift", "Overhead press", "Pull-ups"] as const;
   const comparisons = strengthComparisons.map((item) => {
     const result = lifts.get(item.lift);
@@ -101,13 +106,37 @@ function StrengthProfileCard({ state }: { state: TrainingState }) {
     return { ...item, ratio, missing: !result ? item.lift : !anchor ? item.anchor : null };
   });
   return <section className="progress-panel">
-    <div className="progress-heading"><div><p className="eyebrow">Best completed sets · last 42 days</p><h2>Lift balance</h2><p className="mt-1 text-sm text-white/65">Compare your recent main lifts. Missing results are not a weakness.</p></div></div>
+    <div className="progress-heading">
+      <div>
+        <p className="eyebrow">{windowMode === "42d" ? "Last 42 days" : "All history"}</p>
+        <h2>Best lifts</h2>
+      </div>
+      <div className="range-switch" role="group" aria-label="Best lifts range">
+        <button type="button" aria-pressed={windowMode === "42d"} className={windowMode === "42d" ? "active" : ""} onClick={() => setWindowMode("42d")}>42d</button>
+        <button type="button" aria-pressed={windowMode === "all"} className={windowMode === "all" ? "active" : ""} onClick={() => setWindowMode("all")}>All</button>
+      </div>
+    </div>
     <div className="grid gap-2 sm:grid-cols-2">{order.some(lift => lifts.get(lift)) ? order.map((lift) => {
       const result = lifts.get(lift);
-      return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{result.date}{lift !== "Pull-ups" ? ` · ~${Math.round(result.value)} ${unit} estimated max. Bodyweight-only sets are excluded.` : ""}</small></> : <span className="font-normal text-white/60">No recent result</span>}</span></div>;
-    }) : <p className="text-sm text-white/60 sm:col-span-2">Completed bench, squat, deadlift, press, and pull-up sets show up here.</p>}</div>
-    <div className="mt-3 space-y-2">{comparisons.map((item) => <p key={item.label} className="text-sm text-white/70"><strong className="text-white/90">{item.label}:</strong> {item.ratio === null ? `Need a recent ${item.missing?.toLowerCase()} result.` : `${item.ratio.toFixed(2)}× · ${item.ratio < item.guide * .9 ? "possible gap to check" : item.ratio < item.guide ? "close to the guide" : "in the guide range"}`}</p>)}</div>
-    <details className="coverage-method mt-3"><summary>How these comparisons work</summary><p>These are loose training guides: squat around 1.25× bench, deadlift around 1.10× squat, and overhead press around 0.55× bench. They are not required proportions or injury predictions. A gap is flagged only when the result is more than 10% below a guide; repeat a comparable test before changing training. Estimated maxes use the Epley formula (load × (1 + reps/30)); singles use the recorded load. Estimates use exact completed sets of 1–10 reps with total barbell load. Pull-ups show bodyweight reps separately; use consistent strict form. Chin-ups and weighted or assisted pull-ups are excluded. Variants, warm-ups, incomplete sets, and older sessions are excluded.</p></details>
+      const bwRatio = result && currentBodyweight && lift !== "Pull-ups" ? ` · ${(result.value / currentBodyweight).toFixed(2)}× BW` : "";
+      return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{result.date}{lift !== "Pull-ups" ? ` · ~${Math.round(result.value)} ${unit} est.${bwRatio}` : ""}</small></> : <span className="font-normal text-white/60">No result</span>}</span></div>;
+    }) : <p className="text-sm text-white/60 sm:col-span-2">Completed bench, squat, deadlift, press, and pull-up sets appear here.</p>}</div>
+    <div className="mt-3 space-y-1.5">{comparisons.map((item) => <p key={item.label} className="text-sm text-white/70"><strong className="text-white/90">{item.label}:</strong> {item.ratio === null ? `Need a ${item.missing?.toLowerCase()} result.` : `${item.ratio.toFixed(2)}× · ${item.ratio < item.guide * .9 ? "below guide" : item.ratio < item.guide ? "near guide" : "in guide"}`}</p>)}</div>
+    {allRecords.length > 0 && (
+      <details className="coverage-method mt-3">
+        <summary>All lifts ({allRecords.length})</summary>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {allRecords.map(([name, record]) => (
+            <div key={name} className="record-card">
+              <div><p>{name}</p><small>{currentBodyweight ? `${(record.e1rm / currentBodyweight).toFixed(2)}× BW` : "Best unambiguous set"}</small></div>
+              <strong>{record.display}</strong>
+              <span>~{Math.round(record.e1rm)} {unit} est.</span>
+            </div>
+          ))}
+        </div>
+      </details>
+    )}
+    <details className="coverage-method mt-2"><summary>How estimates work</summary><p>Epley est. 1RM from completed 1–10 rep barbell sets (warm-ups excluded). Guides: squat ~1.25× bench, deadlift ~1.10× squat, press ~0.55× bench.</p></details>
   </section>;
 }
 
@@ -125,13 +154,12 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
-export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void }) {
+export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
   const show = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => visible.includes(section);
   const today = useLocalDay();
-  const records = strengthRecords(state, state.settings.defaultUnit);
 
   const trendSeries = useMemo(() => buildExerciseTrends(state, today), [state, today]);
 
@@ -220,8 +248,6 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
   const priorMonthWeight = [...state.bodyweightEntries].filter((entry) => entry.date >= localDateDaysEarlier(29, today) && entry.date <= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const monthWeightDelta = priorMonthWeight && latestBodyweight && priorMonthWeight.id !== latestBodyweight.id ? currentBodyweight! - convertWeight(priorMonthWeight.weight, priorMonthWeight.unit, state.settings.defaultUnit) : null;
   const latestWaist = [...(state.waistEntries ?? [])].filter((entry) => !entry.deletedAt && entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const recentLiftRecords = strengthRecords(state, state.settings.defaultUnit, localDateDaysEarlier(RECENT_STRENGTH_WINDOW_DAYS - 1, today));
-  const relativeLifts = [...recentLiftRecords].filter(([name]) => /bench press|squat|deadlift|overhead press/i.test(name)).slice(0, 4);
   const openBodyweightDialog = () => {
     setEditingBodyweightId(null);
     setBodyweightDate(localDate());
@@ -280,11 +306,10 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
       <section className="topline"><h1>Progress</h1></section>
       {show("weekly") && <ActivityBreakdown state={state} />}
       {show("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
-      {show("balance") && <StrengthProfileCard state={state} />}
+      {show("balance") && <StrengthProfileCard state={state} today={today} currentBodyweight={currentBodyweight} />}
       {show("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={openBodyweightDialog} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
         {(monthWeightDelta !== null || latestWaist) && <p className="body-composition-line">{monthWeightDelta !== null ? `${monthWeightDelta > 0 ? "+" : ""}${Number(monthWeightDelta.toFixed(1))} ${state.settings.defaultUnit} across logged dates this month` : ""}{monthWeightDelta !== null && latestWaist ? " · " : ""}{latestWaist ? `Waist ${Number(latestWaist.cm.toFixed(1))} cm (${dateLabel(latestWaist.date)})` : ""}</p>}
-        {currentBodyweight && relativeLifts.length > 0 && <details className="relative-lifts"><summary>Recent main lifts relative to bodyweight</summary><div>{relativeLifts.map(([name, record]) => <p key={name}><span>{name}</span><strong>{Math.round(record.e1rm)} {state.settings.defaultUnit} est. · {(record.e1rm / currentBodyweight).toFixed(2)}× bodyweight</strong></p>)}</div><small>Recent e1RM ÷ bodyweight logged {latestBodyweight?.date}; dates may differ. See the exercise chart for the underlying sets.</small></details>}
         {sortedBodyweights.length > 0 && (
           <details className="bodyweight-history">
             <summary>
@@ -374,13 +399,18 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
             return <button key={key} type="button" aria-label={`${dateLabel(key)}: ${workouts.length ? workouts.map((w) => `${w.name}, ${w.status}`).join("; ") : "No training recorded"}`} aria-pressed={selectedDate === key} className={`calendar-day ${day.getMonth() !== calendarMonth.getMonth() ? "outside" : ""} ${selectedDate === key ? "selected" : ""}`} onClick={() => setSelectedDate(key)}><span>{day.getDate()}</span><span className="calendar-markers">{markers.slice(0, 4).map((marker, index) => <i key={`${marker}-${index}`} className={marker} />)}</span></button>;
           })}
         </div>
-        {selectedDate && <div className="calendar-detail"><strong>{dateLabel(selectedDate)}</strong>{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => <span key={workout.id}>{workout.name}{workout.status === "skipped" ? ` · Skipped${workout.skipReason ? `: ${workout.skipReason}` : ""}` : ` · ${summarizeWorkout(workout)}`}</span>) : <span>No activity recorded.</span>}</div>}
+        {selectedDate && <div className="calendar-detail"><strong>{dateLabel(selectedDate)}</strong>{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => (
+          onOpenWorkoutInHistory ? (
+            <button key={workout.id} type="button" onClick={() => onOpenWorkoutInHistory(workout.id)} className="feature-session-link text-left">
+              <span>{workout.name}{workout.status === "skipped" ? ` · Skipped${workout.skipReason ? `: ${workout.skipReason}` : ""}` : ` · ${summarizeWorkout(workout)}`}</span>
+              <span>View session</span>
+            </button>
+          ) : (
+            <span key={workout.id}>{workout.name}{workout.status === "skipped" ? ` · Skipped${workout.skipReason ? `: ${workout.skipReason}` : ""}` : ` · ${summarizeWorkout(workout)}`}</span>
+          )
+        )) : <span>No activity recorded.</span>}</div>}
       </section></details>}
 
-      {show("records") && <details className="page-disclosure">
-        <summary><span>Exercise records<small>Best logged strength estimates · {records.size} {records.size === 1 ? "lift" : "lifts"}</small></span><ChevronDown /></summary>
-        {records.size ? <><p className="mb-3 text-sm text-white/60">Estimated max is calculated from a recorded set. It is not a one-rep maximum you tested.</p><div className="grid gap-3 sm:grid-cols-2">{[...records.entries()].sort((a, b) => b[1].e1rm - a[1].e1rm).map(([name, record]) => <div key={name} className="record-card"><div><p>{name}</p><small>Best unambiguous set</small></div><strong>{record.display}</strong><span>Estimated max {Math.round(record.e1rm)} {state.settings.defaultUnit}</span></div>)}</div></> : <EmptyPanel icon={BarChart3} title="Records appear after completed sets" text="Enter an exact rep count and load meaning, then mark the set complete. Rep ranges and totals are kept in history but excluded from strength estimates." />}
-      </details>}
       <div className="progress-modify"><Button variant="outline" onClick={() => { setCalendarForced(false); setCustomizeOpen(true); }}>Modify Progress</Button><p className="mt-2 text-xs text-white/50">Choose the cards and sections you want to see.</p></div>
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} showColors={false} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>
     </div>

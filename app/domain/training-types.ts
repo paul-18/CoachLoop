@@ -21,12 +21,15 @@ export interface CoachCheckIn {
   soreness: string;
   restrictions: string;
   schedule: string;
+  /** Remembered across days for QoL #12 so equipment and time don't need re-typing. */
+  equipment?: string;
+  timeAvailable?: string;
 }
 
 export const currentCoachCheckIn = (checkIn: CoachCheckIn, today = localDate()): CoachCheckIn =>
   checkIn.date === today
     ? checkIn
-    : { ...checkIn, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "" };
+    : { ...checkIn, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", equipment: checkIn.equipment ?? "", timeAvailable: checkIn.timeAvailable ?? "" };
 
 export interface TrainingSet {
   skipped?: boolean;
@@ -125,6 +128,7 @@ export interface CardioEntry {
   ruckLoadUnit: Unit;
   averageHr: number | null;
   elevationM: number | null;
+  speedKmh?: number | null;
   pace: string;
   intensity: string;
   intervals: string;
@@ -171,6 +175,10 @@ export interface WorkoutSession {
   isTemplate?: boolean;
   /** Template ID that spawned this workout, if any, used to advance split rotation on finish. */
   templateId?: string;
+  /** True when activated from a saved planned workout so Discard can return it to the queue (F-1). */
+  startedFromPlan?: boolean;
+  /** Original planned calendar date saved when starting a plan (F-1). */
+  originPlannedDate?: string;
   updatedAt?: string;
 }
 
@@ -195,10 +203,10 @@ export interface ExerciseMuscleTarget {
 }
 
 export const QUICK_LOG_OPTIONS = [
-  { type: "run", label: "Run" }, { type: "walk", label: "Walk" }, { type: "swim", label: "Swim" },
-  { type: "bike", label: "Bike" }, { type: "ruck", label: "Ruck" },
-  { type: "circuit", label: "Circuit" }, { type: "soccer", label: "Soccer" },
-  { type: "grappling", label: "Grappling" }, { type: "yoga", label: "Yoga" },
+  { type: "run", label: "Run" }, { type: "walk", label: "Walk" }, { type: "hike", label: "Hike" },
+  { type: "swim", label: "Swim" }, { type: "bike", label: "Bike" }, { type: "row", label: "Row" },
+  { type: "ruck", label: "Ruck" }, { type: "circuit", label: "Circuit" }, { type: "force", label: "FORCE" },
+  { type: "soccer", label: "Soccer" }, { type: "grappling", label: "Grappling" }, { type: "yoga", label: "Yoga" },
   { type: "water_polo", label: "Water polo" }, { type: "mobility", label: "Mobility" },
 ] as const;
 export type QuickLogActivityType = (typeof QUICK_LOG_OPTIONS)[number]["type"];
@@ -225,6 +233,8 @@ export interface AppSettings {
   defaultRestSec: number;
   barWeightLb: number;
   barWeightKg: number;
+  defaultWeightStepLb?: number;
+  defaultWeightStepKg?: number;
   lastBackupAt: string | null;
   backupReminderSnoozedUntil?: string | null;
   installedHintDismissed: boolean;

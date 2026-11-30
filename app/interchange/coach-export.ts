@@ -172,6 +172,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       if (mismatch) lines.push(`- Warning: ${mismatch.message}`);
       if (activityDone) {
         if (activity.intensity) lines.push(`- Target intensity (not reported effort): ${activity.intensity}`);
+        if (activity.speedKmh != null) lines.push(`- Speed: ${formatMeasure(activity.speedKmh)} km/h`);
         if (activity.pace) lines.push(`- Pace: ${activity.pace}`);
         if (activity.averageHr !== null) lines.push(`- Average HR: ${activity.averageHr} bpm`);
         if (activity.elevationM !== null) lines.push(`- Elevation: ${activity.elevationM} m`);
@@ -204,6 +205,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       if (duration !== null) lines.push(`- Duration: ${formatMeasure(duration)} min`);
       if (distance !== null) lines.push(`- Distance: ${formatMeasure(distance)} km`);
       if (activity.intensity) lines.push(`- Target intensity (not reported effort): ${activity.intensity}`);
+      if (activity.speedKmh != null) lines.push(`- Speed: ${formatMeasure(activity.speedKmh)} km/h`);
       if (activity.pace) lines.push(`- Pace: ${activity.pace}`);
       if (activity.averageHr !== null) lines.push(`- Average HR: ${activity.averageHr} bpm`);
       if (activity.elevationM !== null) lines.push(`- Elevation: ${activity.elevationM} m`);

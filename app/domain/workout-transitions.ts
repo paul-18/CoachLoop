@@ -15,12 +15,14 @@ export function resumeWorkoutState(state: TrainingState, id: string): TrainingSt
 
 export function startWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString(), today = localDate(), timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", options?: { preserveDate?: boolean }): TrainingState {
   if (state.workouts.some(w => w.status === "active" && w.id !== workout.id)) throw new Error("Finish or discard the active workout first");
-  const replaceDate = workout.status === "planned" && !options?.preserveDate;
+  const wasPlanned = workout.status === "planned";
+  const replaceDate = wasPlanned && !options?.preserveDate;
   const active: WorkoutSession = {
     ...workout, date: replaceDate ? today : workout.date,
     timezone: replaceDate ? timezone : workout.timezone,
     status: "active", startedAt: workout.startedAt ?? now, completedAt: null,
     skippedAt: null, skipReason: "", updatedAt: now,
+    ...(wasPlanned ? { startedFromPlan: true, originPlannedDate: workout.originPlannedDate ?? workout.date } : {}),
   };
   const exists = state.workouts.some(w => w.id === active.id);
   return { ...state, workouts: exists ? state.workouts.map(w => w.id === active.id ? active : w) : [active, ...state.workouts], activeWorkoutId: active.id };
@@ -67,4 +69,73 @@ export function discardWorkoutState(state: TrainingState, id: string): TrainingS
   if (!state.workouts.some(w => w.id === id && w.status === "active")) throw new Error("Only an unfinished workout can be discarded");
   const next = { ...state, workouts: state.workouts.filter(w => w.id !== id), deletedWorkoutIds: [...new Set([...state.deletedWorkoutIds, id])] };
   return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
+}
+
+/** F-1: Discarding an active session started from a planned workout returns the clean plan to the planned queue instead of deleting it. */
+export function discardOrRestoreWorkoutState(state: TrainingState, id: string, now = new Date().toISOString()): { state: TrainingState; restoredPlan: boolean } {
+  const target = state.workouts.find(w => w.id === id && w.status === "active");
+  if (!target) throw new Error("Only an unfinished workout can be discarded");
+  if (!target.startedFromPlan) {
+    return { state: discardWorkoutState(state, id), restoredPlan: false };
+  }
+  const restored: WorkoutSession = {
+    ...target,
+    status: "planned",
+    date: target.originPlannedDate ?? target.date,
+    startedAt: null,
+    completedAt: null,
+    skippedAt: null,
+    skipReason: "",
+    startedFromPlan: undefined,
+    originPlannedDate: undefined,
+    updatedAt: now,
+    exercises: target.exercises.map(exercise => ({
+      ...exercise,
+      sets: exercise.sets.map(set => ({
+        ...set,
+        actualReps: "",
+        actualWeight: null,
+        rpe: "",
+        rir: "",
+        completed: false,
+        skipped: false,
+        completedAsPlanned: false,
+        updatedAt: now,
+      })),
+      updatedAt: now,
+    })),
+    cardio: target.cardio.map(activity => ({
+      ...activity,
+      actualDurationMin: null,
+      actualDistanceKm: null,
+      averageHr: null,
+      elevationM: null,
+      speedKmh: null,
+      pace: "",
+      effort: "",
+      roundsDone: undefined,
+      completed: false,
+      completedAsPlanned: false,
+      skipped: false,
+      efforts: activity.efforts?.map(effort => ({
+        ...effort,
+        actualDistanceM: null,
+        actualDurationSec: null,
+        actualLoad: null,
+        completed: false,
+      })),
+      segments: activity.segments?.map(segment => ({
+        ...segment,
+        actualDurationSec: null,
+        actualDistanceM: null,
+        status: "unknown" as const,
+      })),
+      updatedAt: now,
+    })),
+  };
+  const next: TrainingState = {
+    ...state,
+    workouts: state.workouts.map(w => (w.id === id ? restored : w)),
+  };
+  return { state: { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null }, restoredPlan: true };
 }

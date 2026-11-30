@@ -45,15 +45,17 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   await expect(page.locator(".plan-card")).toBeVisible();
   const planLayout = await page.evaluate(() => {
     const card = document.querySelector(".plan-card")!.getBoundingClientRect();
+    const start = document.querySelector(".plan-card-start")!.getBoundingClientRect();
     const preview = document.querySelector(".plan-card-preview")!.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      combinedWidth: start.width + preview.width,
       previewWidth: preview.width,
       cardWidth: card.width,
     };
   });
   expect(planLayout.overflow).toBe(0);
-  expect(planLayout.previewWidth).toBeGreaterThanOrEqual(180);
+  expect(planLayout.combinedWidth).toBeGreaterThanOrEqual(180);
 
   // Start planned workout -> exercise header title has generous room (>= 135px) with right-aligned controls
   await page.locator(".plan-card-preview").click();

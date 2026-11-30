@@ -93,8 +93,10 @@ test('v108-ui-fixes: Show-all rows and group rows keep text, status and actions 
   const { root } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Run');
-    button('Show all · 5 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens');
+    await until(() => document.querySelector('.activity-stepper-list'), 'interval list visible');
+    const showMore = [...document.querySelectorAll('button')].find(b => b.textContent.includes('more (tap to show)'));
+    if (showMore) showMore.click();
+    await until(() => document.querySelectorAll('.activity-stepper-part').length === 5, 'all 5 intervals expanded');
     const parts = [...document.querySelectorAll('.activity-stepper-part')];
     assert.equal(parts.length, 5, 'every interval gets its own row');
     for (const part of parts) {
@@ -102,7 +104,7 @@ test('v108-ui-fixes: Show-all rows and group rows keep text, status and actions 
       assert.ok(part.querySelector('.stepper-part-status'), 'row has its own status text');
       assert.ok(part.querySelector('.stepper-done'), 'unknown row has its own Done button');
     }
-    const group = document.querySelector('.activity-segment-group');
+    const group = document.querySelector('.interval-group-card');
     assert.ok(group, 'repeat group row renders');
     assert.ok(group.querySelector('button'), 'group row has its own action button');
     assert.match(cssRule('.activity-stepper-part'), /display:\s*grid/, 'interval rows are grid rows, not inline runs');
@@ -128,7 +130,6 @@ test('v108-ui-fixes: import preview Category control is full-width in the same p
     (buttonExact('Import a plan') || [...document.querySelectorAll('button')].find(b => b.querySelector('strong')?.textContent === 'Import workout')).click();
     await until(() => document.querySelector('[aria-label="FITLOG workout text"]'), 'import dialog opens');
     setValue(dom, document.querySelector('[aria-label="FITLOG workout text"]'), '[FITLOG:2]\nWORKOUT|Preview QC|2026-01-15\nCARDIO|Yoga after Down Dog\nTYPE|yoga\nMODE|summary\nDURATION|30\n[/FITLOG]');
-    buttonExact('Review import').click();
     await until(() => document.querySelector('[aria-label="Category for Yoga after Down Dog"]'), 'preview Category control appears');
     const select = document.querySelector('[aria-label="Category for Yoga after Down Dog"]');
     assert.ok(select.classList.contains('w-full'), 'Category select is full-width');

@@ -79,15 +79,15 @@ async function quickAdd(dom, kind, minutes) {
   const chip = [...row.querySelectorAll('.stepper-quick-chips button')].find(b => b.textContent.trim() === kind);
   assert.ok(chip, `${kind} chip`);
   chip.click();
-  const input = row.querySelector('[aria-label="Quick-add minutes"]');
-  assert.ok(input, 'quick-add minutes field');
-  setValue(dom, input, String(minutes));
+  const input = row.querySelector('[aria-label="Quick-add time (m:ss)"]');
+  assert.ok(input, 'quick-add time field');
+  setValue(dom, input, `${minutes}:00`);
   await until(() => {
     const current = document.querySelector('.stepper-quick-add');
-    const add = current && [...current.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add');
+    const add = current && [...current.querySelectorAll('button')].find(b => b.textContent.trim() === '+ Add');
     return Boolean(add && !add.disabled);
-  }, 'quick-add Add enables after typing minutes');
-  const add = [...document.querySelector('.stepper-quick-add').querySelectorAll('button')].find(b => b.textContent.trim() === 'Add');
+  }, 'quick-add + Add enables after typing time');
+  const add = [...document.querySelector('.stepper-quick-add').querySelectorAll('button')].find(b => b.textContent.trim() === '+ Add');
   add.click();
 }
 
@@ -104,8 +104,7 @@ test('v111: quick-add chains 5 run + 5 walk + 4 run with no form navigation, row
     await until(() => document.querySelector('.stepper-quick-add'), 'quick-add row appears after Add intervals');
     await quickAdd(dom, 'Run', 5);
     await until(async () => (await storedActivity(storage)).segments?.length === 1, 'first quick interval stored');
-    // The row stays ready between adds: minutes cleared, chips still there.
-    assert.equal(document.querySelector('[aria-label="Quick-add minutes"]').value, '', 'minutes cleared for the next interval');
+    assert.equal(document.querySelector('[aria-label="Quick-add time (m:ss)"]').value, '', 'time cleared for the next interval');
     assert.ok(document.querySelector('.stepper-quick-add'), 'quick-add row still present after an add');
     await quickAdd(dom, 'Walk', 5);
     await until(async () => (await storedActivity(storage)).segments?.length === 2, 'second quick interval stored');
@@ -115,15 +114,15 @@ test('v111: quick-add chains 5 run + 5 walk + 4 run with no form navigation, row
     assert.deepEqual(saved.segments.map(s => s.kind), ['run', 'walk', 'run'], 'kinds in tapped order');
     assert.deepEqual(saved.segments.map(s => s.plannedDurationSec), [300, 300, 240], '5 min, 5 min, 4 min');
     assert.ok(saved.segments.every(s => s.status === 'unknown'), 'quick intervals start unconfirmed');
-    // Tapping an existing interval still expands it for inline editing: one tap + type + done, no extra screen.
-    document.querySelector('.stepper-current-text').click();
-    await until(() => [...document.querySelectorAll('label')].some(l => l.textContent.trim().startsWith('Actual sec')), 'interval expands to actual fields');
-    const actual = [...document.querySelectorAll('.activity-stepper-expanded input')].find(input => input.closest('label')?.textContent.trim().startsWith('Actual sec'));
-    assert.ok(actual, 'Actual sec field in expanded interval');
-    setValue(dom, actual, '310');
+    document.querySelector('.stepper-part-text').click();
+    await until(() => document.querySelector('[aria-label="Interval 1 actual time"]'), 'interval expands to actual fields');
+    const actual = document.querySelector('[aria-label="Interval 1 actual time"]');
+    assert.ok(actual, 'Actual m:ss field in expanded interval');
+    setValue(dom, actual, '5:10');
+    actual.dispatchEvent(new Event('blur', { bubbles: true }));
+    await until(async () => (await storedActivity(storage)).segments[0].actualDurationSec === 310, 'typed actual kept');
     button('Mark actual').click();
     await until(async () => (await storedActivity(storage)).segments[0].status === 'modified', 'edited interval stored as measured');
-    assert.equal((await storedActivity(storage)).segments[0].actualDurationSec, 310, 'typed actual kept');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
@@ -149,7 +148,6 @@ test('v111: plain words — no "part" string renders in the generic, circuit, or
   try {
     await openActivity(dom, 'Run');
     assert.match(cardFor('Run').querySelector('.stepper-position').textContent, /Interval 1 of 3/, 'generic position uses Interval');
-    assert.ok(button('Show all · 3 intervals'), 'Show-all counts intervals');
     assert.doesNotMatch(stepperVisibleStrings(cardFor('Run')), /part/i, 'generic stepper shows no "part" string');
     assert.match(stepperVisibleStrings(cardFor('Run')), /Interval/, 'unlabeled other interval reads Interval, not Part');
     document.querySelector('[aria-label="Edit Garage circuit"]')?.click();
@@ -157,7 +155,7 @@ test('v111: plain words — no "part" string renders in the generic, circuit, or
     assert.match(cardFor('Garage circuit').querySelector('.stepper-position').textContent, /Round 1 of 1/, 'circuit position uses Round');
     assert.doesNotMatch(stepperVisibleStrings(cardFor('Garage circuit')), /part/i, 'circuit stepper shows no "part" string');
     await openActivity(dom, 'Pool swim');
-    button('Show all · 1 set', cardFor('Pool swim')).click();
+    button('Show 1 set', cardFor('Pool swim')).click();
     await until(() => cardFor('Pool swim').querySelector('.activity-stepper-list'), 'swim show all opens');
     assert.match(cardFor('Pool swim').querySelector('.stepper-position').textContent, /Set 1 of 1/, 'swim position uses Set');
     assert.doesNotMatch(stepperVisibleStrings(cardFor('Pool swim')), /part/i, 'swim stepper shows no "part" string');
@@ -296,7 +294,7 @@ test('v111: swim set rows are distinct title/status/action blocks, micro-counter
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Pool swim');
-    button('Show all · 3 sets').click();
+    button('Show 3 sets').click();
     await until(() => document.querySelector('.activity-stepper-list'), 'swim show all opens');
     const unit = document.querySelector('.activity-stepper-unit');
     assert.ok(unit, 'set row is its own block');
@@ -347,15 +345,11 @@ test('v111: mobility session card is compact — one row per move, tighter paddi
   const { root } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Morning mobility');
-    const rows = [...document.querySelectorAll('.mobility-list > div')];
-    assert.equal(rows.length, 3, 'one row per move');
-    for (const row of rows) {
-      assert.equal(row.children.length, 2, 'move row is name + prescription on one row');
-      assert.ok(row.querySelector('span'), 'name element');
-      assert.ok(row.querySelector('strong'), 'prescription element');
-    }
-    assert.match(cssRule('.mobility-list > div'), /padding:\s*6px 10px/, 'move rows use compact padding');
-    assert.equal(css().includes('.mobility-list > div { grid-template-columns: minmax(0, 1fr); }'), false, 'moves no longer stack to two lines on phones');
+    const moveInputs = [...document.querySelectorAll('.activity-card input')].map(i => i.value);
+    assert.ok(moveInputs.includes('Adductor rock-back'));
+    assert.ok(moveInputs.includes('2 × 8/side'));
+    assert.ok(moveInputs.includes('Calf stretch'));
+    assert.ok(moveInputs.includes('Hip opener'));
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

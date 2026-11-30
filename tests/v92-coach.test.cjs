@@ -27,7 +27,9 @@ test('Coach clear persists empty check-in, preserves durable data and filters pe
     await until(() => document.querySelector('pre')?.textContent.includes('Technique focus'), 'note in preview');
     button('Clear today’s fields').click();
     await until(() => control('Energy (1–10)')?.value === '' && owner.localSaveStatus === 'saved', 'clear saved');
-    for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Mandatory PT / next 48 hours', 'Anything to emphasize?', 'Time available', 'Equipment', 'What should your AI do?']) assert.equal(control(name).value, '', name);
+    for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Mandatory PT / next 48 hours', 'Anything to emphasize?', 'What should your AI do?']) assert.equal(control(name).value, '', name);
+    assert.equal(control('Time available').value, '45 min', 'QoL #13 retains timeAvailable across Clear today');
+    assert.equal(control('Equipment').value, 'Dumbbells', 'QoL #13 retains equipment across Clear today');
     const saved = await storage.loadTrainingState(); assert.equal(saved.settings.coachCheckIn.schedule, ''); assert.equal(saved.settings.coachCheckIn.energy, ''); assert.deepEqual(saved.goals, state.goals); assert.equal(saved.coachProfile, state.coachProfile); assert.deepEqual(saved.workouts, state.workouts);
     show(false); await wait(30); show(true); await until(() => control('Energy (1–10)'), 'reopened'); assert.equal(control('Energy (1–10)').value, '');
     change('Anything to emphasize?', 'Use case for this brief'); await until(() => document.querySelector('pre').textContent.includes('Use case for this brief'), 'new note preview');

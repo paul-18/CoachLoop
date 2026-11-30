@@ -23,14 +23,14 @@ export type WeeklyCard = (typeof WEEKLY_CARD_OPTIONS)[number]["id"];
 export const DEFAULT_WEEKLY_CARDS: WeeklyCard[] = ["strength", "run", "ruck", "circuit"];
 export const PROGRESS_SECTION_OPTIONS = [
   { id: "weekly", label: "Last 7 days" }, { id: "coverage", label: "Strength coverage" },
-  { id: "balance", label: "Lift balance" }, { id: "bodyweight", label: "Bodyweight" },
+  { id: "balance", label: "Best lifts" }, { id: "bodyweight", label: "Bodyweight" },
   { id: "trends", label: "Exercise trends" }, { id: "benchmarks", label: "Pinned benchmarks" },
   { id: "activities", label: "Activity histories" }, { id: "waist", label: "Waist tracking" },
   { id: "monthly", label: "Monthly review" }, { id: "calendar", label: "Training calendar" },
   { id: "records", label: "Exercise records" },
 ] as const;
 export type ProgressSection = (typeof PROGRESS_SECTION_OPTIONS)[number]["id"];
-export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = PROGRESS_SECTION_OPTIONS.map(option => option.id);
+export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = ["weekly", "coverage", "bodyweight", "trends"];
 export function toggleChoice<T extends string>(current: readonly T[], value: T, selected: boolean): T[] {
   return selected ? [...new Set([...current, value])] : current.filter(item => item !== value);
 }

@@ -52,7 +52,7 @@ test('duplicate FITLOG opens planned/completed/skipped/active copies in their ex
     tab('Coach'); await until(() => button('Paste or save workout'), 'Coach import control'); button('Paste or save workout').click();
     await until(() => document.querySelector('[role="dialog"] textarea'), 'import opens');
     change(dom, document.querySelector('[role="dialog"] textarea'), fitlog); await wait(30);
-    button('Review import').click(); await until(() => button('Open existing'), 'duplicate preview');
+    await until(() => button('Open existing'), 'duplicate preview');
     assert.equal([...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Open existing').length, 4);
   }
   try {

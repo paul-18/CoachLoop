@@ -128,7 +128,7 @@ test('v111: circuit stations are always visible with tap-station expansion, no S
     assert.ok(station, 'station text');
     station.click();
     await until(() => document.querySelector('.activity-stepper-expanded'), 'station expands to actual fields');
-    assert.match(document.querySelector('.activity-stepper-expanded').textContent, /Actual sec/);
+    assert.match(document.querySelector('.activity-stepper-expanded').textContent, /Actual m:ss/);
     assert.equal(document.querySelector('.activity-stepper-expanded').textContent.includes('reps'), false, 'no station reps field (prescription-and-completion only)');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
@@ -165,12 +165,12 @@ test('v109: swim interval stepper — set card, labeled set Done, then ungrouped
     button('Done: Set 2').click();
     await until(() => document.querySelector('.stepper-position').textContent.includes('Interval 3 of 3'), 'ungrouped interval becomes current');
     assert.ok(button('Done: Cool-down · 100 m'), 'ungrouped interval gets a labeled plan Done');
-    button('Show all · 3 sets').click();
+    button('Show 3 sets').click();
     await until(() => document.querySelector('.activity-stepper-list'), 'show all opens for complete-all');
     button('Done: all sets').click();
     await until(async () => (await storedActivity(storage)).segments.every(s => s.status === 'completed'), 'complete-all finishes the remaining interval as prescribed');
     const saved = await storedActivity(storage);
-    assert.equal(saved.completed, false, 'finishing all intervals does not complete the activity');
+    assert.equal(saved.completed, true, 'completing all swim sets/intervals auto-completes the activity');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

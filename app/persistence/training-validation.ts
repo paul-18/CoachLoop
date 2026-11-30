@@ -67,7 +67,7 @@ const activitySchema = z.object({
   plannedDurationMin: durationMinNumber, actualDurationMin: durationMinNumber,
   plannedDistanceKm: distanceKmNumber, actualDistanceKm: distanceKmNumber,
   ruckLoad: loadNumber, ruckLoadUnit: unit, averageHr: hrNumber,
-  elevationM: elevationNumber, pace: shortText, intensity: shortText, intervals: noteText,
+  elevationM: elevationNumber, speedKmh: finite.min(0).max(150).nullable().optional(), pace: shortText, intensity: shortText, intervals: noteText,
   mobilityMoves: z.array(moveSchema).max(200), effort: shortText, notes: noteText,
   coachNotes: noteText, completed: z.boolean(), completedAsPlanned: z.boolean(),
   skipped: z.boolean().optional(),
@@ -97,9 +97,9 @@ const workoutSchema = z.object({
   notes: noteText, coachNotes: z.string().max(10000).optional(), sessionRpe: shortText,
   source: z.enum(["manual", "fitlog", "repeat", "history"]),
   importWarnings: z.array(noteText).max(200).optional(), importFingerprint: shortText.optional(),
-  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
+  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
-const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText });
+const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText, equipment: shortText.optional(), timeAvailable: shortText.optional() });
 const conflictSchema = z.object({
   id: identifier, recordId: identifier, fieldPath: z.string().min(1).max(500).refine(safeConflictPath),
   base: z.unknown(), remoteValue: z.unknown(), raisingDeviceId: identifier,
@@ -137,8 +137,9 @@ export const storedStateBoundary = z.object({
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar", "records"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
-    quickLogActivities: z.array(z.enum(["run", "walk", "swim", "bike", "ruck", "circuit", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
+    quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),
+    defaultWeightStepLb: finite.nonnegative().max(1000).optional(), defaultWeightStepKg: finite.nonnegative().max(500).optional(),
     lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(), installedHintDismissed: z.boolean(),
     coachCheckIn: checkInSchema, lastCoachBriefAt: timestamp.nullable(),
     welcomeChoice: z.enum(["starter", "blank"]).optional(),

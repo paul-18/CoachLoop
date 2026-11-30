@@ -59,7 +59,6 @@ test("FITLOG Save for later closes the import modal and puts the plan on Today",
   await page.getByLabel("FITLOG workout text").fill(
     "[FITLOG:3]\nWORKOUT|Test QA session|2026-11-27\nEXERCISE|Barbell Bench Press\nSET|8|100 kg total|RPE 8\nSET|8|100 kg total|RPE 8\nCARDIO|Easy run\nTYPE|run\nMODE|summary\nDURATION|20\n[/FITLOG]",
   );
-  await page.getByRole("button", { name: "Review import", exact: true }).click();
   await expect(page.getByText("Ready to import")).toBeVisible();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
   await expect(page.getByText("Bring a workout in")).toBeHidden();

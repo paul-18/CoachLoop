@@ -12,8 +12,8 @@ test("the workout header and finish dialog count the same sets and activities", 
   const workout = parseFitlog(exampleFitlog(), "lb", {});
   workout.exercises[0].sets[1].completed = true;
   workout.exercises[0].sets[2].completed = true;
-  assert.equal(workoutProgressCopy(workout), "2/8 sets · 0/2 activities");
-  assert.equal(workoutCompletionSummary(workout), "2/8 sets · 0/2 activities complete.");
+  assert.equal(workoutProgressCopy(workout), "2/7 working · 1 warm-up · 0/2 activities");
+  assert.equal(workoutCompletionSummary(workout), "2/7 working · 1 warm-up · 0/2 activities complete.");
 });
 
 test("history counts only exercises that have a completed set", () => {

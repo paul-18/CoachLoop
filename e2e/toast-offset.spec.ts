@@ -13,11 +13,17 @@ test("top toasts sit below the Undo-import bar", async ({ page }) => {
   await page.getByLabel("FITLOG workout text").fill(
     "[FITLOG:3]\nWORKOUT|Test QA session|2026-11-27\nEXERCISE|Barbell Bench Press\nSET|8|100 kg total|RPE 8\nSET|8|100 kg total|RPE 8\nCARDIO|Easy run\nTYPE|run\nMODE|summary\nDURATION|20\n[/FITLOG]",
   );
-  await page.getByRole("button", { name: "Review import", exact: true }).click();
   await expect(page.getByText("Ready to import")).toBeVisible();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
   await expect(page.getByText("Test QA session")).toBeVisible();
   await expect(page.getByText("Last imported plan")).toBeVisible();
+
+  // Trigger a live toast while the Last imported plan bar stays mounted.
+  await page.getByRole("button", { name: /Ask your AI chat/ }).click();
+  const coach = page.getByRole("dialog", { name: "Build your coach brief" });
+  await coach.locator("summary", { hasText: "More options" }).click();
+  await coach.getByRole("button", { name: /Mark sent without copying/ }).click();
+  await coach.getByRole("button", { name: "Close", exact: true }).first().click();
 
   await page.evaluate(() => window.scrollTo(0, 0));
   const geometry = await page.evaluate(() => {

@@ -1,4 +1,39 @@
-import { uid, type ActivityEffort, type CardioEntry } from "./training-types";
+import { makeCardio, uid, type ActivityEffort, type CardioEntry } from "./training-types";
+
+const SEGMENT_INCOMPATIBLE_TYPES = new Set<CardioEntry["activityType"]>(["mobility", "yoga", "soccer", "grappling", "water_polo"]);
+
+const ELEVATION_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "bike"]);
+const DISTANCE_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "swim", "bike", "row", "ruck", "other"]);
+const PACE_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "swim", "row"]);
+
+/** F-2: Clears activity-type-specific data (efforts, segments, moves, ruck load, speed, elevation, distance, pace) that does not belong to nextType. */
+export function sanitizeActivityForTypeChange(
+  activity: CardioEntry,
+  nextType: CardioEntry["activityType"],
+  now = new Date().toISOString(),
+): CardioEntry {
+  const defaultPrevName = makeCardio(activity.activityType).name;
+  const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
+  const keepEfforts = nextType === "force" || nextType === "other";
+  const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType);
+  return {
+    ...activity,
+    activityType: nextType,
+    loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" ? "routine" : nextType === "other" ? undefined : "single",
+    ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
+    efforts: keepEfforts ? activity.efforts : [],
+    segments: keepSegments ? activity.segments : [],
+    roundsDone: nextType === "circuit" || nextType === "grappling" ? activity.roundsDone : undefined,
+    mobilityMoves: nextType === "mobility" ? activity.mobilityMoves : [],
+    ruckLoad: nextType === "ruck" ? activity.ruckLoad : null,
+    speedKmh: nextType === "bike" ? (activity.speedKmh ?? null) : null,
+    elevationM: ELEVATION_TYPES.has(nextType) ? activity.elevationM : null,
+    plannedDistanceKm: DISTANCE_TYPES.has(nextType) ? activity.plannedDistanceKm : null,
+    actualDistanceKm: DISTANCE_TYPES.has(nextType) ? activity.actualDistanceKm : null,
+    pace: PACE_TYPES.has(nextType) ? activity.pace : "",
+    updatedAt: now,
+  };
+}
 
 export const activityLoggingStyle = (activity: CardioEntry): "single" | "routine" | "efforts" => {
   // Old custom activities had no logging style. Infer a useful view without rewriting them.

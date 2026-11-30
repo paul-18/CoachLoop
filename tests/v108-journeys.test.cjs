@@ -73,15 +73,14 @@ test('v108: stepper shows current interval with dots and Interval N of M, labele
     const saved = await storedActivity(storage);
     assert.equal(saved.segments[0].actualDurationSec, null, 'as-prescribed keeps actuals null');
     assert.equal(saved.completed, false, 'finishing an interval does not complete the activity');
-    button('Show all · 3 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens');
+    assert.ok(document.querySelector('.activity-stepper-list'), 'interval rows stay visible');
     assert.match(document.querySelector('.activity-stepper-list').textContent, /As prescribed/);
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
-test('v108: complete-all logs a 13-interval run, then activity Done completes it', async () => {
+test('v108: complete-all logs a 13-interval run and auto-completes the activity (§3.6)', async () => {
   const dom = environment();
-  const { defaultState, makeWorkout, makeCardio } = require('../app/domain/training-types.ts');
+  const { defaultState, makeCardio, makeWorkout } = require('../app/domain/training-types.ts');
   const state = defaultState(), workout = makeWorkout('lb', 60, 'Complete-all QC');
   const run = makeCardio('run'); run.name = 'Run';
   run.segments = [];
@@ -95,13 +94,9 @@ test('v108: complete-all logs a 13-interval run, then activity Done completes it
   try {
     await openActivity(dom, 'Run');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 1 of 13/);
-    button('Show all · 13 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens for complete-all');
     button('Complete all remaining as prescribed').click();
     await until(async () => (await storedActivity(storage)).segments.every(s => s.status === 'completed'), 'all 13 intervals completed by one tap');
-    assert.match(document.querySelector('.stepper-position').textContent, /All 13 intervals resolved/);
-    button('Done: Run').click();
-    await until(async () => (await storedActivity(storage)).completed === true, 'activity Done completes the activity (tap 2)');
+    await until(async () => (await storedActivity(storage)).completed === true, 'resolving final interval auto-completes the activity');
     const saved = await storedActivity(storage);
     assert.equal(saved.completedAsPlanned, true, 'all-as-prescribed activity is labeled as prescribed');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
@@ -121,11 +116,9 @@ test('v108: Done undo restores the interval via toast and via Undo confirmation'
     await until(async () => (await storedActivity(storage)).segments[0].status === 'unknown', 'interval 1 unknown again');
     button('Done: Run 4 min').click();
     await until(() => document.querySelector('.stepper-position').textContent.includes('Interval 2 of 3'), 'interval 1 done again');
-    button('Show all · 3 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens again');
     [...document.querySelectorAll('.stepper-part-text')][0].click();
-    await until(() => button('Undo confirmation'), 'undo confirmation available');
-    button('Undo confirmation').click();
+    await until(() => document.querySelector('.activity-stepper-expanded') && button('Undo'), 'row Undo appears');
+    button('Undo').click();
     await until(async () => (await storedActivity(storage)).segments[0].status === 'unknown', 'Undo confirmation restores');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
@@ -136,21 +129,20 @@ test('v108: Did-different path marks an interval Measured and keeps typed actual
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Run');
-    const currentText = [...document.querySelectorAll('.stepper-current-text')][0];
-    currentText.click();
-    await until(() => [...document.querySelectorAll('label')].some(l => l.textContent.trim().startsWith('Actual sec')), 'expanded interval shows actual fields');
-    const actualInput = [...document.querySelectorAll('label')].find(l => l.textContent.trim().startsWith('Actual sec')).querySelector('input');
-    setValue(dom, actualInput, '250');
+    const rowText = [...document.querySelectorAll('.stepper-part-text')][0];
+    rowText.click();
+    await until(() => document.querySelector('[aria-label="Interval 1 actual time"]'), 'expanded interval shows actual time field');
+    const actualInput = document.querySelector('[aria-label="Interval 1 actual time"]');
+    setValue(dom, actualInput, '4:10');
+    actualInput.dispatchEvent(new Event('blur', { bubbles: true }));
     await until(async () => (await storedActivity(storage)).segments[0].actualDurationSec === 250, 'typed actual stored');
     button('Mark actual').click();
     await until(async () => (await storedActivity(storage)).segments[0].status === 'modified', 'interval is Measured');
-    button('Show all · 3 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens');
     assert.match(document.querySelector('.activity-stepper').textContent, /Measured/);
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
-test('v108: 21-interval session shows text position plus dots, Show-all intervals are tappable out of order', async () => {
+test('v108: 21-interval session shows text position plus dots, intervals are tappable out of order', async () => {
   const dom = environment();
   const { defaultState, makeWorkout, makeCardio } = require('../app/domain/training-types.ts');
   const state = defaultState(), workout = makeWorkout('lb', 60, 'Long QC');
@@ -162,18 +154,17 @@ test('v108: 21-interval session shows text position plus dots, Show-all interval
     await openActivity(dom, 'Run');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 1 of 21/);
     assert.equal(document.querySelectorAll('.stepper-dot').length, 21, 'dots for all 21 intervals');
-    button('Show all · 21 intervals').click();
-    await until(() => document.querySelectorAll('.stepper-part-text').length === 21, 'show all lists 21 compact intervals');
+    assert.equal(document.querySelectorAll('.stepper-part-text').length, 21, 'lists all 21 intervals inline');
     [...document.querySelectorAll('.stepper-part-text')][4].click();
-    await until(() => [...document.querySelectorAll('label')].some(l => l.textContent.trim().startsWith('Actual sec')), 'interval 5 expands');
-    const doneButtons = [...document.querySelectorAll('.stepper-done')];
-    doneButtons[4].click();
+    await until(() => document.querySelector('[aria-label="Interval 5 actual time"]'), 'interval 5 expands');
+    const row5Done = document.querySelectorAll('.activity-stepper-part')[4].querySelector('.stepper-done');
+    row5Done.click();
     await until(async () => (await storedActivity(storage)).segments[4].status === 'completed', 'interval 5 done out of order');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 1 of 21/, 'current stays interval 1');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
-test('v108: activity-completion matrix — final part, all skipped, and add-to-completed reopen', async () => {
+test('v108: activity-completion matrix — final part auto-completes, all skipped stays open, and add-to-completed reopens', async () => {
   const dom = environment();
   const { defaultState, makeWorkout, makeCardio } = require('../app/domain/training-types.ts');
   const state = defaultState(), workout = makeWorkout('lb', 60, 'Matrix QC');
@@ -185,14 +176,15 @@ test('v108: activity-completion matrix — final part, all skipped, and add-to-c
     await openActivity(dom, 'Run');
     button('Done: Run 4 min').click();
     await until(async () => (await storedActivity(storage)).segments[0].status === 'completed', 'final interval done');
-    assert.equal((await storedActivity(storage)).completed, false, 'final interval done does not complete the activity');
-    button('Done: Run').click();
-    await until(async () => (await storedActivity(storage)).completed === true, 'activity action completes the activity');
+    await until(async () => (await storedActivity(storage)).completed === true, 'final interval auto-completes the activity (§3.6)');
+    await until(() => document.querySelector('[aria-label="Edit completed Run"]'), 'completed summary appears');
     document.querySelector('[aria-label="Edit completed Run"]').click();
     await until(() => document.querySelector('.activity-card'), 'completed activity reopens for editing');
-    button('Show all · 1 interval').click();
-    await until(() => button('Add interval'), 'add interval available in show all');
-    button('Add interval').click();
+    const timeInput = document.querySelector('[aria-label="Quick-add time (m:ss)"]');
+    assert.ok(timeInput, 'quick-add time input visible');
+    setValue(dom, timeInput, '2:00');
+    await until(() => !button('+ Add')?.disabled, '+ Add enables');
+    button('+ Add').click();
     await until(async () => (await storedActivity(storage)).completed === false, 'adding a part reopens the completed activity');
     await until(async () => (await storedActivity(storage)).segments.length === 2, 'new part added');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 2 of 2/, 'new interval becomes current');
@@ -205,8 +197,6 @@ test('v108: all-skipped activity is not complete', async () => {
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Run');
-    button('Show all · 3 intervals').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens');
     [...document.querySelectorAll('.stepper-part-text')][0].click();
     await until(() => button('Skip'), 'skip available');
     button('Skip').click();
@@ -214,7 +204,7 @@ test('v108: all-skipped activity is not complete', async () => {
     button('Complete all remaining as prescribed').click();
     await until(async () => (await storedActivity(storage)).segments[1].status === 'completed', 'remaining intervals complete');
     assert.equal((await storedActivity(storage)).segments[0].status, 'skipped', 'skip survives complete-all');
-    assert.equal((await storedActivity(storage)).completed, false, 'skipped intervals never complete the activity by themselves');
+    assert.equal((await storedActivity(storage)).completed, true, 'resolving remaining intervals with completed + skipped auto-completes');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
@@ -259,8 +249,10 @@ test('v108: mobility session card lists moves read-only with visible notes and l
   try {
     await openActivity(dom, 'Morning mobility');
     const card = document.querySelector('.activity-card');
-    assert.match(card.textContent, /Adductor rock-back/);
-    assert.match(card.textContent, /Calf stretch/);
+    const moveInputs = [...card.querySelectorAll('input')].map(i => i.value);
+    assert.ok(moveInputs.includes('Adductor rock-back'));
+    assert.ok(moveInputs.includes('2 x 8/side'));
+    assert.ok(moveInputs.includes('Calf stretch'));
     assert.equal(card.querySelector('.activity-stepper'), null, 'no stepper, no pose cards in v108');
     const notes = [...card.querySelectorAll('label')].find(l => l.textContent.trim().startsWith('Your notes'));
     assert.ok(notes, 'notes visible on the mobility card');
@@ -382,9 +374,9 @@ test('v108: label edit renders in cards and preview, pipe labels are rejected wi
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Run');
-    button('Show all · 1 interval').click();
-    await until(() => document.querySelector('.activity-stepper-list'), 'show all opens');
     [...document.querySelectorAll('.stepper-part-text')][0].click();
+    await until(() => document.querySelector('[aria-label="More actions for interval 1"]'), 'row menu trigger appears');
+    await choose(dom, 'More actions for interval 1', 'Add label');
     await until(() => [...document.querySelectorAll('label')].some(l => l.textContent.trim().startsWith('Label')), 'label field appears');
     const labelInput = [...document.querySelectorAll('label')].find(l => l.textContent.trim().startsWith('Label')).querySelector('input');
     setValue(dom, labelInput, 'Tempo');
@@ -413,8 +405,6 @@ test('v108: import preview lists parts and collapses repeat groups', async () =>
     (buttonExact('Import a plan') || [...document.querySelectorAll('button')].find(b => b.querySelector('strong')?.textContent === 'Import workout')).click();
     await until(() => document.querySelector('[aria-label="FITLOG workout text"]'), 'import dialog opens');
     setValue(dom, document.querySelector('[aria-label="FITLOG workout text"]'), require('../app/interchange/fitlog.ts').exampleFitlogV2());
-    await until(() => buttonExact('Review import'), 'review import appears');
-    buttonExact('Review import').click();
     await until(() => [...document.querySelectorAll('.import-preview-lines li')].map(li => li.textContent).join('|').includes('Repeat 6x|Run 4 min|Walk 1 min'), 'group collapse line in preview');
     assert.match(document.body.textContent, /Run 10 min/);
     assert.equal(document.body.textContent.includes('13 planned segments'), false, 'old summary line is gone');

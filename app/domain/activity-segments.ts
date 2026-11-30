@@ -247,12 +247,214 @@ export function segmentMismatch(activity: CardioEntry): { summarySeconds: number
   if (Math.abs(summarySeconds - segmentsSeconds) <= 30) return null;
   const summary = `${formatMeasure(summarySeconds / 60)} min (${formatMeasure(summarySeconds)} sec)`;
   const parts = `${formatMeasure(segmentsSeconds / 60)} min (${formatMeasure(segmentsSeconds)} sec)`;
-  return { summarySeconds, segmentsSeconds, message: `Summary duration ${summary} differs from segment duration ${parts}. Both values are kept; review them.` };
+  return { summarySeconds, segmentsSeconds, message: `Summary duration ${summary} differs from segment duration ${parts}.` };
 }
 
 export function formatSegmentMeasure(result: SegmentMeasure | null, unit: "duration" | "distance") {
   if (!result || !result.done) return "Not recorded";
   if (!result.fullyRecorded || result.value === null) return "Not fully recorded";
-  const value = unit === "duration" ? `${formatMeasure(result.value / 60)} min` : `${formatMeasure(result.value / 1000)} km`;
+  const value = unit === "duration"
+    ? `${formatMeasure(result.value / 60)} min`
+    : result.value >= 1000
+      ? `${formatMeasure(result.value / 1000)} km`
+      : `${formatMeasure(result.value)} m`;
   return result.inferred && result.measured ? `${value} · includes as prescribed` : result.inferred ? `${value} · as prescribed` : value;
+}
+
+export function formatMmSs(sec: number | null | undefined): string {
+  if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return "";
+  const total = Math.round(sec);
+  const mins = Math.floor(total / 60);
+  const rem = total % 60;
+  return `${mins}:${String(rem).padStart(2, "0")}`;
+}
+
+export function parseMmSs(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^\d{1,3}:\d{1,2}$/.test(trimmed)) {
+    const [mStr, sStr] = trimmed.split(":");
+    const m = Number(mStr);
+    const s = Number(sStr);
+    if (!Number.isFinite(m) || !Number.isFinite(s) || s >= 60 || m < 0 || s < 0) return null;
+    const total = m * 60 + s;
+    return total >= 0 && total <= 86400 ? total : null;
+  }
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    const mins = Number(trimmed);
+    if (!Number.isFinite(mins) || mins < 0 || mins > 1440) return null;
+    return Math.round(mins * 60);
+  }
+  return null;
+}
+
+export function segmentPhase(segment: ActivitySegment): "warmup" | "cooldown" | "rest" | "work" {
+  const label = (segment.label ?? "").toLowerCase();
+  if (/warm[-\s]?up|wu\b/.test(label)) return "warmup";
+  if (/cool[-\s]?down|cd\b/.test(label)) return "cooldown";
+  if (segment.kind === "rest") return "rest";
+  return "work";
+}
+
+function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment | null {
+  const s = step.trim();
+  if (!s) return null;
+  const kind: ActivitySegment["kind"] = /\bwalk\b/i.test(s)
+    ? "walk"
+    : /\b(rest|recovery|jog\s*rest|easy\s*rest)\b/i.test(s)
+      ? "rest"
+      : /\b(run|stride|sprint|tempo|threshold|jog)\b/i.test(s)
+        ? "run"
+        : "other";
+  let durationSec: number | null = null;
+  let distanceM: number | null = null;
+  const mmssMatch = /\b(\d{1,2}:\d{2})\b/.exec(s);
+  const minMatch = /\b(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/i.exec(s);
+  const secMatch = /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(s);
+  if (mmssMatch) durationSec = parseMmSs(mmssMatch[1]);
+  else if (minMatch) durationSec = Math.round(Number(minMatch[1]) * 60);
+  else if (secMatch) durationSec = Math.round(Number(secMatch[1]));
+
+  const kmMatch = /\b(\d+(?:\.\d+)?)\s*km\b/i.exec(s);
+  const mMatch = /\b(\d+(?:\.\d+)?)\s*(?:m|meter|meters|metre|metres)\b/i.exec(s);
+  if (kind !== "rest") {
+    if (kmMatch) distanceM = Math.round(Number(kmMatch[1]) * 1000);
+    else if (mMatch) distanceM = Math.round(Number(mMatch[1]));
+  }
+  if (durationSec === null && distanceM === null) return null;
+  const label = defaultLabel ?? (/warm[-\s]?up/i.test(s) ? "Warm-up" : /cool[-\s]?down/i.test(s) ? "Cool-down" : undefined);
+  return {
+    id: uid("segment"),
+    kind: label === "Cool-down" && kind === "other" ? "walk" : label === "Warm-up" && kind === "other" ? "run" : kind,
+    ...(label ? { label } : {}),
+    plannedDurationSec: durationSec,
+    actualDurationSec: null,
+    plannedDistanceM: distanceM,
+    actualDistanceM: null,
+    status: "unknown",
+  };
+}
+
+/** Interval redesign §3.1: Parse plain plan strings ("4 × (3 min run / 1 min walk)") into structured interval segments. Returns null when unparseable or single summary. */
+export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
+  const clean = planText.replace(/\r/g, "\n").trim();
+  if (!clean) return null;
+  if (/^\s*(?:amrap|emom|for\s+time)\b/i.test(clean) && !/\b(?:run|walk|rest|jog|sprint)\b[^)]*\//i.test(clean)) return null;
+  const segments: ActivitySegment[] = [];
+  const clauses = clean
+    .split(/\n|;|(?![^(]*\))[/+]|,(?=\s*(?:warm|cool|\d))(?![^(]*\))/i)
+    .map(c => c.trim())
+    .filter(Boolean);
+
+  for (const clause of clauses) {
+    const repeatMatch = /^(\d+)\s*[x×]\s*(?:\(([^)]+)\)|(.+))$/i.exec(clause);
+    if (repeatMatch) {
+      const count = Number(repeatMatch[1]);
+      if (!Number.isInteger(count) || count < 2 || count > 50) return null;
+      const body = (repeatMatch[2] ?? repeatMatch[3] ?? "").trim();
+      const parts = body.split(/\s*[/+|]\s*|\s+with\s+|\s+then\s+/i).map(p => p.trim()).filter(Boolean);
+      const pattern: ActivitySegment[] = [];
+      for (const part of parts) {
+        const parsed = parseSingleStep(part);
+        if (!parsed) return null;
+        pattern.push(parsed);
+      }
+      if (!pattern.length || segments.length + pattern.length * count > 100) return null;
+      segments.push(...repeatedSegments(pattern, count));
+      continue;
+    }
+    const single = parseSingleStep(clause);
+    if (!single) return null;
+    if (segments.length + 1 > 100) return null;
+    segments.push(single);
+  }
+  return segments.length >= 2 ? segments : null;
+}
+
+export function summarizeSegmentsToPlanLine(segments: readonly ActivitySegment[]): string {
+  return previewSegmentLines(segments).join(" · ");
+}
+
+export function addGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
+  return appendSegmentGroupIteration(segments, groupId);
+}
+
+/** §3.4 − guard: only drops the trailing iteration if every segment in that iteration is still unconfirmed (unknown). */
+export function removeLastUncompletedGroupIteration(
+  segments: readonly ActivitySegment[],
+  groupId: string,
+): { segments: ActivitySegment[]; removed: boolean; reason?: string } {
+  const group = segments.filter(s => s.groupId === groupId);
+  if (!group.length) return { segments: [...segments], removed: false, reason: "Group not found." };
+  const iterations = [...new Set(group.map(s => s.iteration ?? 1))].sort((a, b) => a - b);
+  if (iterations.length <= 1) {
+    return { segments: [...segments], removed: false, reason: "Keep at least 1 round." };
+  }
+  const lastIter = iterations[iterations.length - 1]!;
+  const trailing = group.filter(s => (s.iteration ?? 1) === lastIter);
+  if (trailing.some(s => s.status !== "unknown" || segmentHasTypedActual(s))) {
+    return { segments: [...segments], removed: false, reason: "Logged rounds stay preserved." };
+  }
+  const dropIds = new Set(trailing.map(s => s.id));
+  return { segments: segments.filter(s => !dropIds.has(s.id)), removed: true };
+}
+
+/** §3.3 Row vs header scope guard: updates slotIndex across uncompleted/unknown rounds of a group while keeping completed/skipped rounds frozen. */
+export function updateGroupUncompletedPattern(
+  segments: readonly ActivitySegment[],
+  groupId: string,
+  slotIndex: number,
+  changes: Partial<Pick<ActivitySegment, "kind" | "plannedDurationSec" | "plannedDistanceM" | "label">>,
+): ActivitySegment[] {
+  const byIter = new Map<number, string[]>();
+  for (const seg of segments) {
+    if (seg.groupId !== groupId) continue;
+    const iter = seg.iteration ?? 1;
+    byIter.set(iter, [...(byIter.get(iter) ?? []), seg.id]);
+  }
+  const targetIds = new Set<string>();
+  for (const ids of byIter.values()) {
+    const id = ids[slotIndex];
+    if (id) targetIds.add(id);
+  }
+  return segments.map(seg => {
+    if (!targetIds.has(seg.id)) return seg;
+    if (seg.status !== "unknown") return seg;
+    return {
+      ...seg,
+      ...changes,
+      ...(changes.kind === "rest" ? { plannedDistanceM: null, actualDistanceM: null } : {}),
+    };
+  });
+}
+
+export function moveSegmentOrGroup(segments: readonly ActivitySegment[], unitKey: string, direction: -1 | 1): ActivitySegment[] {
+  const units = segmentUnits(segments);
+  const index = units.findIndex(u => u.key === unitKey || (!u.groupId && u.segments[0]?.id === unitKey));
+  if (index < 0) return [...segments];
+  const target = index + direction;
+  if (target < 0 || target >= units.length) return [...segments];
+  const next = [...units];
+  [next[index], next[target]] = [next[target]!, next[index]!];
+  return next.flatMap(u => u.segments);
+}
+
+export function duplicateSegmentOrGroup(segments: readonly ActivitySegment[], unitKey: string): ActivitySegment[] {
+  const units = segmentUnits(segments);
+  const index = units.findIndex(u => u.key === unitKey || (!u.groupId && u.segments[0]?.id === unitKey));
+  if (index < 0) return [...segments];
+  const source = units[index]!;
+  if (segments.length + source.segments.length > 100) return [...segments];
+  const cloned = source.segments.map(seg => ({
+    ...seg,
+    id: uid("segment"),
+    groupId: undefined,
+    iteration: undefined,
+    actualDurationSec: null,
+    actualDistanceM: null,
+    status: "unknown" as const,
+  }));
+  const before = units.slice(0, index + 1).flatMap(u => u.segments);
+  const after = units.slice(index + 1).flatMap(u => u.segments);
+  return [...before, ...cloned, ...after];
 }

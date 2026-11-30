@@ -20,11 +20,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
 import { moveBlock, moveBlockLater, substituteExercise, incrementKey, matchedPreviousSetValues, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
 import { workoutPersonalRecords, type SetPersonalRecord } from "../domain/personal-records";
-import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, makeActivityEffort } from "../domain/activity-logging";
+import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 
 import { completedSetValues, convertWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance, workoutLiftingVolume } from "../domain/training-metrics";
 
-import { makeCardio, makeExercise, makeSet, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
+import { makeCardio, makeExercise, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 
 import { DecimalInput, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
@@ -32,13 +32,13 @@ import { insertExerciseSet } from "../domain/exercise-sets";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { activityStillOpen, duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy } from "../domain/completion";
+import { duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy } from "../domain/completion";
 import { unusualActivityWarning, unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentLabelError, segmentMismatch, segmentPlanText, segmentUnits, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentOrGroup, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
@@ -61,7 +61,6 @@ export function UnconfirmedActualsPrompt({ activities, onMarkAndFinish, onFinish
   return <div className="grid gap-3">
     <p>These activities have results entered, but they are not marked complete. The numbers stay either way.</p>
     <ul className="list-disc pl-5 text-sm text-white/75">{activities.map((activity) => <li key={activity.id}>{activity.name}</li>)}</ul>
-    <p className="text-sm text-white/60">Marking them complete keeps those results in History. Finishing without that leaves the activities incomplete. Going back changes nothing.</p>
     <div className="grid gap-2">
       <Button type="button" onClick={onMarkAndFinish} className="bg-[var(--lime)] text-[#11140d]">Mark complete and finish</Button>
       <Button type="button" variant="outline" disabled={disableFinishIncomplete} onClick={onFinishIncomplete}>Finish and leave them incomplete</Button>
@@ -166,6 +165,7 @@ function RestTimer({
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onToggleSound && <Button type="button" variant="ghost" size="icon-sm" className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={soundEnabled ? "Mute rest timer chime" : "Unmute rest timer chime"} onClick={() => { if (soundEnabled) suspendRestChime(); else unlockRestAudio(); onToggleSound(); }}>{soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</Button>}
+              <Button type="button" variant="outline" size="sm" onClick={() => onChange(Math.max(Date.now(), restUntil ?? Date.now()) + 30_000)} className="min-h-11 border-white/15 bg-white/[0.04] px-2.5 text-xs font-bold text-white">+30s</Button>
               <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Skip</Button>
             </div>
           </div>
@@ -370,7 +370,7 @@ function SetRow({
     <>
     <div className={`set-row compact-set-row ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.notes ? ", note recorded" : ""}`}><span>{numberShort}{set.notes ? "•" : ""}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : <MoreHorizontal className="size-3" />}</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.notes ? ", note recorded" : ""}`}><span className="set-number-top"><span>{numberShort}{set.notes ? "•" : ""}</span><MoreHorizontal className="size-3 text-white/60" aria-hidden="true" /></span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
@@ -379,7 +379,7 @@ function SetRow({
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
-          {set.completed && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4)); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Convert this set to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ unit: set.unit === "lb" ? "kg" : "lb" })}>Correct unit label to {set.unit === "lb" ? "kg" : "lb"} · keep numbers</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Correct this set to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Correct this set to added load</DropdownMenuItem></>}
+          {set.completed && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4)); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -441,6 +441,8 @@ function ExerciseEditor({
   defaultUnit,
   barWeightLb,
   barWeightKg,
+  defaultWeightStepLb = 5,
+  defaultWeightStepKg = 2.5,
   collapsed = false,
   onToggleCollapse,
   onCollapseOthers,
@@ -454,7 +456,6 @@ function ExerciseEditor({
   canMoveDown,
   onSubstitute,
   increment,
-  onIncrement,
   personalRecords,
   supersetLabel,
   supersetPlates,
@@ -470,6 +471,8 @@ function ExerciseEditor({
   defaultUnit: Unit;
   barWeightLb: number;
   barWeightKg: number;
+  defaultWeightStepLb?: number;
+  defaultWeightStepKg?: number;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   onCollapseOthers?: () => void;
@@ -483,7 +486,7 @@ function ExerciseEditor({
   canMoveDown: boolean;
   onSubstitute: (anchor: HTMLButtonElement | null) => void;
   increment: number;
-  onIncrement: (value: number) => void;
+  onIncrement?: (value: number) => void;
   personalRecords?: Map<string, SetPersonalRecord>;
   supersetLabel?: string;
   supersetPlates?: SupersetPlateSpec[];
@@ -494,6 +497,7 @@ function ExerciseEditor({
   onNameBlur?: () => void;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [loadUnitOpen, setLoadUnitOpen] = useState(false);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
   const latestExercise = useRef(exercise);
@@ -564,54 +568,35 @@ function ExerciseEditor({
             value={exercise.name}
             onChange={(event) => handleNameChange(event.target.value)}
             onBlur={handleNameBlur}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
             className="h-auto border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.035em] shadow-none focus-visible:ring-2"
           />
-                    <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval and load settings; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row">
-          <label className="block text-xs font-bold text-white/55">
-            Load for remaining sets
-            <NativeSelect
-              value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
-              onChange={(event) => {
-                const value = event.target.value as LoadType | WeightMode;
-                const updatedAt = new Date().toISOString();
-                const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
-                const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
-                onChange({
-                  ...exercise,
-                  updatedAt,
-                  sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" ? null : item.plannedWeight, updatedAt })),
-                });
-              }}
-              className="mt-1 h-9 w-full border-white/8 bg-black/20 text-sm "
-            >
-              <NativeSelectOption value="total">Total load</NativeSelectOption>
-              <NativeSelectOption value="per_hand">Per hand</NativeSelectOption>
-              <NativeSelectOption value="added">Added weight</NativeSelectOption>
-              <NativeSelectOption value="bodyweight">Bodyweight</NativeSelectOption>
-              <NativeSelectOption value="unrecorded">Load not recorded</NativeSelectOption>
-            </NativeSelect>
-          </label>
-          <label className="block text-xs font-bold text-white/55">
-            Rest
-            <DecimalInput
-              min={0}
-              max={3600}
-              value={exercise.restSec}
-              onValueChange={(restSec) => onChange({ ...exercise, restSec: restSec ?? 0, updatedAt: new Date().toISOString() })}
-              className="mt-1 h-9 w-full border-white/8 bg-black/20 px-2 text-center text-xs"
-            />
-          </label>
-          <label className="field-label">Weight step ({refSet?.unit ?? defaultUnit})<DecimalInput min={0} max={1000} value={increment || null} placeholder="Off" onValueChange={value => onIncrement(value && value > 0 ? value : 0)} /><small>Optional +/− in each set’s menu.</small></label>
-          <label className="field-label">Units for remaining sets<NativeSelect value={exercise.sets.find((set) => !set.completed && !set.skipped)?.unit ?? exercise.sets[0]?.unit ?? defaultUnit} onChange={(event) => {
-            const updatedAt = new Date().toISOString();
-            const unit = event.target.value as Unit;
-            onChange({ ...exercise, updatedAt, sets: exercise.sets.map((set) => {
-              if (set.completed || set.skipped) return set;
-              const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4));
-              return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
-            }) });
-          }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label>
+          <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
+            <div className="col-span-2 flex flex-wrap items-center gap-1.5">
+              {[30, 60, 90, 120, 180].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  aria-pressed={exercise.restSec === sec}
+                  onClick={() => onChange({ ...exercise, restSec: sec, updatedAt: new Date().toISOString() })}
+                  className={exercise.restSec === sec ? "min-h-9 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-9 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
+                >{sec}s</button>
+              ))}
+            </div>
+            <div className="col-span-2 flex items-center gap-1.5">
+              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.max(0, exercise.restSec - 15), updatedAt: new Date().toISOString() })} className="min-h-10 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+              <DecimalInput
+                min={0}
+                max={3600}
+                aria-label="Custom rest seconds"
+                value={exercise.restSec}
+                onValueChange={(restSec) => onChange({ ...exercise, restSec: restSec ?? 0, updatedAt: new Date().toISOString() })}
+                className="h-10 flex-1 border-white/10 bg-black/25 px-2 text-center text-sm font-bold"
+              />
+              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.min(3600, exercise.restSec + 15), updatedAt: new Date().toISOString() })} className="min-h-10 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+            </div>
+            <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
           </div></details></div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80">{exerciseProgressCopy(exercise.sets)}</span>
@@ -627,7 +612,60 @@ function ExerciseEditor({
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>onChange({...exercise,updatedAt:new Date().toISOString(),sets:exercise.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:new Date().toISOString()})})}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>onChange({...exercise,updatedAt:new Date().toISOString(),sets:exercise.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:new Date().toISOString()})})}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
+            <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
+              <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
+              <div className="space-y-3">
+                <label className="field-label">Load for remaining sets
+                  <NativeSelect
+                    value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
+                    onChange={(event) => {
+                      const value = event.target.value as LoadType | WeightMode;
+                      const updatedAt = new Date().toISOString();
+                      const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
+                      const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
+                      onChange({
+                        ...exercise,
+                        updatedAt,
+                        sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" ? null : item.plannedWeight, updatedAt })),
+                      });
+                    }}
+                    className="mt-1.5 w-full border-white/10 bg-black/20"
+                  >
+                    <NativeSelectOption value="total">Total load</NativeSelectOption>
+                    <NativeSelectOption value="per_hand">Per hand</NativeSelectOption>
+                    <NativeSelectOption value="added">Added weight</NativeSelectOption>
+                    <NativeSelectOption value="bodyweight">Bodyweight</NativeSelectOption>
+                    <NativeSelectOption value="unrecorded">Load not recorded</NativeSelectOption>
+                  </NativeSelect>
+                </label>
+                <label className="field-label">Units for remaining sets
+                  <NativeSelect
+                    value={exercise.sets.find((set) => !set.completed && !set.skipped)?.unit ?? exercise.sets[0]?.unit ?? defaultUnit}
+                    onChange={(event) => {
+                      const updatedAt = new Date().toISOString();
+                      const unit = event.target.value as Unit;
+                      onChange({
+                        ...exercise,
+                        updatedAt,
+                        sets: exercise.sets.map((set) => {
+                          if (set.completed || set.skipped) return set;
+                          const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4));
+                          return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
+                        }),
+                      });
+                    }}
+                    className="mt-1.5 w-full border-white/10 bg-black/20"
+                  >
+                    <NativeSelectOption value="lb">lb</NativeSelectOption>
+                    <NativeSelectOption value="kg">kg</NativeSelectOption>
+                  </NativeSelect>
+                </label>
+                <Button type="button" onClick={() => setLoadUnitOpen(false)} className="w-full bg-[var(--lime)] font-black text-[#11140d]">Done</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </CardHeader>
       <CardContent className="space-y-2 px-3 py-3 sm:px-4">
@@ -725,26 +763,86 @@ function ExerciseEditor({
           </div>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              const last = exercise.sets.at(-1);
-              onChange({
-                ...exercise,
-                sets: [...exercise.sets, makeSet(last?.unit ?? defaultUnit, last ? {
-                  plannedReps: last.plannedReps,
-                  plannedWeight: last.plannedWeight,
-                  loadType: last.loadType,
-                  weightMode: last.weightMode,
-                } : {})],
-                updatedAt: new Date().toISOString(),
-              });
-            }}
-            className="text-[var(--lime)] hover:bg-[var(--lime)]/8 hover:text-[var(--lime)]"
-          >
-            <Plus /> Add set
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const last = exercise.sets.at(-1);
+                onChange({
+                  ...exercise,
+                  sets: [...exercise.sets, makeSet(last?.unit ?? defaultUnit, last ? {
+                    plannedReps: last.plannedReps,
+                    plannedWeight: last.plannedWeight,
+                    loadType: last.loadType,
+                    weightMode: last.weightMode,
+                  } : {})],
+                  updatedAt: new Date().toISOString(),
+                });
+              }}
+              className="text-[var(--lime)] hover:bg-[var(--lime)]/8 hover:text-[var(--lime)]"
+            >
+              <Plus /> Add set
+            </Button>
+            {(() => {
+              const working = exercise.sets.filter((s) => !s.warmup);
+              const sourceSet = working.find((s) => (s.actualWeight ?? s.plannedWeight) != null || (s.actualReps || s.plannedReps).trim()) ?? working[0];
+              const remaining = working.filter((s) => s.id !== sourceSet?.id && !s.completed && !s.skipped);
+              if (!sourceSet || !remaining.length) return null;
+              const copyWeight = sourceSet.actualWeight ?? sourceSet.plannedWeight;
+              const copyReps = (sourceSet.actualReps || sourceSet.plannedReps).trim();
+              if (copyWeight == null && !copyReps) return null;
+              const activeUnit = sourceSet.unit;
+              const step = increment > 0 ? increment : (activeUnit === "kg" ? defaultWeightStepKg : defaultWeightStepLb);
+              const fillSummary = [copyWeight != null ? `${copyWeight}` : null, copyReps || null].filter(Boolean).join("×");
+              return (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const updatedAt = new Date().toISOString();
+                      const ids = new Set(remaining.map((s) => s.id));
+                      onChange({
+                        ...exercise,
+                        updatedAt,
+                        sets: exercise.sets.map((s) => ids.has(s.id)
+                          ? { ...s, plannedWeight: copyWeight, plannedReps: copyReps || s.plannedReps, loadType: sourceSet.loadType, weightMode: sourceSet.weightMode, unit: sourceSet.unit, updatedAt }
+                          : s),
+                      });
+                    }}
+                    className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-white/85 hover:text-white"
+                  >
+                    Fill remaining{fillSummary ? ` (${fillSummary})` : ""}
+                  </Button>
+                  {step > 0 && sourceSet.loadType !== "bodyweight" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const updatedAt = new Date().toISOString();
+                        const ids = new Set(remaining.map((s) => s.id));
+                        onChange({
+                          ...exercise,
+                          updatedAt,
+                          sets: exercise.sets.map((s) => {
+                            if (!ids.has(s.id)) return s;
+                            const base = s.plannedWeight ?? copyWeight ?? 0;
+                            return { ...s, plannedWeight: Number((base + step).toFixed(4)), loadType: "weighted", updatedAt };
+                          }),
+                        });
+                      }}
+                      className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
+                    >
+                      +{step} {activeUnit}
+                    </Button>
+                  )}
+                </>
+              );
+            })()}
+          </div>
         </div>
         <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<Input inputMode="decimal" value={rir ? set.rir : set.rpe} placeholder="—" onChange={(event) => updateSet(set.id, rir ? { rir: event.target.value, rpe: "" } : { rpe: event.target.value, rir: "" })} /></label>; })}</div></details>
         <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
@@ -769,7 +867,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [expandedUnits, setExpandedUnits] = useState<string[]>([]);
   const [labelError, setLabelError] = useState<string | null>(null);
-  const segments = activity.segments ?? [];
+  const segments = useMemo(() => activity.segments ?? [], [activity.segments]);
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
   const activityRefStatus = useRef(activity.completed);
@@ -802,9 +900,9 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     return before ? { ...segment, status: before.status } : segment;
   });
   const restoreStatuses = (previous: ActivitySegment[]) => update(restoredFrom(previous));
-  // Circuit only: a Done action that leaves nothing unknown completes the activity (v111). Its toast Undo restores the statuses AND reopens the activity.
+  // Auto-complete circuit and swim when every unit resolves; Undo restores statuses AND reopens.
   const finishDone = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
-    const completes = isCircuit && next.every(segment => segment.status !== "unknown");
+    const completes = next.length > 0 && next.every(segment => segment.status !== "unknown") && next.some(s => s.status === "completed" || s.status === "modified");
     if (completes) {
       update(next, { completed: true });
       toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: false }) } });
@@ -831,14 +929,14 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     finishDone(previous, next, `All remaining ${resolvedWord} done as prescribed`);
   };
   const completeAllLabel = isCircuit ? "Done: all rounds" : groupedUnits.length ? "Done: all sets" : "Done: all intervals";
-  const add = () => update([...segments, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
+  const add = () => update([...segments, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }], { completed: false });
   const addLabel = isCircuit ? "Add station" : "Add set";
   const repeatGroup = (groupId: string) => {
     const previous = segments;
     try {
       const next = appendSegmentGroupIteration(segments, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
-      update(next);
+      update(next, { completed: false });
       toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => update(segmentsRef.current.filter(item => !addedIds.has(item.id)), { completed: activityRefStatus.current }) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
   };
@@ -849,16 +947,25 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     try {
       const next = appendSegmentGroupIteration(segments, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
-      update(next);
+      update(next, { completed: false });
       toast("Round added", { action: { label: "Undo", onClick: () => update(segmentsRef.current.filter(item => !addedIds.has(item.id)), { completed: activityRefStatus.current }) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Round could not be added"); }
   };
-  const updateOne = (id: string, change: Partial<ActivitySegment>) => update(segments.map(segment => segment.id === id ? { ...segment, ...change } : segment));
+  const updateOne = (id: string, change: Partial<ActivitySegment>) => update(segments.map(segment => {
+    if (segment.id !== id) return segment;
+    const next: ActivitySegment = { ...segment, ...change };
+    if ((segment.status === "completed" || segment.status === "modified") && !("status" in change)) {
+      if ("actualDurationSec" in change || "actualDistanceM" in change || "plannedDurationSec" in change || "plannedDistanceM" in change) {
+        next.status = "modified";
+      }
+    }
+    return next;
+  }));
   const expandedPart = (segment: ActivitySegment, index: number, word: string) => <div className="activity-stepper-expanded">
     <div className="stepper-plan-fields">
       <label className="field-label">Kind<NativeSelect aria-label={`${word} ${index + 1} kind`} value={segment.kind} onChange={event => updateOne(segment.id, { kind: event.target.value as ActivitySegment["kind"] })}><NativeSelectOption value="run">Run</NativeSelectOption><NativeSelectOption value="walk">Walk</NativeSelectOption><NativeSelectOption value="rest">Rest</NativeSelectOption><NativeSelectOption value="other">Other</NativeSelectOption></NativeSelect></label>
-      <label className="field-label">Plan sec<DecimalInput min={0} max={86400} value={segment.plannedDurationSec ?? null} onValueChange={plannedDurationSec => updateOne(segment.id, { plannedDurationSec })} /></label>
-      <label className="field-label">Plan m<DecimalInput min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>
+      <label className="field-label">Plan m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} plan time`} valueSec={segment.plannedDurationSec} onCommit={(sec) => updateOne(segment.id, { plannedDurationSec: sec })} /></label>
+      {segment.kind !== "rest" && <label className="field-label">Plan m<DecimalInput min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>}
       <label className="field-label">Label · optional<Input aria-label={`${word} ${index + 1} label`} value={segment.label ?? ""} placeholder="Tempo, Freestyle…" onChange={event => {
         const value = event.target.value;
         const error = segmentLabelError(value);
@@ -869,8 +976,8 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       {labelError && <p role="alert" className="text-xs text-amber-100">{labelError}</p>}
     </div>
     <div className="stepper-actual-fields">
-      <label className="field-label">Actual sec<DecimalInput min={0} max={86400} value={segment.actualDurationSec ?? null} onValueChange={actualDurationSec => updateOne(segment.id, { actualDurationSec, status: "unknown" })} /></label>
-      <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, { actualDistanceM, status: "unknown" })} /></label>
+      <label className="field-label">Actual m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} actual time`} valueSec={segment.actualDurationSec ?? segment.plannedDurationSec} placeholder={formatMmSs(segment.plannedDurationSec) || "—"} onCommit={(sec) => updateOne(segment.id, { actualDurationSec: sec })} /></label>
+      {segment.kind !== "rest" && <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, { actualDistanceM })} /></label>}
     </div>
     <span className="segment-status">{statusText(segment)}</span>
     <div className="segment-row-actions">
@@ -880,7 +987,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       <Button type="button" variant="ghost" aria-label={`Remove ${word.toLowerCase()} ${index + 1}`} onClick={() => { const removed = segment; const at = segments.indexOf(segment); update(segments.filter(item => item.id !== segment.id)); if (expandedId === segment.id) setExpandedId(null); toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const next = [...currentSegments]; next.splice(Math.min(at, currentSegments.length), 0, removed); update(next); } } }); }}><Trash2 /></Button>
     </div>
   </div>;
-  const partCard = (segment: ActivitySegment, index: number, word: string, showInlineDone = true) => <div key={segment.id} className={`activity-stepper-part ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""}`}>
+  const partCard = (segment: ActivitySegment, index: number, word: string, showInlineDone = true) => <div key={segment.id} className={`activity-stepper-part interval-rail-${segmentPhase(segment)} ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""}`}>
     <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`${word} ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
       <span className="stepper-part-index">{index + 1}</span>
       <span className="stepper-part-plan">{segmentPlanText(segment)}</span>
@@ -924,7 +1031,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     {isCircuit && <div className="stepper-rounds-bar">
       <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
         <p className="stepper-rounds-count">{doneUnits} {doneUnits === 1 ? "round" : "rounds"} done</p>
-        <span className="stepper-rounds-helper text-xs text-white/50">{activity.completed ? "Complete" : `${doneUnits} ${doneUnits === 1 ? "round" : "rounds"} logged · Tap Mark complete when finished`}</span>
+        <span className="stepper-rounds-helper text-xs text-white/60">{activity.completed ? "Complete" : `${doneUnits} ${doneUnits === 1 ? "round" : "rounds"} logged · Tap Done when finished`}</span>
       </div>
       {lastDoneRound && <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Undo round" onClick={undoRound}><Minus /><span className="sr-only">Undo round</span></Button>}
     </div>}
@@ -949,7 +1056,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       {groupedUnits.length > 0 && <Button type="button" variant="outline" onClick={addAnotherRound}><Plus /> Add another round</Button>}
     </div>}
     {isCircuit ? <details className="activity-details activity-stepper-units">
-      <summary>Rounds & stations ({units.length} {unitWordPlural})</summary>
+      <summary>Rounds &amp; stations ({units.length} {unitWordPlural})</summary>
       <div className="mt-2 grid gap-2">
         {units.map((unit) => unit.groupId ? <div key={unit.key} className="activity-stepper-unit">
           <div className="stepper-unit-head">
@@ -962,7 +1069,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
         <Button type="button" variant="outline" onClick={add}><Plus /> Add station</Button>
       </div>
     </details> : <>
-      <Button type="button" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? "Hide all" : units.length === 1 ? `Show all · 1 ${unitWord.toLowerCase()}` : `Show all · ${units.length} ${unitWordPlural}`}</Button>
+      <Button type="button" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? "Hide sets" : units.length === 1 ? `Show 1 ${unitWord.toLowerCase()}` : `Show ${units.length} ${unitWordPlural}`}</Button>
       {showAll && <div className="activity-stepper-list">
         {units.map((unit) => unit.groupId ? <div key={unit.key} className="activity-stepper-unit">
           <div className="stepper-unit-row">
@@ -983,134 +1090,545 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   </section>;
 }
 
-function ActivityStepper({ activity, onChange }: { activity: CardioEntry; onChange: (segments: ActivitySegment[]) => void }) {
-  const [showAll, setShowAll] = useState(false);
+function IntervalTimeInput({
+  valueSec,
+  placeholder,
+  ariaLabel,
+  onCommit,
+}: {
+  valueSec: number | null | undefined;
+  placeholder?: string;
+  ariaLabel: string;
+  onCommit: (sec: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(() => formatMmSs(valueSec));
+  useEffect(() => { setDraft(formatMmSs(valueSec)); }, [valueSec]);
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) { onCommit(null); return; }
+    const sec = parseMmSs(trimmed);
+    if (sec !== null) { onCommit(sec); setDraft(formatMmSs(sec)); }
+    else setDraft(formatMmSs(valueSec));
+  };
+  return (
+    <Input
+      aria-label={ariaLabel}
+      value={draft}
+      placeholder={placeholder ?? "3:00"}
+      onChange={(event) => {
+        const val = event.target.value;
+        setDraft(val);
+        const trimmed = val.trim();
+        if (!trimmed) { onCommit(null); return; }
+        const sec = parseMmSs(trimmed);
+        if (sec !== null) onCommit(sec);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commit(); event.currentTarget.blur(); } }}
+      className="mt-1 h-10 border-white/10 bg-black/25 font-mono text-sm"
+    />
+  );
+}
+
+/** Merged Interval Redesign (§§3.1–3.8): plan-to-intervals builder, always-visible 1-line color-coded rows, inline m:ss editor with steppers/presets, repeat group ×N +/− with floor guard, unified quick-add, auto-complete on resolve, and editable completed rows. */
+function ActivityStepper({
+  activity,
+  onChange,
+}: {
+  activity: CardioEntry;
+  onChange: (segments: ActivitySegment[], opts?: { completed?: boolean }) => void;
+}) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [shownGroups, setShownGroups] = useState<Record<string, boolean>>({});
+  const [labelEditingId, setLabelEditingId] = useState<string | null>(null);
   const [labelError, setLabelError] = useState<string | null>(null);
   const [quickKind, setQuickKind] = useState<ActivitySegment["kind"]>(activity.activityType === "run" ? "run" : activity.activityType === "walk" ? "walk" : "other");
-  const [quickMin, setQuickMin] = useState("");
-  const segments = activity.segments ?? [];
+  const [quickTime, setQuickTime] = useState("");
+  const [quickDistM, setQuickDistM] = useState("");
+
+  const segments = useMemo(() => activity.segments ?? [], [activity.segments]);
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
-  const activityRefStatus = useRef(activity.completed);
-  activityRefStatus.current = activity.completed;
-  const groups = [...new Set(segments.flatMap(segment => segment.groupId ? [segment.groupId] : []))];
+  const activityCompletedRef = useRef(activity.completed);
+  activityCompletedRef.current = activity.completed;
+
   const counts = segmentCounts(segments);
   const currentIndex = segments.findIndex(segment => segment.status === "unknown");
   const current = currentIndex >= 0 ? segments[currentIndex] : null;
-  const statusText = (segment: ActivitySegment) => segment.status === "unknown" ? "Not confirmed" : segment.status === "modified" ? "Measured" : segment.status === "skipped" ? "Skipped" : "As prescribed";
-  const update = (next: ActivitySegment[]) => onChange(next);
-  const updateOne = (id: string, change: Partial<ActivitySegment>) => update(segments.map(segment => segment.id === id ? { ...segment, ...change } : segment));
-  // Done actions only change statuses, so Undo restores statuses by id onto the
-  // CURRENT segments instead of replacing the array (a stale snapshot could
-  // clobber edits made after the tap).
-  const restoreStatuses = (previous: ActivitySegment[]) => update(segmentsRef.current.map(segment => {
+  const statusText = (segment: ActivitySegment) =>
+    segment.status === "unknown" ? "Not confirmed" : segment.status === "modified" ? "Measured" : segment.status === "skipped" ? "Skipped" : "As prescribed";
+
+  const parsedPlanSegments = useMemo(
+    () => (segments.length === 0 && activity.intervals ? parsePlanTextToSegments(activity.intervals) : null),
+    [segments.length, activity.intervals],
+  );
+  const liveSummary = useMemo(
+    () => (segments.length > 0 ? summarizeSegmentsToPlanLine(segments) : ""),
+    [segments],
+  );
+
+  const update = (next: ActivitySegment[], opts?: { completed?: boolean }) => onChange(next, opts);
+  const restoredFrom = (previous: ActivitySegment[]) => segmentsRef.current.map(segment => {
     const before = previous.find(item => item.id === segment.id);
     return before ? { ...segment, status: before.status } : segment;
-  }));
-  const doneOne = (segment: ActivitySegment) => {
-    const previous = segments;
-    updateOne(segment.id, { status: segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" : "completed" });
-    toast(`Done: ${segmentPlanText(segment)}`, { action: { label: "Undo", onClick: () => restoreStatuses(previous) } });
-  };
-  const completeAll = () => {
-    const previous = segments;
-    update(resolveUnknownSegments(segments));
-    toast("All remaining intervals done as prescribed", { action: { label: "Undo", onClick: () => restoreStatuses(previous) } });
-  };
-  const add = () => update([...segments, { id: uid("segment"), kind: activity.activityType === "walk" ? "walk" : activity.activityType === "run" ? "run" : "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
-  // v111 quick-add: one row, no form navigation, no per-interval save round-trip. Tapping Add appends the interval and leaves the row ready for the next one, so "5 min run, 5 min walk, 4 min run" is three quick taps plus typing.
-  const quickMinutes = Number(quickMin);
-  const quickValid = quickMin.trim() !== "" && Number.isFinite(quickMinutes) && quickMinutes > 0 && quickMinutes <= 1440;
-  const quickAdd = () => {
-    if (!quickValid) return;
-    update([...segments, { id: uid("segment"), kind: quickKind, plannedDurationSec: Math.round(quickMinutes * 60), actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
-    setQuickMin("");
-  };
-  const repeatGroup = (groupId: string) => {
-    const previous = segments;
-    try {
-      const next = appendSegmentGroupIteration(segments, groupId);
+  });
+
+  // §3.6: auto-complete activity when the last interval resolves; Undo restores statuses & reopens.
+  const commitResolution = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
+    const allResolved = next.length > 0 && next.every(segment => segment.status !== "unknown");
+    const hasDone = next.some(segment => segment.status === "completed" || segment.status === "modified");
+    if (allResolved && hasDone && !activityCompletedRef.current) {
+      update(next, { completed: true });
+      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: false }) } });
+    } else {
       update(next);
-      toast("Repeat added", { action: { label: "Undo", onClick: () => update(previous) } });
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
+      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous)) } });
+    }
   };
-  const expandedPart = (segment: ActivitySegment, index: number) => <div className="activity-stepper-expanded">
-    <div className="stepper-plan-fields">
-      <label className="field-label">Kind<NativeSelect aria-label={`Interval ${index + 1} kind`} value={segment.kind} onChange={event => updateOne(segment.id, { kind: event.target.value as ActivitySegment["kind"] })}><NativeSelectOption value="run">Run</NativeSelectOption><NativeSelectOption value="walk">Walk</NativeSelectOption><NativeSelectOption value="rest">Rest</NativeSelectOption><NativeSelectOption value="other">Other</NativeSelectOption></NativeSelect></label>
-      <label className="field-label">Plan sec<DecimalInput min={0} max={86400} value={segment.plannedDurationSec ?? null} onValueChange={plannedDurationSec => updateOne(segment.id, { plannedDurationSec })} /></label>
-      <label className="field-label">Plan m<DecimalInput min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>
-      <label className="field-label">Label · optional<Input aria-label={`Interval ${index + 1} label`} value={segment.label ?? ""} placeholder="Tempo, Freestyle…" onChange={event => {
-        const value = event.target.value;
-        const error = segmentLabelError(value);
-        if (error) { setLabelError(error); return; }
-        setLabelError(null);
-        updateOne(segment.id, { label: value.trim() ? value : undefined });
-      }} /></label>
-      {labelError && <p role="alert" className="text-xs text-amber-100">{labelError}</p>}
-    </div>
-    <div className="stepper-actual-fields">
-      <label className="field-label">Actual sec<DecimalInput min={0} max={86400} value={segment.actualDurationSec ?? null} onValueChange={actualDurationSec => updateOne(segment.id, { actualDurationSec, status: "unknown" })} /></label>
-      <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, { actualDistanceM, status: "unknown" })} /></label>
-    </div>
-    <span className="segment-status">{statusText(segment)}</span>
-    <div className="segment-row-actions">
-      <Button type="button" variant="outline" onClick={() => doneOne(segment)}>{segment.actualDurationSec != null || segment.actualDistanceM != null ? "Mark actual" : segment.plannedDurationSec != null || segment.plannedDistanceM != null ? "Complete as prescribed" : "Mark complete"}</Button>
-      <Button type="button" variant="ghost" onClick={() => updateOne(segment.id, { status: "skipped" })}>Skip</Button>
-      {segment.status !== "unknown" && <Button type="button" variant="ghost" onClick={() => updateOne(segment.id, { status: "unknown" })}>Undo confirmation</Button>}
-      <Button type="button" variant="ghost" aria-label={`Remove interval ${index + 1}`} onClick={() => { const removed = segment; const at = index; update(segments.filter(item => item.id !== segment.id)); if (expandedId === segment.id) setExpandedId(null); toast(`Interval ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const next = [...currentSegments]; next.splice(Math.min(at, currentSegments.length), 0, removed); update(next); } } }); }}><Trash2 /></Button>
-    </div>
-  </div>;
-  const partCard = (segment: ActivitySegment, index: number) => <div key={segment.id} className={`activity-stepper-part ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""}`}>
-    <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`Interval ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
-      <span className="stepper-part-index">{index + 1}</span>
-      <span className="stepper-part-plan">{segmentPlanText(segment)}</span>
-      <span className="stepper-part-status">{statusText(segment)}</span>
-    </button>
-    {segment.status === "unknown" && <Button type="button" variant="outline" className="stepper-done" onClick={() => doneOne(segment)}>Done: {segmentPlanText(segment)}</Button>}
-    {expandedId === segment.id && expandedPart(segment, index)}
-  </div>;
-  return <section className="activity-stepper" aria-label={`Intervals for ${activity.name}`}>
-    <div className="stepper-progress" aria-label="Interval progress">
-      <span className="stepper-position">{current ? `Interval ${currentIndex + 1} of ${segments.length}` : segments.length ? `All ${segments.length} intervals resolved · ${counts.done} done${counts.skipped ? ` · ${counts.skipped} skipped` : ""}` : "Nothing added yet"}</span>
-      <span className="stepper-dots" role="img" aria-label={`${counts.done} of ${segments.length} intervals done`}>{segments.map((segment, index) => <span key={segment.id} className={`stepper-dot ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""} ${index === currentIndex ? "is-current" : ""}`} title={`Interval ${index + 1}: ${statusText(segment)}`} />)}</span>
-    </div>
-    {current && <div className="activity-stepper-current">
-      <button type="button" className="stepper-current-text" aria-expanded={expandedId === current.id} aria-label={`Current interval ${currentIndex + 1}: ${segmentPlanText(current)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === current.id ? null : current.id); }}>
-        <span className="stepper-part-plan">{segmentPlanText(current)}</span>
-        {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
-      </button>
-      <Button type="button" className="stepper-done-current bg-[var(--lime)] text-[#11140d]" onClick={() => doneOne(current)}>Done: {segmentPlanText(current)}</Button>
-      {expandedId === current.id && expandedPart(current, currentIndex)}
-    </div>}
-    <div className="stepper-quick-add">
-      <div className="stepper-quick-chips" role="group" aria-label="Quick-add kind">
-        {(["run", "walk", "rest", "other"] as const).map(kind => <button key={kind} type="button" aria-pressed={quickKind === kind} onClick={() => setQuickKind(kind)}>{kind === "other" ? "Other" : kind[0]!.toUpperCase() + kind.slice(1)}</button>)}
+
+  const updateOne = (id: string, change: Partial<ActivitySegment>) => {
+    update(segmentsRef.current.map(segment => {
+      if (segment.id !== id) return segment;
+      const next: ActivitySegment = { ...segment, ...change };
+      if (next.kind === "rest") {
+        next.plannedDistanceM = null;
+        next.actualDistanceM = null;
+      }
+      if ((segment.status === "completed" || segment.status === "modified") && !("status" in change)) {
+        if ("actualDurationSec" in change || "actualDistanceM" in change || "plannedDurationSec" in change || "plannedDistanceM" in change) {
+          next.status = "modified";
+        }
+      }
+      return next;
+    }));
+  };
+
+  const doneOne = (segment: ActivitySegment) => {
+    const previous = segmentsRef.current;
+    const status = segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" as const : "completed" as const;
+    const next = previous.map(item => item.id === segment.id ? { ...item, status } : item);
+    if (expandedId === segment.id) setExpandedId(null);
+    commitResolution(previous, next, `Done: ${segmentPlanText(segment)}`);
+  };
+
+  const completeAll = () => {
+    const previous = segmentsRef.current;
+    commitResolution(previous, resolveUnknownSegments(previous), "All remaining intervals done as prescribed");
+  };
+
+  const parsedQuickSec = quickTime.trim() ? parseMmSs(quickTime) : null;
+  const parsedQuickM = quickKind !== "rest" && quickDistM.trim() ? Number(quickDistM) : null;
+  const quickDistValid = parsedQuickM === null || (Number.isFinite(parsedQuickM) && parsedQuickM > 0 && parsedQuickM <= 1_000_000);
+  const quickValid = (parsedQuickSec !== null && parsedQuickSec > 0) || (parsedQuickM !== null && Number.isFinite(parsedQuickM) && parsedQuickM > 0);
+  const quickAdd = () => {
+    if (!quickValid || !quickDistValid) return;
+    update([...segmentsRef.current, {
+      id: uid("segment"),
+      kind: quickKind,
+      plannedDurationSec: parsedQuickSec,
+      actualDurationSec: null,
+      plannedDistanceM: parsedQuickM,
+      actualDistanceM: null,
+      status: "unknown",
+    }], { completed: false });
+    setQuickTime("");
+    setQuickDistM("");
+  };
+
+  const buildFromPlan = () => {
+    if (!parsedPlanSegments) return;
+    const previous = segmentsRef.current;
+    update(parsedPlanSegments);
+    toast(`Built ${parsedPlanSegments.length} intervals from plan`, {
+      action: { label: "Undo", onClick: () => update(previous) },
+    });
+  };
+
+  const adjustGroupCount = (groupId: string, delta: 1 | -1) => {
+    const previous = segmentsRef.current;
+    if (delta === 1) {
+      try {
+        const next = addGroupIteration(previous, groupId);
+        update(next, { completed: false });
+        toast("Round added", { action: { label: "Undo", onClick: () => update(previous) } });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Could not add round");
+      }
+      return;
+    }
+    const res = removeLastUncompletedGroupIteration(previous, groupId);
+    if (!res.removed) {
+      toast.info(res.reason ?? "Cannot remove a logged round");
+      return;
+    }
+    update(res.segments);
+    toast("Trailing round removed", { action: { label: "Undo", onClick: () => update(previous) } });
+  };
+
+  const expandedPart = (segment: ActivitySegment, index: number) => {
+    const isCompleted = segment.status === "completed" || segment.status === "modified";
+    const actualSummary = segment.status === "modified"
+      ? [formatMmSs(segment.actualDurationSec), segment.kind !== "rest" && segment.actualDistanceM != null ? `${segment.actualDistanceM} m` : ""].filter(Boolean).join(" · ")
+      : "";
+    return (
+      <div className="activity-stepper-expanded">
+        <div className="stepper-quick-chips" role="group" aria-label={`Interval ${index + 1} kind`}>
+          {(["run", "walk", "rest", "other"] as const).map(kind => (
+            <button key={kind} type="button" aria-pressed={segment.kind === kind} onClick={() => updateOne(segment.id, { kind })}>
+              {kind === "other" ? "Other" : kind[0]!.toUpperCase() + kind.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="stepper-plan-fields">
+          <label className="field-label">
+            Plan (m:ss)
+            <IntervalTimeInput
+              ariaLabel={`Interval ${index + 1} plan time`}
+              valueSec={segment.plannedDurationSec}
+              onCommit={(sec) => {
+                if (isCompleted && segment.actualDurationSec == null) {
+                  updateOne(segment.id, { actualDurationSec: sec });
+                } else {
+                  updateOne(segment.id, { plannedDurationSec: sec });
+                }
+              }}
+            />
+          </label>
+          {segment.kind !== "rest" && (
+            <label className="field-label">
+              Plan (m)
+              <DecimalInput
+                aria-label={`Interval ${index + 1} plan metres`}
+                min={0}
+                max={1000000}
+                value={segment.plannedDistanceM ?? null}
+                onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })}
+                placeholder="—"
+                className="mt-1 h-10 border-white/10 bg-black/25"
+              />
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.max(0, (segment.plannedDurationSec ?? 0) - 15) })} className="min-h-9 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.min(86400, (segment.plannedDurationSec ?? 0) + 15) })} className="min-h-9 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+          {([
+            { label: "1:00", sec: 60, m: null },
+            { label: "2:00", sec: 120, m: null },
+            { label: "3:00", sec: 180, m: null },
+            ...(segment.kind !== "rest" ? [{ label: "400m", sec: null, m: 400 }, { label: "1km", sec: null, m: 1000 }] : []),
+          ] as const).map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => updateOne(segment.id, preset.sec !== null ? { plannedDurationSec: preset.sec } : { plannedDistanceM: preset.m })}
+              className="min-h-9 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/80 hover:border-white/25 hover:text-white"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="stepper-actual-fields">
+          <label className="field-label">
+            Did different? (m:ss)
+            <IntervalTimeInput
+              ariaLabel={`Interval ${index + 1} actual time`}
+              valueSec={segment.actualDurationSec ?? segment.plannedDurationSec}
+              placeholder={formatMmSs(segment.plannedDurationSec) || "—"}
+              onCommit={(sec) => {
+                if (sec === segment.plannedDurationSec && segment.actualDurationSec == null) return;
+                updateOne(segment.id, {
+                  actualDurationSec: sec,
+                  ...(isCompleted ? { status: "modified" as const } : {}),
+                });
+              }}
+            />
+          </label>
+          {segment.kind !== "rest" && (
+            <label className="field-label">
+              Actual (m)
+              <DecimalInput
+                aria-label={`Interval ${index + 1} actual metres`}
+                min={0}
+                max={1000000}
+                value={segment.actualDistanceM ?? null}
+                placeholder={segment.plannedDistanceM != null ? String(segment.plannedDistanceM) : "—"}
+                onValueChange={actualDistanceM => updateOne(segment.id, {
+                  actualDistanceM,
+                  ...(isCompleted ? { status: "modified" as const } : {}),
+                })}
+                className="mt-1 h-10 border-white/10 bg-black/25"
+              />
+            </label>
+          )}
+        </div>
+
+        {(labelEditingId === segment.id || Boolean(segment.label)) && (
+          <label className="field-label block">
+            Label · optional
+            <Input
+              aria-label={`Interval ${index + 1} label`}
+              value={segment.label ?? ""}
+              placeholder="Warm-up, Tempo, Strides…"
+              onChange={event => {
+                const value = event.target.value;
+                const error = segmentLabelError(value);
+                if (error) { setLabelError(error); return; }
+                setLabelError(null);
+                updateOne(segment.id, { label: value.trim() ? value : undefined });
+              }}
+              className="mt-1 h-9 border-white/10 bg-black/25"
+            />
+            {labelError && <p role="alert" className="mt-1 text-xs text-amber-100">{labelError}</p>}
+          </label>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="segment-status">{statusText(segment)}{actualSummary ? ` · did ${actualSummary}` : ""}</span>
+          <div className="segment-row-actions">
+            <Button type="button" variant="outline" onClick={() => doneOne(segment)}>{segment.actualDurationSec != null || segment.actualDistanceM != null ? "Mark actual" : "Done"}</Button>
+            <Button type="button" variant="ghost" onClick={() => { updateOne(segment.id, { status: "skipped" }); setExpandedId(null); }}>Skip</Button>
+            {segment.status !== "unknown" && <Button type="button" variant="ghost" onClick={() => updateOne(segment.id, { status: "unknown" })}>Undo</Button>}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`More actions for interval ${index + 1}`} className="min-h-11 min-w-11"><MoreHorizontal className="size-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="border-white/10 bg-[#20231e] text-white">
+                <DropdownMenuItem className="min-h-11" onSelect={() => {
+                  const key = segmentUnits(segmentsRef.current).find(u => u.segments.some(s => s.id === segment.id))?.key;
+                  if (key) update(duplicateSegmentOrGroup(segmentsRef.current, key), { completed: false });
+                }}>Duplicate interval</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" disabled={index === 0} onSelect={() => {
+                  const key = segmentUnits(segmentsRef.current).find(u => u.segments.some(s => s.id === segment.id))?.key;
+                  if (key) update(moveSegmentOrGroup(segmentsRef.current, key, -1));
+                }}>Move up</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" disabled={index === segments.length - 1} onSelect={() => {
+                  const key = segmentUnits(segmentsRef.current).find(u => u.segments.some(s => s.id === segment.id))?.key;
+                  if (key) update(moveSegmentOrGroup(segmentsRef.current, key, 1));
+                }}>Move down</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11" onSelect={() => setLabelEditingId(id => id === segment.id ? null : segment.id)}>{segment.label ? "Edit label" : "Add label"}</DropdownMenuItem>
+                <DropdownMenuItem className="min-h-11 text-red-300" onSelect={() => {
+                  const removed = segment;
+                  const at = index;
+                  update(segmentsRef.current.filter(item => item.id !== segment.id));
+                  if (expandedId === segment.id) setExpandedId(null);
+                  toast(`Interval ${index + 1} removed`, {
+                    action: {
+                      label: "Undo",
+                      onClick: () => {
+                        const list = [...segmentsRef.current];
+                        list.splice(Math.min(at, list.length), 0, removed);
+                        update(list);
+                      },
+                    },
+                  });
+                }}>Remove</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
       </div>
-      <div className="stepper-quick-row">
-        <label className="field-label">Minutes<Input inputMode="decimal" aria-label="Quick-add minutes" value={quickMin} placeholder="—" className="mt-1 h-11 border-white/8 bg-black/20" onChange={event => setQuickMin(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); quickAdd(); } }} /></label>
-        <Button type="button" disabled={!quickValid} onClick={quickAdd}>Add</Button>
+    );
+  };
+
+  const partRow = (segment: ActivitySegment, index: number) => {
+    const actualDiff = segment.status === "modified"
+      ? [segment.actualDurationSec != null ? formatMmSs(segment.actualDurationSec) : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${segment.actualDistanceM} m` : ""].filter(Boolean).join(" · ")
+      : "";
+    return (
+      <div key={segment.id} className={`activity-stepper-part interval-rail-${segmentPhase(segment)} ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""} ${index === currentIndex ? "is-current-row" : ""}`}>
+        <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`Interval ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
+          <span className="stepper-part-index">{index + 1}</span>
+          <span className="stepper-part-plan">{segmentPlanText(segment)}{actualDiff ? <em className="not-italic text-[var(--lime)]"> → did {actualDiff}</em> : null}</span>
+          <span className="stepper-part-status">{statusText(segment)}</span>
+        </button>
+        {segment.status === "unknown" && <Button type="button" variant="outline" className="stepper-done" onClick={() => doneOne(segment)}>Done: {segmentPlanText(segment)}</Button>}
+        {expandedId === segment.id && expandedPart(segment, index)}
       </div>
-    </div>
-    <Button type="button" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? "Hide all" : segments.length === 1 ? "Show all · 1 interval" : `Show all · ${segments.length} intervals`}</Button>
-    {showAll && <div className="activity-stepper-list">
-      {segments.map((segment, index) => <div key={segment.id}>{partCard(segment, index)}</div>)}
-      {groups.map(groupId => {
-        const group = segments.filter(segment => segment.groupId === groupId);
-        const count = segmentCounts(group);
-        const progress = segmentGroupProgress(group);
-        const iterations = [...new Set(group.map(segment => segment.iteration ?? 1))].length;
-        const multiSegment = iterations > 0 && group.length / iterations > 1;
-        return <div className="activity-segment-group" key={groupId}>
-          <span>Repeat group · {progress.roundsDone} of {progress.roundsTotal} repeats done{multiSegment ? ` · ${count.done} of ${count.total} intervals done` : ""}</span>
-          <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segments; update(completeSegmentGroup(segments, groupId)); toast("Done: rest of these intervals", { action: { label: "Undo", onClick: () => restoreStatuses(previous) } }); }}>Done: rest of these intervals</Button>
-          <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this interval</Button>
-        </div>;
-      })}
-      <Button type="button" variant="outline" onClick={add}><Plus /> Add interval</Button>
-      <Button type="button" variant="outline" disabled={!counts.unknown} onClick={completeAll}>Complete all remaining as prescribed</Button>
-    </div>}
-  </section>;
+    );
+  };
+
+  const renderedBlocks = useMemo(() => {
+    const items: Array<{ kind: "single"; segment: ActivitySegment; index: number } | { kind: "group"; groupId: string; segments: Array<{ segment: ActivitySegment; index: number }> }> = [];
+    const seenGroups = new Map<string, { kind: "group"; groupId: string; segments: Array<{ segment: ActivitySegment; index: number }> }>();
+    segments.forEach((segment, index) => {
+      if (!segment.groupId) {
+        items.push({ kind: "single", segment, index });
+        return;
+      }
+      let entry = seenGroups.get(segment.groupId);
+      if (!entry) {
+        entry = { kind: "group", groupId: segment.groupId, segments: [] };
+        seenGroups.set(segment.groupId, entry);
+        items.push(entry);
+      }
+      entry.segments.push({ segment, index });
+    });
+    return items;
+  }, [segments]);
+
+  return (
+    <section className="activity-stepper" aria-label={`Intervals for ${activity.name}`}>
+      {parsedPlanSegments && segments.length === 0 && (
+        <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
+          <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
+          <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
+          <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+            Build intervals
+          </Button>
+        </div>
+      )}
+
+      {liveSummary && <p className="text-xs font-semibold text-white/75">{liveSummary}</p>}
+
+      {segments.length > 0 && (
+        <>
+          <div className="stepper-progress" aria-label="Interval progress">
+            <span className="stepper-position">{current ? `Interval ${currentIndex + 1} of ${segments.length}` : `All ${segments.length} intervals resolved · ${counts.done} done${counts.skipped ? ` · ${counts.skipped} skipped` : ""}`}</span>
+            <span className="stepper-dots" role="img" aria-label={`${counts.done} of ${segments.length} intervals done`}>
+              {segments.map((segment, index) => (
+                <span key={segment.id} className={`stepper-dot ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""} ${index === currentIndex ? "is-current" : ""}`} title={`Interval ${index + 1}: ${statusText(segment)}`} />
+              ))}
+            </span>
+          </div>
+
+          {current && (
+            <div className={`activity-stepper-current interval-rail-${segmentPhase(current)}`}>
+              <button type="button" className="stepper-current-text" aria-expanded={expandedId === current.id} aria-label={`Current interval ${currentIndex + 1}: ${segmentPlanText(current)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === current.id ? null : current.id); }}>
+                <span className="stepper-part-plan">{segmentPlanText(current)}</span>
+                {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
+              </button>
+              <Button type="button" className="stepper-done-current bg-[var(--lime)] text-[#11140d]" onClick={() => doneOne(current)}>Done: {segmentPlanText(current)}</Button>
+            </div>
+          )}
+
+          <div className="activity-stepper-list">
+            {renderedBlocks.map((block) => {
+              if (block.kind === "single") {
+                return partRow(block.segment, block.index);
+              }
+              const groupSegs = block.segments.map(s => s.segment);
+              const iterations = [...new Set(groupSegs.map(s => s.iteration ?? 1))].sort((a, b) => a - b);
+              const firstIter = iterations[0] ?? 1;
+              const pattern = groupSegs.filter(s => (s.iteration ?? 1) === firstIter);
+              const patternSummary = pattern.map(segmentPlanText).join(" + ");
+              const showGroupAll = Boolean(shownGroups[block.groupId]) || block.segments.some(({ segment }) => segment.id === expandedId);
+              const visibleRows = showGroupAll ? block.segments : block.segments.slice(0, 2);
+              const hiddenCount = block.segments.length - visibleRows.length;
+              const canShrink = removeLastUncompletedGroupIteration(segments, block.groupId).removed;
+
+              return (
+                <div key={block.groupId} className="interval-group-card">
+                  <div className="interval-group-header">
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 text-left text-xs font-extrabold text-white/90"
+                      onClick={() => setExpandedGroupId(id => id === block.groupId ? null : block.groupId)}
+                    >
+                      <span>{patternSummary}</span>
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="px-1 text-xs font-black text-[var(--lime)]">×{iterations.length}</span>
+                      <Button type="button" variant="outline" size="icon-sm" disabled={!canShrink} aria-label={`Decrease rounds for ${patternSummary}`} onClick={() => adjustGroupCount(block.groupId, -1)} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Minus className="size-3.5" /></Button>
+                      <Button type="button" variant="outline" size="icon-sm" aria-label={`Increase rounds for ${patternSummary}`} onClick={() => adjustGroupCount(block.groupId, 1)} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
+                    </div>
+                  </div>
+                  {expandedGroupId === block.groupId && (
+                    <div className="space-y-2 border-b border-white/8 bg-black/25 p-2.5">
+                      <p className="text-[11px] font-bold text-white/70">Edits remaining uncompleted rounds only (completed rounds stay locked):</p>
+                      {pattern.map((slot, slotIdx) => (
+                        <div key={slot.id} className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold text-white/80">{slotIdx + 1}. {slot.kind}</span>
+                          <div className="w-24">
+                            <IntervalTimeInput
+                              ariaLabel={`Group step ${slotIdx + 1} duration`}
+                              valueSec={slot.plannedDurationSec}
+                              onCommit={(sec) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: sec }))}
+                            />
+                          </div>
+                          {slot.kind !== "rest" && (
+                            <div className="w-24">
+                              <DecimalInput
+                                aria-label={`Group step ${slotIdx + 1} distance metres`}
+                                min={0}
+                                max={1000000}
+                                value={slot.plannedDistanceM ?? null}
+                                placeholder="m"
+                                onValueChange={(m) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDistanceM: m }))}
+                                className="mt-1 h-10 border-white/10 bg-black/25"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="space-y-1.5 p-2">
+                    {visibleRows.map(({ segment, index }) => partRow(segment, index))}
+                    {hiddenCount > 0 && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setShownGroups(g => ({ ...g, [block.groupId]: true }))} className="w-full text-xs text-white/75 hover:text-white">
+                        … {hiddenCount} more (tap to show)
+                      </Button>
+                    )}
+                    {showGroupAll && block.segments.length > 2 && (
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setShownGroups(g => ({ ...g, [block.groupId]: false }))} className="w-full text-xs text-white/65 hover:text-white">
+                        Show fewer
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            {counts.unknown > 0 && (
+              <Button type="button" variant="outline" onClick={completeAll} className="w-full border-white/12 text-white">Complete all remaining as prescribed</Button>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="stepper-quick-add">
+        <div className="stepper-quick-chips" role="group" aria-label="Quick-add kind">
+          {(["run", "walk", "rest", "other"] as const).map(kind => (
+            <button key={kind} type="button" aria-pressed={quickKind === kind} onClick={() => setQuickKind(kind)}>
+              {kind === "other" ? "Other" : kind[0]!.toUpperCase() + kind.slice(1)}
+            </button>
+          ))}
+        </div>
+        <div className="stepper-quick-row">
+          <label className="field-label">
+            Time (m:ss)
+            <Input
+              aria-label="Quick-add time (m:ss)"
+              value={quickTime}
+              placeholder="3:00"
+              className="mt-1 h-11 border-white/10 bg-black/20 font-mono"
+              onChange={event => setQuickTime(event.target.value)}
+              onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); quickAdd(); } }}
+            />
+          </label>
+          {quickKind !== "rest" && (
+            <label className="field-label">
+              Metres
+              <Input
+                inputMode="numeric"
+                aria-label="Quick-add metres"
+                value={quickDistM}
+                placeholder="400"
+                className="mt-1 h-11 border-white/10 bg-black/20"
+                onChange={event => setQuickDistM(event.target.value)}
+                onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); quickAdd(); } }}
+              />
+            </label>
+          )}
+          <Button type="button" disabled={!quickValid || !quickDistValid} onClick={quickAdd} className="self-end bg-white/10 font-bold text-white hover:bg-white/16">+ Add</Button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 /** Splits "12 min AMRAP: 10 burpees, 15 swings (24 kg), 200 m run" into a heading and one row per exercise; null when it does not look like a list. */
@@ -1123,7 +1641,7 @@ function amrapParts(text: string): { head: string; items: string[] } | null {
 
 function CardioEditor({
   isNext,
-  isQuickLog = false,
+  isQuickLog: _isQuickLog = false,
   initiallyOpen = false,
   openOverride,
   onOpenChange,
@@ -1158,20 +1676,15 @@ function CardioEditor({
   const [open, setOpen] = useState(initiallyOpen);
   const isOpen = openOverride !== undefined ? openOverride : open;
   const setCardOpen = (nextOpen: boolean) => { setOpen(nextOpen); onOpenChange?.(nextOpen); };
-  // v111: "Add intervals" opens the stepper instead of inserting a blank interval, so quick-add chaining starts from an empty list.
   const [intervalsOpen, setIntervalsOpen] = useState(false);
   const [expandedEffortId, setExpandedEffortId] = useState<string | null>(null);
   const style = activityLoggingStyle(activity);
   const efforts = activity.efforts ?? [];
-  const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" ? "m" : "km";
+  const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" || (activity.activityType === "other" && (style === "efforts" || Boolean(activity.segments?.length))) ? "m" : "km";
   const distanceValue = (value: number | null) => value === null ? null : displayedDistance(value, distanceUnit);
   const readDistance = (value: number | null) => value === null ? null : distanceUnit === "m" ? value / 1000 : value;
-  const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling"].includes(activity.activityType);
+  const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling", "water_polo"].includes(activity.activityType);
   const showPerformanceDetails = ["run", "ruck", "hike", "walk", "bike", "swim", "row"].includes(activity.activityType);
-  const mobilityText = activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` — ${move.prescription}` : ""}`).join("\n");
-  const [mobilityDraft, setMobilityDraft] = useState(mobilityText);
-  useEffect(() => setMobilityDraft(mobilityText), [activity.id, mobilityText]);
-  // v111: updates read the latest activity, not the render closure — toast Undos (rounds counter, stepper add/repeat) must not clobber edits made after the tap.
   const activityRef = useRef(activity);
   activityRef.current = activity;
   const update = (changes: Partial<CardioEntry>, changesActual = false) => onChange({
@@ -1182,7 +1695,8 @@ function CardioEditor({
   });
   const postSessionNoSegments = ["yoga", "grappling", "soccer", "water_polo"].includes(activity.activityType) && !activity.segments?.length;
   const mobilitySessionCard = activity.activityType === "mobility" && style === "routine";
-  const canAddIntervals = ["run", "walk", "hike", "ruck", "bike", "row", "swim", "other"].includes(activity.activityType) && style !== "efforts";
+  const canAddIntervals = ["run", "walk", "hike", "ruck", "bike", "row", "swim", "circuit", "other"].includes(activity.activityType) && style !== "efforts";
+  const hasParseablePlan = useMemo(() => Boolean(activity.intervals && parsePlanTextToSegments(activity.intervals)), [activity.intervals]);
   if (!isOpen && !activity.completed) {
     const summary = [activity.activityType === "other" ? "Custom activity" : activity.activityType.replace(/_/g, " "), activity.segments?.length ? segmentCountLabel(activity.segments) : activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "", activity.intensity].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
@@ -1192,13 +1706,14 @@ function CardioEditor({
     </>;
   }
   if (activity.completed && !showCompleted) {
-    const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null, performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
+    const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </>;
   }
+  const hasIntervalsVisible = Boolean(activity.segments?.length) || intervalsOpen || hasParseablePlan;
   return (
     <Card className={`exercise-card activity-card gap-0 py-0 shadow-none ${isNext ? "is-next-activity" : ""} ${activity.completed ? "is-complete" : "border-white/8 bg-[#171916]"}`}>
       <CardHeader className="border-b border-white/7 px-4 py-4 sm:px-5">
@@ -1206,10 +1721,11 @@ function CardioEditor({
           <Input
             value={activity.name}
             onChange={(event) => update({ name: event.target.value })}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Activity name"
             className="activity-title-input h-auto border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.035em] shadow-none focus-visible:ring-2"
           />
-          <p className="mt-1 text-xs capitalize text-white/60">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>
+          <p className="mt-1 text-xs capitalize text-white/65">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>
         </div>
         <div className="exercise-header-actions flex items-center gap-0">
           {activity.completed && <Badge className="activity-complete-badge"><Check /> Complete</Badge>}
@@ -1219,26 +1735,71 @@ function CardioEditor({
       </CardHeader>
       <CardContent className="activity-editor px-4 py-3 sm:px-5">
         {activity.coachNotes && <CoachCue text={activity.coachNotes} />}
-        {activity.intervals && (activity.activityType === "run" ? <RunPlan text={activity.intervals} /> : amrapParts(activity.intervals) && activity.activityType === "circuit" ? <div className="amrap-plan"><strong className="amrap-plan-head">{amrapParts(activity.intervals)!.head}</strong><ol>{amrapParts(activity.intervals)!.items.map((item, index) => <li key={index}><span>{index + 1}</span>{item}</li>)}</ol></div> : activity.intervals.length > 105 ? <details className="activity-instructions"><summary>{activity.intervals.slice(0, 100).trimEnd()}… · More</summary><p>{activity.intervals}</p></details> : <p className="activity-instructions">{activity.intervals}</p>)}
+        {activity.intervals && !activity.segments?.length && (activity.activityType === "run" ? <RunPlan text={activity.intervals} /> : amrapParts(activity.intervals) && activity.activityType === "circuit" ? <div className="amrap-plan"><strong className="amrap-plan-head">{amrapParts(activity.intervals)!.head}</strong><ol>{amrapParts(activity.intervals)!.items.map((item, index) => <li key={index}><span>{index + 1}</span>{item}</li>)}</ol></div> : activity.intervals.length > 105 ? <details className="activity-instructions"><summary>{activity.intervals.slice(0, 100).trimEnd()}… · More</summary><p>{activity.intervals}</p></details> : <p className="activity-instructions">{activity.intervals}</p>)}
+        {activity.activityType === "other" && (
+          <div className="stepper-quick-chips" role="group" aria-label="Custom activity logging style">
+            {([
+              { id: "single", label: "Single" },
+              { id: "intervals", label: "Intervals" },
+              { id: "efforts", label: "Efforts" },
+            ] as const).map((opt) => {
+              const active = opt.id === "intervals" ? (Boolean(activity.segments?.length) || intervalsOpen) : opt.id === "efforts" ? style === "efforts" : (style === "single" && !activity.segments?.length && !intervalsOpen);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (opt.id === "intervals") {
+                      setIntervalsOpen(true);
+                      if (style === "efforts") update({ loggingStyle: "single" });
+                    } else if (opt.id === "efforts") {
+                      setIntervalsOpen(false);
+                      update({ loggingStyle: "efforts", efforts: activity.efforts?.length ? activity.efforts : [makeActivityEffort()] });
+                    } else {
+                      setIntervalsOpen(false);
+                      update({ loggingStyle: "single" });
+                    }
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="activity-basics-row">
         {style !== "efforts" && <div className="activity-basics">
           <label className="field-label">Minutes<DecimalInput min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 h-9 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
           {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
-          {activity.activityType === "ruck" && style === "single" && <label className="field-label">Pack load <span className="text-white/60">{activity.ruckLoadUnit}</span><DecimalInput min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
+          {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
+          {activity.activityType === "ruck" && style === "single" && (
+            <label className="field-label">
+              Pack load
+              <div className="mt-1 flex items-center gap-1.5">
+                <DecimalInput min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="h-9 flex-1 border-white/8 bg-black/20" />
+                <button
+                  type="button"
+                  aria-label="Toggle ruck pack unit"
+                  onClick={() => {
+                    const nextUnit: Unit = activity.ruckLoadUnit === "lb" ? "kg" : "lb";
+                    update({ ruckLoadUnit: nextUnit, ruckLoad: activity.ruckLoad === null ? null : Number(convertWeight(activity.ruckLoad, activity.ruckLoadUnit, nextUnit).toFixed(4)) }, true);
+                  }}
+                  className="h-9 rounded-md border border-white/12 bg-black/25 px-2.5 text-xs font-bold text-white/85 hover:text-white"
+                >
+                  {activity.ruckLoadUnit}
+                </button>
+              </div>
+            </label>
+          )}
         </div>}
+        {Boolean(activity.segments?.length) && <p className="text-xs text-white/65">Session total, including rest between intervals.</p>}
         <details className="activity-details"><summary>{activity.activityType === "mobility" ? "Activity options" : "More details"}{activity.intensity ? ` · ${activity.intensity}` : ""}</summary>
-          <div className="activity-option-grid"><label className="field-label">Effort / 10 · optional<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
+          <div className="activity-option-grid"><label className="field-label">Activity effort / 10<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
             <label className="field-label">Type<NativeSelect value={activity.activityType} onChange={(event) => {
               const nextType = event.target.value as CardioEntry["activityType"];
-              const defaultPrevName = makeCardio(activity.activityType).name;
-              const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
-              update({
-                activityType: nextType,
-                loggingStyle: undefined,
-                ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
-              });
+              onChange(sanitizeActivityForTypeChange(activityRef.current, nextType));
             }} aria-label="Activity type" className="mt-1 w-full border-white/8 bg-black/20">{(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type === "other" ? "Custom activity" : type === "force" ? "Sled / FORCE" : type === "water_polo" ? "Water Polo" : type.charAt(0).toUpperCase() + type.slice(1)}</NativeSelectOption>)}</NativeSelect></label>
-            {activity.activityType === "ruck" && <label className="field-label">Pack unit<NativeSelect value={activity.ruckLoadUnit} onChange={(event) => update({ ruckLoadUnit: event.target.value as Unit, ruckLoad: activity.ruckLoad === null ? null : Number(convertWeight(activity.ruckLoad, activity.ruckLoadUnit, event.target.value as Unit).toFixed(4)) }, true)} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label>}
             {style === "efforts" && <><label className="field-label">Effort load unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
               const from = activity.effortLoadUnit ?? "lb";
               const to = event.target.value as Unit;
@@ -1247,47 +1808,36 @@ function CardioEditor({
             }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => update({ effortRestSec: effortRestSec ?? 0 })} /></label></>}
             {style === "single" && <label className="field-label">Intensity<Input value={activity.intensity} onChange={(event) => update({ intensity: event.target.value }, true)} placeholder="e.g. Easy" className="mt-1 border-white/8 bg-black/20" /></label>}
             {showPerformanceDetails && <>
-              {activity.activityType !== "bike" && <label className="field-label">Pace<Input value={activity.pace} onChange={(event) => update({ pace: event.target.value }, true)} placeholder={activity.activityType === "swim" || activity.activityType === "row" ? "e.g. 2:00/100 m" : "e.g. 5:30/km"} className="mt-1 border-white/8 bg-black/20" /></label>}
+              {activity.activityType !== "bike" && <label className="field-label">Pace<Input value={activity.pace} onChange={(event) => update({ pace: event.target.value }, true)} placeholder={activity.activityType === "swim" ? "e.g. 2:00/100 m" : activity.activityType === "row" ? "e.g. 2:00/500 m" : "e.g. 5:30/km"} className="mt-1 border-white/8 bg-black/20" /></label>}
               <label className="field-label">Average HR<DecimalInput min={0} max={300} value={activity.averageHr} onValueChange={(averageHr) => update({ averageHr }, true)} placeholder="bpm" className="mt-1 border-white/8 bg-black/20" /></label>
-              {(activity.activityType === "run" || activity.activityType === "ruck" || activity.activityType === "hike" || activity.activityType === "walk") && <label className="field-label">Total ascent (m)<DecimalInput min={0} max={10000} value={activity.elevationM} onValueChange={(elevationM) => update({ elevationM }, true)} placeholder="Elevation gained" className="mt-1 border-white/8 bg-black/20" /></label>}
+              {["run", "ruck", "hike", "walk", "bike"].includes(activity.activityType) && <label className="field-label">Total ascent (m)<DecimalInput min={0} max={10000} value={activity.elevationM} onValueChange={(elevationM) => update({ elevationM }, true)} placeholder="Elevation gained" className="mt-1 border-white/8 bg-black/20" /></label>}
             </>}
-            {(style !== "routine" || activity.activityType === "mobility") && <label className="field-label col-span-2">{style === "routine" ? "Routine" : "Plan / intervals"}<Textarea value={activity.intervals} onChange={(event) => update({ intervals: event.target.value })} placeholder="Optional instructions…" className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
+            {activity.activityType !== "mobility" && <label className="field-label col-span-2">Plan / intervals<Textarea value={activity.intervals} onChange={(event) => update({ intervals: event.target.value })} placeholder="4 × (3 min run / 1 min walk) or optional instructions…" className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
           </div>
         </details>
         </div>
         {unusualActivityWarning(activity) && <p role="status" className="activity-warning">{unusualActivityWarning(activity)}</p>}
-        {activity.segments?.length ? (activity.activityType === "circuit" || activity.activityType === "swim" ? <GroupedActivityStepper activity={activity} onChange={(segments, opts) => {
+        {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? ((activity.activityType === "circuit" || activity.activityType === "swim") ? <GroupedActivityStepper activity={activity} onChange={(segments, opts) => {
           const currentActivity = activityRef.current;
-          const added = segments.some(segment => !(currentActivity.segments ?? []).some(item => item.id === segment.id));
-          if (opts && opts.completed !== undefined) {
-            // v111 circuit: a Done action that resolves every round completes the activity; its toast Undo reopens it.
-            if (opts.completed) {
-              const done = completeActivity({ ...currentActivity, segments });
-              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
-            } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
-        }} /> : <ActivityStepper activity={activity} onChange={segments => {
-          const currentActivity = activityRef.current;
-          const added = segments.some(segment => !(currentActivity.segments ?? []).some(item => item.id === segment.id));
-          update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
-        }} />) : postSessionNoSegments ? null : canAddIntervals ? (intervalsOpen ? (activity.activityType === "circuit" || activity.activityType === "swim" ? <GroupedActivityStepper activity={activity} onChange={(segments, opts) => {
-          const currentActivity = activityRef.current;
-          const added = segments.some(segment => !(currentActivity.segments ?? []).some(item => item.id === segment.id));
           if (opts && opts.completed !== undefined) {
             if (opts.completed) {
               const done = completeActivity({ ...currentActivity, segments });
               update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
             } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
-        }} /> : <ActivityStepper activity={activity} onChange={segments => {
+          } else update({ segments }, true);
+        }} /> : <ActivityStepper activity={activity} onChange={(segments, opts) => {
           const currentActivity = activityRef.current;
-          const added = segments.some(segment => !(currentActivity.segments ?? []).some(item => item.id === segment.id));
-          update({ segments, ...(added && currentActivity.completed ? { completed: false } : {}) }, true);
-        }} />) : <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : "Add intervals"}</Button>) : null}
+          if (opts && opts.completed !== undefined) {
+            if (opts.completed) {
+              const done = completeActivity({ ...currentActivity, segments });
+              update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
+            } else update({ segments, completed: false, completedAsPlanned: false }, true);
+          } else update({ segments }, true);
+        }} />) : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {style === "efforts" && <div className="activity-efforts">
           {efforts.map((effort, index) => {
-            const changeEffort = (changes: Partial<typeof effort>) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, ...changes } : item), completed: false }, true);
+            const changeEffort = (changes: Partial<typeof effort>) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, ...changes } : item) }, true);
             const unitLabel = activity.effortLoadUnit ?? "lb";
             const planText = [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${unitLabel}` : ""].filter(Boolean).join(" · ") || "Effort";
             const shownDistanceM = effort.actualDistanceM ?? effort.plannedDistanceM;
@@ -1295,7 +1845,6 @@ function CardioEditor({
             const shownLoad = effort.actualLoad ?? effort.plannedLoad;
             const shownText = [shownDistanceM !== null ? `${shownDistanceM} m` : "", shownDurationSec !== null ? `${shownDurationSec} sec` : "", shownLoad !== null ? `${shownLoad} ${unitLabel}` : ""].filter(Boolean).join(" · ") || "Effort";
             const hasDifferentActual = (effort.actualDistanceM !== null && effort.actualDistanceM !== effort.plannedDistanceM) || (effort.actualDurationSec !== null && effort.actualDurationSec !== effort.plannedDurationSec) || (effort.actualLoad !== null && effort.actualLoad !== effort.plannedLoad);
-            // v111: the check never glues onto the plan text. Leading slot holds the number (or a check when done), the plan is its own element, and the action slot is a plain "Done" state in both states — same slot, same size, no layout shift. Tapping Done on a completed effort undoes it.
             return <div key={effort.id} className={`activity-effort ${effort.completed ? "is-done" : ""}`}>
               <span className="activity-effort-state" aria-hidden>{effort.completed ? <Check /> : index + 1}</span>
               <span className="activity-effort-plan-text">{shownText}{hasDifferentActual ? <small className="activity-effort-prescribed"> · prescribed {planText}</small> : null}</span>
@@ -1312,12 +1861,12 @@ function CardioEditor({
                 <label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.actualDistanceM} onValueChange={(actualDistanceM) => changeEffort({ actualDistanceM })} placeholder={effort.plannedDistanceM?.toString() ?? "—"} /></label>
                 <label className="field-label">Load <span className="text-white/60">{activity.effortLoadUnit ?? "lb"}</span><DecimalInput min={0} max={5000} value={effort.actualLoad} onValueChange={(actualLoad) => changeEffort({ actualLoad })} placeholder={effort.plannedLoad?.toString() ?? "—"} /></label>
                 <label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.actualDurationSec} onValueChange={(actualDurationSec) => changeEffort({ actualDurationSec })} placeholder={effort.plannedDurationSec?.toString() ?? "—"} /></label>
-                <span className="text-xs text-white/50">Enter what differed, then tap Done.</span>
+                <span className="text-xs text-white/50">Enter what differed, then tap ✓.</span>
               </div>}
             </div>;
           })}
-          <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => update({ efforts: [...efforts, makeActivityEffort()], completed: false })}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => update({ efforts: efforts.filter((item) => item.id !== effort.id), completed: false })}><X /></Button></div>)}</div></details>}
+          <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => update({ efforts: [...efforts, makeActivityEffort()] })}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
+          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: efforts.map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => update({ efforts: efforts.filter((item) => item.id !== effort.id) })}><X /></Button></div>)}</div></details>}
         </div>}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {activity.activityType === "circuit" && !activity.segments?.length && <div className="routine-rounds-bar space-y-1">
@@ -1326,29 +1875,58 @@ function CardioEditor({
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
               <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activity.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => update({ roundsDone: before }, true) } }); }}><Check /><span className="sr-only">Done round</span></Button>
             </div>
-            <span className="routine-rounds-helper block text-xs text-white/50">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark complete when finished`}</span>
+            <span className="routine-rounds-helper block text-xs text-white/60">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Done when finished`}</span>
           </div>}
           <label className="field-label block">{["water_polo", "soccer", "grappling", "yoga"].includes(activity.activityType) ? "What I did" : "What I did / rounds"}<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : activity.activityType === "yoga" ? "Flow, class, poses…" : "Rounds, stations, changes…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>
         </>}
         {postSessionNoSegments && style !== "routine" && <label className="field-label block">What I did<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : "Flow, class, poses…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
-        
+
         {activity.activityType === "mobility" && style === "routine" ? (
-          <div className="sm:col-span-2">
-            <p className="field-label">Movement routine</p>
-            {activity.mobilityMoves.length ? <div className="mobility-list mt-2">{activity.mobilityMoves.map((move) => <div key={move.id}><span>{move.name}</span><strong>{move.prescription}</strong></div>)}</div> : <p className="mt-2 text-sm text-white/60">No movements listed yet.</p>}
-            <details className="routine-editor mt-2">
-              <summary>Edit movements</summary>
-              <Textarea
-                value={mobilityDraft}
-                onChange={(event) => setMobilityDraft(event.target.value)}
-                onBlur={() => update({ mobilityMoves: mobilityDraft.split(/\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => {
-                  const [name, ...prescription] = line.split(/\s+[—|]\s+/);
-                  return { id: activity.mobilityMoves[index]?.id ?? uid("move"), name: name.trim(), prescription: prescription.join(" — ").trim() };
-                }) })}
-                placeholder={"Adductor rock-back — 2 × 8/side\nCalf stretch — 2 × 30 sec/side"}
-                className="mt-2 min-h-28 border-white/8 bg-black/20"
-              />
-            </details>
+          <div className="space-y-2 sm:col-span-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="field-label">Movement routine</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => update({ mobilityMoves: [...activity.mobilityMoves, { id: uid("move"), name: "", prescription: "" }] })}
+                className="text-xs font-bold text-[var(--lime)]"
+              >
+                <Plus className="size-3.5" /> Add move
+              </Button>
+            </div>
+            {activity.mobilityMoves.length ? (
+              <div className="space-y-1.5">
+                {activity.mobilityMoves.map((move, index) => (
+                  <div key={move.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_auto] items-center gap-1.5 rounded-lg border border-white/8 bg-black/20 p-1.5">
+                    <Input
+                      aria-label={`Move ${index + 1} name`}
+                      value={move.name}
+                      placeholder="Stretch / drill"
+                      onChange={(e) => update({ mobilityMoves: activity.mobilityMoves.map((m) => m.id === move.id ? { ...m, name: e.target.value } : m) })}
+                      className="h-9 border-white/8 bg-black/25 text-sm"
+                    />
+                    <Input
+                      aria-label={`Move ${index + 1} prescription`}
+                      value={move.prescription}
+                      placeholder="2 × 30s"
+                      onChange={(e) => update({ mobilityMoves: activity.mobilityMoves.map((m) => m.id === move.id ? { ...m, prescription: e.target.value } : m) })}
+                      className="h-9 border-white/8 bg-black/25 text-sm"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Remove move ${index + 1}`}
+                      onClick={() => update({ mobilityMoves: activity.mobilityMoves.filter((m) => m.id !== move.id) })}
+                      className="h-9 w-9 text-white/65 hover:text-red-300"
+                    >
+                      <X className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-white/65">Tap + Add move to build a mobility sequence.</p>}
           </div>
         ) : null}
         {mobilitySessionCard && <label className="field-label block">Your notes<Textarea aria-label="Your activity notes" value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder="Feel, pain, terrain — anything useful" className="mt-1 min-h-12 border-white/8 bg-black/20" /></label>}
@@ -1371,9 +1949,9 @@ function CardioEditor({
           }}
           className={activity.completed ? "border-[var(--lime)]/25 bg-[var(--lime)]/8 text-[var(--lime)]" : "border-white/10 bg-white/[0.025] text-white"}
         >
-          <Check />{activity.completed ? " Activity complete" : (isQuickLog || (activity.activityType === "circuit" && activity.segments?.length)) ? <> Mark complete<span className="sr-only">: {activity.name}</span></> : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
+          <Check />{activity.completed ? " Activity complete" : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
         </Button>}
-        {style === "efforts" && <p className="text-xs text-white/50">Complete each effort above. Unfinished efforts stay incomplete when you finish the workout.</p>}
+        {style === "efforts" && <p className="text-xs text-white/60">Complete each effort above. Unfinished efforts stay incomplete when you finish.</p>}
       </CardContent>
     </Card>
   );
@@ -1425,6 +2003,7 @@ export function WorkoutEditor({
   const [finishError, setFinishError] = useState("");
   const [renaming, setRenaming] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [activityPickerOpen, setActivityPickerOpen] = useState(false);
   const [collapsedBlockIds, setCollapsedBlockIds] = useState<string[]>([]);
   const [openActivityIds, setOpenActivityIds] = useState<string[]>(() => quickLogActivityId ? [quickLogActivityId] : []);
   const [focusMode, setFocusMode] = useState(false);
@@ -1655,7 +2234,7 @@ export function WorkoutEditor({
     const index = order.findIndex(block => block.id === id);
     const move = (direction: "up" | "down") => {
       const next = moveBlock(workout, id, direction);
-      if (next !== workout) { commitUpdate(next); toast.success(direction === "up" ? "Moved up" : "Moved down"); }
+      if (next !== workout) commitUpdate(next);
     };
     return { canMoveUp: index > 0, canMoveDown: index >= 0 && index < order.length - 1, onMoveUp: () => move("up"), onMoveDown: () => move("down") };
   };
@@ -1697,9 +2276,6 @@ export function WorkoutEditor({
 
   const progress = workoutProgressCopy(workout);
   const reviewWorkout = finishCandidate ?? workout;
-  const duplicateEntries = useMemo(() => duplicateExerciseEntries(reviewWorkout, state.exerciseAliases), [reviewWorkout, state.exerciseAliases]);
-  const formatDuplicates = (entries: Array<{ name: string; count: number }>) =>
-    entries.map(({ name, count }) => count === 2 ? `“${name}” appears twice` : `“${name}” appears ${count} times`).join("; ");
   const warnDuplicateName = (targetWorkout: WorkoutSession, changedName?: string) => {
     const entries = duplicateExerciseEntries(targetWorkout, state.exerciseAliases);
     if (!entries.length) return;
@@ -1715,7 +2291,6 @@ export function WorkoutEditor({
   const unusual = unusualWorkoutWarning(reviewWorkout);
   const skippedSets = reviewWorkout.exercises.reduce((sum,e)=>sum+e.sets.filter(s=>s.skipped&&!s.completed).length,0);
   const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.completed && !set.skipped).length, 0);
-  const unfinishedActivities = reviewWorkout.cardio.filter(activityStillOpen).length;
   const differences = useMemo(() => finishOpen ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
   const pendingActuals = unconfirmedActualActivities(workout);
   const updateReviewWorkout = (update: Partial<WorkoutSession>) => {
@@ -1761,9 +2336,9 @@ export function WorkoutEditor({
         <Button variant="ghost" size="icon-sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 min-w-11 shrink-0 text-white/80 hover:bg-white/8 hover:text-white" aria-label={backLabel} title={backLabel}><ArrowLeft className="size-5 shrink-0" /></Button>
         <div className="workout-header-title min-w-0 flex-1 overflow-hidden">
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...workout, name: event.target.value })} onBlur={() => setRenaming(false)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === "Escape") setRenaming(false); }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
-          <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"} · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved"}</span></p>
+          <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"}{(demoMode || saveStatus === "error" || saveStatus === "saving") ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></> : null}</p>
         </div>
-        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="icon-sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 min-w-11 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 min-w-11 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Activity /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setRenaming(true)}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem disabled={demoMode} onSelect={() => onSaveTemplate(latestWorkout.current)}>Save as template</DropdownMenuItem>}<DropdownMenuItem onSelect={() => openFinish(true)}>{finishLabel}</DropdownMenuItem>{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 bg-[var(--lime)] px-3 text-[#11140d]">Done</Button></div>
+        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="icon-sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 min-w-11 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 min-w-11 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Activity /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setRenaming(true)}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem disabled={demoMode} onSelect={() => onSaveTemplate(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 bg-[var(--lime)] px-3 text-[#11140d]">Done</Button></div>
       </header>
 
       <ExerciseSubstitution returnFocus={substitutionAnchor} exercise={workout.exercises.find(e=>e.id===substitutionId)??null} state={state} onClose={()=>setSubstitutionId(null)} onSelect={(name, opts)=>{const next=substituteExercise(latestWorkout.current,substitutionId!,name,state.settings.defaultUnit,opts);commitUpdate(next);warnDuplicateName(next,name);setSubstitutionId(null);toast.success(opts.reason === "gym_busy" ? "Swapped for busy gym; original kept in Coach plan" : "Replacement added; previous sets preserved");}} />
@@ -1772,7 +2347,7 @@ export function WorkoutEditor({
       <div className="workout-main mx-auto w-full max-w-4xl space-y-4 px-3 pb-40 sm:px-6">
         {workout.coachNotes?.trim() && <CoachCue text={workout.coachNotes} label="Session coach cue" />}
         <details className="log-notes session-personal-notes">
-          <summary>{workout.notes.trim() ? `Your session notes · ${workout.notes.trim().slice(0, 42)}${workout.notes.trim().length > 42 ? "…" : ""}` : "Add your session notes"}</summary>
+          <summary>{workout.notes.trim() ? `Note · ${workout.notes.trim().slice(0, 42)}${workout.notes.trim().length > 42 ? "…" : ""}` : "Note"}</summary>
           <Textarea
             value={workout.notes}
             onChange={(event) => commitUpdate({ ...latestWorkout.current, notes: event.target.value, updatedAt: new Date().toISOString() })}
@@ -1808,6 +2383,8 @@ export function WorkoutEditor({
                   defaultUnit={state.settings.defaultUnit}
                   barWeightLb={state.settings.barWeightLb}
                   barWeightKg={state.settings.barWeightKg}
+                  defaultWeightStepLb={state.settings.defaultWeightStepLb}
+                  defaultWeightStepKg={state.settings.defaultWeightStepKg}
                   collapsed={collapsedBlockIds.includes(block.exercise.id)}
                   onToggleCollapse={() => setCollapsedBlockIds((ids) => ids.includes(block.exercise.id) ? ids.filter((id) => id !== block.exercise.id) : [...ids, block.exercise.id])}
                   onCollapseOthers={workout.exercises.length + workout.cardio.length > 1 ? () => collapseOthers(block.exercise.id) : undefined}
@@ -1871,13 +2448,35 @@ export function WorkoutEditor({
           ><Dumbbell /> Add exercise</Button>
           <Button
             variant="outline"
-            onClick={() => {
-              const activity = makeCardio("other");
-              commitUpdate({ ...workout, cardio: [...workout.cardio, activity], blockOrder: [...workout.blockOrder, { type: "activity", id: activity.id }] });
-            }}
+            onClick={() => setActivityPickerOpen(true)}
             className="h-12 border-white/10 bg-white/[0.025] text-white hover:bg-white/6"
           ><Activity /> Add activity</Button>
         </div>
+
+        <Dialog open={activityPickerOpen} onOpenChange={setActivityPickerOpen}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] text-white sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Add activity</DialogTitle>
+              <DialogDescription className="text-white/60">Choose an activity type to add to this workout.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
+              {[...QUICK_LOG_OPTIONS, { type: "other" as const, label: "Other activity" }].map((option) => (
+                <Button
+                  key={option.type}
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const activity = makeCardio(option.type as CardioEntry["activityType"]);
+                    commitUpdate({ ...latestWorkout.current, cardio: [...latestWorkout.current.cardio, activity], blockOrder: [...latestWorkout.current.blockOrder, { type: "activity", id: activity.id }] });
+                    setOpenActivityIds((ids) => ids.includes(activity.id) ? ids : [...ids, activity.id]);
+                    setActivityPickerOpen(false);
+                  }}
+                  className="min-h-11 justify-start border-white/12 bg-white/[0.03] px-3 text-left text-white hover:bg-white/10"
+                >{option.label}</Button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <div className="flex items-center justify-between gap-3 pt-3">
           {onDiscard && <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
@@ -1885,8 +2484,8 @@ export function WorkoutEditor({
               <Button variant="ghost" className="min-h-11 min-w-11 text-red-200 hover:bg-red-400/10 hover:text-red-100"><Trash2 /> Discard</Button>
             </AlertDialogTrigger>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
-              <AlertDialogHeader><AlertDialogTitle>Discard this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">The active session will be removed. This cannot be undone after you leave the page.</AlertDialogDescription></AlertDialogHeader>
-              <AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep workout</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { setRestUntil(null); setDiscardOpen(false); onDiscard(); }}>Discard</AlertDialogAction></AlertDialogFooter>
+              <AlertDialogHeader><AlertDialogTitle>{workout.startedFromPlan ? "Return this workout to your planned queue?" : "Discard this workout?"}</AlertDialogTitle><AlertDialogDescription className="text-white/60">{workout.startedFromPlan ? "Your progress in this session will be cleared and the planned workout will return to Today." : "The active session will be removed. You can undo right after discarding."}</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep workout</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => { setRestUntil(null); setDiscardOpen(false); onDiscard(); }}>{workout.startedFromPlan ? "Return to planned" : "Discard"}</AlertDialogAction></AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>}
           <AlertDialog open={actualsPromptOpen} onOpenChange={(open) => { if (!finishing) setActualsPromptOpen(open); }}>
@@ -1898,7 +2497,7 @@ export function WorkoutEditor({
           <AlertDialog open={finishOpen} onOpenChange={open => { if (!finishing) setFinishOpen(open); if (!open) { setFinishCandidate(null); acknowledgedActuals.current = null; } if (!open && finishFromMenu.current) queueMicrotask(() => { workoutOptionsRef.current?.focus(); finishFromMenu.current = false; }); }}>
             <Button onClick={() => openFinish(false)} className="h-12 bg-[var(--lime)] px-6 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Check /> {finishLabel}</Button>
             <AlertDialogContent onCloseAutoFocus={(event) => { if (!finishFromMenu.current) return; event.preventDefault(); workoutOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] p-4 text-white sm:p-6">
-              <AlertDialogHeader><AlertDialogTitle>{finishLabel}</AlertDialogTitle><AlertDialogDescription className="text-white/60">{workoutCompletionSummary(reviewWorkout)}{duplicateEntries.length ? ` ${formatDuplicates(duplicateEntries)} — the sets stay separate.` : ""}{unfinishedSets + unfinishedActivities > 0 ? ` ${unfinishedSets ? `${unfinishedSets} unfinished set${unfinishedSets === 1 ? "" : "s"}` : ""}${unfinishedSets && unfinishedActivities ? " and " : ""}${unfinishedActivities ? `${unfinishedActivities} unfinished activit${unfinishedActivities === 1 ? "y" : "ies"}` : ""} will remain marked incomplete in history.` : skippedSets ? ` ${skippedSets} ${skippedSets === 1 ? "set" : "sets"} explicitly skipped.` : " Everything is complete."}</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogHeader><AlertDialogTitle>{finishLabel}</AlertDialogTitle><AlertDialogDescription className="text-white/60">{workoutCompletionSummary(reviewWorkout)}{unfinishedSets > 0 ? ` ${unfinishedSets} unfinished ${unfinishedSets === 1 ? "set" : "sets"} will stay incomplete in history.` : skippedSets ? ` ${skippedSets} ${skippedSets === 1 ? "set" : "sets"} skipped.` : " Everything is complete."}</AlertDialogDescription></AlertDialogHeader>
               {unusual && <p role="status" className="activity-warning">{unusual}</p>}
               {reviewWorkout.cardio.flatMap(activity => { const mismatch = segmentMismatch(activity); return mismatch ? [{ activity, mismatch }] : []; }).map(({ activity, mismatch }) => <p key={activity.id} role="note" className="activity-warning">{activity.name}: {mismatch.message}</p>)}
               <div className="finish-review">
@@ -1957,8 +2556,12 @@ export function WorkoutEditor({
                   <label className="field-label">Notes · optional<Textarea value={reviewWorkout.notes} onChange={(event) => updateReviewWorkout({ notes: event.target.value })} placeholder="How it felt, anything changed…" className="mt-2 min-h-[5.25rem] border-white/8 bg-black/20" /></label>
                 </div>
                 <WorkoutVolume workout={reviewWorkout} unit={state.settings.defaultUnit} />
-                {differences.length > 0 && <details className="log-notes" open><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
-                {unfinishedSets + unfinishedActivities > 0 && <details className="log-notes"><summary>Review unfinished work ({unfinishedSets + unfinishedActivities})</summary><ul className="space-y-2 py-2 text-sm text-white/65">{reviewWorkout.exercises.filter((exercise) => exercise.sets.some((set) => !set.completed && !set.skipped)).map((exercise) => <li key={exercise.id}>{exercise.name}: {exercise.sets.filter((set) => !set.completed && !set.skipped).length} sets incomplete</li>)}{reviewWorkout.cardio.filter(activityStillOpen).map((activity) => <li key={activity.id}>{activity.name}: incomplete</li>)}</ul></details>}
+                {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
+                {onSaveTemplate && !demoMode && (
+                  <Button type="button" variant="outline" disabled={finishing} onClick={() => onSaveTemplate(finishCandidate ?? latestWorkout.current)} className="min-h-11 w-full justify-center border-white/12 bg-white/[0.03] text-white hover:bg-white/8">
+                    Save as template
+                  </Button>
+                )}
               </div>
               {finishError && <p role="alert" className="text-sm text-red-200">{finishError}</p>}
               <AlertDialogFooter><AlertDialogCancel disabled={finishing} className="border-white/10 bg-transparent text-white">{isEditingHistory ? "Keep editing" : "Keep training"}</AlertDialogCancel><AlertDialogAction disabled={finishing} onClick={async event => { event.preventDefault(); setFinishing(true); setFinishError(""); try { const committed = await onFinish(finishCandidate ?? latestWorkout.current); if (committed !== false) { setRestUntil(null); setFinishOpen(false); setFinishCandidate(null); } } catch { setFinishError("Could not save. Your editable workout is retained. Retry, or keep training and export a backup from Settings."); } finally { setFinishing(false); } }} className="bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90">{unusualSaveLabel(unusual, finishing, finishLabel)}</AlertDialogAction></AlertDialogFooter>

@@ -82,7 +82,7 @@ test("history counts completed work, skips, and singular labels the same way as 
     makeSet("lb", { skipped: true }),
   ];
   assert.equal(summarizeWorkout(workout), "1 exercise · 1 completed set");
-  assert.deepEqual(exerciseSetProgress(workout.exercises[0].sets), { done: 1, total: 2, skippedOnly: false });
+  assert.deepEqual(exerciseSetProgress(workout.exercises[0].sets), { done: 1, total: 2, workingOnly: false, skippedOnly: false });
   const only = makeWorkout("lb", 60);
   only.exercises[0].sets = [makeSet("lb", { completed: true, actualReps: "8", actualWeight: 40 })];
   assert.equal(summarizeWorkout(only), "1 exercise · 1 completed set");

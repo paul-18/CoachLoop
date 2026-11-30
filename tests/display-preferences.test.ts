@@ -53,9 +53,11 @@ test("additional weekly activity cards use completed evidence only and exclude f
 test("hidden Progress sections disappear while Modify Progress always remains available", () => {
   const state=defaultState();
   const draw=()=>renderToStaticMarkup(createElement(ProgressView,{state,onUpdateSettings:noop,onLogBodyweight:noop,onSaveWaist:noop,onChangeActivityType:noop}));
-  assert.match(draw(),/Lift balance/);
+  assert.doesNotMatch(draw(),/Best lifts/);
+  state.settings.progressSections=["balance"];
+  assert.match(draw(),/Best lifts/);
   state.settings.progressSections=["weekly"];
-  let html=draw();assert.doesNotMatch(html,/Lift balance|Strength coverage|Exercise trend|Waist tracking|Monthly review/);assert.match(html,/Modify Progress/);
+  let html=draw();assert.doesNotMatch(html,/Best lifts|Strength coverage|Exercise trend|Waist tracking|Monthly review/);assert.match(html,/Modify Progress/);
   state.settings.progressSections=[];html=draw();assert.match(html,/Modify Progress/);assert.doesNotMatch(html,/Last 7 days/);
 });
 
@@ -65,7 +67,7 @@ test("theme and display selections round-trip through backups including intentio
   const restored=mergeRestoredState(defaultState(),prepareLoadedState(JSON.parse(JSON.stringify(state))));
   assert.equal(restored.settings.colorTheme,"peach");assert.deepEqual(restored.settings.weeklyCards,[]);assert.deepEqual(restored.settings.progressSections,["coverage"]);assert.equal(JSON.stringify(restored.workouts),before);
   const old=prepareLoadedState(defaultState());assert.deepEqual(weeklyCards(old).map(card=>card.id),DEFAULT_WEEKLY_CARDS);
-  assert.ok(DEFAULT_PROGRESS_SECTIONS.includes("balance"));
+  assert.ok(DEFAULT_PROGRESS_SECTIONS.includes("trends"));
   for(const change of [{colorTheme:"unknown"},{weeklyCards:["unknown"]},{progressSections:["unknown"]},{weeklyCards:["run","run"]}]) assert.throws(()=>prepareLoadedState({...state,settings:{...state.settings,...change}}));
 });
 

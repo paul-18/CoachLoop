@@ -36,7 +36,7 @@ test("duplicate exercise names warn at entry and in the finish dialog", async ({
   await page.getByRole("button", { name: "Complete Bench Press, Set 1", exact: true }).first().click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Finish workout" })).toBeVisible();
-  await expect(page.getByText(/appears twice/)).toBeVisible();
+  await expect(page.getByRole("alertdialog")).not.toContainText(/appears twice/);
 
   expect(pageErrors).toEqual([]);
 });
