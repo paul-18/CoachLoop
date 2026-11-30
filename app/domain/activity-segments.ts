@@ -471,3 +471,29 @@ export function duplicateSegmentOrGroup(segments: readonly ActivitySegment[], un
   const after = units.slice(index + 1).flatMap(u => u.segments);
   return [...before, ...cloned, ...after];
 }
+
+/** Moves a standalone interval across rendered blocks so repeat groups remain contiguous instead of being split per iteration. */
+export function moveUngroupedSegmentAcrossBlocks(segments: readonly ActivitySegment[], segmentId: string, direction: -1 | 1): ActivitySegment[] {
+  const blocks: Array<{ kind: "single"; segment: ActivitySegment } | { kind: "group"; groupId: string; segments: ActivitySegment[] }> = [];
+  const seenGroups = new Map<string, { kind: "group"; groupId: string; segments: ActivitySegment[] }>();
+  for (const segment of segments) {
+    if (!segment.groupId) {
+      blocks.push({ kind: "single", segment });
+      continue;
+    }
+    let group = seenGroups.get(segment.groupId);
+    if (!group) {
+      group = { kind: "group", groupId: segment.groupId, segments: [] };
+      seenGroups.set(segment.groupId, group);
+      blocks.push(group);
+    }
+    group.segments.push(segment);
+  }
+  const index = blocks.findIndex(block => block.kind === "single" && block.segment.id === segmentId);
+  if (index < 0) return [...segments];
+  const target = index + direction;
+  if (target < 0 || target >= blocks.length) return [...segments];
+  const next = [...blocks];
+  [next[index], next[target]] = [next[target]!, next[index]!];
+  return next.flatMap(block => block.kind === "single" ? [block.segment] : block.segments);
+}

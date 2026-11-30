@@ -43,6 +43,7 @@ body { margin: 0; min-height: 100dvh; max-width: 100%; background: radial-gradie
 button, input, textarea, select { font: inherit; } button { touch-action: manipulation; } ::selection { background: rgba(var(--theme-accent-rgb),.28); color: #fff; }
 select[data-slot="native-select"] { -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important; background-image: none !important; }
 select[data-slot="native-select"]::-ms-expand { display: none; }
+select[data-slot="native-select"]::picker-icon { display: none; }
 [data-slot="dropdown-menu-content"] { background-color: #1c1f1b !important; }
 .skip-link { position: fixed; top: max(12px, var(--app-safe-top)); left: 12px; z-index: 100; width: 1px; height: 1px; padding: 10px 16px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border-radius: 12px; background: var(--lime); color: #11140d; font-size: .875rem; font-weight: 800; text-decoration: none; box-shadow: 0 10px 28px rgba(0,0,0,.45); transform: translateY(-200%); }
 .skip-link:focus, .skip-link:focus-visible { width: auto; height: auto; overflow: visible; clip-path: none; transform: translateY(0); outline: 2px solid #fff; outline-offset: 2px; }

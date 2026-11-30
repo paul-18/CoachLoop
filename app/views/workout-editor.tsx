@@ -36,7 +36,7 @@ import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentOrGroup, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
@@ -957,9 +957,13 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     const nextSegments = segments.map(segment => {
       if (segment.id !== id) return segment;
       const next: ActivitySegment = { ...segment, ...change };
+      if (next.kind === "rest") {
+        next.plannedDistanceM = null;
+        next.actualDistanceM = null;
+      }
       if ((segment.status === "completed" || segment.status === "modified") && !("status" in change)) {
-        if ("actualDurationSec" in change || "actualDistanceM" in change || "plannedDurationSec" in change || "plannedDistanceM" in change) {
-          next.status = "modified";
+        if ("actualDurationSec" in change || "actualDistanceM" in change) {
+          next.status = next.actualDurationSec == null && next.actualDistanceM == null ? "completed" : "modified";
         }
       }
       return next;
@@ -968,7 +972,21 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     const reopen = change.status === "unknown" || (change.status === "skipped" && !hasDone);
     update(nextSegments, opts ?? (reopen ? { completed: false } : undefined));
   };
-  const expandedPart = (segment: ActivitySegment, index: number, word: string) => <div className="activity-stepper-expanded">
+  const parsedPlanSegments = useMemo(
+    () => (segments.length === 0 && activity.intervals ? parsePlanTextToSegments(activity.intervals) : null),
+    [segments.length, activity.intervals],
+  );
+  const buildFromPlan = () => {
+    if (!parsedPlanSegments) return;
+    const previous = segmentsRef.current;
+    update(parsedPlanSegments);
+    toast(`Built ${parsedPlanSegments.length} ${unitWordPlural} from plan`, {
+      action: { label: "Undo", onClick: () => update(previous) },
+    });
+  };
+  const expandedPart = (segment: ActivitySegment, index: number, word: string) => {
+    const isCompleted = segment.status === "completed" || segment.status === "modified";
+    return <div className="activity-stepper-expanded">
     <div className="stepper-plan-fields">
       <label className="field-label">Kind<NativeSelect aria-label={`${word} ${index + 1} kind`} value={segment.kind} onChange={event => updateOne(segment.id, { kind: event.target.value as ActivitySegment["kind"] })}><NativeSelectOption value="run">Run</NativeSelectOption><NativeSelectOption value="walk">Walk</NativeSelectOption><NativeSelectOption value="rest">Rest</NativeSelectOption><NativeSelectOption value="other">Other</NativeSelectOption></NativeSelect></label>
       <label className="field-label">Plan m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} plan time`} valueSec={segment.plannedDurationSec} onCommit={(sec) => updateOne(segment.id, { plannedDurationSec: sec })} /></label>
@@ -983,8 +1001,24 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       {labelError && <p role="alert" className="text-xs text-amber-100">{labelError}</p>}
     </div>
     <div className="stepper-actual-fields">
-      <label className="field-label">Actual m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} actual time`} valueSec={segment.actualDurationSec ?? segment.plannedDurationSec} placeholder={formatMmSs(segment.plannedDurationSec) || "—"} onCommit={(sec) => updateOne(segment.id, { actualDurationSec: sec })} /></label>
-      {segment.kind !== "rest" && <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, { actualDistanceM })} /></label>}
+      <label className="field-label">Actual m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} actual time`} valueSec={segment.actualDurationSec ?? segment.plannedDurationSec} placeholder={formatMmSs(segment.plannedDurationSec) || "—"} onCommit={(sec) => {
+        if (sec === null) {
+          updateOne(segment.id, {
+            actualDurationSec: null,
+            ...(isCompleted && segment.actualDistanceM == null ? { status: "completed" as const } : {}),
+          });
+          return;
+        }
+        if (sec === segment.plannedDurationSec && segment.actualDurationSec == null) return;
+        updateOne(segment.id, {
+          actualDurationSec: sec,
+          ...(isCompleted ? { status: "modified" as const } : {}),
+        });
+      }} /></label>
+      {segment.kind !== "rest" && <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, {
+        actualDistanceM,
+        ...(isCompleted ? { status: actualDistanceM == null && segment.actualDurationSec == null ? ("completed" as const) : ("modified" as const) } : {}),
+      })} /></label>}
     </div>
     <span className="segment-status">{statusText(segment)}</span>
     <div className="segment-row-actions">
@@ -994,6 +1028,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       <Button type="button" variant="ghost" aria-label={`Remove ${word.toLowerCase()} ${index + 1}`} onClick={() => { const removed = segment; const at = segments.indexOf(segment); update(segments.filter(item => item.id !== segment.id)); if (expandedId === segment.id) setExpandedId(null); toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const next = [...currentSegments]; next.splice(Math.min(at, currentSegments.length), 0, removed); update(next); } } }); }}><Trash2 /></Button>
     </div>
   </div>;
+  };
   const partCard = (segment: ActivitySegment, index: number, word: string, showInlineDone = true) => <div key={segment.id} className={`activity-stepper-part interval-rail-${segmentPhase(segment, segments)} ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""}`}>
     <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`${word} ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
       <span className="stepper-part-index">{index + 1}</span>
@@ -1031,6 +1066,15 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     </div>;
   };
   return <section className="activity-stepper grouped-activity-stepper" aria-label={`${unitWord}s for ${activity.name}`}>
+    {parsedPlanSegments && segments.length === 0 && (
+      <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
+        <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
+        <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
+        <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+          Build intervals
+        </Button>
+      </div>
+    )}
     <div className="stepper-progress" aria-label={`${unitWord} progress`}>
       <span className="stepper-position">{currentUnit ? unitPosition(currentUnit, currentUnitIndex) : units.length ? `All ${units.length} ${resolvedWord} resolved · ${counts.done} done${counts.skipped ? ` · ${counts.skipped} skipped` : ""}` : "Nothing added yet"}</span>
       <span className="stepper-dots" role="img" aria-label={`${doneUnits} of ${units.length} ${resolvedWord} done`}>{units.map((unit, index) => <span key={unit.key} className={`stepper-dot ${unitDotClass(unit)} ${index === currentUnitIndex ? "is-current" : ""}`} title={`${unitTitle(unit)}: ${unit.segments.map(segmentPlanText).join(" · ")}`} />)}</span>
@@ -1221,8 +1265,8 @@ function ActivityStepper({
         next.actualDistanceM = null;
       }
       if ((segment.status === "completed" || segment.status === "modified") && !("status" in change)) {
-        if ("actualDurationSec" in change || "actualDistanceM" in change || "plannedDurationSec" in change || "plannedDistanceM" in change) {
-          next.status = "modified";
+        if ("actualDurationSec" in change || "actualDistanceM" in change) {
+          next.status = next.actualDurationSec == null && next.actualDistanceM == null ? "completed" : "modified";
         }
       }
       return next;
@@ -1434,16 +1478,17 @@ function ActivityStepper({
                   const units = segmentUnits(segments);
                   const unitIdx = units.findIndex(u => !u.groupId && u.segments[0]?.id === segment.id);
                   const unitKey = unitIdx >= 0 ? units[unitIdx]!.key : null;
+                  const blockIdx = renderedBlocks.findIndex(block => block.kind === "single" && block.segment.id === segment.id);
                   return (
                     <>
                       <DropdownMenuItem className="min-h-11" onSelect={() => {
                         if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey), { completed: false });
                       }}>Duplicate interval</DropdownMenuItem>
-                      <DropdownMenuItem className="min-h-11" disabled={unitIdx <= 0} onSelect={() => {
-                        if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, -1));
+                      <DropdownMenuItem className="min-h-11" disabled={blockIdx <= 0} onSelect={() => {
+                        update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1));
                       }}>Move up</DropdownMenuItem>
-                      <DropdownMenuItem className="min-h-11" disabled={unitIdx === -1 || unitIdx >= units.length - 1} onSelect={() => {
-                        if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, 1));
+                      <DropdownMenuItem className="min-h-11" disabled={blockIdx < 0 || blockIdx >= renderedBlocks.length - 1} onSelect={() => {
+                        update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1));
                       }}>Move down</DropdownMenuItem>
                     </>
                   );

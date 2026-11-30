@@ -1,5 +1,10 @@
 # Changelog
 
+## v134 — release
+
+- **Loop 2 Final Polish**: Fixed History segmented run `"Walking only: Not recorded · Not recorded"` regression, added contiguous-block reordering (`moveUngroupedSegmentAcrossBlocks`) so moving Warm-up/Cool-down across a repeat group never splits iterations, prevented completed segment `Plan` edits from corrupting `status` to `"modified"` with null actuals, brought `GroupedActivityStepper` (`swim`/`circuit`) up to `C3`/`C4`/`Build intervals` parity, and removed double `<select>` dropdown triangles in `NativeSelect`.
+- **Tests & verification**: Added `tests/v134-bugfixes.test.ts` and release notes at `docs/releases/V134-UPDATE-NOTES.md`.
+
 ## v133 — release
 
 - **Loop 1 Code & Live PWA Fixes (`C1`–`C12`, `B1`–`B7`)**: Fixed plan-origin leakage on repeated/replanned/active-template drafts (`C1`), activity-type change sanitization for `circuit`/`force` (`C2`), `IntervalTimeInput` mid-keystroke rewrite + uncompleted-pattern editing + `Did different?` restore + Undo reopen (`C3`–`C7`), plain-text interval parser edge cases + recovery walk rail (`C8`, `B2`), `+{step}` bodyweight/unit preservation (`C9`), Coach brief tab persistence across check-in actions (`C10`), Bike `speedKmh` History display + CSV/txt export + calendar scroll (`C11`), Finish dialog unfinished-activity summary (`B3`), 2-row `Templates` cards eliminating `Start`/`Preview` overlap (`B1`), Calendar `View session` styling (`B5`), unlogged interval display cleanup (`B6`), and WebKit overflow/dropdown/`<select>`/dialog polish (`C12`, `B7`).
