@@ -1,5 +1,12 @@
 # Changelog
 
+## v131 — release
+
+- **Focused Coach Brief & Template UX**: Added direct `Plan 2–5 workouts` and `Design templates` buttons on Coach (`coach-view.tsx`), tailored `buildCoachPrompt` in `templates` mode to emphasize athlete profile, goals, benchmarks, existing templates, equipment, constraints, and optional training log while omitting daily readiness (`Energy`/`Sleep`/`Soreness`) and queued plans, decluttered `CoachDialog`, and raised form/helper contrast.
+- **Live Exercise Header & Planned Cards**: Shifted `rest` badge, Swap, Collapse, and Options controls right with compact mobile horizontal widths (`globals.css`) to give exercise titles more breathing room; restructured `.plan-card` into clean full-width title + action rows on mobile.
+- **Bodyweight History**: Added **Bodyweight history** inside Progress (`progress-view.tsx`, `use-progress-actions.ts`) with chronological weigh-ins, per-entry deltas, inline Edit (weight/unit/date), and Remove + toast Undo.
+- **Tests & verification**: Added unit and WebKit E2E coverage in `tests/v131-ux-and-bodyweight.test.ts` and `e2e/v131-ux-and-bodyweight.spec.ts`.
+
 ## v130 — release
 
 - **iPhone 17 UI & Finish layout**: Replaced verbose live workout Back text with an icon-only back button (`aria-label` retained) and scaled workout titles (`0.95rem`); gave notes textareas `min-h-[5.25rem]` with bottom clearance (`py-3`, `resize-y`) and tightened Finish Workout dialog padding & `V. hard` chips to eliminate mobile text clipping; compacted `.plan-card` planned workout cards, wrapped `.today-streak-link`, and stacked `.split-next-card` with quick `Preview`/`Edit` links.

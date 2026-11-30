@@ -1,25 +1,46 @@
 import { toast } from "sonner";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { coverageExerciseKey, type MuscleGroup } from "../domain/training-coverage";
-import { localDate, uid, type Unit, type TrainingState, type CardioEntry, type WaistEntry } from "../domain/training-types";
+import { localDate, uid, type BodyweightEntry, type Unit, type TrainingState, type CardioEntry, type WaistEntry } from "../domain/training-types";
 import { formatDate } from "../views/shared";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 
 export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrainingPersistence>, "setState">) {
-  const logBodyweight = (weight: number, unit: Unit, date: string) => {
+  const logBodyweight = (weight: number, unit: Unit, date: string, editingId?: string) => {
     if (!validMeasurementDate(date) || date > localDate()) return toast.error("Use a valid date that is not in the future");
     const updatedAt = new Date().toISOString();
     setState((current) => {
-      const existing = current.bodyweightEntries.find((entry) => entry.date === date);
-      const entry = { id: existing?.id ?? uid("bodyweight"), date, weight, unit, updatedAt };
+      const existingByDate = current.bodyweightEntries.find((entry) => entry.date === date);
+      const id = editingId ?? existingByDate?.id ?? uid("bodyweight");
+      const entry = { id, date, weight, unit, updatedAt };
+      const filtered = current.bodyweightEntries.filter((item) => item.id !== editingId && item.date !== date);
       return {
         ...current,
-        bodyweightEntries: existing
-          ? current.bodyweightEntries.map((item) => item.id === existing.id ? entry : item)
-          : [...current.bodyweightEntries, entry],
+        bodyweightEntries: [...filtered, entry],
       };
     });
-    toast.success(`Bodyweight logged for ${formatDate(date)}`);
+    toast.success(editingId ? `Bodyweight updated for ${formatDate(date)}` : `Bodyweight logged for ${formatDate(date)}`);
+  };
+
+  const deleteBodyweight = (entry: BodyweightEntry) => {
+    setState((current) => ({
+      ...current,
+      bodyweightEntries: current.bodyweightEntries.filter((item) => item.id !== entry.id),
+    }));
+    toast("Bodyweight entry removed", {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          setState((current) => ({
+            ...current,
+            bodyweightEntries: [
+              ...current.bodyweightEntries.filter((item) => item.id !== entry.id && item.date !== entry.date),
+              { ...entry, updatedAt: new Date().toISOString() },
+            ],
+          }));
+        },
+      },
+    });
   };
 
   const updateSettings = (update: (settings: TrainingState["settings"]) => TrainingState["settings"]) =>
@@ -45,5 +66,5 @@ export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrain
     }));
     toast.success(target ? `Mapped ${name}` : `Reset mapping for ${name}`);
   };
-  return { logBodyweight, updateSettings, changeActivityType, saveWaist, updateLoadIncrement, saveMuscleMapping };
+  return { logBodyweight, deleteBodyweight, updateSettings, changeActivityType, saveWaist, updateLoadIncrement, saveMuscleMapping };
 }

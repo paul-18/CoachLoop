@@ -339,6 +339,49 @@ export const buildCoachPrompt = (
 ${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
+  if (options.planKind === "templates") {
+    const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
+    const existingTemplates = state.workouts
+      .filter((workout) => workout.status === "planned" && workout.isTemplate === true)
+      .map((workout) => `- ${workout.name}`);
+    const templateOpening = options.mode === "new" || Boolean(state.coachProfile.trim())
+      ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
+      : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
+    const historyBlock = options.includeRecentHistory
+      ? `\n\nRECENT TRAINING REFERENCE — LAST ${options.days || 14} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}`
+      : "";
+    return `${templateOpening}
+
+CURRENT DATE
+${today}
+
+GOALS — RANKED IN PRIORITY ORDER
+${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}
+
+RECORDED STRENGTH BENCHMARKS — ALL TIME
+${records.length ? records.join("\n") : "- No recorded strength PRs yet"}
+
+LATEST BODYWEIGHT
+${bodyweight ? `- ${bodyweight.date}: ${bodyweight.weight} ${bodyweight.unit} (use this dated measurement over older profile estimates)` : "- Not logged"}
+
+${waist ? `LATEST WAIST\n- ${waist.date}: ${Number(waist.cm.toFixed(2))} cm\n\n` : ""}EXISTING SAVED TEMPLATES
+${existingTemplates.length ? existingTemplates.join("\n") : "- None saved"}
+
+TEMPLATE REQUIREMENTS
+- Number of templates: ${count}
+- Split / routine style: ${options.templateStyle?.trim() || "Not specified — choose the cleanest split for my goals"}
+- Target session length: ${options.templateDuration?.trim() || options.timeAvailable || "Not specified"}
+- Equipment available: ${options.equipment || "See athlete profile"}
+- Injuries, avoidances, or constraints: ${options.restrictions || "None provided"}${options.emphasis?.trim() ? `\n- Focus & priorities: ${options.emphasis.trim()}` : ""}${historyBlock}
+
+REQUEST
+${coachRequestText(options)}
+
+${coachOutputDirective(options)}
+
+${FITLOG_V3_INSTRUCTIONS}`;
+  }
+
   return `${opening}
 
 CURRENT DATE

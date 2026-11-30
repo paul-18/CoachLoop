@@ -311,6 +311,7 @@ export interface CoachOptions {
   planSchedule?: string;
   templateStyle?: string;
   templateDuration?: string;
+  includeRecentHistory?: boolean;
 }
 
 export const uid = (prefix = "id") => {

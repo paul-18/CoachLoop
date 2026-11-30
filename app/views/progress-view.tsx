@@ -3,7 +3,7 @@
 "use client";
 import { useLocalDay } from "../pwa/use-local-day";
 
-import { Activity, Backpack, BarChart3, ChevronLeft, ChevronRight, ChevronDown, Footprints, RotateCcw, Save, Scale, Waves, X } from "lucide-react";
+import { Activity, Backpack, BarChart3, ChevronLeft, ChevronRight, ChevronDown, Footprints, Pencil, RotateCcw, Save, Scale, Trash2, Waves, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { validMeasurementDate } from "../domain/training-workflow";
@@ -31,7 +31,7 @@ import { exerciseHistoryFor } from "../domain/exercise-history";
 import { DEFAULT_PROGRESS_SECTIONS } from "../domain/display-preferences";
 import { weeklyCards } from "../domain/weekly-cards";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
-import { localDate, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
+import { localDate, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
 
 import { formatDate, summarizeWorkout, EmptyPanel } from "./shared";
 
@@ -125,7 +125,7 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
-export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onSaveWaist, onChangeActivityType, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void }) {
+export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
@@ -149,9 +149,11 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
     return () => media.removeEventListener("change", update);
   }, []);
   const [bodyweightOpen, setBodyweightOpen] = useState(false);
+  const [editingBodyweightId, setEditingBodyweightId] = useState<string | null>(null);
   const [bodyweightValue, setBodyweightValue] = useState("");
   const [bodyweightUnit, setBodyweightUnit] = useState<Unit>(state.settings.defaultUnit);
   const [bodyweightDate, setBodyweightDate] = useState(localDate());
+  const [bodyweightHistoryLimit, setBodyweightHistoryLimit] = useState(15);
   const [activePoint, setActivePoint] = useState<{ exercise: string; point: TrendPoint } | null>(null);
   const [exerciseHistoryOpen, setExerciseHistoryOpen] = useState(false);
   const [exerciseHistoryLimit, setExerciseHistoryLimit] = useState(30);
@@ -221,23 +223,36 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
   const recentLiftRecords = strengthRecords(state, state.settings.defaultUnit, localDateDaysEarlier(RECENT_STRENGTH_WINDOW_DAYS - 1, today));
   const relativeLifts = [...recentLiftRecords].filter(([name]) => /bench press|squat|deadlift|overhead press/i.test(name)).slice(0, 4);
   const openBodyweightDialog = () => {
+    setEditingBodyweightId(null);
     setBodyweightDate(localDate());
     setBodyweightUnit(state.settings.defaultUnit);
     setBodyweightValue(latestBodyweight ? String(Number(convertWeight(latestBodyweight.weight, latestBodyweight.unit, state.settings.defaultUnit).toFixed(1))) : "");
     setBodyweightOpen(true);
   };
+  const openEditBodyweight = (entry: BodyweightEntry) => {
+    setEditingBodyweightId(entry.id);
+    setBodyweightDate(entry.date);
+    setBodyweightUnit(entry.unit);
+    setBodyweightValue(String(entry.weight));
+    setBodyweightOpen(true);
+  };
+  const sortedBodyweights = useMemo(
+    () => [...state.bodyweightEntries].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt)),
+    [state.bodyweightEntries],
+  );
   const prevPromptOpen = useRef(bodyweightPromptOpen);
   const latestBodyweightRef = useRef(latestBodyweight);
   latestBodyweightRef.current = latestBodyweight;
   useEffect(() => {
     if (bodyweightPromptOpen && !prevPromptOpen.current) {
+      setEditingBodyweightId(null);
       setBodyweightDate(localDate()); setBodyweightUnit(state.settings.defaultUnit);
       setBodyweightValue(latestBodyweightRef.current ? String(Number(convertWeight(latestBodyweightRef.current.weight, latestBodyweightRef.current.unit, state.settings.defaultUnit).toFixed(1))) : "");
       setBodyweightOpen(true);
     }
     prevPromptOpen.current = bodyweightPromptOpen;
   }, [bodyweightPromptOpen, state.settings.defaultUnit]);
-  const closeBodyweightDialog = () => { setBodyweightOpen(false); onBodyweightPromptChange?.(false); };
+  const closeBodyweightDialog = () => { setBodyweightOpen(false); setEditingBodyweightId(null); onBodyweightPromptChange?.(false); };
 
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarRef = useRef<HTMLDetailsElement>(null);
@@ -270,6 +285,39 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={openBodyweightDialog} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
         {(monthWeightDelta !== null || latestWaist) && <p className="body-composition-line">{monthWeightDelta !== null ? `${monthWeightDelta > 0 ? "+" : ""}${Number(monthWeightDelta.toFixed(1))} ${state.settings.defaultUnit} across logged dates this month` : ""}{monthWeightDelta !== null && latestWaist ? " · " : ""}{latestWaist ? `Waist ${Number(latestWaist.cm.toFixed(1))} cm (${dateLabel(latestWaist.date)})` : ""}</p>}
         {currentBodyweight && relativeLifts.length > 0 && <details className="relative-lifts"><summary>Recent main lifts relative to bodyweight</summary><div>{relativeLifts.map(([name, record]) => <p key={name}><span>{name}</span><strong>{Math.round(record.e1rm)} {state.settings.defaultUnit} est. · {(record.e1rm / currentBodyweight).toFixed(2)}× bodyweight</strong></p>)}</div><small>Recent e1RM ÷ bodyweight logged {latestBodyweight?.date}; dates may differ. See the exercise chart for the underlying sets.</small></details>}
+        {sortedBodyweights.length > 0 && (
+          <details className="bodyweight-history">
+            <summary>
+              <strong>Bodyweight history</strong>
+              <span>{sortedBodyweights.length} {sortedBodyweights.length === 1 ? "entry" : "entries"}</span>
+            </summary>
+            <div className="bodyweight-history-list">
+              {sortedBodyweights.slice(0, bodyweightHistoryLimit).map((entry, index) => {
+                const prior = sortedBodyweights[index + 1];
+                const priorConverted = prior ? convertWeight(prior.weight, prior.unit, entry.unit) : null;
+                const delta = priorConverted !== null ? Number((entry.weight - priorConverted).toFixed(1)) : null;
+                return (
+                  <div key={entry.id} className="bodyweight-history-row">
+                    <div className="bodyweight-history-meta">
+                      <strong>{entry.weight} {entry.unit}</strong>
+                      <span>{formatDate(entry.date)}</span>
+                      {delta !== null && <small>{delta > 0 ? `+${delta}` : delta} {entry.unit}</small>}
+                    </div>
+                    <div className="bodyweight-history-actions">
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit bodyweight for ${entry.date}`} onClick={() => openEditBodyweight(entry)} className="min-h-11 min-w-11 text-white/75 hover:bg-white/8 hover:text-white"><Pencil className="size-4" /></Button>
+                      {onDeleteBodyweight && <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove bodyweight for ${entry.date}`} onClick={() => onDeleteBodyweight(entry)} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 className="size-4" /></Button>}
+                    </div>
+                  </div>
+                );
+              })}
+              {sortedBodyweights.length > bodyweightHistoryLimit && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setBodyweightHistoryLimit(sortedBodyweights.length)} className="mt-1 border-white/10 text-white">
+                  Show all {sortedBodyweights.length} entries
+                </Button>
+              )}
+            </div>
+          </details>
+        )}
       </section>}
       {show("trends") && <section className="progress-panel exercise-trend-panel">
         <div className="progress-heading"><div><p className="eyebrow">Exercise trend</p><h2>{metric === "e1rm" ? `Recent estimated strength (${state.settings.defaultUnit})` : metric === "load" ? `Best load (${state.settings.defaultUnit})` : "Best completed reps"}</h2>{metric === "e1rm" && <p className="mt-1 text-xs text-white/60">Best valid top set in the last {RECENT_STRENGTH_WINDOW_DAYS} days—easy work cannot lower it.</p>}</div><div className="range-switch" role="group" aria-label="Date range">{(["30", "90", "180", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={range === value} className={range === value ? "active" : ""} onClick={() => setRange(value)}>{value === "180" ? "6M" : value === "all" ? "All" : `${value}D`}</button>)}</div></div>
@@ -306,8 +354,8 @@ export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onL
         ) : <EmptyPanel icon={BarChart3} title="Your chart starts with one completed set" text="Record actual reps and, for weighted exercises, weight. Bodyweight movements chart best reps instead." />}
       </section>}
       <Dialog open={exerciseHistoryOpen} onOpenChange={setExerciseHistoryOpen}><DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader><DialogTitle className="exercise-history-title">{selectedSeries[0]?.name ?? "Exercise"} history</DialogTitle><DialogDescription className="text-white/50">Completed sets from all recorded sessions, including labelled warm-ups. Planned and skipped work is excluded.</DialogDescription></DialogHeader><div className="space-y-3">{exerciseHistory.slice(0, exerciseHistoryLimit).map((entry) => <section key={entry.id} className="min-w-0 rounded-xl border border-white/10 bg-black/15 p-3"><p className="exercise-history-session text-xs text-white/55">{formatDate(entry.date)} · {entry.workoutName}</p><ul className="mt-2 space-y-1.5">{entry.sets.map((set, index) => <li key={index} className="break-words text-sm text-white/80">{set}</li>)}</ul></section>)}{exerciseHistory.length > exerciseHistoryLimit && <Button variant="outline" onClick={() => setExerciseHistoryLimit(limit => limit + 30)}>Show 30 more sessions</Button>}<p role="status" className="text-sm text-white/60">Showing {Math.min(exerciseHistoryLimit, exerciseHistory.length)} of {exerciseHistory.length} {exerciseHistory.length === 1 ? "session" : "sessions"}</p></div></DialogContent></Dialog>
-      <Dialog open={bodyweightOpen} onOpenChange={(open) => { setBodyweightOpen(open); if (!open) onBodyweightPromptChange?.(false); }}>
-        <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>Log bodyweight</DialogTitle><DialogDescription className="text-white/48">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
+      <Dialog open={bodyweightOpen} onOpenChange={(open) => { setBodyweightOpen(open); if (!open) { setEditingBodyweightId(null); onBodyweightPromptChange?.(false); } }}>
+        <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>{editingBodyweightId ? "Edit bodyweight" : "Log bodyweight"}</DialogTitle><DialogDescription className="text-white/65">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate, editingBodyweightId ?? undefined); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
       </Dialog>
 
       {show("benchmarks") && (state.benchmarks ?? []).some((item) => !item.deletedAt) && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; })}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}

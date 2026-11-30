@@ -5,7 +5,7 @@ import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
-import { localDate, makeCardio, makeWorkout, type CardioEntry, type WorkoutSession } from "../domain/training-types";
+import { localDate, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
@@ -35,6 +35,11 @@ export function useWorkoutController(
   const [importListFirst, setImportListFirst] = useState(false);
   const [hyroxOpen, setHyroxOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
+  const [coachPlanKind, setCoachPlanKind] = useState<NonNullable<CoachOptions["planKind"]>>("single");
+  const openCoach = (kind: NonNullable<CoachOptions["planKind"]> = "single") => {
+    setCoachPlanKind(kind);
+    setCoachOpen(true);
+  };
   const [lastImportId, setLastImportId] = useState<string | null>(null);
   const [skipWorkoutId, setSkipWorkoutId] = useState<string | null>(null);
   const [quickLogActivityId, setQuickLogActivityId] = useState<string | null>(null);
@@ -475,5 +480,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

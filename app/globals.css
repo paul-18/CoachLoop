@@ -197,8 +197,8 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .coach-mode-picker button > svg { width: 19px; height: 19px; flex: 0 0 auto; color: rgba(255,255,255,.56); }
 .coach-mode-picker button span { min-width: 0; }
 .coach-mode-picker button strong, .coach-mode-picker button small { display: block; }
-.coach-mode-picker button strong { color: rgba(255,255,255,.78); font-size: .84rem; }
-.coach-mode-picker button small { margin-top: 3px; color: rgba(255,255,255,.56); font-size: .72rem; line-height: 1.4; }
+.coach-mode-picker button strong { color: rgba(255,255,255,.92); font-size: .84rem; }
+.coach-mode-picker button small { margin-top: 3px; color: rgba(255,255,255,.75); font-size: .72rem; line-height: 1.4; }
 .coach-mode-picker button.active { border-color: rgba(var(--theme-accent-rgb),.24); background: rgba(var(--theme-accent-rgb),.07); box-shadow: inset 0 0 0 1px rgba(var(--theme-accent-rgb),.04); }
 .coach-mode-picker button.active > svg, .coach-mode-picker button.active strong { color: var(--lime); }
 .coach-hero.secondary { border-color: rgba(102,199,255,.13); background: radial-gradient(circle at 12% 20%,rgba(102,199,255,.09),transparent 17rem),rgba(255,255,255,.018); }
@@ -268,7 +268,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .record-card strong { color: var(--lime); font-size: .86rem; } .record-card > span { grid-column: 2; color: rgba(255,255,255,.56); font-size: .7rem; text-align: right; }
 .settings-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 20px; } .settings-title h2 { font-size: 1.05rem; font-weight: 900; letter-spacing: -.035em; }
 .settings-title p { margin-top: 5px; color: rgba(255,255,255,.56); font-size: .78rem; line-height: 1.5; } .goal-edit { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px; align-items: center; } .goal-edit > button { min-width: 40px; min-height: 40px; }
-.field-label { display: block; min-width: 0; color: rgba(255,255,255,.46); font-size: .76rem; font-weight: 780; }
+.field-label { display: block; min-width: 0; color: rgba(255,255,255,.78); font-size: .76rem; font-weight: 780; }
 /* iOS WebKit otherwise applies a locale-dependent minimum width and can
    switch temporal controls back to content-box after the author cascade. */
 input[type="date"] {
@@ -636,14 +636,14 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 40px; gap: 3px; padding-inline: 4px; }
 }
 
-.exercise-title-line { display: flex; min-width: 0; align-items: center; gap: 8px; position: static; }
+.exercise-title-line { display: flex; min-width: 0; align-items: center; gap: 4px; position: static; }
 .exercise-title-line > input[aria-label="Exercise name"] { min-width: 0; flex: 1; min-height: 34px; }
 .exercise-setup { min-width: 0; flex: 0 0 auto; }
-.exercise-title-line .exercise-setup > summary { display: flex; min-height: 44px; align-items: center; gap: 3px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 0 7px; white-space: nowrap; }
-.exercise-title-line .exercise-setup > summary strong { color: rgba(255,255,255,.8); font-size: .8rem; font-variant-numeric: tabular-nums; }
-.exercise-title-line .exercise-setup > summary small { color: rgba(255,255,255,.56); font-size: .7rem; }
-.exercise-title-line .exercise-setup > summary svg { width: 12px; height: 12px; color: rgba(255,255,255,.56); }
-.exercise-card [data-slot="card-header"] { position: relative; gap: 6px; }
+.exercise-title-line .exercise-setup > summary { display: flex; min-height: 44px; align-items: center; gap: 2px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 0 5px; white-space: nowrap; }
+.exercise-title-line .exercise-setup > summary strong { color: rgba(255,255,255,.84); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.exercise-title-line .exercise-setup > summary small { color: rgba(255,255,255,.65); font-size: .66rem; }
+.exercise-title-line .exercise-setup > summary svg { width: 12px; height: 12px; color: rgba(255,255,255,.65); }
+.exercise-card [data-slot="card-header"] { position: relative; gap: 4px; }
 .exercise-setup[open] > .exercise-options-row,
 .exercise-title-line .exercise-setup[open] > .exercise-options-row {
   position: absolute;
@@ -1427,32 +1427,67 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   gap: 8px;
 }
 
-/* v130: Compact plan cards, unclipped notes/session effort on 390-402px iPhone, crisp header spacing */
+/* v131: Clean planned cards, right-shifted exercise card controls & bodyweight history */
 .plan-card {
+  display: flex;
   min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
   padding: 12px 14px;
-  gap: 12px;
   border-radius: 14px;
+}
+.plan-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plan-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
 }
 @media (max-width: 640px) {
   .plan-card {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 11px 12px;
-    gap: 8px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
   }
-  .plan-card > div:first-child {
-    flex: 1 1 180px;
+  .plan-card-title-row {
+    align-items: flex-start;
+  }
+  .plan-card > div:first-child,
+  .plan-card-main {
+    width: 100%;
     min-width: 0;
   }
-  .plan-card > div:last-child {
-    width: auto;
-    flex: 0 0 auto;
-    margin-left: auto;
+  .plan-card > div:last-child,
+  .plan-card-actions {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 6px;
+    margin-left: 0;
   }
-  .plan-card > div:last-child button {
-    flex: 0 0 auto;
+  .plan-card-preview {
+    flex: 1 1 auto;
+  }
+  .plan-card-actions button[data-size="icon-sm"],
+  .plan-card > div:last-child button[data-size="icon-sm"] {
+    flex: 0 0 42px;
+    min-height: 42px;
+  }
+  .exercise-card [data-slot="card-header"] {
+    gap: 2px;
+    padding: 8px 4px 8px 12px;
+  }
+  .exercise-card [data-slot="card-header"] .exercise-header-actions button {
+    min-width: 34px;
+    width: 34px;
+    padding-inline: 0;
   }
   .workout-header {
     gap: 6px;
@@ -1537,4 +1572,67 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 
 .template-library-head {
   flex-wrap: wrap;
+}
+
+.bodyweight-history {
+  margin-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 10px;
+}
+.bodyweight-history > summary {
+  display: flex;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: rgba(255,255,255,0.85);
+}
+.bodyweight-history > summary span {
+  font-size: 0.74rem;
+  color: rgba(255,255,255,0.65);
+}
+.bodyweight-history-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bodyweight-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(0,0,0,0.18);
+  padding: 6px 8px 6px 10px;
+}
+.bodyweight-history-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.bodyweight-history-meta span {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.7);
+}
+.bodyweight-history-meta strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fff;
+}
+.bodyweight-history-meta small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lime);
+}
+.bodyweight-history-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
 }

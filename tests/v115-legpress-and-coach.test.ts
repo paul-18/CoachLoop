@@ -4,8 +4,8 @@ import { defaultState, makeWorkout } from "../app/domain/training-types";
 import { buildQuickTrainingExtract } from "../app/interchange/coach-export";
 import { APP_RELEASE } from "../app/app-release";
 
-test("v130: APP_RELEASE is v130", () => {
-  assert.equal(APP_RELEASE, "v130");
+test("v131: APP_RELEASE is v131", () => {
+  assert.equal(APP_RELEASE, "v131");
 });
 
 test("v115: buildQuickTrainingExtract supports 2, 7, 14, 30, and 60 days", () => {

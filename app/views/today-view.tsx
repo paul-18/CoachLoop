@@ -725,6 +725,7 @@ const initialCoachOptions = (): CoachOptions => ({
   planSchedule: "",
   templateStyle: "",
   templateDuration: "",
+  includeRecentHistory: false,
 });
 
 export function CoachDialog({
@@ -733,12 +734,14 @@ export function CoachDialog({
   state,
   onRemember,
   onMarkSent,
+  initialPlanKind = "single",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   state: TrainingState;
   onRemember: (checkIn: TrainingState["settings"]["coachCheckIn"]) => void;
   onMarkSent: () => void;
+  initialPlanKind?: "single" | "multi_day" | "templates";
 }) {
   const [options, setOptions] = useState<CoachOptions>(initialCoachOptions);
   const wasOpen = useRef(false);
@@ -749,13 +752,28 @@ export function CoachDialog({
 
   useEffect(() => {
     if (!open) { wasOpen.current = false; return; }
-    if (wasOpen.current && openedDay.current === today) return;
+    const nextKind = initialPlanKind ?? "single";
+    if (wasOpen.current && openedDay.current === today) {
+      setOptions((current) => ({ ...current, planKind: nextKind }));
+      return;
+    }
     wasOpen.current = true;
     openedDay.current = today;
     const saved = state.settings.coachCheckIn;
     const checkIn = currentCoachCheckIn(saved, today);
-    setOptions({ ...initialCoachOptions(), mode: state.settings.lastCoachBriefAt ? "continue" : "new", energy: checkIn.energy, sleep: checkIn.sleep, soreness: checkIn.soreness, restrictions: checkIn.restrictions, schedule: checkIn.schedule });
-  }, [open, today, state.settings.coachCheckIn, state.settings.lastCoachBriefAt]);
+    setOptions({
+      ...initialCoachOptions(),
+      mode: nextKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
+      planKind: nextKind,
+      planCount: 3,
+      includeRecentHistory: false,
+      energy: checkIn.energy,
+      sleep: checkIn.sleep,
+      soreness: checkIn.soreness,
+      restrictions: checkIn.restrictions,
+      schedule: checkIn.schedule,
+    });
+  }, [open, today, initialPlanKind, state.settings.coachCheckIn, state.settings.lastCoachBriefAt]);
 
   const field = <K extends keyof CoachOptions>(key: K, value: CoachOptions[K]) =>
     setOptions((current) => ({ ...current, [key]: value }));
@@ -766,26 +784,21 @@ export function CoachDialog({
     toast.success("Today’s fields cleared — profile, goals and history kept");
   };
 
+  const planKind = options.planKind ?? "single";
+  const isTemplates = planKind === "templates";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
         <DialogHeader className="border-b border-white/8 p-4 pr-12 pb-3 text-left">
           <DialogTitle className="text-lg font-black tracking-[-0.035em]">Build your coach brief</DialogTitle>
-          <DialogDescription className="text-xs leading-5 text-white/48">
-            Choose whether your AI already knows your background. Recorded history and FITLOG instructions are added automatically.
+          <DialogDescription className="text-xs leading-5 text-white/75">
+            {isTemplates
+              ? "Tailored for reusable splits: focuses on goals, benchmarks, equipment, and schedule—no daily readiness noise."
+              : "Choose whether your AI already knows your background. Recorded history and FITLOG instructions are added automatically."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid min-w-0 grid-cols-2 gap-3 p-4">
-          <div className="coach-mode-picker col-span-2" aria-label="Chat context">
-            <button type="button" aria-pressed={options.mode === "continue"} className={options.mode === "continue" ? "active" : ""} onClick={() => field("mode", "continue")}>
-              <Redo2 />
-              <span><strong>Continue existing chat</strong><small>Recent log and today’s readiness</small></span>
-            </button>
-            <button type="button" aria-pressed={options.mode === "new"} className={options.mode === "new" ? "active" : ""} onClick={() => setOptions((current) => ({ ...current, mode: "new", days: current.days < 14 ? 14 : current.days }))}>
-              <CirclePlus />
-              <span><strong>Start a new chat</strong><small>Full athlete profile plus recent log</small></span>
-            </button>
-          </div>
           <div className="col-span-2 space-y-2.5">
             <span className="field-label">What to request</span>
             <div className="import-mode-tabs" role="group" aria-label="Coach brief request type">
@@ -794,7 +807,7 @@ export function CoachDialog({
                 { value: "multi_day", label: "Next 2–5 workouts" },
                 { value: "templates", label: "Workout templates" },
               ] as const).map((choice) => {
-                const active = (options.planKind ?? "single") === choice.value;
+                const active = planKind === choice.value;
                 return (
                   <button
                     key={choice.value}
@@ -804,6 +817,7 @@ export function CoachDialog({
                     onClick={() => setOptions((current) => ({
                       ...current,
                       planKind: choice.value,
+                      mode: choice.value === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
                       planCount: choice.value === "multi_day"
                         ? Math.min(5, Math.max(2, current.planCount ?? 3))
                         : Math.min(5, Math.max(1, current.planCount ?? 3)),
@@ -814,34 +828,11 @@ export function CoachDialog({
                 );
               })}
             </div>
-            {(options.planKind ?? "single") === "multi_day" && (
-              <div className="grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-2">
-                <label className="field-label">
-                  How many workouts
-                  <NativeSelect
-                    value={String(Math.min(5, Math.max(2, options.planCount ?? 3)))}
-                    onChange={(event) => field("planCount", Number(event.target.value))}
-                    className="mt-1.5 w-full border-white/10 bg-[#151713] text-white"
-                  >
-                    <NativeSelectOption value="2">Next 2 workouts</NativeSelectOption>
-                    <NativeSelectOption value="3">Next 3 workouts</NativeSelectOption>
-                    <NativeSelectOption value="4">Next 4 workouts</NativeSelectOption>
-                    <NativeSelectOption value="5">Next 5 workouts</NativeSelectOption>
-                  </NativeSelect>
-                </label>
-                <label className="field-label">
-                  Target schedule / days
-                  <Input
-                    value={options.planSchedule ?? ""}
-                    onChange={(event) => field("planSchedule", event.target.value)}
-                    placeholder="Mon / Wed / Fri starting tomorrow"
-                    className="mt-1.5 border-white/10 bg-[#151713]"
-                  />
-                </label>
-              </div>
-            )}
-            {(options.planKind ?? "single") === "templates" && (
-              <div className="grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-3">
+          </div>
+
+          {isTemplates ? (
+            <>
+              <div className="col-span-2 grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-3">
                 <label className="field-label">
                   How many templates
                   <NativeSelect
@@ -861,7 +852,7 @@ export function CoachDialog({
                   <Input
                     value={options.templateStyle ?? ""}
                     onChange={(event) => field("templateStyle", event.target.value)}
-                    placeholder="Upper / Lower, PPL, Full Body…"
+                    placeholder="Push / Pull / Legs, Upper / Lower…"
                     className="mt-1.5 border-white/10 bg-[#151713]"
                   />
                 </label>
@@ -875,97 +866,178 @@ export function CoachDialog({
                   />
                 </label>
               </div>
-            )}
-          </div>
-          <label className="field-label col-span-2">
-            Training history
-            <NativeSelect
-              value={options.days}
-              onChange={(event) => setOptions((current) => ({ ...current, days: Number(event.target.value) as CoachOptions["days"], since: null, sinceAt: null }))}
-              className="mt-1.5 w-full border-white/10 bg-black/20 text-white"
-            >
-              <NativeSelectOption value="0">Latest completed session</NativeSelectOption>
-              <NativeSelectOption value="1">Last 1 day</NativeSelectOption>
-              <NativeSelectOption value="2">Last 2 days</NativeSelectOption>
-              <NativeSelectOption value="7">Last 7 days</NativeSelectOption>
-              <NativeSelectOption value="14">Last 14 days</NativeSelectOption>
-              <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
-              <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
-            </NativeSelect>
-            {state.settings.lastCoachBriefAt && <button type="button" onClick={() => setOptions((current) => ({ ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt }))} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/60 hover:text-white/70"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
-          </label>
-          <div className="col-span-2 flex items-center justify-between pt-1">
-            <span className="text-xs font-semibold text-white/60">Today’s readiness & context</span>
-            <Button type="button" variant="outline" size="sm" onClick={clearToday} className="h-7 px-2 text-xs text-white/70 hover:text-white">Clear today’s fields</Button>
-          </div>
-          <label className="field-label">
-            Energy (1–10)
-            <Input
-              inputMode="decimal"
-              value={options.energy}
-              placeholder="1–10"
-              onChange={(event) => field("energy", event.target.value)}
-              className="mt-1.5 border-white/10 bg-black/20"
-            />
-          </label>
-          <label className="field-label">
-            Sleep last night
-            <Input
-              value={options.sleep}
-              onChange={(event) => field("sleep", event.target.value)}
-              placeholder="7 hrs, good…"
-              className="mt-1.5 border-white/10 bg-black/20"
-            />
-          </label>
-          <label className="field-label">
-            Soreness
-            <Input
-              value={options.soreness}
-              onChange={(event) => field("soreness", event.target.value)}
-              placeholder="Low, legs 4/10…"
-              className="mt-1.5 border-white/10 bg-black/20"
-            />
-          </label>
-          <label className="field-label">
-            Restrictions
-            <Input
-              value={options.restrictions}
-              onChange={(event) => field("restrictions", event.target.value)}
-              placeholder="None, shoulder 3/10…"
-              className="mt-1.5 border-white/10 bg-black/20"
-            />
-          </label>
-          <label className="field-label min-w-0 col-span-2">
-            Mandatory PT / next 48 hours
-            <Input
-              value={options.schedule}
-              onChange={(event) => field("schedule", event.target.value)}
-              placeholder="Circuit this morning; 50 lb ruck tomorrow…"
-              className="mt-1.5 min-w-0 max-w-full border-white/10 bg-black/20"
-            />
-          </label>
-          <label className="field-label min-w-0 col-span-2">
-            Anything to emphasize?
-            <Textarea value={options.emphasis ?? ""} onChange={(event) => field("emphasis", event.target.value)} placeholder="What matters for this request? Changes since your last chat, what you want to focus on…" className="mt-1.5 min-h-20 border-white/10 bg-black/20" />
-            <span className="mt-1 block text-xs font-normal leading-4 text-white/55">Included in this brief only. Not remembered after closing or added to your profile.</span>
-          </label>
+              <label className="field-label col-span-2 sm:col-span-1">
+                Equipment available
+                <Input
+                  value={options.equipment}
+                  onChange={(event) => field("equipment", event.target.value)}
+                  placeholder="Full gym, dumbbells + bench…"
+                  className="mt-1.5 border-white/10 bg-black/20"
+                />
+              </label>
+              <label className="field-label col-span-2 sm:col-span-1">
+                Injuries or constraints
+                <Input
+                  value={options.restrictions}
+                  onChange={(event) => field("restrictions", event.target.value)}
+                  placeholder="None, avoid overhead press…"
+                  className="mt-1.5 border-white/10 bg-black/20"
+                />
+              </label>
+              <label className="field-label min-w-0 col-span-2">
+                Focus & priorities for these templates
+                <Textarea
+                  value={options.emphasis ?? ""}
+                  onChange={(event) => field("emphasis", event.target.value)}
+                  placeholder="Target muscle priorities, favorite lifts, rep ranges, or progression style…"
+                  className="mt-1.5 min-h-20 border-white/10 bg-black/20"
+                />
+              </label>
+              <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-semibold text-white/85">
+                <Checkbox
+                  checked={Boolean(options.includeRecentHistory)}
+                  onCheckedChange={(checked) => field("includeRecentHistory", Boolean(checked))}
+                />
+                <span>Include recent 14-day training log (optional)</span>
+              </label>
+            </>
+          ) : (
+            <>
+              <div className="coach-mode-picker col-span-2" aria-label="Chat context">
+                <button type="button" aria-pressed={options.mode === "continue"} className={options.mode === "continue" ? "active" : ""} onClick={() => field("mode", "continue")}>
+                  <Redo2 />
+                  <span><strong>Continue existing chat</strong><small>Recent log and today’s readiness</small></span>
+                </button>
+                <button type="button" aria-pressed={options.mode === "new"} className={options.mode === "new" ? "active" : ""} onClick={() => setOptions((current) => ({ ...current, mode: "new", days: current.days < 14 ? 14 : current.days }))}>
+                  <CirclePlus />
+                  <span><strong>Start a new chat</strong><small>Full athlete profile plus recent log</small></span>
+                </button>
+              </div>
+              {planKind === "multi_day" && (
+                <div className="col-span-2 grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-2">
+                  <label className="field-label">
+                    How many workouts
+                    <NativeSelect
+                      value={String(Math.min(5, Math.max(2, options.planCount ?? 3)))}
+                      onChange={(event) => field("planCount", Number(event.target.value))}
+                      className="mt-1.5 w-full border-white/10 bg-[#151713] text-white"
+                    >
+                      <NativeSelectOption value="2">Next 2 workouts</NativeSelectOption>
+                      <NativeSelectOption value="3">Next 3 workouts</NativeSelectOption>
+                      <NativeSelectOption value="4">Next 4 workouts</NativeSelectOption>
+                      <NativeSelectOption value="5">Next 5 workouts</NativeSelectOption>
+                    </NativeSelect>
+                  </label>
+                  <label className="field-label">
+                    Target schedule / days
+                    <Input
+                      value={options.planSchedule ?? ""}
+                      onChange={(event) => field("planSchedule", event.target.value)}
+                      placeholder="Mon / Wed / Fri starting tomorrow"
+                      className="mt-1.5 border-white/10 bg-[#151713]"
+                    />
+                  </label>
+                </div>
+              )}
+              <label className="field-label col-span-2">
+                Training history
+                <NativeSelect
+                  value={options.days}
+                  onChange={(event) => setOptions((current) => ({ ...current, days: Number(event.target.value) as CoachOptions["days"], since: null, sinceAt: null }))}
+                  className="mt-1.5 w-full border-white/10 bg-black/20 text-white"
+                >
+                  <NativeSelectOption value="0">Latest completed session</NativeSelectOption>
+                  <NativeSelectOption value="1">Last 1 day</NativeSelectOption>
+                  <NativeSelectOption value="2">Last 2 days</NativeSelectOption>
+                  <NativeSelectOption value="7">Last 7 days</NativeSelectOption>
+                  <NativeSelectOption value="14">Last 14 days</NativeSelectOption>
+                  <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
+                  <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
+                </NativeSelect>
+                {state.settings.lastCoachBriefAt && <button type="button" onClick={() => setOptions((current) => ({ ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt }))} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+              </label>
+              <details className="col-span-2 rounded-xl border border-white/10 bg-black/15 p-3" open={planKind === "single"}>
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
+                  <span>Today’s readiness & context</span>
+                </summary>
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  <div className="col-span-2 flex justify-end">
+                    <Button type="button" variant="outline" size="sm" onClick={clearToday} className="h-7 px-2 text-xs text-white/80 hover:text-white">Clear today’s fields</Button>
+                  </div>
+                  <label className="field-label">
+                    Energy (1–10)
+                    <Input
+                      inputMode="decimal"
+                      value={options.energy}
+                      placeholder="1–10"
+                      onChange={(event) => field("energy", event.target.value)}
+                      className="mt-1.5 border-white/10 bg-black/20"
+                    />
+                  </label>
+                  <label className="field-label">
+                    Sleep last night
+                    <Input
+                      value={options.sleep}
+                      onChange={(event) => field("sleep", event.target.value)}
+                      placeholder="7 hrs, good…"
+                      className="mt-1.5 border-white/10 bg-black/20"
+                    />
+                  </label>
+                  <label className="field-label">
+                    Soreness
+                    <Input
+                      value={options.soreness}
+                      onChange={(event) => field("soreness", event.target.value)}
+                      placeholder="Low, legs 4/10…"
+                      className="mt-1.5 border-white/10 bg-black/20"
+                    />
+                  </label>
+                  <label className="field-label">
+                    Restrictions
+                    <Input
+                      value={options.restrictions}
+                      onChange={(event) => field("restrictions", event.target.value)}
+                      placeholder="None, shoulder 3/10…"
+                      className="mt-1.5 border-white/10 bg-black/20"
+                    />
+                  </label>
+                  <label className="field-label min-w-0 col-span-2">
+                    Mandatory PT / next 48 hours
+                    <Input
+                      value={options.schedule}
+                      onChange={(event) => field("schedule", event.target.value)}
+                      placeholder="Circuit this morning; 50 lb ruck tomorrow…"
+                      className="mt-1.5 min-w-0 max-w-full border-white/10 bg-black/20"
+                    />
+                  </label>
+                </div>
+              </details>
+              <label className="field-label min-w-0 col-span-2">
+                Anything to emphasize?
+                <Textarea value={options.emphasis ?? ""} onChange={(event) => field("emphasis", event.target.value)} placeholder="What matters for this request? Changes since your last chat, what you want to focus on…" className="mt-1.5 min-h-20 border-white/10 bg-black/20" />
+                <span className="mt-1 block text-xs font-normal leading-4 text-white/75">Included in this brief only. Not remembered after closing or added to your profile.</span>
+              </label>
+              <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Optional request details</summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="field-label">Time available<Input value={options.timeAvailable} onChange={(event) => field("timeAvailable", event.target.value)} placeholder="60 minutes" className="mt-1.5 border-white/10 bg-black/20" /></label>
+                  <label className="field-label">Equipment<Input value={options.equipment} onChange={(event) => field("equipment", event.target.value)} placeholder="Full gym" className="mt-1.5 border-white/10 bg-black/20" /></label>
+                  <label className="field-label sm:col-span-2">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
+                </div>
+              </details>
+            </>
+          )}
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/70">Optional request details</summary>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="field-label">Time available<Input value={options.timeAvailable} onChange={(event) => field("timeAvailable", event.target.value)} placeholder="60 minutes" className="mt-1.5 border-white/10 bg-black/20" /></label>
-              <label className="field-label">Equipment<Input value={options.equipment} onChange={(event) => field("equipment", event.target.value)} placeholder="Full gym" className="mt-1.5 border-white/10 bg-black/20" /></label>
-              <label className="field-label sm:col-span-2">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
-            </div>
-          </details>
-          <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/70">Preview copied text</summary>
-            <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/60">{prompt}</pre>
+            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Preview copied text</summary>
+            <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>
         <DialogFooter className="border-t border-white/8 p-5">
           <Button
             onClick={async () => {
-              onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule });
+              if (!isTemplates) {
+                onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule });
+              }
               if (await copyText(prompt)) {
                 toast.success("Coach brief copied — paste it into your AI chat");
                 onOpenChange(false);
@@ -975,16 +1047,18 @@ export function CoachDialog({
             }}
             className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
           >
-            <Copy /> {options.mode === "new" ? "Copy full context" : "Copy recent update"}
+            <Copy /> {isTemplates ? "Copy template brief" : options.mode === "new" ? "Copy full context" : "Copy recent update"}
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => { onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule }); onMarkSent(); toast.success("Marked as sent — the next brief can use only newer sessions"); }}
-            className="border-white/10 bg-transparent text-white hover:bg-white/8"
-          >
-            <Check /> Mark sent
-          </Button>
+          {!isTemplates && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule }); onMarkSent(); toast.success("Marked as sent — the next brief can use only newer sessions"); }}
+              className="border-white/10 bg-transparent text-white hover:bg-white/8"
+            >
+              <Check /> Mark sent
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1360,18 +1434,20 @@ export function TodayView({
               const timing = workout.date < localDate() ? "Overdue" : workout.date === localDate() ? "Today" : formatDate(workout.date);
               return (
                 <article key={workout.id} className="plan-card">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="truncate text-sm font-extrabold tracking-[-0.02em] text-white">{workout.name}</h3>
-                      {workout.starterSeed && <Badge variant="outline" className="border-white/15 text-white/70">Starter</Badge>}
-                      <Badge className="border-sky-300/15 bg-sky-300/8 text-sky-200/75">{timing}</Badge>
+                  <div className="plan-card-main min-w-0 flex-1">
+                    <div className="plan-card-title-row">
+                      <h3 className="text-[0.95rem] font-extrabold leading-snug tracking-[-0.02em] text-white">{workout.name}</h3>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {workout.starterSeed && <Badge variant="outline" className="border-white/15 text-white/75">Starter</Badge>}
+                        <Badge className="border-sky-300/15 bg-sky-300/8 text-sky-200/85">{timing}</Badge>
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-xs text-white/60">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
+                    <p className="mt-1 text-xs text-white/70">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Button size="sm" onClick={() => setPreviewId(workout.id)} className="min-h-11 bg-[var(--lime)] px-3 font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 min-w-11 text-white/60 hover:bg-white/7 hover:text-white"><X /></Button>
-                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/60 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+                  <div className="plan-card-actions">
+                    <Button size="sm" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
+                    <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 min-w-11 text-white/70 hover:bg-white/7 hover:text-white"><X /></Button>
+                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
                   </div>
                 </article>
               );
