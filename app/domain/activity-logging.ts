@@ -15,11 +15,11 @@ export function sanitizeActivityForTypeChange(
   const defaultPrevName = makeCardio(activity.activityType).name;
   const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
   const keepEfforts = nextType === "force" || nextType === "other";
-  const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType);
+  const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType) && nextType !== "force";
   return {
     ...activity,
     activityType: nextType,
-    loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" ? "routine" : nextType === "other" ? undefined : "single",
+    loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" || nextType === "circuit" ? "routine" : nextType === "other" ? undefined : "single",
     ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
     efforts: keepEfforts ? activity.efforts : [],
     segments: keepSegments ? activity.segments : [],

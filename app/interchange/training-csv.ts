@@ -4,7 +4,7 @@ import { segmentCountLabel } from "../domain/activity-segments";
 import { HYROX_DIVISIONS, hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { csvSetEffort, toCsv } from "./csv-export";
 export function trainingCsvRows(state: TrainingState): string[][] {
-  const rows = [["date", "workout", "record_status", "type", "exercise_or_activity", "set", "load_type", "weight_mode", "planned_weight", "actual_weight", "unit", "planned_reps", "actual_reps", "completed_as_planned", "rpe_or_effort", "duration_min", "distance_km", "ruck_load", "average_hr", "elevation_m", "pace", "notes", "skip_reason", "efforts", "warmup", "hyrox_division", "hyrox_total_time"]];
+  const rows = [["date", "workout", "record_status", "type", "exercise_or_activity", "set", "load_type", "weight_mode", "planned_weight", "actual_weight", "unit", "planned_reps", "actual_reps", "completed_as_planned", "rpe_or_effort", "duration_min", "distance_km", "ruck_load", "average_hr", "elevation_m", "pace", "notes", "skip_reason", "efforts", "warmup", "hyrox_division", "hyrox_total_time", "speed_kmh"]];
   const row = (values: Record<string, string>) => rows.push(rows[0].map(key => values[key] ?? ""));
   for (const w of state.workouts) {
     if (w.status === "skipped") { row({ date: w.date, workout: w.name, record_status: "skipped", notes: w.notes, skip_reason: w.skipReason }); continue; }
@@ -48,7 +48,9 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         ruck_load: hasEvidence && c.activityType === "ruck" && c.ruckLoad !== null ? `${c.ruckLoad} ${c.ruckLoadUnit}` : "",
         average_hr: hasEvidence ? c.averageHr?.toString() ?? "" : "",
         elevation_m: hasEvidence ? c.elevationM?.toString() ?? "" : "",
-        pace: hasEvidence ? c.pace : "", notes: c.notes,
+        pace: hasEvidence ? c.pace : "",
+        speed_kmh: hasEvidence && c.activityType === "bike" && c.speedKmh != null ? c.speedKmh.toString() : "",
+        notes: c.notes,
         efforts: hasEvidence ? ((c.efforts ?? []).length ? (c.efforts ?? []).map((e, i) => `${i + 1}: ${e.completed ? "done" : "not done"}${e.completed && e.actualDistanceM !== null ? ` ${e.actualDistanceM} m` : ""}${e.completed && e.actualLoad !== null ? ` ${e.actualLoad} ${c.effortLoadUnit ?? "lb"}` : ""}${e.completed && e.actualDurationSec !== null ? ` ${e.actualDurationSec} sec` : ""}`).join("; ") : c.segments?.length ? segmentCountLabel(c.segments) : (c.roundsDone ?? 0) > 0 ? `${c.roundsDone} ${c.roundsDone === 1 ? "round" : "rounds"} done` : "") : "",
         hyrox_division: hyroxDivision,
       });

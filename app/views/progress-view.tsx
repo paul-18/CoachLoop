@@ -121,7 +121,11 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
       const bwRatio = result && currentBodyweight && lift !== "Pull-ups" ? ` · ${(result.value / currentBodyweight).toFixed(2)}× BW` : "";
       return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{result.date}{lift !== "Pull-ups" ? ` · ~${Math.round(result.value)} ${unit} est.${bwRatio}` : ""}</small></> : <span className="font-normal text-white/60">No result</span>}</span></div>;
     }) : <p className="text-sm text-white/60 sm:col-span-2">Completed bench, squat, deadlift, press, and pull-up sets appear here.</p>}</div>
-    <div className="mt-3 space-y-1.5">{comparisons.map((item) => <p key={item.label} className="text-sm text-white/70"><strong className="text-white/90">{item.label}:</strong> {item.ratio === null ? `Need a ${item.missing?.toLowerCase()} result.` : `${item.ratio.toFixed(2)}× · ${item.ratio < item.guide * .9 ? "below guide" : item.ratio < item.guide ? "near guide" : "in guide"}`}</p>)}</div>
+    <div className="mt-3 space-y-1.5">{comparisons.map((item) => {
+      const missing = item.missing?.toLowerCase() ?? "";
+      const article = /^[aeiou]/.test(missing) ? "an" : "a";
+      return <p key={item.label} className="text-sm text-white/70"><strong className="text-white/90">{item.label}:</strong> {item.ratio === null ? `Need ${article} ${missing} result.` : `${item.ratio.toFixed(2)}× · ${item.ratio < item.guide * .9 ? "below guide" : item.ratio < item.guide ? "near guide" : "in guide"}`}</p>;
+    })}</div>
     {allRecords.length > 0 && (
       <details className="coverage-method mt-3">
         <summary>All lifts ({allRecords.length})</summary>

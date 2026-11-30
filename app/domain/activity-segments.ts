@@ -288,11 +288,12 @@ export function parseMmSs(raw: string): number | null {
   return null;
 }
 
-export function segmentPhase(segment: ActivitySegment): "warmup" | "cooldown" | "rest" | "work" {
+export function segmentPhase(segment: ActivitySegment, allSegments?: readonly ActivitySegment[]): "warmup" | "cooldown" | "rest" | "work" {
   const label = (segment.label ?? "").toLowerCase();
   if (/warm[-\s]?up|wu\b/.test(label)) return "warmup";
   if (/cool[-\s]?down|cd\b/.test(label)) return "cooldown";
   if (segment.kind === "rest") return "rest";
+  if (segment.kind === "walk" && allSegments?.some((other) => other.kind === "run")) return "rest";
   return "work";
 }
 
@@ -308,15 +309,16 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
         : "other";
   let durationSec: number | null = null;
   let distanceM: number | null = null;
-  const mmssMatch = /\b(\d{1,2}:\d{2})\b/.exec(s);
-  const minMatch = /\b(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/i.exec(s);
-  const secMatch = /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(s);
+  const targetText = s.replace(/\b\d{1,2}:\d{2}\s*\/\s*(?:km|mi|mile|100m|500m|m)\b/gi, "");
+  const mmssMatch = /\b(\d{1,2}:\d{2})\b/.exec(targetText);
+  const minMatch = /\b(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/i.exec(targetText);
+  const secMatch = /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(targetText);
   if (mmssMatch) durationSec = parseMmSs(mmssMatch[1]);
   else if (minMatch) durationSec = Math.round(Number(minMatch[1]) * 60);
   else if (secMatch) durationSec = Math.round(Number(secMatch[1]));
 
-  const kmMatch = /\b(\d+(?:\.\d+)?)\s*km\b/i.exec(s);
-  const mMatch = /\b(\d+(?:\.\d+)?)\s*(?:m|meter|meters|metre|metres)\b/i.exec(s);
+  const kmMatch = /\b(\d+(?:\.\d+)?)\s*km\b/i.exec(targetText);
+  const mMatch = /\b(\d+(?:\.\d+)?)\s*(?:m|meter|meters|metre|metres)\b/i.exec(targetText);
   if (kind !== "rest") {
     if (kmMatch) distanceM = Math.round(Number(kmMatch[1]) * 1000);
     else if (mMatch) distanceM = Math.round(Number(mMatch[1]));
@@ -339,20 +341,22 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
   const clean = planText.replace(/\r/g, "\n").trim();
   if (!clean) return null;
-  if (/^\s*(?:amrap|emom|for\s+time)\b/i.test(clean) && !/\b(?:run|walk|rest|jog|sprint)\b[^)]*\//i.test(clean)) return null;
+  if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean) && !/\b\d+\s*[x×]\s*\(/i.test(clean)) return null;
   const segments: ActivitySegment[] = [];
+  let hasRepeatBlock = false;
   const clauses = clean
-    .split(/\n|;|(?![^(]*\))[/+]|,(?=\s*(?:warm|cool|\d))(?![^(]*\))/i)
+    .split(/\n|;|(?![^(]*\))\/(?!\s*(?:km|mi|mile|100m|500m)\b)|(?![^(]*\))\+|,(?=\s*(?:warm|cool|\d))(?![^(]*\))/i)
     .map(c => c.trim())
     .filter(Boolean);
 
   for (const clause of clauses) {
     const repeatMatch = /^(\d+)\s*[x×]\s*(?:\(([^)]+)\)|(.+))$/i.exec(clause);
     if (repeatMatch) {
+      hasRepeatBlock = true;
       const count = Number(repeatMatch[1]);
       if (!Number.isInteger(count) || count < 2 || count > 50) return null;
       const body = (repeatMatch[2] ?? repeatMatch[3] ?? "").trim();
-      const parts = body.split(/\s*[/+|]\s*|\s+with\s+|\s+then\s+/i).map(p => p.trim()).filter(Boolean);
+      const parts = body.split(/\s*(?:\/(?!\s*(?:km|mi|mile|100m|500m)\b)|[+|,])\s*|\s+with\s+|\s+then\s+/i).map(p => p.trim()).filter(Boolean);
       const pattern: ActivitySegment[] = [];
       for (const part of parts) {
         const parsed = parseSingleStep(part);
@@ -367,6 +371,15 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
     if (!single) return null;
     if (segments.length + 1 > 100) return null;
     segments.push(single);
+  }
+  if (
+    !hasRepeatBlock &&
+    segments.length === 2 &&
+    segments.every((seg) => !seg.label && (seg.kind === "run" || seg.kind === "other")) &&
+    ((segments[0].plannedDistanceM != null && segments[0].plannedDurationSec == null && segments[1].plannedDistanceM == null && segments[1].plannedDurationSec != null) ||
+      (segments[0].plannedDurationSec != null && segments[0].plannedDistanceM == null && segments[1].plannedDurationSec == null && segments[1].plannedDistanceM != null))
+  ) {
+    return null;
   }
   return segments.length >= 2 ? segments : null;
 }

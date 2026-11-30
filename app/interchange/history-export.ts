@@ -44,6 +44,7 @@ export function exportCompletedHistory(state: TrainingState, filter: { from?: st
         performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null,
         (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null,
         activity.segments?.length ? segmentCountLabel(activity.segments) : null,
+        activity.activityType === "bike" && activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null,
         activity.activityType === "ruck" && activity.ruckLoad !== null ? `${activity.ruckLoad} ${activity.ruckLoadUnit} pack` : null,
         activity.efforts?.some((effort) => effort.completed) ? activity.efforts.filter((effort) => effort.completed).map((effort) => [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "effort").join("; ") : null,
       ].filter(Boolean);

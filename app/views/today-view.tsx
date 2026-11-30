@@ -654,20 +654,29 @@ export function CoachDialog({
 }) {
   const [options, setOptions] = useState<CoachOptions>(initialCoachOptions);
   const wasOpen = useRef(false);
+  const prevInitialPlanKind = useRef(initialPlanKind);
   const today = useLocalDay();
   const openedDay = useRef(today);
 
   const prompt = useMemo(() => buildCoachPrompt(state, options, today), [state, options, today]);
 
   useEffect(() => {
-    if (!open) { wasOpen.current = false; return; }
+    if (!open) {
+      wasOpen.current = false;
+      prevInitialPlanKind.current = initialPlanKind;
+      return;
+    }
     const nextKind = initialPlanKind ?? "single";
     if (wasOpen.current && openedDay.current === today) {
-      setOptions((current) => ({ ...current, planKind: nextKind }));
+      if (prevInitialPlanKind.current !== initialPlanKind) {
+        prevInitialPlanKind.current = initialPlanKind;
+        setOptions((current) => ({ ...current, planKind: nextKind }));
+      }
       return;
     }
     wasOpen.current = true;
     openedDay.current = today;
+    prevInitialPlanKind.current = initialPlanKind;
     const saved = state.settings.coachCheckIn;
     const checkIn = currentCoachCheckIn(saved, today);
     setOptions({
@@ -1253,10 +1262,10 @@ export function TodayView({
 
       {!active && nextSplit && (
         <section className="split-next-card" aria-label="Next workout in split rotation">
-          <div className="flex items-start justify-between gap-2">
+          <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
+          <div className="mt-1 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
-              <h2 className="mt-1 truncate text-base font-black tracking-[-0.03em] text-white sm:text-lg">{nextSplit.template.name}</h2>
+              <h2 className="truncate text-base font-black tracking-[-0.03em] text-white sm:text-lg">{nextSplit.template.name}</h2>
               <p className="mt-0.5 text-xs text-white/60">
                 {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "block")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
               </p>
@@ -1456,7 +1465,7 @@ export function TodayView({
                 const splitIndex = splitIds.indexOf(template.id);
                 const inSplit = splitIndex >= 0;
                 return (
-                  <div key={template.id} className="template-card flex-wrap">
+                  <div key={template.id} className="template-card">
                     <button
                       type="button"
                       onClick={() => onStartPlan(template.id)}
@@ -1468,46 +1477,50 @@ export function TodayView({
                       </span>
                       <span className="template-card-start">Start</span>
                     </button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`Preview template ${template.name}`}
-                      onClick={() => setPreviewId(template.id)}
-                      className="min-h-11 shrink-0 px-2.5 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white"
-                    >
-                      Preview
-                    </Button>
-                    {onUpdateSplitRotation && !demoActive && (
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          aria-pressed={inSplit}
-                          onClick={() => onUpdateSplitRotation(inSplit ? splitIds.filter((id) => id !== template.id) : [...splitIds, template.id])}
-                          className={`min-h-11 px-2 text-xs font-semibold ${inSplit ? "bg-[var(--lime)]/12 text-[var(--lime)]" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
-                        >
-                          {inSplit ? `In split · D${splitIndex + 1}` : "In split"}
-                        </Button>
-                        {inSplit && splitIds.length > 1 && (
+                    <div className="template-card-actions">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Preview template ${template.name}`}
+                        onClick={() => setPreviewId(template.id)}
+                        className="min-h-11 shrink-0 px-2.5 text-xs font-semibold text-white/70 hover:bg-white/8 hover:text-white"
+                      >
+                        Preview
+                      </Button>
+                      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                        {onUpdateSplitRotation && !demoActive && (
                           <>
-                            <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === 0} aria-label={`Move ${template.name} up in split`} onClick={() => moveTemplateInSplit(splitIndex, -1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowUp className="size-3.5" /></Button>
-                            <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === splitIds.length - 1} aria-label={`Move ${template.name} down in split`} onClick={() => moveTemplateInSplit(splitIndex, 1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowDown className="size-3.5" /></Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              aria-pressed={inSplit}
+                              onClick={() => onUpdateSplitRotation(inSplit ? splitIds.filter((id) => id !== template.id) : [...splitIds, template.id])}
+                              className={`min-h-11 px-2 text-xs font-semibold ${inSplit ? "bg-[var(--lime)]/12 text-[var(--lime)]" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
+                            >
+                              {inSplit ? `In split · D${splitIndex + 1}` : "In split"}
+                            </Button>
+                            {inSplit && splitIds.length > 1 && (
+                              <>
+                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === 0} aria-label={`Move ${template.name} up in split`} onClick={() => moveTemplateInSplit(splitIndex, -1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowUp className="size-3.5" /></Button>
+                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === splitIds.length - 1} aria-label={`Move ${template.name} down in split`} onClick={() => moveTemplateInSplit(splitIndex, 1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowDown className="size-3.5" /></Button>
+                              </>
+                            )}
                           </>
                         )}
+                        {onDeleteTemplate && (
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Remove template ${template.name}`}
+                            onClick={() => setPendingTemplateDelete({ id: template.id, name: template.name })}
+                            className="template-card-remove text-white/55 hover:bg-white/8 hover:text-white"
+                          >
+                            <X className="size-3.5" />
+                          </Button>
+                        )}
                       </div>
-                    )}
-                    {onDeleteTemplate && (
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={`Remove template ${template.name}`}
-                        onClick={() => setPendingTemplateDelete({ id: template.id, name: template.name })}
-                        className="template-card-remove text-white/55 hover:bg-white/8 hover:text-white"
-                      >
-                        <X className="size-3.5" />
-                      </Button>
-                    )}
+                    </div>
                   </div>
                 );
               })}

@@ -65,6 +65,8 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     id: uid("workout"),
     name: original.name,
     originKey: undefined,
+    startedFromPlan: undefined,
+    originPlannedDate: undefined,
     importFingerprint: undefined,
     importWarnings: undefined,
     starterSeed: undefined,
@@ -182,6 +184,8 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
     ...structuredClone(original),
     id: uid("workout"),
     originKey: undefined,
+    startedFromPlan: undefined,
+    originPlannedDate: undefined,
     importFingerprint: undefined,
     importWarnings: undefined,
     starterSeed: undefined,
@@ -237,7 +241,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
 
 /** Creates a reusable template workout draft that preserves prescriptions and supersets without actual results. */
 export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
-  const base = original.status === "completed" ? repeatWorkoutDraft(original) : replanWorkoutDraft(original);
+  const base = original.status === "completed" || original.status === "active" ? repeatWorkoutDraft(original) : replanWorkoutDraft(original);
   return {
     ...base,
     id: uid("template"),

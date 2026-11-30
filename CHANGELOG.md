@@ -1,5 +1,10 @@
 # Changelog
 
+## v133 — release
+
+- **Loop 1 Code & Live PWA Fixes (`C1`–`C12`, `B1`–`B7`)**: Fixed plan-origin leakage on repeated/replanned/active-template drafts (`C1`), activity-type change sanitization for `circuit`/`force` (`C2`), `IntervalTimeInput` mid-keystroke rewrite + uncompleted-pattern editing + `Did different?` restore + Undo reopen (`C3`–`C7`), plain-text interval parser edge cases + recovery walk rail (`C8`, `B2`), `+{step}` bodyweight/unit preservation (`C9`), Coach brief tab persistence across check-in actions (`C10`), Bike `speedKmh` History display + CSV/txt export + calendar scroll (`C11`), Finish dialog unfinished-activity summary (`B3`), 2-row `Templates` cards eliminating `Start`/`Preview` overlap (`B1`), Calendar `View session` styling (`B5`), unlogged interval display cleanup (`B6`), and WebKit overflow/dropdown/`<select>`/dialog polish (`C12`, `B7`).
+- **Tests & verification**: Added `tests/v133-bugfixes.test.ts` and release notes at `docs/releases/V133-UPDATE-NOTES.md`.
+
 ## v132 — release
 
 - **Correctness Fixes (`F-1`–`F-6`)**: Clean return-to-planned discard without tombstones (`F-1`), activity-type change sanitization (`F-2`), metres formatting below 1 km (`F-3`), Distance tile exclusion for `water_polo`/`circuit` (`F-4`), rowing pace hint (`F-5`), and clear working-set + warm-up progress copy (`F-6`).
