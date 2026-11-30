@@ -13,6 +13,7 @@ export type ExerciseImportDiff = {
   lastSummary: string | null;
   badges: ImportDiffBadge[];
   hallucinationWarning?: string;
+  hallucinationWarnings: string[];
 };
 
 function parseRepMetric(raw: string): number | null {
@@ -62,6 +63,11 @@ function findLastCompletedMatch(
       if (exerciseIdentity(candidate.name, state.exerciseAliases) !== targetId) continue;
       const working = candidate.sets.filter((set) => set.completed && !set.skipped && !set.warmup);
       if (working.length > 0) return { date: workout.date, exercise: candidate, sets: working };
+    }
+  }
+  for (const workout of sortedWorkouts) {
+    for (const candidate of workout.exercises) {
+      if (exerciseIdentity(candidate.name, state.exerciseAliases) !== targetId) continue;
       const anyDone = candidate.sets.filter((set) => set.completed && !set.skipped);
       if (anyDone.length > 0) return { date: workout.date, exercise: candidate, sets: anyDone };
     }
@@ -98,31 +104,37 @@ export function computeExerciseImportDiff(
       lastDate: null,
       lastSummary: null,
       badges: [{ label: "New exercise", tone: "new" }],
+      hallucinationWarnings: [],
     };
   }
 
   const importedAll = exercise.sets;
   const importedWorkingRaw = importedAll.filter((set) => !set.warmup);
-  const importedWorking = importedWorkingRaw.length > 0 ? importedWorkingRaw : importedAll;
+  const warmupOnlyImport = importedWorkingRaw.length === 0;
+  const importedWorking = warmupOnlyImport ? importedAll : importedWorkingRaw;
   const lastWorking = prior.sets;
 
   const badges: ImportDiffBadge[] = [];
-  let hallucinationWarning: string | undefined;
+  const hallucinationWarnings: string[] = [];
 
-  const importedTop = topWeightedSet(importedWorking, (set) => set.plannedWeight);
+  const importedTop = warmupOnlyImport ? null : topWeightedSet(importedWorking, (set) => set.plannedWeight);
   const lastTop = topWeightedSet(lastWorking, (set) => performedWeight(set));
-  if (importedTop && lastTop && importedTop.weightMode === lastTop.weightMode) {
-    const lastConverted = convertWeight(lastTop.weight, lastTop.unit, importedTop.unit);
-    const weightDelta = roundOne(importedTop.weight - lastConverted);
-    if (Math.abs(weightDelta) >= 0.1) {
-      const ratio = lastConverted > 0 ? weightDelta / lastConverted : 0;
-      const bigJump = lastConverted > 0 && (ratio >= 0.2 || ratio <= -0.3);
-      badges.push({
-        label: `${formatDeltaNumber(weightDelta)} ${importedTop.unit}`,
-        tone: bigJump ? "warn" : weightDelta > 0 ? "up" : "down",
-      });
-      if (bigJump) {
-        hallucinationWarning = `Large load ${weightDelta > 0 ? "jump" : "drop"} (${Math.round(Math.abs(ratio) * 100)}%) vs. ${prior.date}`;
+  if (importedTop && lastTop) {
+    if (importedTop.weightMode !== lastTop.weightMode) {
+      badges.push({ label: "Load mode changed", tone: "neutral" });
+    } else {
+      const lastConverted = convertWeight(lastTop.weight, lastTop.unit, importedTop.unit);
+      const weightDelta = roundOne(importedTop.weight - lastConverted);
+      if (Math.abs(weightDelta) >= 0.1) {
+        const ratio = lastConverted > 0 ? weightDelta / lastConverted : 0;
+        const bigJump = lastConverted > 0 && Math.abs(ratio) >= 0.2;
+        badges.push({
+          label: `${formatDeltaNumber(weightDelta)} ${importedTop.unit}`,
+          tone: bigJump ? "warn" : weightDelta > 0 ? "up" : "down",
+        });
+        if (bigJump) {
+          hallucinationWarnings.push(`Large load ${weightDelta > 0 ? "jump" : "drop"} (${Math.round(Math.abs(ratio) * 100)}%) vs. ${prior.date}`);
+        }
       }
     }
   }
@@ -135,7 +147,7 @@ export function computeExerciseImportDiff(
     .filter((value): value is number => value !== null);
   const medianImportedReps = medianValue(importedReps);
   const medianLastReps = medianValue(lastReps);
-  if (medianImportedReps !== null && medianLastReps !== null) {
+  if (!warmupOnlyImport && medianImportedReps !== null && medianLastReps !== null) {
     const repDelta = roundOne(medianImportedReps - medianLastReps);
     if (Math.abs(repDelta) >= 1) {
       const absDelta = Math.abs(repDelta);
@@ -144,28 +156,36 @@ export function computeExerciseImportDiff(
         label: `${formatDeltaNumber(repDelta)} ${absDelta === 1 ? "rep" : "reps"}`,
         tone: bigRepDelta ? "warn" : repDelta > 0 ? "up" : "down",
       });
-      if (bigRepDelta && !hallucinationWarning) {
-        hallucinationWarning = `Large rep ${repDelta > 0 ? "jump" : "drop"} (${formatDeltaNumber(repDelta)} reps) vs. ${prior.date}`;
+      if (bigRepDelta) {
+        hallucinationWarnings.push(`Large rep ${repDelta > 0 ? "jump" : "drop"} (${formatDeltaNumber(repDelta)} reps) vs. ${prior.date}`);
       }
     }
   }
 
   const setDelta = importedWorking.length - lastWorking.length;
-  if (setDelta !== 0) {
+  if (!warmupOnlyImport && setDelta !== 0) {
     const absSetDelta = Math.abs(setDelta);
     badges.push({
       label: `${setDelta > 0 ? "+" : ""}${setDelta} ${absSetDelta === 1 ? "set" : "sets"}`,
-      tone: setDelta >= 3 ? "warn" : setDelta > 0 ? "up" : "down",
+      tone: setDelta > 0 ? "up" : "down",
     });
   }
 
   if (!badges.length) {
-    badges.push({ label: "Matches last session", tone: "neutral" });
+    badges.push({ label: warmupOnlyImport ? "Warm-up only" : "Matches last session", tone: "neutral" });
   }
 
   const lastRepText = lastWorking.map((set) => performedReps(set) || set.plannedReps).find(Boolean) ?? "?";
-  const lastSummary = `${lastWorking.length} × ${lastRepText}${lastTop ? ` @ ${roundOne(lastTop.weight)} ${lastTop.unit}` : ""}`;
-  const status: ExerciseImportDiff["status"] = hallucinationWarning || badges.some((badge) => badge.tone === "warn")
+  const displayUnit = importedTop?.unit ?? lastTop?.unit ?? "lb";
+  const convertedLastWeight = lastTop ? roundOne(convertWeight(lastTop.weight, lastTop.unit, displayUnit)) : null;
+  const lastWeightLabel = lastTop && convertedLastWeight !== null
+    ? lastTop.unit !== displayUnit
+      ? ` @ ${convertedLastWeight} ${displayUnit} (${roundOne(lastTop.weight)} ${lastTop.unit})`
+      : ` @ ${roundOne(lastTop.weight)} ${lastTop.unit}`
+    : "";
+  const lastSummary = `${lastWorking.length} × ${lastRepText}${lastWeightLabel}`;
+  const hallucinationWarning = hallucinationWarnings.length ? hallucinationWarnings.join(" · ") : undefined;
+  const status: ExerciseImportDiff["status"] = hallucinationWarnings.length > 0 || badges.some((badge) => badge.tone === "warn")
     ? "warning"
     : badges.every((badge) => badge.tone === "neutral")
       ? "same"
@@ -176,6 +196,7 @@ export function computeExerciseImportDiff(
     lastDate: prior.date,
     lastSummary,
     badges,
+    hallucinationWarnings,
     ...(hallucinationWarning ? { hallucinationWarning } : {}),
   };
 }

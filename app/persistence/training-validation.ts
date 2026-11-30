@@ -139,7 +139,7 @@ export const storedStateBoundary = z.object({
     bodyDiagram: z.enum(["male", "female"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "swim", "bike", "ruck", "circuit", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),
-    lastBackupAt: timestamp.nullable(), installedHintDismissed: z.boolean(),
+    lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(), installedHintDismissed: z.boolean(),
     coachCheckIn: checkInSchema, lastCoachBriefAt: timestamp.nullable(),
     welcomeChoice: z.enum(["starter", "blank"]).optional(),
     firstWorkoutNote: z.enum(["show", "dismissed"]).optional(),

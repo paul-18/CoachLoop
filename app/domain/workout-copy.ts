@@ -1,9 +1,36 @@
-import { localDate, uid, type WorkoutSession } from "./training-types";
+import { localDate, uid, type ExerciseBlock, type WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
 import { makeHyroxWorkout } from "./hyrox";
 import { performedReps, performedWeight, performedDuration, performedDistance, roundedMeasure } from "./training-metrics";
 
 const currentTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+function collapseTemporaryGymSwaps(
+  exercises: ExerciseBlock[],
+  blockOrder: WorkoutSession["blockOrder"],
+): { exercises: ExerciseBlock[]; blockOrder: WorkoutSession["blockOrder"] } {
+  const dropIds = new Set<string>();
+  const restoredSupersets = new Map<string, string>();
+  const normalize = (name: string) => name.trim().toLocaleLowerCase();
+
+  for (const candidate of exercises) {
+    if (candidate.substitutionReason !== "gym_busy" || !candidate.substitutedFor?.trim()) continue;
+    const targetName = normalize(candidate.substitutedFor);
+    const original = exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
+    if (!original) continue;
+    dropIds.add(candidate.id);
+    if (candidate.supersetId && !original.supersetId) {
+      restoredSupersets.set(original.id, candidate.supersetId);
+    }
+  }
+  if (!dropIds.size) return { exercises, blockOrder };
+  return {
+    exercises: exercises
+      .filter((ex) => !dropIds.has(ex.id))
+      .map((ex) => (restoredSupersets.has(ex.id) ? { ...ex, supersetId: restoredSupersets.get(ex.id) } : ex)),
+    blockOrder: blockOrder.filter((block) => !(block.type === "exercise" && dropIds.has(block.id))),
+  };
+}
 
 /** Copies targets with fresh IDs; completed results never transfer as actuals. */
 export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
@@ -14,7 +41,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
       ...fresh,
       name: original.name,
       ...(original.coachNotes ? { coachNotes: original.coachNotes } : {}),
-      ...(original.isTemplate ? { templateId: original.id } : {}),
+      ...(original.isTemplate ? { templateId: original.id } : original.templateId ? { templateId: original.templateId } : {}),
       date: localDate(),
       timezone: currentTimezone(),
       createdAt: now,
@@ -24,10 +51,11 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
       updatedAt: now,
     };
   }
-  const exerciseIds = new Map(original.exercises.map((exercise) => [exercise.id, uid("exercise")]));
+  const collapsed = collapseTemporaryGymSwaps(original.exercises, normalizedBlockOrder(original));
+  const exerciseIds = new Map(collapsed.exercises.map((exercise) => [exercise.id, uid("exercise")]));
   const activityIds = new Map(original.cardio.map((activity) => [activity.id, uid("cardio")]));
   const supersetIds = new Map<string, string>();
-  for (const exercise of original.exercises) {
+  for (const exercise of collapsed.exercises) {
     if (exercise.supersetId && !supersetIds.has(exercise.supersetId)) {
       supersetIds.set(exercise.supersetId, uid("superset"));
     }
@@ -41,7 +69,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     importWarnings: undefined,
     starterSeed: undefined,
     isTemplate: undefined,
-    templateId: original.isTemplate ? original.id : undefined,
+    templateId: original.isTemplate ? original.id : original.templateId,
     deletedExerciseIds: undefined,
     deletedActivityIds: undefined,
     date: localDate(),
@@ -56,7 +84,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     notes: "",
     sessionRpe: "",
     updatedAt: now,
-    exercises: original.exercises.map((exercise) => ({
+    exercises: collapsed.exercises.map((exercise) => ({
       ...structuredClone(exercise),
       id: exerciseIds.get(exercise.id)!,
       ...(exercise.supersetId ? { supersetId: supersetIds.get(exercise.supersetId) } : {}),
@@ -118,7 +146,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
       notes: "",
       updatedAt: now,
     })),
-    blockOrder: normalizedBlockOrder(original).map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
+    blockOrder: collapsed.blockOrder.map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
   };
   return repeated;
 }
@@ -140,10 +168,11 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
       updatedAt: now,
     };
   }
-  const exerciseIds = new Map(original.exercises.map((exercise) => [exercise.id, uid("exercise")]));
+  const collapsed = collapseTemporaryGymSwaps(original.exercises, normalizedBlockOrder(original));
+  const exerciseIds = new Map(collapsed.exercises.map((exercise) => [exercise.id, uid("exercise")]));
   const activityIds = new Map(original.cardio.map((activity) => [activity.id, uid("cardio")]));
   const supersetIds = new Map<string, string>();
-  for (const exercise of original.exercises) {
+  for (const exercise of collapsed.exercises) {
     if (exercise.supersetId && !supersetIds.has(exercise.supersetId)) {
       supersetIds.set(exercise.supersetId, uid("superset"));
     }
@@ -171,7 +200,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
     notes: "",
     sessionRpe: "",
     updatedAt: now,
-    exercises: original.exercises.map((item) => ({
+    exercises: collapsed.exercises.map((item) => ({
       ...structuredClone(item),
       id: exerciseIds.get(item.id)!,
       ...(item.supersetId ? { supersetId: supersetIds.get(item.supersetId) } : {}),
@@ -199,7 +228,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
       notes: "",
       updatedAt: now,
     })),
-    blockOrder: normalizedBlockOrder(original).map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
+    blockOrder: collapsed.blockOrder.map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
   };
   return replanned;
 }

@@ -24,7 +24,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
-import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatch, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+
+import { validMeasurementDate } from "../domain/training-workflow";
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { previewSegmentRows } from "../domain/activity-segments";
@@ -86,6 +88,7 @@ export function ImportWorkoutDialog({
   onOpenExisting,
   listFirst = false,
   initialMode = "single",
+  demoActive = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -99,10 +102,12 @@ export function ImportWorkoutDialog({
   onOpenExisting?: (workout: WorkoutSession) => void;
   listFirst?: boolean;
   initialMode?: ImportMode;
+  demoActive?: boolean;
 }) {
   const [mode, setMode] = useState<ImportMode>(initialMode);
   const [preview, setPreview] = useState<WorkoutSession | null>(null);
   const [batchPreview, setBatchPreview] = useState<WorkoutSession[] | null>(null);
+  const [batchSkipped, setBatchSkipped] = useState<Array<{ index: number; error: string }>>([]);
   const [addBatchToSplit, setAddBatchToSplit] = useState(false);
   const [detectedMultiCount, setDetectedMultiCount] = useState(0);
   const [error, setError] = useState("");
@@ -113,12 +118,46 @@ export function ImportWorkoutDialog({
   const keepPreview = useRef(false);
   const listed = useRef(false);
 
+  const runPreviewForMode = (targetMode: ImportMode) => {
+    setWarningsReviewed(false);
+    setDetectedMultiCount(0);
+    setBatchSkipped([]);
+    if (targetMode === "single") {
+      try {
+        setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
+        setBatchPreview(null);
+        setError("");
+      } catch (cause) {
+        setPreview(null);
+        setBatchPreview(null);
+        let multi = 0;
+        try { multi = extractFitlogBlocks(text).length; } catch { multi = 0; }
+        setDetectedMultiCount(multi > 1 ? multi : 0);
+        setError(cause instanceof Error ? cause.message : "This workout could not be read.");
+      }
+      return;
+    }
+    try {
+      const parsed = parseFitlogBatchWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases);
+      setBatchPreview(parsed.workouts);
+      setBatchSkipped(parsed.skippedBlocks);
+      setPreview(null);
+      setError("");
+    } catch (cause) {
+      setPreview(null);
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
+    }
+  };
+
   useEffect(() => {
     if (open) {
       setMode(initialMode);
     } else {
       setPreview(null);
       setBatchPreview(null);
+      setBatchSkipped([]);
       setAddBatchToSplit(false);
       setDetectedMultiCount(0);
       setError("");
@@ -139,6 +178,7 @@ export function ImportWorkoutDialog({
     }
     setPreview(null);
     setBatchPreview(null);
+    setBatchSkipped([]);
     setDetectedMultiCount(0);
     setError("");
     setWarningsReviewed(false);
@@ -146,55 +186,23 @@ export function ImportWorkoutDialog({
   useEffect(() => {
     if (!open || !listFirst || listed.current || !text.trim()) return;
     listed.current = true;
-    try {
-      setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
-      setBatchPreview(null);
-      setError("");
-      setWarningsReviewed(false);
-    } catch (cause) {
-      setPreview(null);
-      setBatchPreview(null);
-      setError(cause instanceof Error ? cause.message : "This workout could not be read.");
-    }
-  }, [open, listFirst, text, state.settings.defaultUnit, state.exerciseAliases]);
-
-  const runPreviewForMode = (targetMode: ImportMode) => {
-    setWarningsReviewed(false);
-    setDetectedMultiCount(0);
-    if (targetMode === "single") {
-      try {
-        setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
-        setBatchPreview(null);
-        setError("");
-      } catch (cause) {
-        setPreview(null);
-        setBatchPreview(null);
-        let multi = 0;
-        try { multi = extractFitlogBlocks(text).length; } catch { multi = 0; }
-        setDetectedMultiCount(multi > 1 ? multi : 0);
-        setError(cause instanceof Error ? cause.message : "This workout could not be read.");
-      }
-      return;
-    }
-    try {
-      setBatchPreview(parseFitlogBatch(text, state.settings.defaultUnit, state.exerciseAliases));
-      setPreview(null);
-      setError("");
-    } catch (cause) {
-      setPreview(null);
-      setBatchPreview(null);
-      setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
-    }
-  };
+    runPreviewForMode(initialMode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, listFirst, initialMode, text, state.settings.defaultUnit, state.exerciseAliases]);
 
   const review = () => runPreviewForMode(mode);
-  const switchModeAndReview = (nextMode: ImportMode) => {
+  const selectModeTab = (nextMode: ImportMode) => {
     setMode(nextMode);
     setError("");
     setDetectedMultiCount(0);
+    setWarningsReviewed(false);
     setPreview(null);
     setBatchPreview(null);
-    if (text.trim() && nextMode !== "single") {
+    setBatchSkipped([]);
+  };
+  const switchModeAndReview = (nextMode: ImportMode) => {
+    setMode(nextMode);
+    if (text.trim()) {
       runPreviewForMode(nextMode);
     }
   };
@@ -202,10 +210,37 @@ export function ImportWorkoutDialog({
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
     : [];
   const duplicate = duplicates[0];
-  const batchWarnings = (batchPreview ?? []).flatMap((workout, index) =>
-    (workout.importWarnings ?? []).map((warning) => `${workout.name || `Workout ${index + 1}`}: ${warning}`),
+  const singleDiffWarnings = useMemo(
+    () => (preview ? preview.exercises.flatMap((ex) => {
+      const diff = computeExerciseImportDiff(state, ex);
+      return diff.hallucinationWarnings.map((w) => `${ex.name}: ${w}`);
+    }) : []),
+    [preview, state],
   );
-  const needsWarningReview = Boolean(preview?.importWarnings?.length || batchWarnings.length) && !warningsReviewed;
+  const batchDiffWarnings = useMemo(
+    () => (mode === "week" && batchPreview
+      ? batchPreview.flatMap((workout) => workout.exercises.flatMap((ex) => {
+        const diff = computeExerciseImportDiff(state, ex);
+        return diff.hallucinationWarnings.map((w) => `${workout.name} · ${ex.name}: ${w}`);
+      }))
+      : []),
+    [mode, batchPreview, state],
+  );
+  const batchWarnings = [
+    ...batchSkipped.map((item) => `Skipped workout ${item.index}: ${item.error}`),
+    ...(batchPreview ?? []).flatMap((workout, index) =>
+      (workout.importWarnings ?? []).map((warning) => `${workout.name || `Workout ${index + 1}`}: ${warning}`),
+    ),
+    ...batchDiffWarnings,
+  ];
+  const invalidBatchDates = mode === "week" && Boolean(batchPreview?.some((item) => !validMeasurementDate(item.date)));
+  const duplicateBatchDates = useMemo(() => {
+    if (mode !== "week" || !batchPreview) return false;
+    const validDates = batchPreview.map((item) => item.date).filter((d) => validMeasurementDate(d));
+    return new Set(validDates).size < validDates.length;
+  }, [mode, batchPreview]);
+  const singleHasReviewables = Boolean(preview?.importWarnings?.length || singleDiffWarnings.length);
+  const needsWarningReview = (singleHasReviewables || batchWarnings.length > 0) && !warningsReviewed;
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
@@ -286,7 +321,7 @@ export function ImportWorkoutDialog({
                     role="tab"
                     aria-selected={mode === option.value}
                     className={mode === option.value ? "active" : ""}
-                    onClick={() => switchModeAndReview(option.value)}
+                    onClick={() => selectModeTab(option.value)}
                   >
                     {option.label}
                   </button>
@@ -372,13 +407,14 @@ export function ImportWorkoutDialog({
                   </div>
                 )}
               </div>
-              {preview.importWarnings?.length ? (
-                <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/80">
+              {singleHasReviewables ? (
+                <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/85">
                   <strong>Review before importing</strong>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
-                    {preview.importWarnings.map((warning) => <li key={warning}>{warning}</li>)}
+                    {(preview.importWarnings ?? []).map((warning) => <li key={warning}>{warning}</li>)}
+                    {singleDiffWarnings.map((warning) => <li key={warning}>{warning}</li>)}
                   </ul>
-                  <label className="mt-3 flex items-center gap-3 text-sm"><Checkbox checked={warningsReviewed} onCheckedChange={(checked) => setWarningsReviewed(checked === true)} />I reviewed these warnings</label>
+                  <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><Checkbox checked={warningsReviewed} onCheckedChange={(checked) => setWarningsReviewed(checked === true)} />I reviewed these warnings</label>
                 </div>
               ) : null}
               {duplicate ? (
@@ -391,7 +427,7 @@ export function ImportWorkoutDialog({
                 <div key={block.exercise.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-4">
                   <p className="font-bold">{block.exercise.name}</p>
                   <p className="mt-1 text-sm text-white/60">
-                    {block.exercise.sets.length} sets · {block.exercise.restSec}s rest
+                    {countLabel(block.exercise.sets.length, "set")} · {block.exercise.restSec}s rest
                   </p>
                   <ExerciseDiffBlock state={state} exercise={block.exercise} />
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -439,6 +475,16 @@ export function ImportWorkoutDialog({
                   </label>
                 )}
               </div>
+              {duplicateBatchDates && (
+                <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
+                  Multiple workouts in this batch are scheduled on the same date. Adjust dates below if you meant consecutive days.
+                </p>
+              )}
+              {mode === "template" && demoActive && (
+                <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
+                  Saving templates is disabled in Demo mode. Exit demo to save reusable templates.
+                </p>
+              )}
               {batchWarnings.length > 0 && (
                 <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/80">
                   <strong>Review before importing</strong>
@@ -500,6 +546,9 @@ export function ImportWorkoutDialog({
                           }}
                           className="mt-1 border-white/10 bg-black/20 [color-scheme:dark]"
                         />
+                        {!validMeasurementDate(item.date) && (
+                          <span role="alert" className="mt-1 block text-xs font-semibold text-[var(--destructive-text)]">Choose a valid date</span>
+                        )}
                       </label>
                     )}
                     {item.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{item.coachNotes}</p>}
@@ -559,7 +608,7 @@ export function ImportWorkoutDialog({
               </Button>
               <Button
                 onClick={() => void applyBatch(mode === "template" ? "template" : "week")}
-                disabled={needsWarningReview || saving || batchPreview.length === 0}
+                disabled={needsWarningReview || saving || batchPreview.length === 0 || invalidBatchDates || (mode === "template" && demoActive)}
                 className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
               >
                 {mode === "template" ? <Save /> : <ClipboardCheck />}
@@ -671,6 +720,11 @@ const initialCoachOptions = (): CoachOptions => ({
   schedule: "",
   request: "",
   emphasis: "",
+  planKind: "single",
+  planCount: 3,
+  planSchedule: "",
+  templateStyle: "",
+  templateDuration: "",
 });
 
 export function CoachDialog({
@@ -731,6 +785,97 @@ export function CoachDialog({
               <CirclePlus />
               <span><strong>Start a new chat</strong><small>Full athlete profile plus recent log</small></span>
             </button>
+          </div>
+          <div className="col-span-2 space-y-2.5">
+            <span className="field-label">What to request</span>
+            <div className="import-mode-tabs" role="group" aria-label="Coach brief request type">
+              {([
+                { value: "single", label: "Next workout" },
+                { value: "multi_day", label: "Next 2–5 workouts" },
+                { value: "templates", label: "Workout templates" },
+              ] as const).map((choice) => {
+                const active = (options.planKind ?? "single") === choice.value;
+                return (
+                  <button
+                    key={choice.value}
+                    type="button"
+                    aria-pressed={active}
+                    className={active ? "active" : ""}
+                    onClick={() => setOptions((current) => ({
+                      ...current,
+                      planKind: choice.value,
+                      planCount: choice.value === "multi_day"
+                        ? Math.min(5, Math.max(2, current.planCount ?? 3))
+                        : Math.min(5, Math.max(1, current.planCount ?? 3)),
+                    }))}
+                  >
+                    {choice.label}
+                  </button>
+                );
+              })}
+            </div>
+            {(options.planKind ?? "single") === "multi_day" && (
+              <div className="grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-2">
+                <label className="field-label">
+                  How many workouts
+                  <NativeSelect
+                    value={String(Math.min(5, Math.max(2, options.planCount ?? 3)))}
+                    onChange={(event) => field("planCount", Number(event.target.value))}
+                    className="mt-1.5 w-full border-white/10 bg-[#151713] text-white"
+                  >
+                    <NativeSelectOption value="2">Next 2 workouts</NativeSelectOption>
+                    <NativeSelectOption value="3">Next 3 workouts</NativeSelectOption>
+                    <NativeSelectOption value="4">Next 4 workouts</NativeSelectOption>
+                    <NativeSelectOption value="5">Next 5 workouts</NativeSelectOption>
+                  </NativeSelect>
+                </label>
+                <label className="field-label">
+                  Target schedule / days
+                  <Input
+                    value={options.planSchedule ?? ""}
+                    onChange={(event) => field("planSchedule", event.target.value)}
+                    placeholder="Mon / Wed / Fri starting tomorrow"
+                    className="mt-1.5 border-white/10 bg-[#151713]"
+                  />
+                </label>
+              </div>
+            )}
+            {(options.planKind ?? "single") === "templates" && (
+              <div className="grid gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 sm:grid-cols-3">
+                <label className="field-label">
+                  How many templates
+                  <NativeSelect
+                    value={String(Math.min(5, Math.max(1, options.planCount ?? 3)))}
+                    onChange={(event) => field("planCount", Number(event.target.value))}
+                    className="mt-1.5 w-full border-white/10 bg-[#151713] text-white"
+                  >
+                    <NativeSelectOption value="1">1 template</NativeSelectOption>
+                    <NativeSelectOption value="2">2 templates</NativeSelectOption>
+                    <NativeSelectOption value="3">3 templates (PPL / Split)</NativeSelectOption>
+                    <NativeSelectOption value="4">4 templates (Upper/Lower)</NativeSelectOption>
+                    <NativeSelectOption value="5">5 templates</NativeSelectOption>
+                  </NativeSelect>
+                </label>
+                <label className="field-label">
+                  Split / routine style
+                  <Input
+                    value={options.templateStyle ?? ""}
+                    onChange={(event) => field("templateStyle", event.target.value)}
+                    placeholder="Upper / Lower, PPL, Full Body…"
+                    className="mt-1.5 border-white/10 bg-[#151713]"
+                  />
+                </label>
+                <label className="field-label">
+                  Session length
+                  <Input
+                    value={options.templateDuration ?? ""}
+                    onChange={(event) => field("templateDuration", event.target.value)}
+                    placeholder="45–60 min"
+                    className="mt-1.5 border-white/10 bg-[#151713]"
+                  />
+                </label>
+              </div>
+            )}
           </div>
           <label className="field-label col-span-2">
             Training history
@@ -849,7 +994,7 @@ export function CoachDialog({
 export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: WorkoutSession["exercises"][number]; supersetLabel?: string }) {
   const numbers = setDisplayNumbers(exercise.sets);
   return <section className="plan-preview-block">
-    <h3>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</h3><p className="text-sm text-white/60">{exercise.sets.length} sets · {exercise.restSec}s rest</p>
+    <h3>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</h3><p className="text-sm text-white/60">{countLabel(exercise.sets.length, "set")} · {exercise.restSec}s rest</p>
     <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps || "—"}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}</strong></li>)}</ol>
     {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}{exercise.notes && <p>{exercise.notes}</p>}
   </section>;
@@ -885,10 +1030,12 @@ function SplitRotationDialog({
   onSave: (templateIds: string[], lastCompletedTemplateId?: string | null) => void;
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setSelectedIds(activeSplitTemplates(state).map((item) => item.id));
     }
+    wasOpenRef.current = open;
   }, [open, state]);
   const templateById = useMemo(() => new Map(templates.map((item) => [item.id, item])), [templates]);
   const available = templates.filter((item) => !selectedIds.includes(item.id));
@@ -997,6 +1144,7 @@ export function TodayView({
   onTrainingCalendar,
   onEditGoals,
   onOpenBackup,
+  onSnoozeBackup,
   onRemoveStarter,
   onUndoBlank,
   onDismissCoachingPrompt,
@@ -1031,6 +1179,7 @@ export function TodayView({
   onTrainingCalendar: () => void;
   onEditGoals?: () => void;
   onOpenBackup?: () => void;
+  onSnoozeBackup?: (until: string) => void;
   onRemoveStarter?: () => void;
   onUndoBlank?: () => void;
   onDismissCoachingPrompt?: () => void;
@@ -1051,7 +1200,8 @@ export function TodayView({
     onExistingWorkoutOpened?.();
   }, [existingWorkoutRequest, onExistingWorkoutOpened, state.workouts]);
   const [dismissedNudge, setDismissedNudge] = useState<string | null>(() => typeof window === "undefined" ? null : safeNudge());
-  const [backupSnoozedUntil, setBackupSnoozedUntil] = useState<string | null>(() => typeof window === "undefined" ? null : safeBackupSnooze());
+  const [localBackupSnoozedUntil, setLocalBackupSnoozedUntil] = useState<string | null>(() => typeof window === "undefined" ? null : safeBackupSnooze());
+  const backupSnoozedUntil = state.settings.backupReminderSnoozedUntil ?? localBackupSnoozedUntil;
   const active = selectedActiveWorkout(state);
   const nextActiveBlock = active ? nextOpenBlock(active) : undefined;
   const nextActiveLabel = nextActiveBlock?.type === "exercise" ? nextActiveBlock.exercise.name : nextActiveBlock?.activity.name;
@@ -1133,7 +1283,8 @@ export function TodayView({
             onClick={() => {
               const until = nextBackupSnoozeDate(today);
               try { localStorage.setItem("coach-loop-backup-nudge-until", until); } catch { /* Optional preference. */ }
-              setBackupSnoozedUntil(until);
+              setLocalBackupSnoozedUntil(until);
+              onSnoozeBackup?.(until);
             }}
           >
             <X size={16} />
@@ -1143,19 +1294,31 @@ export function TodayView({
 
       {!active && nextSplit && (
         <section className="split-next-card" aria-label="Next workout in split rotation">
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
-            <h2 className="mt-1 truncate text-lg font-black tracking-[-0.03em] text-white">{nextSplit.template.name}</h2>
-            <p className="mt-0.5 text-xs text-white/60">
-              {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "block")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
-            </p>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
+              <h2 className="mt-1 truncate text-base font-black tracking-[-0.03em] text-white sm:text-lg">{nextSplit.template.name}</h2>
+              <p className="mt-0.5 text-xs text-white/60">
+                {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "block")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setPreviewId(nextSplit.template.id)} className="min-h-11 px-2 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white">
+                Preview
+              </Button>
+              {onUpdateSplitRotation && !demoActive && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white">
+                  Edit
+                </Button>
+              )}
+            </div>
           </div>
           <div className="split-next-actions">
-            <Button type="button" size="sm" onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+            <Button type="button" size="sm" onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90 sm:flex-none">
               <Play /> Start
             </Button>
             {onQueueTemplate && (
-              <Button type="button" size="sm" variant="outline" onClick={() => onQueueTemplate(nextSplit.template.id)} className="min-h-11 border-white/10 bg-white/[0.025] text-white hover:bg-white/8">
+              <Button type="button" size="sm" variant="outline" onClick={() => onQueueTemplate(nextSplit.template.id)} className="min-h-11 flex-1 border-white/10 bg-white/[0.025] text-white hover:bg-white/8 sm:flex-none">
                 Queue
               </Button>
             )}
@@ -1191,24 +1354,24 @@ export function TodayView({
             </div>
             <Badge variant="outline" className="border-white/10 text-white/60">{planned.length}</Badge>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {planned.map((workout) => {
               const exerciseSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
               const timing = workout.date < localDate() ? "Overdue" : workout.date === localDate() ? "Today" : formatDate(workout.date);
               return (
                 <article key={workout.id} className="plan-card">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate font-extrabold tracking-[-0.02em] text-white">{workout.name}</h3>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="truncate text-sm font-extrabold tracking-[-0.02em] text-white">{workout.name}</h3>
                       {workout.starterSeed && <Badge variant="outline" className="border-white/15 text-white/70">Starter</Badge>}
                       <Badge className="border-sky-300/15 bg-sky-300/8 text-sky-200/75">{timing}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-white/60">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
+                    <p className="mt-0.5 text-xs text-white/60">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
                   </div>
-                  <div className="flex shrink-0 gap-2">
-                    <Button size="sm" onClick={() => setPreviewId(workout.id)} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="text-white/60 hover:bg-white/7 hover:text-white"><X /></Button>
-                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="text-white/60 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button size="sm" onClick={() => setPreviewId(workout.id)} className="min-h-11 bg-[var(--lime)] px-3 font-black text-[#11140d] hover:bg-[var(--lime)]/90">Preview</Button>
+                    <Button size="icon-sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 min-w-11 text-white/60 hover:bg-white/7 hover:text-white"><X /></Button>
+                    {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/60 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
                   </div>
                 </article>
               );

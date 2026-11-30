@@ -70,7 +70,9 @@ test("Active workout shows visible Back label, closes on Browser Back, and persi
 
   const backBtn = page.getByRole("button", { name: "Back to today", exact: true });
   await expect(backBtn).toBeVisible();
-  await expect(backBtn).toContainText("Back to today");
+  const backBox = await backBtn.boundingBox();
+  expect(backBox).not.toBeNull();
+  expect(backBox!.width).toBeGreaterThanOrEqual(44);
 
   // Trigger rest timer and mute it; verify mute persists across navigation
   await page.locator('input[id^="reps-"]').nth(0).fill("5");

@@ -116,32 +116,45 @@ export function useWorkoutController(
   };
 
   const savePlannedBatch = async (workouts: WorkoutSession[]) => {
-    const existingIds = new Set(liveStateRef.current.workouts.map((item) => item.id));
-    const fresh = workouts.filter((workout) => !existingIds.has(workout.id));
-    if (!fresh.length) return;
+    if (!workouts.length) return;
+    for (const workout of workouts) {
+      if (!validMeasurementDate(workout.date)) {
+        throw new Error("Choose a valid date for each scheduled workout.");
+      }
+    }
     const now = new Date().toISOString();
-    const planned = fresh.map((workout): WorkoutSession => ({
-      ...workout,
-      status: "planned",
-      startedAt: null,
-      completedAt: null,
-      skippedAt: null,
-      skipReason: "",
-      isTemplate: undefined,
-      updatedAt: now,
-    }));
-    await commitState((current) => ({ ...current, workouts: [...planned, ...current.workouts] }));
-    if (planned.length === 1 && planned[0]!.source === "fitlog") setLastImportId(planned[0]!.id);
-    toast.success(`Scheduled ${planned.length} ${planned.length === 1 ? "workout" : "workouts"}`);
+    let scheduledCount = 0;
+    let firstFitlogId: string | null = null;
+    await commitState((current) => {
+      const existingIds = new Set(current.workouts.map((item) => item.id));
+      const fresh = workouts.filter((workout) => !existingIds.has(workout.id));
+      if (!fresh.length) return current;
+      const planned = fresh.map((workout): WorkoutSession => ({
+        ...workout,
+        status: "planned",
+        startedAt: null,
+        completedAt: null,
+        skippedAt: null,
+        skipReason: "",
+        isTemplate: undefined,
+        updatedAt: now,
+      }));
+      scheduledCount = planned.length;
+      if (planned.length === 1 && planned[0]!.source === "fitlog") firstFitlogId = planned[0]!.id;
+      return { ...current, workouts: [...planned, ...current.workouts] };
+    });
+    if (!scheduledCount) return;
+    if (firstFitlogId) setLastImportId(firstFitlogId);
+    toast.success(`Scheduled ${scheduledCount} ${scheduledCount === 1 ? "workout" : "workouts"}`);
   };
 
   const saveTemplatesBatch = async (workouts: WorkoutSession[], options?: { addToSplit?: boolean }) => {
-    if (demoActive) { toast.error("Exit demo before saving templates"); return; }
+    if (demoActive) { throw new Error("Exit demo before saving templates."); }
     if (!workouts.length) return;
     const now = new Date().toISOString();
-    const templates = workouts.map((workout) => ({
+    const templates = workouts.map((workout, index) => ({
       ...templateWorkoutDraft(workout),
-      name: workout.name.trim() || "Template",
+      name: workout.name.trim() || `Template ${index + 1}`,
       updatedAt: now,
     }));
     await commitState((current) => {
@@ -169,14 +182,26 @@ export function useWorkoutController(
   };
 
   const queueTemplateForLater = (templateId: string, date = localDate()) => {
-    const template = liveStateRef.current.workouts.find((item) => item.id === templateId && item.status === "planned" && item.isTemplate);
+    if (demoActive) { toast.error("Exit demo before queueing a template"); return; }
+    if (!validMeasurementDate(date)) { toast.error("Choose a valid date"); return; }
+    const snapshot = liveStateRef.current;
+    const template = snapshot.workouts.find((item) => item.id === templateId && item.status === "planned" && item.isTemplate);
     if (!template) return;
+    if (snapshot.workouts.some((item) => item.status === "planned" && !item.isTemplate && item.templateId === template.id && item.date === date)) {
+      toast.info(`“${template.name}” is already queued for ${formatDate(date)}`);
+      return;
+    }
     const queued: WorkoutSession = {
       ...replanWorkoutDraft(template),
       date,
       templateId: template.id,
     };
-    void commitState((current) => ({ ...current, workouts: [queued, ...current.workouts] }))
+    void commitState((current) => {
+      if (current.workouts.some((item) => item.status === "planned" && !item.isTemplate && item.templateId === template.id && item.date === date)) {
+        return current;
+      }
+      return { ...current, workouts: [queued, ...current.workouts] };
+    })
       .then(() => toast.success(`Added “${template.name}” to Planned workouts`))
       .catch(saveFailure);
   };
@@ -369,8 +394,12 @@ export function useWorkoutController(
 
   const deleteWorkout = async (id: string, options?: { showUndo?: boolean }): Promise<boolean> => {
     if (demoActive) { toast.error("Exit demo before deleting a workout"); return false; }
-    const existingIndex = liveStateRef.current.workouts.findIndex((workout) => workout.id === id);
-    const deleted = existingIndex >= 0 ? liveStateRef.current.workouts[existingIndex] : undefined;
+    const snapshot = liveStateRef.current;
+    const existingIndex = snapshot.workouts.findIndex((workout) => workout.id === id);
+    const deleted = existingIndex >= 0 ? snapshot.workouts[existingIndex] : undefined;
+    const preDeleteRotation = snapshot.settings.splitRotation ? structuredClone(snapshot.settings.splitRotation) : undefined;
+    const rotationPos = preDeleteRotation ? preDeleteRotation.templateIds.indexOf(id) : -1;
+    const wasLastInRotation = preDeleteRotation?.lastCompletedTemplateId === id;
     try {
       const now = new Date().toISOString();
       await commitState((current) => {
@@ -389,13 +418,34 @@ export function useWorkoutController(
             label: "Undo",
             onClick: () => {
               void commitState((current) => {
+                const undoNow = new Date().toISOString();
+                let nextSettings = current.settings;
+                let restoreSettingsUpdatedAt = false;
+                if (deleted.isTemplate && (rotationPos >= 0 || wasLastInRotation)) {
+                  const existingIds = [...(current.settings.splitRotation?.templateIds ?? [])].filter((tid) => tid !== deleted.id);
+                  if (rotationPos >= 0) {
+                    existingIds.splice(Math.min(rotationPos, existingIds.length), 0, deleted.id);
+                  }
+                  nextSettings = {
+                    ...current.settings,
+                    splitRotation: {
+                      templateIds: existingIds,
+                      lastCompletedTemplateId: wasLastInRotation
+                        ? deleted.id
+                        : current.settings.splitRotation?.lastCompletedTemplateId ?? null,
+                      updatedAt: undoNow,
+                    },
+                  };
+                  restoreSettingsUpdatedAt = true;
+                }
                 if (current.workouts.some((workout) => workout.id === deleted.id)) {
                   return {
                     ...current,
                     deletedWorkoutIds: current.deletedWorkoutIds.filter((deletedId) => deletedId !== deleted.id),
+                    ...(restoreSettingsUpdatedAt ? { settings: nextSettings, settingsUpdatedAt: undoNow } : {}),
                   };
                 }
-                const restored = { ...deleted, updatedAt: new Date().toISOString() };
+                const restored = { ...deleted, updatedAt: undoNow };
                 const nextWorkouts = [...current.workouts];
                 nextWorkouts.splice(Math.min(existingIndex, nextWorkouts.length), 0, restored);
                 return {
@@ -403,6 +453,7 @@ export function useWorkoutController(
                   workouts: nextWorkouts,
                   deletedWorkoutIds: current.deletedWorkoutIds.filter((deletedId) => deletedId !== deleted.id),
                   activeWorkoutId: restored.status === "active" && !current.activeWorkoutId ? restored.id : current.activeWorkoutId,
+                  ...(restoreSettingsUpdatedAt ? { settings: nextSettings, settingsUpdatedAt: undoNow } : {}),
                 };
               }).then(() => toast.success(`Restored “${deleted.name}”`)).catch(saveFailure);
             },

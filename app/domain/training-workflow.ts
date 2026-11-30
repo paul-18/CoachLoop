@@ -50,6 +50,26 @@ export function moveBlock(workout: WorkoutSession, id: string, direction: "up" |
   return {...workout, blockOrder: next, updatedAt: new Date().toISOString()};
 }
 
+export type EquipmentFamily = "barbell" | "dumbbell" | "kettlebell" | "cable" | "machine" | "bodyweight" | "other";
+
+export function equipmentFamily(name: string): EquipmentFamily {
+  const value = name.toLowerCase();
+  if (!value.trim()) return "other";
+  if (/\b(?:dumbbell|db)\b/.test(value)) return "dumbbell";
+  if (/\b(?:kettlebell|kb)\b/.test(value)) return "kettlebell";
+  if (/\b(?:machine|smith|hack squat|leg press|leg extension|leg curl|pec deck|chest[- ]supported|assisted)\b/.test(value)) return "machine";
+  if (/\bcable\b|lat pull ?down|push ?down|face pull/.test(value)) return "cable";
+  if (/\b(?:barbell|bb)\b|bench press|back squat|front squat|deadlift|overhead press|military press|bent[- ]over row|barbell row/.test(value)) return "barbell";
+  if (/\b(?:push[- ]?ups?|pull[- ]?ups?|chin[- ]?ups?|dips?|bodyweight|air squat|plank)\b/.test(value)) return "bodyweight";
+  return "other";
+}
+
+export function swapPreservesLoad(fromName: string, toName: string): boolean {
+  const from = equipmentFamily(fromName);
+  const to = equipmentFamily(toName);
+  return from !== "other" && from === to;
+}
+
 // Keep the original prescription and performed sets; replacements get their own identity.
 export function substituteExercise(
   workout: WorkoutSession,
@@ -63,14 +83,54 @@ export function substituteExercise(
   const remaining = original.sets.filter(s => !s.completed && !s.skipped);
   if (!remaining.length) return workout;
   const now = new Date().toISOString();
+  const trimmedName = name.trim();
+  const sameEquipment = swapPreservesLoad(original.name, trimmedName);
+  const targetFamily = equipmentFamily(trimmedName);
+  const originalHadCompleted = original.sets.some((s) => s.completed);
   const replacement = {
-    ...makeExercise(unit, original.restSec, name.trim()),
-    substitutedFor: original.name,
+    ...makeExercise(unit, original.restSec, trimmedName),
+    substitutedFor: original.substitutedFor ?? original.name,
     ...(options?.reason ? { substitutionReason: options.reason } : {}),
-    sets: remaining.map(s => makeSet(s.unit ?? unit, { plannedReps: s.plannedReps, plannedRpe: s.plannedRpe, plannedRir: s.plannedRir, warmup: s.warmup })),
+    ...(original.supersetId ? { supersetId: original.supersetId } : {}),
+    sets: remaining.map((s) => {
+      if (sameEquipment) {
+        return makeSet(s.unit ?? unit, {
+          plannedReps: s.plannedReps,
+          plannedWeight: s.plannedWeight,
+          actualReps: s.actualReps,
+          actualWeight: s.actualWeight,
+          loadType: s.loadType,
+          weightMode: s.weightMode,
+          plannedRpe: s.plannedRpe,
+          plannedRir: s.plannedRir,
+          warmup: s.warmup,
+        });
+      }
+      const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
+      const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : "total";
+      return makeSet(s.unit ?? unit, {
+        plannedReps: s.plannedReps,
+        plannedWeight: null,
+        actualReps: s.actualReps,
+        actualWeight: null,
+        loadType: nextLoadType,
+        weightMode: nextWeightMode,
+        plannedRpe: s.plannedRpe,
+        plannedRir: s.plannedRir,
+        warmup: s.warmup,
+      });
+    }),
     updatedAt: now,
   };
-  const exercises = workout.exercises.map(e => e.id === id ? { ...e, updatedAt: now, sets: e.sets.map(s => s.completed || s.skipped ? s : { ...s, skipped: true, updatedAt: now }) } : e);
+  const exercises = workout.exercises.map((e) => {
+    if (e.id !== id) return e;
+    return {
+      ...e,
+      ...(e.supersetId && !originalHadCompleted ? { supersetId: undefined } : {}),
+      updatedAt: now,
+      sets: e.sets.map(s => s.completed || s.skipped ? s : { ...s, skipped: true, updatedAt: now }),
+    };
+  });
   exercises.push(replacement);
   const order = [...workout.blockOrder];
   if (!order.some(b => b.id === id)) order.push({ type: 'exercise', id });

@@ -48,9 +48,19 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   return null;
 };
 
+const customOverrideFor = (name: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
+  const legacyKey = name.trim().toLocaleLowerCase().replace(/\s+/g, " ");
+  const custom = overrides[exerciseKey(name)] ?? overrides[legacyKey];
+  return custom?.primary.length && !custom.deletedAt ? custom : null;
+};
+
 /** Use the same matching rules in totals, source explanations and unmapped lists. */
-export const coverageTarget = (state: TrainingState, name: string) =>
-  targetForCoverage(canonicalExerciseName(name, state.exerciseAliases), state.exerciseMuscleOverrides) ?? targetForCoverage(name, state.exerciseMuscleOverrides);
+export const coverageTarget = (state: TrainingState, name: string) => {
+  const canonical = canonicalExerciseName(name, state.exerciseAliases);
+  const custom = customOverrideFor(canonical, state.exerciseMuscleOverrides) ?? customOverrideFor(name, state.exerciseMuscleOverrides);
+  if (custom) return custom;
+  return targetForCoverage(canonical, {}) ?? targetForCoverage(name, {});
+};
 
 export const coverageSources = (state: TrainingState, selected: MuscleGroup, days = 7, today = localDate()) => state.workouts
   .filter(workout => workout.status === "completed" && dateInWindow(workout.date, days, today))
@@ -85,11 +95,17 @@ export const coverageForLastDays = (state: TrainingState, days = 7, today = loca
 };
 
 export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, today = localDate()) => {
-  return [...new Set(state.workouts
+  const names = new Map<string, string>();
+  state.workouts
     .filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today))
     .flatMap((workout) => workout.exercises)
     .filter((exercise) => exercise.sets.some((set) => set.completed && !set.warmup && parseExactReps(performedReps(set)) !== null) && !coverageTarget(state, exercise.name))
-    .map((exercise) => exercise.name))];
+    .forEach((exercise) => {
+      const trimmed = exercise.name.trim();
+      const key = exerciseKey(trimmed);
+      if (trimmed && key && !names.has(key)) names.set(key, trimmed);
+    });
+  return [...names.values()];
 };
 
 export const exerciseNamesNeedingCoverage = (state: TrainingState) => [...new Set(state.workouts

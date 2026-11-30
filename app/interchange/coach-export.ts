@@ -254,6 +254,35 @@ const personalRecords = (state: TrainingState, today = localDate()) =>
     .slice(0, 8)
     .map(([name, record]) => `- ${name}: ${record.display} (estimated 1RM ${Math.round(record.e1rm)} ${state.settings.defaultUnit})`);
 
+const coachRequestText = (options: CoachOptions): string => {
+  if (options.planKind === "multi_day") {
+    const count = Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
+    const base = options.request?.trim() || `Recommend my next ${count} workouts based on my recent training, recovery, and goals.`;
+    const scheduleNote = options.planSchedule?.trim() ? `\n- Target schedule / days: ${options.planSchedule.trim()}` : "";
+    return `${base}${scheduleNote}`;
+  }
+  if (options.planKind === "templates") {
+    const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
+    const base = options.request?.trim() || `Design ${count} reusable workout template${count === 1 ? "" : "s"} tailored to my training goals, available equipment, and recent performance.`;
+    const style = options.templateStyle?.trim() ? `\n- Template split / style: ${options.templateStyle.trim()}` : "";
+    const duration = options.templateDuration?.trim() ? `\n- Target length per template: ${options.templateDuration.trim()}` : "";
+    return `${base}${style}${duration}`;
+  }
+  return options.request || "Recommend my next workout based on my recent training, recovery, and goals.";
+};
+
+const coachOutputDirective = (options: CoachOptions): string => {
+  if (options.planKind === "multi_day") {
+    const count = Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
+    return `Briefly explain the reasoning, then provide exactly ${count} separate importable workouts (each in its own [FITLOG:3]...[/FITLOG] block with sequential YYYY-MM-DD dates ready for Week / multi-day import; override the single-workout rule below and output all ${count} complete blocks) using this format:`;
+  }
+  if (options.planKind === "templates") {
+    const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
+    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation${count > 1 ? `; override the single-workout rule below and output all ${count} complete blocks` : ""}) using this format:`;
+  }
+  return "Briefly explain the reasoning, then provide exactly one importable workout using this format:";
+};
+
 export const buildCoachPrompt = (
   state: TrainingState,
   options: CoachOptions,
@@ -351,11 +380,11 @@ TODAY
 - Other PT / schedule in the next 48 hours: ${options.schedule || "Not provided"}
 
 REQUEST
-${options.request || "Recommend my next workout based on my recent training, recovery, and goals."}
+${coachRequestText(options)}
 
 ${options.emphasis?.trim() ? `ATHLETE NOTE — FOR THIS BRIEF ONLY\n${options.emphasis.trim()}\nTreat this as current context, not a permanent profile change. Keep the FITLOG output rules below.\n` : ""}
 
-Briefly explain the reasoning, then provide exactly one importable workout using this format:
+${coachOutputDirective(options)}
 
 ${options.mode === "new" ? FITLOG_V3_INSTRUCTIONS : FITLOG_V3_REMINDER}`;
 };

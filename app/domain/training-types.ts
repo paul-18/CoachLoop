@@ -226,6 +226,7 @@ export interface AppSettings {
   barWeightLb: number;
   barWeightKg: number;
   lastBackupAt: string | null;
+  backupReminderSnoozedUntil?: string | null;
   installedHintDismissed: boolean;
   coachCheckIn: CoachCheckIn;
   lastCoachBriefAt: string | null;
@@ -305,6 +306,11 @@ export interface CoachOptions {
   request: string;
   /** Per-brief emphasis; intentionally not remembered or added to the athlete profile. */
   emphasis?: string;
+  planKind?: "single" | "multi_day" | "templates";
+  planCount?: number;
+  planSchedule?: string;
+  templateStyle?: string;
+  templateDuration?: string;
 }
 
 export const uid = (prefix = "id") => {

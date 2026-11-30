@@ -1,5 +1,13 @@
 # Changelog
 
+## v130 — release
+
+- **iPhone 17 UI & Finish layout**: Replaced verbose live workout Back text with an icon-only back button (`aria-label` retained) and scaled workout titles (`0.95rem`); gave notes textareas `min-h-[5.25rem]` with bottom clearance (`py-3`, `resize-y`) and tightened Finish Workout dialog padding & `V. hard` chips to eliminate mobile text clipping; compacted `.plan-card` planned workout cards, wrapped `.today-streak-link`, and stacked `.split-next-card` with quick `Preview`/`Edit` links.
+- **Coach Brief multi-workout & template modes**: Extended `Build coach brief` (`CoachOptions` + `coach-export.ts`) with `Next workout`, `Next 2–5 workouts` (configurable count and target schedule), and `Workout templates` (1–5 count, split style, duration) directives.
+- **Swap, FITLOG diff & batch import fixes**: Updated `substituteExercise` (`B1`/`B2`/`M6`/`M7`) to keep load on same-equipment swaps and clear weight on equipment changes, copy `supersetId`, preserve `substitutedFor`, strip unconfirmed actuals, and collapse temporary `gym_busy` swaps in `repeatWorkoutDraft`/`replanWorkoutDraft`. Rewrote `import-diff.ts` (`M2`–`M5`, `M18`, `M20`) for symmetric ±20% load warnings, simultaneous load/rep jump alerts, `weightMode` mismatch notices, working-set history lookup, and mandatory review acknowledgment (`M17`). Added per-block recovery (`parseFitlogBatchWithRecovery`), inline date validation (`B3`), non-auto-submit mode tabs, Undo `splitRotation` restoration (`M8`), duplicate queue/date guards (`M10`/`M21`), and Demo import guard.
+- **Modals, navigation, rest timer & muscle coverage**: Removed close-animation shell flashes in `Dialog`/`AlertDialog`, added SVG fallback in Progress `<Suspense>`, synced `data-active`/`aria-current` across primary tabs, prioritized manual muscle overrides (`M11`/`M15`), dismissed running rest timers on exercise finish (`M23`), persisted backup reminder snooze in `AppSettings` (`M13`), kept muted rest flash strictly opt-in (`M12`), and hid flash under `prefers-reduced-motion` (`M16`).
+- **Tests & verification**: Added unit and WebKit E2E regression suites in `tests/v130-fixes.test.ts` and `e2e/v130-fixes.spec.ts`.
+
 ## v129 — release
 
 - **Reusable templates & split rotation**: Added ordered `settings.splitRotation` (`app/domain/split-rotation.ts`), a Today **Next up in split rotation** card with `Start`, `Queue`, and `Skip day`, automatic split advancement when completing template-spawned workouts, `SplitRotationDialog` ordering controls, template `Preview` / `Queue for Today`, and automatic rotation cleanup on template deletion.

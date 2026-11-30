@@ -397,6 +397,36 @@ export const parseFitlogBatch = (source: string, defaultUnit: Unit = "lb", alias
   });
 };
 
+/** Parses 1 to 14 FITLOG blocks independently, skipping malformed blocks while returning valid workouts. */
+export const parseFitlogBatchWithRecovery = (
+  source: string,
+  defaultUnit: Unit = "lb",
+  aliases: Record<string, string> = {},
+): { workouts: WorkoutSession[]; skippedBlocks: Array<{ index: number; error: string }> } => {
+  const blocks = extractFitlogBlocks(source);
+  if (!blocks.length) {
+    throw new Error("No complete [FITLOG]...[/FITLOG] workouts found. Check that each block starts with [FITLOG:3] and ends with [/FITLOG].");
+  }
+  if (blocks.length > MAX_BATCH_FITLOG_WORKOUTS) {
+    throw new Error(`Import up to ${MAX_BATCH_FITLOG_WORKOUTS} workouts at once (found ${blocks.length}).`);
+  }
+  const workouts: WorkoutSession[] = [];
+  const skippedBlocks: Array<{ index: number; error: string }> = [];
+  blocks.forEach((block, index) => {
+    try {
+      workouts.push(parseFitlogWithRecovery(block, defaultUnit, aliases));
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Could not read this workout.";
+      if (blocks.length === 1) throw error;
+      skippedBlocks.push({ index: index + 1, error: reason });
+    }
+  });
+  if (!workouts.length) {
+    throw new Error(skippedBlocks[0]?.error ?? "None of these workouts could be read.");
+  }
+  return { workouts, skippedBlocks };
+};
+
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);

@@ -1,0 +1,189 @@
+import { expect, test } from "@playwright/test";
+import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+
+function localDaysAgo(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+test("iPhone 17 live header shows workout title, notes textarea avoids cut-off, Swap closes cleanly, final set clears Set-1 rest, and Finish syncs active nav tab", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: /Import workout/ }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
+WORKOUT|Upper Body Push Day|2026-12-01
+EXERCISE|Barbell Bench Press
+SET|8|135 lb total|RIR 2
+SET|8|135 lb total|RIR 2
+REST|120
+[/FITLOG]`);
+  await dialog.getByRole("button", { name: "Review import" }).click();
+  await dialog.getByRole("button", { name: "Start workout", exact: true }).click();
+
+  // P0: Import dialog must unmount immediately on Start
+  await expect(dialog).toBeHidden();
+
+  // Icon-only back arrow gives workout title generous room (>= 120px)
+  const titleMetrics = await page.evaluate(() => {
+    const title = document.querySelector(".workout-header-title h1")!.getBoundingClientRect();
+    const back = document.querySelector(".workout-back-btn")!.getBoundingClientRect();
+    return { titleWidth: title.width, backWidth: back.width };
+  });
+  expect(titleMetrics.backWidth).toBeLessThanOrEqual(52);
+  expect(titleMetrics.titleWidth).toBeGreaterThanOrEqual(120);
+
+  // Notes textarea has generous height (>= 80px) so bottom text is not clipped
+  await page.locator("details.session-personal-notes summary").click();
+  const notesBox = await page.getByLabel("Your session notes").boundingBox();
+  expect(notesBox).not.toBeNull();
+  expect(notesBox!.height).toBeGreaterThanOrEqual(80);
+
+  // Swap modal closes cleanly on submit without empty shell remaining
+  await page.getByRole("button", { name: "Swap Barbell Bench Press", exact: true }).click();
+  const swapDialog = page.getByRole("dialog", { name: /Swap Barbell Bench Press/ });
+  await swapDialog.getByRole("button", { name: "Incline dumbbell press", exact: true }).click();
+  await swapDialog.getByRole("button", { name: "Swap exercise", exact: true }).click();
+  await expect(swapDialog).toBeHidden();
+
+  // M23: Set 1 starts rest; completing final Set 2 dismisses the running Set-1 rest timer immediately
+  const repsInputs = page.locator('.exercise-card:not(.is-complete) input[id^="reps-"]');
+  const checkBtns = page.locator('.exercise-card:not(.is-complete) button.set-check');
+  await repsInputs.nth(0).fill("8");
+  await checkBtns.nth(0).click();
+  await expect(page.locator(".rest-timer")).toBeVisible();
+
+  await repsInputs.nth(1).fill("8");
+  await checkBtns.nth(1).click();
+  await expect(page.locator(".rest-timer")).toBeHidden();
+
+  // Finish workout syncs History tab active attribute cleanly
+  await page.locator(".workout-header").getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout", exact: true }).click();
+  await expect(page.locator("#mobile-tab-history")).toHaveAttribute("data-active", "true");
+  await expect(page.locator("#desktop-tab-history")).toHaveAttribute("data-active", "true");
+  expect(pageErrors).toEqual([]);
+});
+
+test("Full Split Rotation end-to-end auto-advance, Undo template restore, Queue duplicate guard, and Week date validation", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+
+  const twoTemplates = `[FITLOG:3]
+WORKOUT|Push Day|2026-12-01
+EXERCISE|Barbell Bench Press
+SET|8|135 lb total|RIR 2
+[/FITLOG]
+
+[FITLOG:3]
+WORKOUT|Pull Day|2026-12-03
+EXERCISE|Barbell Row
+SET|8|135 lb total|RIR 2
+[/FITLOG]`;
+
+  await page.getByRole("button", { name: "Import template", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
+  await dialog.getByRole("button", { name: "Review import" }).click();
+  await dialog.getByLabel("Also add to split rotation on Today").click();
+  await dialog.getByRole("button", { name: "Save 2 templates" }).click();
+  await expect(dialog).toBeHidden();
+
+  // Start Day 1 -> finish -> Today auto-advances to Day 2
+  const splitCard = page.locator(".split-next-card");
+  await expect(splitCard).toContainText("Day 1 of 2");
+  await splitCard.getByRole("button", { name: "Start", exact: true }).click();
+  await page.locator("button.set-check").first().click();
+  await page.locator(".workout-header").getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout", exact: true }).click();
+
+  await page.locator("#mobile-tab-today").click();
+  await expect(splitCard).toContainText("Day 2 of 2");
+  await expect(splitCard).toContainText("Pull Day");
+
+  // M10: Queue refuses second duplicate for Today
+  await splitCard.getByRole("button", { name: "Queue", exact: true }).click();
+  await expect(page.locator(".plan-card")).toHaveCount(1);
+  await splitCard.getByRole("button", { name: "Queue", exact: true }).click();
+  await expect(page.locator(".plan-card")).toHaveCount(1);
+
+  // M8: Delete Pull Day template -> split drops -> Undo restores both template and split day 2
+  await page.getByRole("button", { name: "Remove template Pull Day", exact: true }).click();
+  await page.getByRole("button", { name: "Remove template", exact: true }).click();
+  await expect(splitCard).toContainText("Push Day");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(splitCard).toContainText("Day 2 of 2");
+  await expect(splitCard).toContainText("Pull Day");
+
+  // B3 + P2: Switch mode tabs without auto-submitting; clearing date disables Schedule
+  await page.getByRole("button", { name: /Import workout/ }).click();
+  await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
+  await dialog.getByRole("tab", { name: "Week / multi-day" }).click();
+  await expect(dialog.getByLabel("FITLOG workout text")).toBeVisible();
+  await dialog.getByRole("button", { name: "Review import" }).click();
+  await dialog.getByLabel("Scheduled date for Pull Day").fill("");
+  await expect(dialog.getByText("Choose a valid date")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Schedule 2 workouts" })).toBeDisabled();
+  expect(pageErrors).toEqual([]);
+});
+
+test("Diff warning gates Save/Start, MuscleMappingDialog closes immediately, and Coach Brief supports multi-workout & templates", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  const prior = makeSeedWorkout("Prior Lift", 0, "Barbell Bench Press");
+  prior.date = localDaysAgo(2);
+  const unmapped = makeSeedWorkout("Unmapped Lift", 1, "Cable Zercher Press");
+  unmapped.date = localDaysAgo(1);
+  await page.goto("/");
+  await seedTrainingState(page, makeSeedState([prior, unmapped]));
+  await page.reload();
+
+  // M17: +85 lb jump warning disables Save/Start until acknowledged
+  await page.getByRole("button", { name: /Import workout/ }).click();
+  const importDialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  await importDialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
+WORKOUT|Big Jump|2026-12-01
+EXERCISE|Barbell Bench Press
+SET|8|185 lb total|RIR 2
+[/FITLOG]`);
+  await importDialog.getByRole("button", { name: "Review import" }).click();
+  await expect(importDialog.getByRole("button", { name: "Save for later", exact: true })).toBeDisabled();
+  await importDialog.getByLabel("I reviewed these warnings").click();
+  await expect(importDialog.getByRole("button", { name: "Save for later", exact: true })).toBeEnabled();
+  await importDialog.getByRole("button", { name: "Close", exact: true }).first().click();
+
+  // Coach Brief multi-day & templates request options
+  await page.getByRole("button", { name: /Ask your AI chat/ }).click();
+  const coachDialog = page.getByRole("dialog", { name: "Build your coach brief" });
+  await coachDialog.getByRole("button", { name: "Next 2–5 workouts", exact: true }).click();
+  await coachDialog.getByLabel("How many workouts").selectOption("3");
+  await coachDialog.locator("details", { hasText: "Preview copied text" }).locator("summary").click();
+  await expect(coachDialog.locator("pre")).toContainText("provide exactly 3 separate importable workouts");
+  await coachDialog.getByRole("button", { name: "Workout templates", exact: true }).click();
+  await coachDialog.getByLabel("Split / routine style").fill("Upper / Lower");
+  await expect(coachDialog.locator("pre")).toContainText("Upper / Lower");
+  await coachDialog.getByRole("button", { name: "Close", exact: true }).first().click();
+
+  // P0: MuscleMappingDialog closes immediately on Save reviewed
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.locator(".coverage-unmapped-chip", { hasText: "Cable Zercher Press" }).click();
+  const mapDialog = page.getByRole("dialog", { name: "Cable Zercher Press" });
+  await mapDialog.locator("fieldset").first().getByText("Chest", { exact: true }).click();
+  await mapDialog.getByRole("button", { name: "Save reviewed", exact: true }).click();
+  await expect(mapDialog).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});

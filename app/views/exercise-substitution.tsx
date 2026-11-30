@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { suggestedSubstitutions } from "../domain/training-workflow";
+import { suggestedSubstitutions, swapPreservesLoad } from "../domain/training-workflow";
 import { type ExerciseBlock, type TrainingState } from "../domain/training-types";
 import { exerciseIdentity, formatPerformedSet } from "../domain/training-metrics";
 
@@ -41,79 +41,94 @@ export function ExerciseSubstitution({
     onClose();
   };
 
+  const trimmedName = name.trim();
+  const sameEquipment = Boolean(exercise && trimmedName && swapPreservesLoad(exercise.name, trimmedName));
+
   return (
     <Dialog open={!!exercise} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
       <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); returnFocus?.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white">
-        <DialogHeader>
-          <DialogTitle>Swap {exercise?.name}</DialogTitle>
-          <DialogDescription>
-            Keeps your remaining set, rep, and effort structure intact. Completed sets stay under {exercise?.name}.
-          </DialogDescription>
-        </DialogHeader>
+        {exercise && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Swap {exercise.name}</DialogTitle>
+              <DialogDescription>
+                Keeps your remaining sets, reps, and effort targets intact. Completed sets stay under {exercise.name}.
+              </DialogDescription>
+            </DialogHeader>
 
-        {suggestions.length > 0 && (
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">Quick swaps</p>
-            <div className="flex flex-wrap gap-2">
-              {suggestions.map((suggestion) => {
-                const selected = exerciseIdentity(name, state.exerciseAliases) === exerciseIdentity(suggestion, state.exerciseAliases);
-                return (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setName(suggestion)}
-                    className={`min-h-11 rounded-xl border px-3 py-1.5 text-left text-sm font-semibold transition ${selected ? "border-[var(--lime)] bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/10 bg-white/[0.03] text-white/85 hover:bg-white/[0.07]"}`}
-                  >
-                    {suggestion}
-                  </button>
-                );
-              })}
+            {suggestions.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">Quick swaps</p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((suggestion) => {
+                    const selected = exerciseIdentity(name, state.exerciseAliases) === exerciseIdentity(suggestion, state.exerciseAliases);
+                    return (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setName(suggestion)}
+                        className={`min-h-11 rounded-xl border px-3 py-1.5 text-left text-sm font-semibold transition ${selected ? "border-[var(--lime)] bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/10 bg-white/[0.03] text-white/85 hover:bg-white/[0.07]"}`}
+                      >
+                        {suggestion}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <label className="field-label">
+              Replacement exercise
+              <Input
+                list="replacement-exercises"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Choose a quick swap or type an exercise"
+                className="mt-1 border-white/10 bg-black/20"
+              />
+            </label>
+            <datalist id="replacement-exercises">
+              {names.map((item) => <option key={item} value={item} />)}
+            </datalist>
+
+            {trimmedName && (
+              <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs leading-5 text-white/70">
+                {sameEquipment
+                  ? "Same equipment family: planned sets, reps, and weights carry over."
+                  : "Equipment change: planned sets and reps carry over; weights are cleared so you can enter the right load."}
+              </p>
+            )}
+
+            <div className="feature-note">
+              {latest ? (
+                <>
+                  <strong>Last · {latest.date}</strong>
+                  {latest.exercise.sets.filter((set) => set.completed).map((set) => <p key={set.id}>{formatPerformedSet(set)}</p>)}
+                </>
+              ) : (
+                "No completed history for this exercise."
+              )}
             </div>
-          </div>
+
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3 text-sm text-white/85">
+              <Checkbox checked={gymBusy} onCheckedChange={(checked) => setGymBusy(checked === true)} className="mt-0.5" />
+              <span>Flag as busy-machine gym swap in Coach brief (keep {exercise.name} in future plans)</span>
+            </label>
+
+            <Button
+              disabled={!trimmedName || exerciseIdentity(trimmedName, state.exerciseAliases) === exerciseIdentity(exercise.name, state.exerciseAliases)}
+              onClick={() => {
+                onSelect(trimmedName, { reason: gymBusy ? "gym_busy" : "plan_change" });
+                setName("");
+                setGymBusy(true);
+              }}
+              className="min-h-11 bg-[var(--lime)] font-black text-[#11140d]"
+            >
+              Swap exercise
+            </Button>
+          </>
         )}
-
-        <label className="field-label">
-          Replacement exercise
-          <Input
-            list="replacement-exercises"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Choose a quick swap or type an exercise"
-            className="mt-1 border-white/10 bg-black/20"
-          />
-        </label>
-        <datalist id="replacement-exercises">
-          {names.map((item) => <option key={item} value={item} />)}
-        </datalist>
-
-        <div className="feature-note">
-          {latest ? (
-            <>
-              <strong>Last · {latest.date}</strong>
-              {latest.exercise.sets.filter((set) => set.completed).map((set) => <p key={set.id}>{formatPerformedSet(set)}</p>)}
-            </>
-          ) : (
-            "No completed history for this exercise."
-          )}
-        </div>
-
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3 text-sm text-white/85">
-          <Checkbox checked={gymBusy} onCheckedChange={(checked) => setGymBusy(checked === true)} className="mt-0.5" />
-          <span>Flag as busy-machine gym swap in Coach brief (keep {exercise?.name} in future plans)</span>
-        </label>
-
-        <Button
-          disabled={!name.trim() || exerciseIdentity(name, state.exerciseAliases) === exerciseIdentity(exercise?.name ?? "", state.exerciseAliases)}
-          onClick={() => {
-            onSelect(name.trim(), { reason: gymBusy ? "gym_busy" : "plan_change" });
-            setName("");
-            setGymBusy(true);
-          }}
-          className="min-h-11 bg-[var(--lime)] font-black text-[#11140d]"
-        >
-          Swap exercise
-        </Button>
       </DialogContent>
     </Dialog>
   );
