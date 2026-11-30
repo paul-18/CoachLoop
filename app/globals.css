@@ -1310,3 +1310,176 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 
 /* Keep explanatory lift metadata inside narrow progress cards. */
 .strength-result-note { display: block; max-width: min(100%, 18rem); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+
+/* v129: Rest completion flash overlay, FITLOG 3-mode tabs, import diff badges, split rotation & progress unmapped chips */
+.rest-complete-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 4px rgba(var(--theme-accent-rgb), 0.72), inset 0 0 42px rgba(var(--theme-accent-rgb), 0.28);
+  animation: cl-rest-flash 0.9s ease-out forwards;
+}
+@keyframes cl-rest-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest-complete-flash {
+    animation: none;
+    opacity: 0.75;
+  }
+}
+
+.import-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(0,0,0,0.28);
+}
+.import-mode-tabs button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.68);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.import-mode-tabs button.active {
+  background: rgba(var(--theme-accent-rgb), 0.16);
+  color: var(--lime);
+  border: 1px solid rgba(var(--theme-accent-rgb), 0.35);
+}
+
+.import-diff-wrap {
+  margin-top: 8px;
+}
+.import-diff-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.import-diff-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.78);
+}
+.import-diff-badge--up {
+  border-color: rgba(var(--theme-accent-rgb), 0.38);
+  background: rgba(var(--theme-accent-rgb), 0.14);
+  color: var(--lime);
+}
+.import-diff-badge--down {
+  border-color: rgba(124, 186, 217, 0.32);
+  background: rgba(124, 186, 217, 0.12);
+  color: #a8d7ed;
+}
+.import-diff-badge--new {
+  border-color: rgba(124, 186, 217, 0.38);
+  background: rgba(124, 186, 217, 0.16);
+  color: #bfe4f5;
+}
+.import-diff-badge--warn {
+  border-color: rgba(252, 211, 77, 0.45);
+  background: rgba(252, 211, 77, 0.16);
+  color: #fde68a;
+}
+.import-diff-warning {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(252, 211, 77, 0.32);
+  background: rgba(252, 211, 77, 0.1);
+  color: #fde68a;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.split-next-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(var(--theme-accent-rgb), 0.25);
+  border-radius: 16px;
+  background: rgba(var(--theme-accent-rgb), 0.055);
+  padding: 14px 16px;
+  min-width: 0;
+}
+.split-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coverage-unmapped {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(0,0,0,0.22);
+}
+.coverage-unmapped-title {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.75);
+}
+.coverage-unmapped-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.coverage-unmapped-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--theme-accent-rgb), 0.32);
+  background: rgba(var(--theme-accent-rgb), 0.1);
+  color: rgba(255,255,255,0.92);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.coverage-unmapped-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coverage-unmapped-chip em {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--lime);
+}
+
+.today-backup-nudge {
+  margin-top: 4px;
+}
+
+.template-library-head {
+  flex-wrap: wrap;
+}

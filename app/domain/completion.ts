@@ -498,9 +498,16 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
         ...activity,
         completed: true,
         completedAsPlanned: false,
-        actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
-        actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
-      };
-    }),
-  };
+          actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
+          actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
+        };
+      }),
+    };
+}
+
+/** Auto-start rest only when a working set finishes with open sets still remaining on this exercise. */
+export function shouldAutoStartRestForSet(exercise: Pick<ExerciseBlock, "restSec" | "sets">, completedSetId: string): boolean {
+  const target = exercise.sets.find((set) => set.id === completedSetId);
+  if (!target || target.warmup || !exercise.restSec || exercise.restSec <= 0) return false;
+  return exercise.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped);
 }

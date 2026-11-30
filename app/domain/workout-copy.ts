@@ -13,6 +13,8 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     return {
       ...fresh,
       name: original.name,
+      ...(original.coachNotes ? { coachNotes: original.coachNotes } : {}),
+      ...(original.isTemplate ? { templateId: original.id } : {}),
       date: localDate(),
       timezone: currentTimezone(),
       createdAt: now,
@@ -39,6 +41,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     importWarnings: undefined,
     starterSeed: undefined,
     isTemplate: undefined,
+    templateId: original.isTemplate ? original.id : undefined,
     deletedExerciseIds: undefined,
     deletedActivityIds: undefined,
     date: localDate(),
@@ -128,6 +131,8 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
     return {
       ...fresh,
       name: original.name,
+      ...(original.coachNotes ? { coachNotes: original.coachNotes } : {}),
+      templateId: original.isTemplate ? original.id : original.templateId,
       date: localDate(),
       timezone: currentTimezone(),
       createdAt: now,
@@ -151,6 +156,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
     importWarnings: undefined,
     starterSeed: undefined,
     isTemplate: undefined,
+    templateId: original.isTemplate ? original.id : original.templateId,
     deletedExerciseIds: undefined,
     deletedActivityIds: undefined,
     date: localDate(),
@@ -210,6 +216,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
     skippedAt: null,
     skipReason: "",
     isTemplate: true,
+    templateId: undefined,
     starterSeed: undefined,
     updatedAt: new Date().toISOString(),
   };

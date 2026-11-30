@@ -138,10 +138,11 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
           </section>
         );
       })}
-      {(workout.sessionRpe || workout.notes) && (
+      {(workout.sessionRpe || workout.notes || workout.coachNotes) && (
         <section className="history-session-note">
           {workout.sessionRpe && <p><strong>Session effort</strong> RPE {workout.sessionRpe}</p>}
-          {workout.notes && <p><strong>Notes</strong> {workout.notes}</p>}
+          {workout.coachNotes && <p className="text-white/60"><strong>Session coach cue</strong> {workout.coachNotes}</p>}
+          {workout.notes && <p><strong>Your notes</strong> {workout.notes}</p>}
         </section>
       )}
       <details className="history-extra"><summary>Workout volume</summary><WorkoutVolume workout={workout} unit={unit} /></details>

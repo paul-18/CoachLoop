@@ -51,6 +51,7 @@ export interface TrainingSet {
 
 export interface ExerciseBlock {
   substitutedFor?: string;
+  substitutionReason?: "gym_busy" | "plan_change";
   supersetId?: string;
   id: string;
   name: string;
@@ -156,6 +157,8 @@ export interface WorkoutSession {
   deletedActivityIds?: string[];
   blockOrder: Array<{ type: WorkoutBlockType; id: string }>;
   notes: string;
+  /** Optional session-level cue from an AI coach import; distinct from athlete personal notes. */
+  coachNotes?: string;
   sessionRpe: string;
   source: "manual" | "fitlog" | "repeat" | "history";
   importWarnings?: string[];
@@ -166,6 +169,8 @@ export interface WorkoutSession {
   starterSeed?: boolean;
   /** True when saved in the reusable workout template library on Today. */
   isTemplate?: boolean;
+  /** Template ID that spawned this workout, if any, used to advance split rotation on finish. */
+  templateId?: string;
   updatedAt?: string;
 }
 
@@ -200,10 +205,18 @@ export type QuickLogActivityType = (typeof QUICK_LOG_OPTIONS)[number]["type"];
 export const STARTER_QUICK_LOG_ACTIVITIES: QuickLogActivityType[] = ["run", "bike", "circuit", "yoga"];
 export const DEFAULT_QUICK_LOG_ACTIVITIES: QuickLogActivityType[] = QUICK_LOG_OPTIONS.map(option => option.type);
 
+export type SplitRotation = {
+  templateIds: string[];
+  lastCompletedTemplateId?: string | null;
+  updatedAt?: string;
+};
+
 export interface AppSettings {
   colorTheme?: ColorTheme;
   portraitLock?: boolean;
   restTimerSound?: boolean;
+  restTimerVisualCue?: boolean;
+  splitRotation?: SplitRotation;
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";

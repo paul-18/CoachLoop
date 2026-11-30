@@ -5,7 +5,7 @@ import { useLocalDay } from "../pwa/use-local-day";
 import { QuickLogButtons } from "./quick-log-buttons";
 import { APP_RELEASE } from "../app-release";
 
-import { Activity, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Redo2, Save, Trash2, X } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -24,13 +24,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
-import { exampleSafeImportFitlog, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatch, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
 import { trainingWeekStreak } from "../domain/training-streak";
+import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
+import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
+import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
 import { localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
@@ -47,6 +50,29 @@ import { RunPlan } from "./run-plan";
 
 
 
+type ImportMode = "single" | "week" | "template";
+
+function ExerciseDiffBlock({ state, exercise }: { state: TrainingState; exercise: WorkoutSession["exercises"][number] }) {
+  const diff = useMemo(() => computeExerciseImportDiff(state, exercise), [state, exercise]);
+  return (
+    <div className="import-diff-wrap">
+      <div className="import-diff-row">
+        {diff.badges.map((badge, index) => (
+          <span key={`${badge.label}-${index}`} className={`import-diff-badge import-diff-badge--${badge.tone}`}>
+            {badge.label}
+          </span>
+        ))}
+      </div>
+      {diff.lastDate && diff.lastSummary && (
+        <p className="mt-1 text-xs text-white/50">Last ({formatDate(diff.lastDate)}): {diff.lastSummary}</p>
+      )}
+      {diff.hallucinationWarning && (
+        <p role="note" className="import-diff-warning">{diff.hallucinationWarning} — double-check this prescription.</p>
+      )}
+    </div>
+  );
+}
+
 export function ImportWorkoutDialog({
   open,
   onOpenChange,
@@ -55,8 +81,11 @@ export function ImportWorkoutDialog({
   state,
   onStart,
   onSave,
+  onSaveBatch,
+  onSaveTemplates,
   onOpenExisting,
   listFirst = false,
+  initialMode = "single",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -65,10 +94,17 @@ export function ImportWorkoutDialog({
   state: TrainingState;
   onStart: (workout: WorkoutSession, options?: { preserveDate?: boolean }) => Promise<void>;
   onSave: (workout: WorkoutSession) => Promise<void>;
+  onSaveBatch?: (workouts: WorkoutSession[]) => Promise<void>;
+  onSaveTemplates?: (workouts: WorkoutSession[], options?: { addToSplit?: boolean }) => Promise<void>;
   onOpenExisting?: (workout: WorkoutSession) => void;
   listFirst?: boolean;
+  initialMode?: ImportMode;
 }) {
+  const [mode, setMode] = useState<ImportMode>(initialMode);
   const [preview, setPreview] = useState<WorkoutSession | null>(null);
+  const [batchPreview, setBatchPreview] = useState<WorkoutSession[] | null>(null);
+  const [addBatchToSplit, setAddBatchToSplit] = useState(false);
+  const [detectedMultiCount, setDetectedMultiCount] = useState(0);
   const [error, setError] = useState("");
   const [warningsReviewed, setWarningsReviewed] = useState(false);
   const [keepImportedDate, setKeepImportedDate] = useState(true);
@@ -78,8 +114,13 @@ export function ImportWorkoutDialog({
   const listed = useRef(false);
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      setMode(initialMode);
+    } else {
       setPreview(null);
+      setBatchPreview(null);
+      setAddBatchToSplit(false);
+      setDetectedMultiCount(0);
       setError("");
       setWarningsReviewed(false);
       setKeepImportedDate(true);
@@ -87,7 +128,7 @@ export function ImportWorkoutDialog({
       setSaveError("");
       listed.current = false;
     }
-  }, [open]);
+  }, [open, initialMode]);
   useEffect(() => {
     if (preview) setKeepImportedDate(true);
   }, [preview]);
@@ -97,6 +138,8 @@ export function ImportWorkoutDialog({
       return;
     }
     setPreview(null);
+    setBatchPreview(null);
+    setDetectedMultiCount(0);
     setError("");
     setWarningsReviewed(false);
   }, [text]);
@@ -105,31 +148,64 @@ export function ImportWorkoutDialog({
     listed.current = true;
     try {
       setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
+      setBatchPreview(null);
       setError("");
       setWarningsReviewed(false);
     } catch (cause) {
       setPreview(null);
+      setBatchPreview(null);
       setError(cause instanceof Error ? cause.message : "This workout could not be read.");
     }
   }, [open, listFirst, text, state.settings.defaultUnit, state.exerciseAliases]);
 
-  const review = () => {
+  const runPreviewForMode = (targetMode: ImportMode) => {
     setWarningsReviewed(false);
+    setDetectedMultiCount(0);
+    if (targetMode === "single") {
+      try {
+        setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
+        setBatchPreview(null);
+        setError("");
+      } catch (cause) {
+        setPreview(null);
+        setBatchPreview(null);
+        let multi = 0;
+        try { multi = extractFitlogBlocks(text).length; } catch { multi = 0; }
+        setDetectedMultiCount(multi > 1 ? multi : 0);
+        setError(cause instanceof Error ? cause.message : "This workout could not be read.");
+      }
+      return;
+    }
     try {
-      setPreview(
-        parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases),
-      );
+      setBatchPreview(parseFitlogBatch(text, state.settings.defaultUnit, state.exerciseAliases));
+      setPreview(null);
       setError("");
     } catch (cause) {
       setPreview(null);
-      setError(cause instanceof Error ? cause.message : "This workout could not be read.");
+      setBatchPreview(null);
+      setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
+    }
+  };
+
+  const review = () => runPreviewForMode(mode);
+  const switchModeAndReview = (nextMode: ImportMode) => {
+    setMode(nextMode);
+    setError("");
+    setDetectedMultiCount(0);
+    setPreview(null);
+    setBatchPreview(null);
+    if (text.trim() && nextMode !== "single") {
+      runPreviewForMode(nextMode);
     }
   };
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
     : [];
   const duplicate = duplicates[0];
-  const needsWarningReview = Boolean(preview?.importWarnings?.length) && !warningsReviewed;
+  const batchWarnings = (batchPreview ?? []).flatMap((workout, index) =>
+    (workout.importWarnings ?? []).map((warning) => `${workout.name || `Workout ${index + 1}`}: ${warning}`),
+  );
+  const needsWarningReview = Boolean(preview?.importWarnings?.length || batchWarnings.length) && !warningsReviewed;
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
@@ -150,6 +226,38 @@ export function ImportWorkoutDialog({
     }
   };
 
+  const applyBatch = async (targetMode: "week" | "template") => {
+    if (!batchPreview?.length || saving) return;
+    const candidates = batchPreview;
+    const priorText = text;
+    const shouldAddSplit = addBatchToSplit;
+    setSaving(true);
+    setSaveError("");
+    onOpenChange(false);
+    onTextChange("");
+    try {
+      if (targetMode === "week") {
+        if (onSaveBatch) await onSaveBatch(candidates);
+        else for (const workout of candidates) await onSave(workout);
+      } else if (onSaveTemplates) {
+        await onSaveTemplates(candidates, { addToSplit: shouldAddSplit });
+      }
+    } catch {
+      onTextChange(priorText);
+      toast.error("Could not save this import. Retry when storage is available.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const modeDescription = mode === "week"
+    ? "Paste 1–14 FITLOG blocks from your AI coach to review and schedule a whole week at once."
+    : mode === "template"
+      ? "Paste 1–14 FITLOG blocks to save reusable workouts directly into your Routine library."
+      : "Paste your AI’s reply. Only the FITLOG block is read, and you review it before anything is saved.";
+
+  const hasPreview = Boolean(preview || batchPreview);
+
   return (
     <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
       <DialogContent onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="max-h-[88dvh] overflow-y-auto border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
@@ -158,24 +266,53 @@ export function ImportWorkoutDialog({
             Bring a workout in
           </DialogTitle>
           <DialogDescription className="leading-6 text-white/48">
-            Paste your AI’s reply. Only the FITLOG block is read, and you review it before anything is saved.
+            {modeDescription}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 p-6" inert={saving}>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
-          {!preview ? (
+          {!hasPreview ? (
             <>
+              <div className="import-mode-tabs" role="tablist" aria-label="Import mode">
+                {([
+                  { value: "single", label: "Single workout" },
+                  { value: "week", label: "Week / multi-day" },
+                  { value: "template", label: "Save as template" },
+                ] as const).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === option.value}
+                    className={mode === option.value ? "active" : ""}
+                    onClick={() => switchModeAndReview(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
               <Textarea
                 value={text}
                 onChange={(event) => onTextChange(event.target.value)}
-                aria-label="FITLOG workout text" placeholder="Paste your AI chat’s reply here…"
+                aria-label="FITLOG workout text"
+                placeholder={mode === "week" ? "Paste multiple [FITLOG:3]...[/FITLOG] blocks for your training week…" : mode === "template" ? "Paste one or more [FITLOG:3]...[/FITLOG] blocks to save as templates…" : "Paste your AI chat’s reply here…"}
                 className="min-h-56 resize-y border-white/10 bg-black/20 font-mono text-sm leading-6 text-white placeholder:text-white/25"
               />
               {error && (
                 <div className="rounded-xl border border-red-400/20 bg-red-400/8 p-4 text-sm leading-6 text-red-100">
-                  {error} Use the Coach screen first so your AI chat receives the exact format.
+                  <p>{error} Use the Coach screen first so your AI chat receives the exact format.</p>
                   {fixHint && <p className="mt-2 font-semibold">Fix: {fixHint}</p>}
+                  {mode === "single" && detectedMultiCount > 1 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button type="button" size="sm" onClick={() => switchModeAndReview("week")} className="min-h-11 bg-[var(--lime)] font-black text-[#11140d]">
+                        Switch to Week / multi-day ({detectedMultiCount} workouts)
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => switchModeAndReview("template")} className="min-h-11 border-white/20 bg-transparent text-white">
+                        Save all as templates
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -208,7 +345,7 @@ export function ImportWorkoutDialog({
                 <p className="mt-1 text-sm leading-6 text-white/60">Puts that plan in the box and lists it for review. Change it if it does not fit you. It is not saved until you start or save it.</p>
               </div>
             </>
-          ) : (
+          ) : preview ? (
           <div className="space-y-4">
               <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -224,6 +361,7 @@ export function ImportWorkoutDialog({
                     {preview.importWarnings?.length ? "Review warnings" : "Valid FITLOG"}
                   </Badge>
                 </div>
+                {preview.coachNotes && <p className="coach-cue mt-3"><strong>Session coach cue</strong>{preview.coachNotes}</p>}
                 {preview.date < localDate() && (
                   <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.08] p-3 text-sm text-amber-100">
                     <p>This plan is dated in the past ({formatDate(preview.date)}).</p>
@@ -255,6 +393,7 @@ export function ImportWorkoutDialog({
                   <p className="mt-1 text-sm text-white/60">
                     {block.exercise.sets.length} sets · {block.exercise.restSec}s rest
                   </p>
+                  <ExerciseDiffBlock state={state} exercise={block.exercise} />
                   <div className="mt-3 flex flex-wrap gap-2">
                     {block.exercise.sets.map((set) => (
                       <span key={set.id} className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs text-white/65">
@@ -284,7 +423,111 @@ export function ImportWorkoutDialog({
                 </div>
               ))}
             </div>
-          )}
+          ) : batchPreview ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
+                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">
+                  {mode === "template" ? "Save reusable templates" : "Week / multi-day batch"}
+                </p>
+                <h3 className="mt-1 text-xl font-black tracking-[-0.035em]">
+                  Found {countLabel(batchPreview.length, "workout")}
+                </h3>
+                {mode === "template" && (
+                  <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-white/85">
+                    <Checkbox checked={addBatchToSplit} onCheckedChange={(checked) => setAddBatchToSplit(checked === true)} />
+                    Also add to split rotation on Today
+                  </label>
+                )}
+              </div>
+              {batchWarnings.length > 0 && (
+                <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/80">
+                  <strong>Review before importing</strong>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">
+                    {batchWarnings.map((warning, idx) => <li key={`${warning}-${idx}`}>{warning}</li>)}
+                  </ul>
+                  <label className="mt-3 flex min-h-11 items-center gap-3 text-sm"><Checkbox checked={warningsReviewed} onCheckedChange={(checked) => setWarningsReviewed(checked === true)} />I reviewed these warnings</label>
+                </div>
+              )}
+              {batchPreview.map((item, idx) => {
+                const setsCount = item.exercises.reduce((sum, ex) => sum + ex.sets.length, 0);
+                const dup = item.importFingerprint ? state.workouts.some((w) => w.importFingerprint === item.importFingerprint) : false;
+                const diffSummary = summarizeWorkoutImportDiff(state, item);
+                return (
+                  <div key={item.id} className="space-y-2.5 rounded-xl border border-white/8 bg-white/[0.025] p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        {mode === "template" ? (
+                          <Input
+                            value={item.name}
+                            aria-label={`Template ${idx + 1} name`}
+                            onChange={(event) => {
+                              const nextName = event.target.value;
+                              setBatchPreview((current) => current ? current.map((w) => w.id === item.id ? { ...w, name: nextName } : w) : current);
+                            }}
+                            className="border-white/10 bg-black/20 font-bold"
+                          />
+                        ) : (
+                          <p className="font-bold text-white">{item.name}</p>
+                        )}
+                        <p className="mt-1 text-xs text-white/60">
+                          {countLabel(item.exercises.length + item.cardio.length, "block")} · {countLabel(setsCount, "set")}
+                          {dup ? " · Already imported before" : ""}
+                        </p>
+                      </div>
+                      {batchPreview.length > 1 && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Remove ${item.name || `workout ${idx + 1}`} from import`}
+                          onClick={() => setBatchPreview((current) => current ? current.filter((w) => w.id !== item.id) : current)}
+                          className="min-h-11 min-w-11 text-white/60 hover:bg-white/8 hover:text-white"
+                        >
+                          <X className="size-4" />
+                        </Button>
+                      )}
+                    </div>
+                    {mode === "week" && (
+                      <label className="block text-xs font-semibold text-white/60">
+                        Scheduled date
+                        <Input
+                          type="date"
+                          aria-label={`Scheduled date for ${item.name}`}
+                          value={item.date}
+                          onChange={(event) => {
+                            const nextDate = event.target.value;
+                            setBatchPreview((current) => current ? current.map((w) => w.id === item.id ? { ...w, date: nextDate } : w) : current);
+                          }}
+                          className="mt-1 border-white/10 bg-black/20 [color-scheme:dark]"
+                        />
+                      </label>
+                    )}
+                    {item.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{item.coachNotes}</p>}
+                    {item.exercises.length > 0 && mode === "week" && (
+                      <div className="import-diff-row">
+                        {diffSummary.newCount > 0 && <span className="import-diff-badge import-diff-badge--new">{diffSummary.newCount} new</span>}
+                        {diffSummary.changedCount > 0 && <span className="import-diff-badge import-diff-badge--up">{diffSummary.changedCount} progressed</span>}
+                        {diffSummary.warningCount > 0 && <span className="import-diff-badge import-diff-badge--warn">{diffSummary.warningCount} big jump{diffSummary.warningCount === 1 ? "" : "s"}</span>}
+                      </div>
+                    )}
+                    {item.exercises.length > 0 && (
+                      <details className="coverage-method">
+                        <summary>Exercises ({item.exercises.length})</summary>
+                        <div className="mt-2 space-y-2">
+                          {item.exercises.map((ex) => (
+                            <div key={ex.id} className="rounded-lg border border-white/8 bg-black/20 p-2.5 text-xs">
+                              <p className="font-bold text-white/90">{ex.name} · {countLabel(ex.sets.length, "set")}</p>
+                              <ExerciseDiffBlock state={state} exercise={ex} />
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
         <DialogFooter className="border-t border-white/8 p-5">
@@ -307,6 +550,22 @@ export function ImportWorkoutDialog({
                 className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
               >
                 <Play /> {duplicate ? "Start another copy" : "Start workout"}
+              </Button>
+            </>
+          ) : batchPreview ? (
+            <>
+              <Button disabled={saving} variant="ghost" onClick={() => setBatchPreview(null)} className="text-white/65 hover:bg-white/6 hover:text-white">
+                Back to text
+              </Button>
+              <Button
+                onClick={() => void applyBatch(mode === "template" ? "template" : "week")}
+                disabled={needsWarningReview || saving || batchPreview.length === 0}
+                className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
+              >
+                {mode === "template" ? <Save /> : <ClipboardCheck />}
+                {mode === "template"
+                  ? `Save ${countLabel(batchPreview.length, "template")}`
+                  : `Schedule ${countLabel(batchPreview.length, "workout")}`}
               </Button>
             </>
           ) : (
@@ -596,7 +855,7 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
   </section>;
 }
 
-function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
+function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onQueueTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onQueueTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
   const [date, setDate] = useState(workout?.date ?? "");
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
@@ -604,11 +863,113 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
   return <Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
     <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1}>{workout?.name}</DialogTitle><DialogDescription className="text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
     {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
+    {workout?.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{workout.coachNotes}</p>}
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
     </section>)}{workout?.notes && <p className="text-sm text-white/65">{workout.notes}</p>}</div>
-    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => onSaveTemplate(workout.id)}><Save /> Save as template</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
+    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => onSaveTemplate(workout.id)}><Save /> Save as template</Button>}{workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
   </DialogContent></Dialog>;
+}
+
+function SplitRotationDialog({
+  open,
+  onOpenChange,
+  templates,
+  state,
+  onSave,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  templates: WorkoutSession[];
+  state: TrainingState;
+  onSave: (templateIds: string[], lastCompletedTemplateId?: string | null) => void;
+}) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (open) {
+      setSelectedIds(activeSplitTemplates(state).map((item) => item.id));
+    }
+  }, [open, state]);
+  const templateById = useMemo(() => new Map(templates.map((item) => [item.id, item])), [templates]);
+  const available = templates.filter((item) => !selectedIds.includes(item.id));
+  const move = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= selectedIds.length) return;
+    const copy = [...selectedIds];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved!);
+    setSelectedIds(copy);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Split rotation</DialogTitle>
+          <DialogDescription className="text-white/60">
+            Order your saved templates into a repeating split. Finishing a split workout automatically lines up the next day on Today.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {selectedIds.length > 0 ? (
+            <div className="space-y-2">
+              {selectedIds.map((id, index) => {
+                const tpl = templateById.get(id);
+                if (!tpl) return null;
+                return (
+                  <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-white">Day {index + 1} · {tpl.name}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button type="button" size="icon" variant="ghost" disabled={index === 0} aria-label={`Move ${tpl.name} up`} onClick={() => move(index, -1)} className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white"><ArrowUp className="size-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" disabled={index === selectedIds.length - 1} aria-label={`Move ${tpl.name} down`} onClick={() => move(index, 1)} className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white"><ArrowDown className="size-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${tpl.name} from split`} onClick={() => setSelectedIds((ids) => ids.filter((item) => item !== id))} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><X className="size-4" /></Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-white/60">No templates in your split rotation yet. Add one below.</p>
+          )}
+          {available.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">Add template to rotation</p>
+              <div className="flex flex-wrap gap-2">
+                {available.map((tpl) => (
+                  <Button
+                    key={tpl.id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedIds((ids) => [...ids, tpl.id])}
+                    className="min-h-11 border-white/10 bg-white/[0.025] text-white hover:bg-white/8"
+                  >
+                    <Plus className="size-3.5" /> {tpl.name}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <DialogFooter className="gap-2">
+          {selectedIds.length > 0 && (
+            <Button type="button" variant="ghost" onClick={() => { onSave([], null); onOpenChange(false); }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
+              Clear rotation
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => { onSave(selectedIds); onOpenChange(false); }}>
+            Save rotation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function safeBackupSnooze() {
+  try { return localStorage.getItem("coach-loop-backup-nudge-until"); } catch { return null; }
 }
 
 export function TodayView({
@@ -619,10 +980,14 @@ export function TodayView({
   onQuickCardio,
   onHyrox,
   onImport,
+  onImportTemplates,
   onCoach,
   onResume,
   onStartPlan,
   onSaveTemplate,
+  onQueueTemplate,
+  onUpdateSplitRotation,
+  onSkipSplitDay,
   onDeleteTemplate,
   onDeletePlan,
   onReschedulePlan,
@@ -631,6 +996,7 @@ export function TodayView({
   onBodyweightLog,
   onTrainingCalendar,
   onEditGoals,
+  onOpenBackup,
   onRemoveStarter,
   onUndoBlank,
   onDismissCoachingPrompt,
@@ -648,10 +1014,14 @@ export function TodayView({
   onStartBlank: () => void;
   onQuickCardio: (type: CardioEntry["activityType"]) => void;
   onImport: () => void;
+  onImportTemplates?: () => void;
   onCoach: () => void;
   onResume: () => void;
   onStartPlan: (id: string) => void;
   onSaveTemplate?: (id: string) => void;
+  onQueueTemplate?: (id: string) => void;
+  onUpdateSplitRotation?: (templateIds: string[], lastCompletedTemplateId?: string | null) => void;
+  onSkipSplitDay?: () => void;
   onDeleteTemplate?: (id: string) => void;
   onDeletePlan?: (id: string) => void;
   onReschedulePlan: (id: string, date: string) => void;
@@ -660,6 +1030,7 @@ export function TodayView({
   onBodyweightLog: () => void;
   onTrainingCalendar: () => void;
   onEditGoals?: () => void;
+  onOpenBackup?: () => void;
   onRemoveStarter?: () => void;
   onUndoBlank?: () => void;
   onDismissCoachingPrompt?: () => void;
@@ -671,6 +1042,7 @@ export function TodayView({
   demoActive?: boolean;
 }) {
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [splitDialogOpen, setSplitDialogOpen] = useState(false);
   const [pendingTemplateDelete, setPendingTemplateDelete] = useState<{ id: string; name: string } | null>(null);
   const [pendingPlanDelete, setPendingPlanDelete] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {
@@ -679,6 +1051,7 @@ export function TodayView({
     onExistingWorkoutOpened?.();
   }, [existingWorkoutRequest, onExistingWorkoutOpened, state.workouts]);
   const [dismissedNudge, setDismissedNudge] = useState<string | null>(() => typeof window === "undefined" ? null : safeNudge());
+  const [backupSnoozedUntil, setBackupSnoozedUntil] = useState<string | null>(() => typeof window === "undefined" ? null : safeBackupSnooze());
   const active = selectedActiveWorkout(state);
   const nextActiveBlock = active ? nextOpenBlock(active) : undefined;
   const nextActiveLabel = nextActiveBlock?.type === "exercise" ? nextActiveBlock.exercise.name : nextActiveBlock?.activity.name;
@@ -688,7 +1061,9 @@ export function TodayView({
   const templates = [...state.workouts]
     .filter((workout) => workout.status === "planned" && workout.isTemplate === true)
     .sort((a, b) => (b.updatedAt ?? b.createdAt).localeCompare(a.updatedAt ?? a.createdAt));
+  const nextSplit = useMemo(() => nextSplitTemplate(state), [state]);
   const today = useLocalDay();
+  const backupReminder = useMemo(() => backupReminderState(state, today), [state, today]);
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
   const streak = trainingWeekStreak(state, today);
   const upcomingEvents = state.scheduleContext.events.filter((event) => !event.deletedAt && event.date >= today && event.label.trim()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
@@ -700,7 +1075,8 @@ export function TodayView({
 
   return (
     <div className="page-stack today-stack">
-      <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
+      <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
+      {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} />}
       <section className="topline">
         <div>
           <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>
@@ -744,6 +1120,53 @@ export function TodayView({
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
       {!active && state.workouts.length > 0 && <button type="button" className="today-context-line today-streak-link" onClick={onTrainingCalendar} title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."><span className="font-semibold text-[var(--lime)]">{streak.weeks > 0 ? `${streak.weeks}-week training streak` : "Build a training streak"}</span> · {streak.daysThisWeek}/{streak.targetDays} days this week <ChevronRight aria-hidden="true" size={15} /></button>}
       {!active && latestWeightDate && weightAge >= 7 && dismissedNudge !== nudgeKey && <div className="today-bodyweight-nudge"><button type="button" onClick={onBodyweightLog}>Haven’t logged bodyweight in a while — log now?</button><button type="button" aria-label="Dismiss bodyweight reminder" onClick={() => { try { localStorage.setItem("coach-loop-bodyweight-nudge", nudgeKey); } catch { /* Optional preference. */ } setDismissedNudge(nudgeKey); }}><X size={16} /></button></div>}
+      {!active && !demoActive && backupReminder && !isBackupNudgeSnoozed(backupSnoozedUntil, today) && onOpenBackup && (
+        <div className="today-bodyweight-nudge today-backup-nudge">
+          <button type="button" onClick={onOpenBackup}>
+            {backupReminder.daysSinceBackup !== null
+              ? `Last backup was ${backupReminder.daysSinceBackup} days ago (${countLabel(backupReminder.sessionsSinceBackup, "new session")}) — save a copy?`
+              : `${countLabel(backupReminder.sessionsSinceBackup, "logged session")} without a backup yet — save a copy?`}
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss backup reminder"
+            onClick={() => {
+              const until = nextBackupSnoozeDate(today);
+              try { localStorage.setItem("coach-loop-backup-nudge-until", until); } catch { /* Optional preference. */ }
+              setBackupSnoozedUntil(until);
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {!active && nextSplit && (
+        <section className="split-next-card" aria-label="Next workout in split rotation">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
+            <h2 className="mt-1 truncate text-lg font-black tracking-[-0.03em] text-white">{nextSplit.template.name}</h2>
+            <p className="mt-0.5 text-xs text-white/60">
+              {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "block")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
+            </p>
+          </div>
+          <div className="split-next-actions">
+            <Button type="button" size="sm" onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+              <Play /> Start
+            </Button>
+            {onQueueTemplate && (
+              <Button type="button" size="sm" variant="outline" onClick={() => onQueueTemplate(nextSplit.template.id)} className="min-h-11 border-white/10 bg-white/[0.025] text-white hover:bg-white/8">
+                Queue
+              </Button>
+            )}
+            {onSkipSplitDay && nextSplit.total > 1 && (
+              <Button type="button" size="sm" variant="ghost" onClick={onSkipSplitDay} className="min-h-11 text-white/70 hover:bg-white/8 hover:text-white">
+                Skip day
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
 
       {active && (
         <button type="button" onClick={onResume} className="active-workout-card group">
@@ -843,50 +1266,75 @@ export function TodayView({
 
       {!active && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
-      {!active && templates.length > 0 && (
+      {!active && (templates.length > 0 || onImportTemplates) && (
         <section className="template-library" aria-label="Routine library">
           <div className="template-library-head">
             <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Routine library</strong></span>
-            <span className="text-xs font-semibold text-white/55">{templates.length} saved</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {templates.length > 0 && onUpdateSplitRotation && !demoActive && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-xs font-bold text-white/75 hover:bg-white/8 hover:text-white">
+                  Split rotation
+                </Button>
+              )}
+              {onImportTemplates && !demoActive && (
+                <Button type="button" size="sm" variant="ghost" onClick={onImportTemplates} className="min-h-11 px-2.5 text-xs font-bold text-[var(--lime)] hover:bg-[var(--lime)]/10">
+                  Import template
+                </Button>
+              )}
+              {templates.length > 0 && <span className="text-xs font-semibold text-white/55">{templates.length} saved</span>}
+            </div>
           </div>
-          <div className="template-library-list">
-            {templates.map((template) => {
-              const blockNames = [
-                ...template.exercises.map((item) => item.name),
-                ...template.cardio.map((item) => item.name),
-              ].filter(Boolean);
-              const exerciseSets = template.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-              const summary = blockNames.length
-                ? `${blockNames.slice(0, 3).join(" · ")}${blockNames.length > 3 ? ` +${blockNames.length - 3}` : ""}${exerciseSets ? ` · ${countLabel(exerciseSets, "set")}` : ""}`
-                : `${countLabel(template.exercises.length + template.cardio.length, "block")} · ${countLabel(exerciseSets, "set")}`;
-              return (
-                <div key={template.id} className="template-card">
-                  <button
-                    type="button"
-                    onClick={() => onStartPlan(template.id)}
-                    className="template-card-launch"
-                  >
-                    <span className="min-w-0 flex-1 text-left">
-                      <strong className="block truncate text-sm font-extrabold text-white">{template.name}</strong>
-                      <small className="mt-0.5 block truncate text-xs text-white/55">{summary}</small>
-                    </span>
-                    <span className="template-card-start">Start</span>
-                  </button>
-                  {onDeleteTemplate && (
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Remove template ${template.name}`}
-                      onClick={() => setPendingTemplateDelete({ id: template.id, name: template.name })}
-                      className="template-card-remove text-white/55 hover:bg-white/8 hover:text-white"
+          {templates.length > 0 ? (
+            <div className="template-library-list">
+              {templates.map((template) => {
+                const blockNames = [
+                  ...template.exercises.map((item) => item.name),
+                  ...template.cardio.map((item) => item.name),
+                ].filter(Boolean);
+                const exerciseSets = template.exercises.reduce((sum, item) => sum + item.sets.length, 0);
+                const summary = blockNames.length
+                  ? `${blockNames.slice(0, 3).join(" · ")}${blockNames.length > 3 ? ` +${blockNames.length - 3}` : ""}${exerciseSets ? ` · ${countLabel(exerciseSets, "set")}` : ""}`
+                  : `${countLabel(template.exercises.length + template.cardio.length, "block")} · ${countLabel(exerciseSets, "set")}`;
+                return (
+                  <div key={template.id} className="template-card">
+                    <button
+                      type="button"
+                      onClick={() => onStartPlan(template.id)}
+                      className="template-card-launch"
                     >
-                      <X className="size-3.5" />
+                      <span className="min-w-0 flex-1 text-left">
+                        <strong className="block truncate text-sm font-extrabold text-white">{template.name}</strong>
+                        <small className="mt-0.5 block truncate text-xs text-white/55">{summary}</small>
+                      </span>
+                      <span className="template-card-start">Start</span>
+                    </button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Preview template ${template.name}`}
+                      onClick={() => setPreviewId(template.id)}
+                      className="min-h-11 shrink-0 px-2.5 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white"
+                    >
+                      Preview
                     </Button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {onDeleteTemplate && (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`Remove template ${template.name}`}
+                        onClick={() => setPendingTemplateDelete({ id: template.id, name: template.name })}
+                        className="template-card-remove text-white/55 hover:bg-white/8 hover:text-white"
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-white/55">Save reusable workouts from History or paste FITLOG templates to build a split rotation.</p>
+          )}
           <AlertDialog open={Boolean(pendingTemplateDelete)} onOpenChange={(open) => { if (!open) setPendingTemplateDelete(null); }}>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
               <AlertDialogHeader>

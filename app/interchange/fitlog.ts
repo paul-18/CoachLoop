@@ -155,7 +155,7 @@ Common rules:
 - Omit optional lines with no value. Leave unused SET or EFFORT columns blank, preserving their pipe separators.
 - Keep exercise names consistent between workouts. Preserve the exact variation (barbell, dumbbell, assisted, etc.).
 - Make external loads explicit: 185 lb total, 40 lb each, or 25 lb added. Bodyweight means unweighted only. A blank load means unspecified.
-- Give short technique cues in NOTES directly under their exercise/activity. They remain separate from the athlete's notes. Workout-level NOTES are not supported.
+- Give short technique cues in NOTES directly under their exercise/activity. Optional workout-level NOTES (before the first block) become session coach cues. Both remain separate from the athlete's personal notes.
 - Keep warm-ups minimal and clearly lighter than working sets; mark them WARMUP. General warm-up can be handled independently.
 
 Don't-miss-fields checklist — check every block against this list before responding:
@@ -228,7 +228,7 @@ Keep version 3 fields and separators. Blocks appear in performance order. The ex
 Strength: EXERCISE|consistent exact name; one SET|whole reps or range|explicit load|RPE 7-8 or RIR 2|optional WARMUP per set; one REST|seconds per exercise (whole-block target, not per-set rest; exceptions in NOTES). Loads: 185 lb total, 40 lb each, 25 lb added, Bodyweight, or blank if unspecified. Minimal lighter warm-ups. The athlete enters actual reps during logging.
 SET reps must be ONLY a positive whole number or increasing range (10 or 8-10). Never write "10 each side", "10/side", seconds or other text in the reps column. For unilateral work, use SET|10|10 lb total|RPE 7 and NOTES|Perform 10 reps per side. Enter actual reps per side when logging. Do not double the numeric target; the app does not automatically double per-side reps in volume calculations.
 Activities: CARDIO|name; TYPE|run/ruck/bike/swim/water_polo/row/walk/hike/circuit/mobility/force/soccer/grappling/yoga/other; exactly one MODE|summary or MODE|segments per activity; optional DURATION|minutes, DISTANCE|km, INTENSITY|description. Mixed run/walk requires an explicit TYPE line, normally TYPE|run. Summary runs: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x. Segmented runs: MODE|segments with REPEAT. Segments: SEGMENT|kind|duration|distance|optional label, kind run/walk/rest/other, duration blank or with unit/clock, distance blank or with m/km, label never | or newlines; the 4-field form still parses. REPEAT|N ... ENDREPEAT, N from 2 to 50, no nesting, at most 100 expanded segments; one iteration is one round, set, or pattern repetition. Circuits: REPEAT rounds with labeled stations, kind rest for rests, blank duration for rep stations, session time in DURATION. AMRAP has no fixed rounds: MODE|summary with DURATION and NOTES, never REPEAT with an invented round count. Swim: REPEAT sets, distances in m. Ruck: RUCKLOAD|weight lb/kg. Repeated drags/carries/sprints: EFFORT|20 m|90 lb|10 sec, one line per effort; blank unused columns; same load unit; one REST|seconds per activity (whole-block target, not per-effort rest). Mobility: MOVE|name|prescription using N x .../side or N x ... sec, never SEGMENT lines. Yoga, grappling, soccer, and water polo are post-session only: MODE|summary with DURATION and NOTES, never SEGMENT lines.
-Omit unspecified targets instead of inventing them. Put short NOTES directly below their exercise/activity; no workout-level NOTES. Targets and coach cues never become actual results until accepted during logging.`;
+Omit unspecified targets instead of inventing them. Put short NOTES directly below their exercise/activity, or at workout level before the first block for session coach cues. Targets and coach cues never become actual results until accepted during logging.`;
 
 export function exampleFitlogV3(date = localDate()) {
   return `[FITLOG:3]
@@ -357,6 +357,46 @@ SEGMENT|run|10 min|
 [/FITLOG]`;
 }
 
+export const MAX_BATCH_FITLOG_WORKOUTS = 14;
+
+/** Extracts individual complete FITLOG v1/v2/v3 blocks from a single paste for multi-day or template imports. */
+export const extractFitlogBlocks = (source: string): string[] => {
+  if (source.length > 500_000) {
+    throw new Error("This paste is too large to import. Keep batches within 14 workouts.");
+  }
+  const cleaned = normalizedFitlogText(source);
+  const openingTags = [...cleaned.matchAll(/\[FITLOG:([^\]]+)\]/gi)];
+  const unsupported = openingTags.find((tag) => !["1", "2", "3"].includes((tag[1] ?? "").trim()));
+  if (unsupported) {
+    throw new Error(`Unsupported FITLOG version ${unsupported[1]}. Use FITLOG:1, FITLOG:2, or FITLOG:3.`);
+  }
+  const blocks = [...cleaned.matchAll(/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/gi)].map((match) => match[0]);
+  if (openingTags.length > 0 && blocks.length !== openingTags.length) {
+    throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Check that every block finishes with [/FITLOG].");
+  }
+  return blocks;
+};
+
+/** Parses 1 to 14 complete FITLOG blocks independently, preserving per-workout recovery and fingerprints. */
+export const parseFitlogBatch = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession[] => {
+  const blocks = extractFitlogBlocks(source);
+  if (!blocks.length) {
+    throw new Error("No complete [FITLOG]...[/FITLOG] workouts found. Check that each block starts with [FITLOG:3] and ends with [/FITLOG].");
+  }
+  if (blocks.length > MAX_BATCH_FITLOG_WORKOUTS) {
+    throw new Error(`Import up to ${MAX_BATCH_FITLOG_WORKOUTS} workouts at once (found ${blocks.length}).`);
+  }
+  return blocks.map((block, index) => {
+    try {
+      return parseFitlogWithRecovery(block, defaultUnit, aliases);
+    } catch (error) {
+      if (blocks.length === 1) throw error;
+      const reason = error instanceof Error ? error.message : "Could not read this workout.";
+      throw new Error(`Workout ${index + 1}: ${reason}`);
+    }
+  });
+};
+
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);
@@ -463,6 +503,7 @@ const parseFitlogV1 = (
   const warnedLoadSemantics = new Set<string>();
   let currentExercise: ExerciseBlock | null = null;
   let currentCardio: CardioEntry | null = null;
+  let workoutCoachNotes = "";
   const scalarFields = new Set<string>();
   const blockRest = new Map<string, number>();
   const inferredActivities: { activity: CardioEntry; line: number; explicit: boolean }[] = [];
@@ -656,7 +697,9 @@ const parseFitlogV1 = (
           prescription: parts.slice(1).join("|").trim(),
         });
       } else if (command === "NOTES") {
-        if (!currentExercise && !currentCardio && value) warnings.push(`Line ${line.number}: workout-level NOTES are not supported. Put this guidance below its EXERCISE, CARDIO or MOBILITY block.`);
+        if (!currentExercise && !currentCardio && value) {
+          workoutCoachNotes = [workoutCoachNotes, value].filter(Boolean).join(" ");
+        }
         if (currentExercise) appendCoachNote(currentExercise, value);
         if (currentCardio) appendCoachNote(currentCardio, value);
       } else if (command) {
@@ -697,6 +740,7 @@ const parseFitlogV1 = (
     cardio,
     blockOrder,
     notes: "",
+    ...(workoutCoachNotes ? { coachNotes: workoutCoachNotes } : {}),
     sessionRpe: "",
     source: "fitlog",
     importWarnings: warnings,

@@ -4,7 +4,8 @@ import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
-import { makeCardio, makeWorkout, type CardioEntry, type WorkoutSession } from "../domain/training-types";
+import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
+import { localDate, makeCardio, makeWorkout, type CardioEntry, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
@@ -25,6 +26,11 @@ export function useWorkoutController(
   editingWorkoutIdRef.current = editingWorkoutId;
   const historyScrollRef = useRef<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [importMode, setImportMode] = useState<"single" | "week" | "template">("single");
+  const openImport = (mode: "single" | "week" | "template" = "single") => {
+    setImportMode(mode);
+    setImportOpen(true);
+  };
   const [importDraft, setImportDraft] = useState("");
   const [importListFirst, setImportListFirst] = useState(false);
   const [hyroxOpen, setHyroxOpen] = useState(false);
@@ -109,6 +115,106 @@ export function useWorkoutController(
       .catch(saveFailure);
   };
 
+  const savePlannedBatch = async (workouts: WorkoutSession[]) => {
+    const existingIds = new Set(liveStateRef.current.workouts.map((item) => item.id));
+    const fresh = workouts.filter((workout) => !existingIds.has(workout.id));
+    if (!fresh.length) return;
+    const now = new Date().toISOString();
+    const planned = fresh.map((workout): WorkoutSession => ({
+      ...workout,
+      status: "planned",
+      startedAt: null,
+      completedAt: null,
+      skippedAt: null,
+      skipReason: "",
+      isTemplate: undefined,
+      updatedAt: now,
+    }));
+    await commitState((current) => ({ ...current, workouts: [...planned, ...current.workouts] }));
+    if (planned.length === 1 && planned[0]!.source === "fitlog") setLastImportId(planned[0]!.id);
+    toast.success(`Scheduled ${planned.length} ${planned.length === 1 ? "workout" : "workouts"}`);
+  };
+
+  const saveTemplatesBatch = async (workouts: WorkoutSession[], options?: { addToSplit?: boolean }) => {
+    if (demoActive) { toast.error("Exit demo before saving templates"); return; }
+    if (!workouts.length) return;
+    const now = new Date().toISOString();
+    const templates = workouts.map((workout) => ({
+      ...templateWorkoutDraft(workout),
+      name: workout.name.trim() || "Template",
+      updatedAt: now,
+    }));
+    await commitState((current) => {
+      const existingSplit = current.settings.splitRotation?.templateIds ?? [];
+      const nextTemplateIds = options?.addToSplit
+        ? [...new Set([...existingSplit, ...templates.map((template) => template.id)])]
+        : existingSplit;
+      return {
+        ...current,
+        workouts: [...templates, ...current.workouts],
+        ...(options?.addToSplit ? {
+          settings: {
+            ...current.settings,
+            splitRotation: {
+              templateIds: nextTemplateIds,
+              lastCompletedTemplateId: current.settings.splitRotation?.lastCompletedTemplateId ?? null,
+              updatedAt: now,
+            },
+          },
+          settingsUpdatedAt: now,
+        } : {}),
+      };
+    });
+    toast.success(`Saved ${templates.length === 1 ? "template" : `${templates.length} templates`}`);
+  };
+
+  const queueTemplateForLater = (templateId: string, date = localDate()) => {
+    const template = liveStateRef.current.workouts.find((item) => item.id === templateId && item.status === "planned" && item.isTemplate);
+    if (!template) return;
+    const queued: WorkoutSession = {
+      ...replanWorkoutDraft(template),
+      date,
+      templateId: template.id,
+    };
+    void commitState((current) => ({ ...current, workouts: [queued, ...current.workouts] }))
+      .then(() => toast.success(`Added “${template.name}” to Planned workouts`))
+      .catch(saveFailure);
+  };
+
+  const updateSplitRotation = (templateIds: string[], lastCompletedTemplateId?: string | null) => {
+    if (demoActive) { toast.error("Exit demo before updating split rotation"); return; }
+    const now = new Date().toISOString();
+    const uniqueIds = [...new Set(templateIds)];
+    void commitState((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        splitRotation: {
+          templateIds: uniqueIds,
+          lastCompletedTemplateId: lastCompletedTemplateId !== undefined
+            ? (lastCompletedTemplateId && uniqueIds.includes(lastCompletedTemplateId) ? lastCompletedTemplateId : null)
+            : (current.settings.splitRotation?.lastCompletedTemplateId && uniqueIds.includes(current.settings.splitRotation.lastCompletedTemplateId)
+              ? current.settings.splitRotation.lastCompletedTemplateId
+              : null),
+          updatedAt: now,
+        },
+      },
+      settingsUpdatedAt: now,
+    })).then(() => toast.success(uniqueIds.length ? "Split rotation updated" : "Split rotation cleared")).catch(saveFailure);
+  };
+
+  const skipNextSplitDay = () => {
+    if (demoActive) { toast.error("Exit demo before changing split rotation"); return; }
+    const next = nextSplitTemplate(liveStateRef.current);
+    if (!next) return;
+    const now = new Date().toISOString();
+    void commitState((current) => ({
+      ...current,
+      settings: advanceSplitRotation(current.settings, next.template.id, now),
+      settingsUpdatedAt: now,
+    })).then(() => toast.success(`Skipped “${next.template.name}” in split`)).catch(saveFailure);
+  };
+
   const reschedulePlan = (id: string, date: string) => {
     if (!validMeasurementDate(date)) return toast.error("Choose a valid plan date");
     void commitState((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === id && item.status === "planned" ? reschedulePlannedWorkout(item, date, new Date().toISOString()) : item) }))
@@ -159,7 +265,14 @@ export function useWorkoutController(
       toast.error("Nothing is marked complete yet — complete at least one set or activity, or discard this workout.");
       return false;
     }
-    const next = await commitState(current => finishWorkoutState(current, finishingWorkout));
+    const now = new Date().toISOString();
+    const next = await commitState((current) => {
+      const finishedState = finishWorkoutState(current, finishingWorkout);
+      const nextSettings = advanceSplitRotation(finishedState.settings, finishingWorkout.templateId, now);
+      return nextSettings !== finishedState.settings
+        ? { ...finishedState, settings: nextSettings, settingsUpdatedAt: now }
+        : finishedState;
+    });
     saveRecoveryCopy(next, "workout-complete");
     setWorkoutOpen(false);
     setEditingWorkoutId(null);
@@ -259,12 +372,17 @@ export function useWorkoutController(
     const existingIndex = liveStateRef.current.workouts.findIndex((workout) => workout.id === id);
     const deleted = existingIndex >= 0 ? liveStateRef.current.workouts[existingIndex] : undefined;
     try {
-      await commitState((current) => ({
-        ...current,
-        workouts: current.workouts.filter((workout) => workout.id !== id),
-        deletedWorkoutIds: [...new Set([...current.deletedWorkoutIds, id])],
-        activeWorkoutId: current.activeWorkoutId === id ? null : current.activeWorkoutId,
-      }));
+      const now = new Date().toISOString();
+      await commitState((current) => {
+        const nextSettings = removeTemplateFromRotation(current.settings, id, now);
+        return {
+          ...current,
+          workouts: current.workouts.filter((workout) => workout.id !== id),
+          deletedWorkoutIds: [...new Set([...current.deletedWorkoutIds, id])],
+          activeWorkoutId: current.activeWorkoutId === id ? null : current.activeWorkoutId,
+          ...(nextSettings !== current.settings ? { settings: nextSettings, settingsUpdatedAt: now } : {}),
+        };
+      });
       if (options?.showUndo !== false && deleted) {
         toast(`Deleted “${deleted.name}”`, {
           action: {
@@ -306,5 +424,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, putWorkout, startWorkout, savePlannedWorkout, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { Activity, ArrowLeft, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pencil, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowLeftRight, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pencil, Plus, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -32,7 +32,7 @@ import { insertExerciseSet } from "../domain/exercise-sets";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { activityStillOpen, duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy } from "../domain/completion";
+import { activityStillOpen, duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy } from "../domain/completion";
 import { unusualActivityWarning, unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
@@ -70,10 +70,10 @@ export function UnconfirmedActualsPrompt({ activities, onMarkAndFinish, onFinish
   </div>;
 }
 
-export function CoachCue({ text }: { text: string }) {
+export function CoachCue({ text, label = "Coach cue" }: { text: string; label?: string }) {
   const [expanded, setExpanded] = useState(false);
   return <div className={`coach-cue compact-coach-cue ${expanded ? "expanded" : ""}`}>
-    <strong>Coach</strong><span>{text}</span>
+    <strong>{label}</strong><span>{text}</span>
     <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "More"}</button>
   </div>;
 }
@@ -84,6 +84,7 @@ function RestTimer({
   onChange,
   measureRef,
   soundEnabled = true,
+  visualCueEnabled = true,
   onToggleSound,
 }: {
   nextLabel: string;
@@ -91,10 +92,16 @@ function RestTimer({
   onChange: (value: number | null) => void;
   measureRef?: React.RefObject<HTMLDivElement | null>;
   soundEnabled?: boolean;
+  visualCueEnabled?: boolean;
   onToggleSound?: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [flashing, setFlashing] = useState(false);
   const firedForDeadlineRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (flashTimerRef.current !== null) clearTimeout(flashTimerRef.current);
+  }, []);
   // Unlock the shared AudioContext on real gestures (e.g. the "Complete set"
   // tap) so the expiry beep can play later from the timer, not a gesture.
   useEffect(() => {
@@ -114,7 +121,19 @@ function RestTimer({
         if (firedForDeadlineRef.current !== restUntil) {
           firedForDeadlineRef.current = restUntil;
           toast.success("Rest complete");
-          if (soundEnabled) playRestChime();
+          if (soundEnabled) {
+            playRestChime();
+          } else if (visualCueEnabled) {
+            if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+              try { navigator.vibrate([120, 80, 180]); } catch { /* Best-effort tactile cue. */ }
+            }
+            setFlashing(true);
+            if (flashTimerRef.current !== null) clearTimeout(flashTimerRef.current);
+            flashTimerRef.current = setTimeout(() => {
+              setFlashing(false);
+              flashTimerRef.current = null;
+            }, 950);
+          }
         }
         onChange(null);
       }
@@ -131,23 +150,28 @@ function RestTimer({
       window.removeEventListener("pageshow", whenVisible);
       window.removeEventListener("focus", whenVisible);
     };
-  }, [restUntil, onChange, soundEnabled]);
-  if (!restUntil) return null;
-  const seconds = Math.ceil((restUntil - now) / 1000);
-  if (seconds <= 0) return null;
+  }, [restUntil, onChange, soundEnabled, visualCueEnabled]);
+  const seconds = restUntil ? Math.ceil((restUntil - now) / 1000) : 0;
+  const showBar = Boolean(restUntil && seconds > 0);
+  if (!showBar && !flashing) return null;
   return (
-    <div className="rest-timer" ref={measureRef}>
-      <div className="rest-timer-inner">
-      <div className="rest-timer-copy">
-        <p className="text-xs font-bold text-white/55">Rest <span className="font-mono text-xl font-black text-white" role="timer" aria-label="Rest remaining">{formatDuration(seconds)}</span></p>
-        <p className="rest-next">{nextLabel ? `Next: ${nextLabel}` : "All work complete"}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        {onToggleSound && <Button type="button" variant="ghost" size="icon-sm" className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={soundEnabled ? "Mute rest timer chime" : "Unmute rest timer chime"} onClick={() => { if (soundEnabled) suspendRestChime(); else unlockRestAudio(); onToggleSound(); }}>{soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</Button>}
-        <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Skip</Button>
-      </div>
-      </div>
-    </div>
+    <>
+      {flashing && <div className="rest-complete-flash" aria-hidden="true" />}
+      {showBar && (
+        <div className="rest-timer" ref={measureRef}>
+          <div className="rest-timer-inner">
+            <div className="rest-timer-copy">
+              <p className="text-xs font-bold text-white/55">Rest <span className="font-mono text-xl font-black text-white" role="timer" aria-label="Rest remaining">{formatDuration(seconds)}</span></p>
+              <p className="rest-next">{nextLabel ? `Next: ${nextLabel}` : "All work complete"}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {onToggleSound && <Button type="button" variant="ghost" size="icon-sm" className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={soundEnabled ? "Mute rest timer chime" : "Unmute rest timer chime"} onClick={() => { if (soundEnabled) suspendRestChime(); else unlockRestAudio(); onToggleSound(); }}>{soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</Button>}
+              <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Skip</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -591,6 +615,7 @@ function ExerciseEditor({
           </div></details></div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80">{exerciseProgressCopy(exercise.sets)}</span>
+            {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
             {previous ? <p className="previous-result text-xs text-white/55">Last: {previous}</p> : recentHistory.length === 0 ? <p className="previous-result text-xs text-white/55">No previous result</p> : null}
             {recentHistory.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setHistoryOpen(true)} className="min-h-11 shrink-0 px-3 text-xs text-[var(--lime)]/80">{recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</Button>}
           </div>
@@ -598,6 +623,9 @@ function ExerciseEditor({
 
         </div>
         <div className="flex items-center gap-1">
+          {exercise.sets.some((set) => !set.completed && !set.skipped) && (
+            <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
+          )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
           <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>onChange({...exercise,updatedAt:new Date().toISOString(),sets:exercise.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:new Date().toISOString()})})}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </div>
@@ -660,7 +688,9 @@ function ExerciseEditor({
                   actualReps: values?.actualReps ?? (clearingAcceptedPlan ? "" : currentSet.actualReps),
                   actualWeight: values ? values.actualWeight : clearingAcceptedPlan ? null : currentSet.actualWeight,
                 });
-                if (completing && !currentSet.warmup && exercise.restSec) onCompleteSet(set.id, exercise.restSec);
+                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id)) {
+                  onCompleteSet(set.id, exercise.restSec);
+                }
                 if (completing) {
                   // Do not move focus to the next set: on mobile this opens the keyboard
                   // after every Done tap. Only validation errors focus the current reps field.
@@ -717,10 +747,10 @@ function ExerciseEditor({
           </Button>
         </div>
         <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<Input inputMode="decimal" value={rir ? set.rir : set.rpe} placeholder="—" onChange={(event) => updateSet(set.id, rir ? { rir: event.target.value, rpe: "" } : { rpe: event.target.value, rir: "" })} /></label>; })}</div></details>
-        <details className="log-notes"><summary>{exercise.notes ? "Your notes" : "Add your notes"}</summary><Textarea
+        <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
           value={exercise.notes}
           onChange={(event) => onChange({ ...exercise, notes: event.target.value, updatedAt: new Date().toISOString() })}
-          placeholder="Your notes — what you changed or how it felt…"
+          placeholder="Your personal note — what you changed or how it felt…"
           aria-label="Your exercise notes"
           className="min-h-14 border-white/7 bg-black/15 text-sm"
         /></details>
@@ -1732,10 +1762,21 @@ export function WorkoutEditor({
         <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="icon-sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 min-w-11 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 min-w-11 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Activity /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setRenaming(true)}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem disabled={demoMode} onSelect={() => onSaveTemplate(latestWorkout.current)}>Save as template</DropdownMenuItem>}<DropdownMenuItem onSelect={() => openFinish(true)}>{finishLabel}</DropdownMenuItem>{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 bg-[var(--lime)] px-3 text-[#11140d]">Done</Button></div>
       </header>
 
-      <ExerciseSubstitution returnFocus={substitutionAnchor} exercise={workout.exercises.find(e=>e.id===substitutionId)??null} state={state} onClose={()=>setSubstitutionId(null)} onSelect={name=>{const next=substituteExercise(latestWorkout.current,substitutionId!,name,state.settings.defaultUnit);commitUpdate(next);warnDuplicateName(next,name);setSubstitutionId(null);toast.success("Replacement added; previous sets preserved");}} />
-      <RestTimer restUntil={restUntil} onChange={setRestUntil} nextLabel={nextLabel} measureRef={restTimerRef} soundEnabled={soundEnabled} onToggleSound={toggleRestSound} />
+      <ExerciseSubstitution returnFocus={substitutionAnchor} exercise={workout.exercises.find(e=>e.id===substitutionId)??null} state={state} onClose={()=>setSubstitutionId(null)} onSelect={(name, opts)=>{const next=substituteExercise(latestWorkout.current,substitutionId!,name,state.settings.defaultUnit,opts);commitUpdate(next);warnDuplicateName(next,name);setSubstitutionId(null);toast.success(opts.reason === "gym_busy" ? "Swapped for busy gym; original kept in Coach plan" : "Replacement added; previous sets preserved");}} />
+      <RestTimer restUntil={restUntil} onChange={setRestUntil} nextLabel={nextLabel} measureRef={restTimerRef} soundEnabled={soundEnabled} visualCueEnabled={state.settings.restTimerVisualCue !== false} onToggleSound={toggleRestSound} />
 
       <div className="workout-main mx-auto w-full max-w-4xl space-y-4 px-3 pb-40 sm:px-6">
+        {workout.coachNotes?.trim() && <CoachCue text={workout.coachNotes} label="Session coach cue" />}
+        <details className="log-notes session-personal-notes">
+          <summary>{workout.notes.trim() ? `Your session notes · ${workout.notes.trim().slice(0, 42)}${workout.notes.trim().length > 42 ? "…" : ""}` : "Add your session notes"}</summary>
+          <Textarea
+            value={workout.notes}
+            onChange={(event) => commitUpdate({ ...latestWorkout.current, notes: event.target.value, updatedAt: new Date().toISOString() })}
+            placeholder="Your personal workout notes — kept separate from Coach cues and included when you share a log…"
+            aria-label="Your session notes"
+            className="border-white/7 bg-black/15 min-h-16 text-sm"
+          />
+        </details>
         {(() => {
           const orderedBlocks = orderedWorkoutBlocks(workout);
           const orderedExercises = orderedBlocks.flatMap(b => b.type === "exercise" ? [b.exercise] : []);

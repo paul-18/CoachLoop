@@ -40,11 +40,12 @@ test("explicit load meanings import cleanly while old ambiguous loads stay compa
   assert.throws(() => parseFitlog(block("EXERCISE|Assisted pull-up\nSET|6|Bodyweight - 20 lb|RIR 2"), "lb", {}), /SET: use Bodyweight/);
 });
 
-test("unsupported fields and misplaced workout notes are visible instead of silently dropped", () => {
+test("unsupported fields stay visible and workout-level notes become session coach cues", () => {
   const workout = parseFitlog(block("NOTES|Session guidance\nEXERCISE|Bench press\nSET|6|185 lb total|RIR 2\nTEMPO|3 seconds down"), "lb", {});
-  assert.equal(workout.importWarnings?.length, 2);
-  assert.match(workout.importWarnings![0], /workout-level NOTES are not supported/);
-  assert.match(workout.importWarnings![1], /Line 6: unsupported field TEMPO was ignored/);
+  assert.equal(workout.coachNotes, "Session guidance");
+  assert.equal(workout.notes, "");
+  assert.equal(workout.importWarnings?.length, 1);
+  assert.match(workout.importWarnings![0], /Line 6: unsupported field TEMPO was ignored/);
   for (const instructions of [FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER]) {
     assert.match(instructions, /FITLOG:3/);
     assert.match(instructions, /actual reps/);

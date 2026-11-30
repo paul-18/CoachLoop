@@ -41,7 +41,7 @@ const setSchema = z.object({
 const exerciseSchema = z.object({
   id: identifier, name: shortText, restSec: restSecNumber, notes: noteText,
   coachNotes: noteText, sets: z.array(setSchema).max(500), deletedSetIds: stringArray.optional(),
-  updatedAt: timestamp, substitutedFor: shortText.optional(), supersetId: identifier.optional(),
+  updatedAt: timestamp, substitutedFor: shortText.optional(), substitutionReason: z.enum(["gym_busy", "plan_change"]).optional(), supersetId: identifier.optional(),
 }).passthrough();
 const moveSchema = z.object({ id: identifier, name: shortText, prescription: shortText }).passthrough();
 const effortSchema = z.object({
@@ -94,10 +94,10 @@ const workoutSchema = z.object({
   exercises: z.array(exerciseSchema).max(200), cardio: z.array(activitySchema).max(200),
   deletedExerciseIds: stringArray.optional(), deletedActivityIds: stringArray.optional(),
   blockOrder: z.array(z.object({ type: z.enum(["exercise", "activity"]), id: identifier })).max(400),
-  notes: noteText, sessionRpe: shortText,
+  notes: noteText, coachNotes: z.string().max(10000).optional(), sessionRpe: shortText,
   source: z.enum(["manual", "fitlog", "repeat", "history"]),
   importWarnings: z.array(noteText).max(200).optional(), importFingerprint: shortText.optional(),
-  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
+  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
 const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText });
 const conflictSchema = z.object({
@@ -128,6 +128,12 @@ export const storedStateBoundary = z.object({
     colorTheme: z.enum(COLOR_THEMES.map(theme => theme.id) as [ColorTheme, ...ColorTheme[]]).optional(),
     portraitLock: z.boolean().optional(),
     restTimerSound: z.boolean().optional(),
+    restTimerVisualCue: z.boolean().optional(),
+    splitRotation: z.object({
+      templateIds: z.array(identifier).max(200),
+      lastCompletedTemplateId: identifier.nullable().optional(),
+      updatedAt: timestamp.optional(),
+    }).optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar", "records"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),

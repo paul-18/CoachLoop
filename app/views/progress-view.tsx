@@ -18,6 +18,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { ActivityHistory, WaistTracking, MonthlyReview } from "./training-review";
 
 import { coverageColor, COVERAGE_LEVELS } from "./coverage-scale";
+import { MuscleMappingDialog } from "./muscle-mapping-settings";
 const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
 import { convertWeight, strengthRecords } from "../domain/training-metrics";
 import { buildExerciseTrends, localDateDaysEarlier, RECENT_STRENGTH_WINDOW_DAYS, type TrendPoint, type TrendSeries } from "../domain/training-insights";
@@ -40,9 +41,18 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`));
 }
 
-function StrengthCoverageCard({ state, today }: { state: TrainingState; today: string }) {
+function StrengthCoverageCard({
+  state,
+  today,
+  onSaveMuscleMapping,
+}: {
+  state: TrainingState;
+  today: string;
+  onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void;
+}) {
   const coverage = useMemo(() => coverageForLastDays(state, 7, today), [state, today]);
   const [selected, setSelected] = useState<MuscleGroup | null>(null);
+  const [mappingExercise, setMappingExercise] = useState<string | null>(null);
   const active = selected ? coverage.find((entry) => entry.muscle === selected) : undefined;
   const sources = useMemo(() => selected ? coverageSources(state, selected, 7, today) : [], [state, selected, today]);
   const unmappedExercises = unmappedExerciseNamesLastDays(state, 7, today);
@@ -51,9 +61,32 @@ function StrengthCoverageCard({ state, today }: { state: TrainingState; today: s
     <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><Suspense fallback={<div className="coverage-body-map-skeleton" role="status" aria-label="Loading muscle map" />}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
     {active ? <><div className="coverage-detail"><div><span className="coverage-selected-label">Selected muscle</span><h3>{active.muscle}</h3><p>{active.days} training day{active.days === 1 ? "" : "s"}</p></div><strong>{active.effectiveSets % 1 ? active.effectiveSets.toFixed(1) : active.effectiveSets}<small> effective sets</small></strong></div>
     <details className="coverage-method"><summary>Where {active.muscle.toLowerCase()} credit came from</summary>{sources.length ? <div className="mt-2 space-y-1">{sources.map((item) => <p key={item.id} className="text-xs text-white/50">{formatDate(item.date)} · {item.exercise} · {item.sets} {item.sets === 1 ? "set" : "sets"} = {item.effective} credited</p>)}</div> : <p>No completed working sets were counted this week.</p>}</details></> : <p className="coverage-scale-note">Tap a muscle to see its effective sets and contributing exercises.</p>}
+    {unmappedExercises.length > 0 && onSaveMuscleMapping && (
+      <div className="coverage-unmapped" aria-label="Unmapped exercises">
+        <p className="coverage-unmapped-title">Unmapped exercises ({unmappedExercises.length}) · tap to assign muscles</p>
+        <div className="coverage-unmapped-chips">
+          {unmappedExercises.map((name) => (
+            <button key={name} type="button" onClick={() => setMappingExercise(name)} className="coverage-unmapped-chip">
+              <span>{name}</span>
+              <em>Map</em>
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
     <details className="coverage-list-disclosure"><summary>View all muscle totals</summary><div className="coverage-list">{coverage.map((entry) => <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}><i style={{ background: coverageColor(entry) }} /><span>{entry.muscle}</span><em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em></button>)}</div></details>
-    <details className="coverage-method"><summary>How exercises are matched</summary><p>The app uses built-in name rules—not an AI chat—and your custom mappings from Settings. For example, bench press counts toward chest; rows count toward upper back. A completed working set adds 1 set to its primary muscle and 0.5 to an optional secondary muscle. Warm-ups and cardio are excluded. {unmappedExercises.length ? `${unmappedExercises.length} recent exercise name${unmappedExercises.length === 1 ? " is" : "s are"} still unmapped: ${unmappedExercises.join(", ")}.` : "Names the app cannot match are left out rather than guessed; you can assign them in Settings."}</p></details>
-
+    <details className="coverage-method"><summary>How exercises are matched</summary><p>The app uses built-in name rules—not an AI chat—and your custom mappings from Progress or Settings. For example, bench press counts toward chest; rows count toward upper back. A completed working set adds 1 set to its primary muscle and 0.5 to an optional secondary muscle. Warm-ups and cardio are excluded. {unmappedExercises.length ? `${unmappedExercises.length} recent exercise name${unmappedExercises.length === 1 ? " is" : "s are"} still unmapped: ${unmappedExercises.join(", ")}.` : "Names the app cannot match are left out rather than guessed; you can assign them here or in Settings."}</p></details>
+    {onSaveMuscleMapping && (
+      <MuscleMappingDialog
+        exerciseName={mappingExercise}
+        state={state}
+        onClose={() => setMappingExercise(null)}
+        onSave={(name, target) => {
+          onSaveMuscleMapping(name, target);
+          setMappingExercise(null);
+        }}
+      />
+    )}
   </section>;
 }
 
@@ -92,7 +125,7 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
-export function ProgressView({ onUpdateSettings, state, onLogBodyweight, onSaveWaist, onChangeActivityType, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void }) {
+export function ProgressView({ onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onSaveWaist, onChangeActivityType, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry) => void; onLogBodyweight: (weight: number, unit: Unit, date: string) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
@@ -231,7 +264,7 @@ export function ProgressView({ onUpdateSettings, state, onLogBodyweight, onSaveW
     <div className="page-stack">
       <section className="topline"><h1>Progress</h1></section>
       {show("weekly") && <ActivityBreakdown state={state} />}
-      {show("coverage") && <StrengthCoverageCard state={state} today={today} />}
+      {show("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
       {show("balance") && <StrengthProfileCard state={state} />}
       {show("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={openBodyweightDialog} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>

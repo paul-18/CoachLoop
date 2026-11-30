@@ -2,6 +2,7 @@ import { makeExercise, makeSet, uid, type WorkoutSession, type TrainingState, ty
 import { normalizedBlockOrder } from "./block-order";
 import { hasCompletedActivityWork, performedActivityMeasure } from "./completion";
 import { exerciseIdentity, convertWeight } from './training-metrics';
+import { coverageTarget } from './training-coverage';
 
 /** Copy a result while retaining the destination set's displayed unit. */
 export function matchedPreviousSetValues(previous: TrainingSet, target: TrainingSet): Partial<TrainingSet> {
@@ -50,20 +51,93 @@ export function moveBlock(workout: WorkoutSession, id: string, direction: "up" |
 }
 
 // Keep the original prescription and performed sets; replacements get their own identity.
-export function substituteExercise(workout: WorkoutSession, id: string, name: string, unit: Unit): WorkoutSession {
+export function substituteExercise(
+  workout: WorkoutSession,
+  id: string,
+  name: string,
+  unit: Unit,
+  options?: { reason?: "gym_busy" | "plan_change" },
+): WorkoutSession {
   const original = workout.exercises.find(e => e.id === id);
   if (!original || !name.trim()) return workout;
   const remaining = original.sets.filter(s => !s.completed && !s.skipped);
   if (!remaining.length) return workout;
   const now = new Date().toISOString();
-  const replacement = {...makeExercise(unit, original.restSec, name.trim()), substitutedFor: original.name,
-    sets: remaining.map(s => makeSet(s.unit ?? unit, {plannedReps:s.plannedReps, plannedRpe:s.plannedRpe, plannedRir:s.plannedRir, warmup:s.warmup})), updatedAt:now};
-  const exercises = workout.exercises.map(e => e.id === id ? {...e, updatedAt:now, sets:e.sets.map(s => s.completed || s.skipped ? s : {...s, skipped:true, updatedAt:now})} : e);
+  const replacement = {
+    ...makeExercise(unit, original.restSec, name.trim()),
+    substitutedFor: original.name,
+    ...(options?.reason ? { substitutionReason: options.reason } : {}),
+    sets: remaining.map(s => makeSet(s.unit ?? unit, { plannedReps: s.plannedReps, plannedRpe: s.plannedRpe, plannedRir: s.plannedRir, warmup: s.warmup })),
+    updatedAt: now,
+  };
+  const exercises = workout.exercises.map(e => e.id === id ? { ...e, updatedAt: now, sets: e.sets.map(s => s.completed || s.skipped ? s : { ...s, skipped: true, updatedAt: now }) } : e);
   exercises.push(replacement);
   const order = [...workout.blockOrder];
-  if (!order.some(b => b.id === id)) order.push({type:'exercise', id});
-  order.splice(order.findIndex(b => b.id === id)+1, 0, {type:'exercise', id:replacement.id});
-  return {...workout, exercises, blockOrder:order, updatedAt:now};
+  if (!order.some(b => b.id === id)) order.push({ type: 'exercise', id });
+  order.splice(order.findIndex(b => b.id === id) + 1, 0, { type: 'exercise', id: replacement.id });
+  return { ...workout, exercises, blockOrder: order, updatedAt: now };
+}
+
+const SWAP_EQUIVALENTS: readonly (readonly string[])[] = [
+  ["Barbell bench press", "Dumbbell bench press", "Incline dumbbell press", "Machine chest press", "Weighted dips"],
+  ["Incline barbell bench press", "Incline dumbbell press", "Incline chest press machine", "Push-ups"],
+  ["Back squat", "Front squat", "Hack squat", "Leg press", "Goblet squat"],
+  ["Deadlift", "Trap bar deadlift", "Romanian deadlift", "Barbell hip thrust"],
+  ["Romanian deadlift", "Dumbbell Romanian deadlift", "Leg curl", "Barbell hip thrust"],
+  ["Overhead press", "Dumbbell shoulder press", "Machine shoulder press", "Landmine press"],
+  ["Barbell row", "Dumbbell row", "Seated cable row", "Chest-supported row"],
+  ["Lat pulldown", "Pull-ups", "Neutral-grip lat pulldown", "Assisted pull-ups"],
+  ["Cable fly", "Pec deck", "Dumbbell fly", "Push-ups"],
+  ["Lateral raise", "Cable lateral raise", "Machine lateral raise"],
+  ["Barbell curl", "Dumbbell curl", "Cable curl", "Hammer curl"],
+  ["Tricep pushdown", "Overhead cable tricep extension", "Dumbbell skullcrusher", "Weighted dips"],
+  ["Leg extension", "Goblet squat", "Split squat", "Leg press"],
+  ["Leg curl", "Seated leg curl", "Lying leg curl", "Romanian deadlift"],
+];
+
+/** Suggests practical gym-floor swap exercises keeping the same movement pattern or primary muscle group. */
+export function suggestedSubstitutions(state: TrainingState, exerciseName: string, limit = 6): string[] {
+  const sourceIdentity = exerciseIdentity(exerciseName, state.exerciseAliases);
+  const seen = new Set<string>(sourceIdentity ? [sourceIdentity] : []);
+  const suggestions: string[] = [];
+  const push = (candidate: string) => {
+    const trimmed = candidate.trim();
+    if (!trimmed) return;
+    const id = exerciseIdentity(trimmed, state.exerciseAliases);
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    suggestions.push(trimmed);
+  };
+
+  const lower = exerciseName.toLowerCase();
+  for (const group of SWAP_EQUIVALENTS) {
+    const matches = group.some((item) => {
+      const itemId = exerciseIdentity(item, state.exerciseAliases);
+      return (sourceIdentity && itemId === sourceIdentity) || lower.includes(item.toLowerCase()) || item.toLowerCase().includes(lower);
+    });
+    if (matches) {
+      for (const candidate of group) {
+        if (suggestions.length >= limit) break;
+        push(candidate);
+      }
+    }
+  }
+
+  const targetPrimary = coverageTarget(state, exerciseName)?.primary ?? [];
+  if (targetPrimary.length > 0 && suggestions.length < limit) {
+    const historyNames = state.workouts
+      .filter((w) => w.status === "completed")
+      .flatMap((w) => w.exercises.map((e) => e.name));
+    for (const candidate of historyNames) {
+      if (suggestions.length >= limit) break;
+      const candidatePrimary = coverageTarget(state, candidate)?.primary ?? [];
+      if (candidatePrimary.some((muscle) => targetPrimary.includes(muscle))) {
+        push(candidate);
+      }
+    }
+  }
+
+  return suggestions.slice(0, limit);
 }
 
 /** Pair an exercise with the next exercise in blockOrder as a superset, or unlink an exercise from its superset. */

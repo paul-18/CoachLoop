@@ -92,7 +92,12 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       const exercise = exerciseById.get(block.id);
       if (!exercise) return;
       const supersetLabel = supersets.get(exercise.id);
-      lines.push(`\n${supersetLabel ? `[${supersetLabel}] ` : ""}${exercise.name}${exercise.substitutedFor ? ` (substituted for ${exercise.substitutedFor})` : ""}:`);
+      const subSuffix = exercise.substitutedFor
+        ? exercise.substitutionReason === "gym_busy"
+          ? ` (substituted for ${exercise.substitutedFor} — temporary gym swap, keep original in plan)`
+          : ` (substituted for ${exercise.substitutedFor})`
+        : "";
+      lines.push(`\n${supersetLabel ? `[${supersetLabel}] ` : ""}${exercise.name}${subSuffix}:`);
       lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned"));
       if (exercise.notes) lines.push(`  Your notes: ${exercise.notes}`);
       return;
