@@ -132,6 +132,17 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
       })),
       updatedAt: now,
     })),
+    ...(target.hyrox ? {
+      hyrox: {
+        ...target.hyrox,
+        runningSince: null,
+        segmentElapsedMs: 0,
+        started: false,
+        paused: false,
+        endedEarly: false,
+        segments: target.hyrox.segments.map((segment) => ({ ...segment, splitMs: null, corrected: false })),
+      },
+    } : {}),
   };
   const next: TrainingState = {
     ...state,

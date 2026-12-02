@@ -204,14 +204,14 @@ test('v111: circuit stations always visible, Done round per round, counter, pres
     button('Done round').click();
     await until(async () => (await storedActivity(storage)).completed === true, 'prescribed count completes the activity');
     await until(() => document.querySelector('[aria-label="Edit completed Garage circuit"]'), 'completed block shows');
-    // Add another round stays available past prescription and reopens the activity.
+    // Add another round stays available past prescription without reopening the completed activity (§3.7/§6).
     document.querySelector('[aria-label="Edit completed Garage circuit"]').click();
-    await until(() => document.querySelector('.activity-card'), 'completed activity reopens for editing');
+    await until(() => document.querySelector('.activity-card'), 'completed activity opens for editing');
     assert.equal(document.querySelector('.stepper-rounds-count').textContent, '2 rounds done', 'counter kept after completion');
     button('Add another round').click();
     await until(async () => (await storedActivity(storage)).segments.length === 9, 'extra round appended from the pattern');
     const added = await storedActivity(storage);
-    assert.equal(added.completed, false, 'adding a round reopens the activity');
+    assert.equal(added.completed, true, 'adding a round keeps completed activity complete');
     assert.match(document.querySelector('.stepper-position').textContent, /Round 3 of 3/, 'extra round becomes current');
     assert.deepEqual(added.segments.slice(6).map(s => s.label ?? s.kind), ['Push-ups x15', 'Goblet squat x12', 'rest'], 'extra round cloned from round 1');
     button('Done round').click();

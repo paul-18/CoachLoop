@@ -290,8 +290,9 @@ export const buildCoachPrompt = (
   options: CoachOptions,
   today = localDate(),
 ) => {
+  const effectiveDays = options.planKind === "templates" ? Math.max(14, options.days || 14) : options.days;
   const cutoff = new Date(`${today}T12:00:00`);
-  cutoff.setDate(cutoff.getDate() - Math.max(0, options.days - 1));
+  cutoff.setDate(cutoff.getDate() - Math.max(0, effectiveDays - 1));
   const cutoffDate = options.since ?? localDate(cutoff);
   const sinceAtMs = options.sinceAt ? timestampMs(options.sinceAt) : null;
   const completed = state.workouts
@@ -299,7 +300,7 @@ export const buildCoachPrompt = (
     .sort((a, b) => a.date.localeCompare(b.date) || timestampMs(a.completedAt) - timestampMs(b.completedAt));
   const workouts = options.since
     ? completed.filter((workout) => workout.date >= cutoffDate || Boolean(sinceAtMs !== null && timestampMs(workout.updatedAt ?? workout.completedAt ?? workout.createdAt) >= sinceAtMs))
-    : options.days === 0
+    : effectiveDays === 0
     ? completed.slice(-1)
     : completed.filter((workout) => workout.date >= cutoffDate);
   const skipped = state.workouts
@@ -350,7 +351,7 @@ ${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
       ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
     const historyBlock = options.includeRecentHistory
-      ? `\n\nRECENT TRAINING REFERENCE — LAST ${options.days || 14} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}`
+      ? `\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}`
       : "";
     return `${templateOpening}
 

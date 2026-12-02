@@ -16,8 +16,8 @@ type NavigateTabFn = (value: MainView, options?: { preserveCalendar?: boolean; p
 export function useWorkoutController(
   persistence: ReturnType<typeof useTrainingPersistence>,
   navigateTab: NavigateTabFn,
-  pushEditorHistory?: () => void,
-  queuePendingScroll?: (top: number | null) => void,
+  pushEditorHistory?: (viewContext?: MainView) => void,
+  _queuePendingScroll?: (top: number | null) => void,
 ) {
   const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef, demoActive } = persistence;
   const [workoutOpen, setWorkoutOpen] = useState(false);
@@ -104,7 +104,8 @@ export function useWorkoutController(
       void startWorkout(copy).catch(saveFailure);
       return;
     }
-    void startWorkout(workout).catch(saveFailure);
+    const preserveDate = workout.date < localDate();
+    void startWorkout(workout, preserveDate ? { preserveDate: true } : undefined).catch(saveFailure);
   };
 
   const saveAsTemplate = (idOrWorkout: string | WorkoutSession) => {
@@ -352,11 +353,15 @@ export function useWorkoutController(
   };
 
   const editWorkout = (id: string) => {
+    if (liveStateRef.current.activeWorkoutId) {
+      toast.error("Finish or discard the active workout first");
+      return;
+    }
     if (!liveStateRef.current.workouts.some((item) => item.id === id && item.status === "completed")) return;
     historyScrollRef.current = window.scrollY;
     setEditingWorkoutId(id);
     setWorkoutOpen(true);
-    navigateTab("today");
+    pushEditorHistory?.("history");
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
   };
   const leaveEditor = useCallback((info?: LeaveTodayInfo) => {
@@ -366,20 +371,26 @@ export function useWorkoutController(
     closeEditor();
     const fromPopState = Boolean(info && info.fromPopState);
     if (fromPopState) {
-      if (returningToHistory && info?.targetView === "history") {
-        queuePendingScroll?.(savedHistoryScroll);
+      if (returningToHistory && info?.targetView === "history" && savedHistoryScroll !== null && typeof window !== "undefined") {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: savedHistoryScroll, behavior: "instant" });
+        });
       }
       return;
     }
     if (typeof window !== "undefined" && (window.history.state as { editor?: boolean } | null)?.editor) {
       try {
-        window.history.replaceState({ view: "today" }, "", window.location.href);
+        window.history.replaceState({ view: returningToHistory ? "history" : "today" }, "", window.location.href);
       } catch { /* Ignore history state errors in restricted test contexts. */ }
     }
-    if (returningToHistory) {
-      navigateTab("history", { scrollTop: savedHistoryScroll, skipLeaveToday: true });
+    if (returningToHistory && typeof window !== "undefined") {
+      if (savedHistoryScroll !== null) {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: savedHistoryScroll, behavior: "instant" });
+        });
+      }
     }
-  }, [closeEditor, navigateTab, queuePendingScroll]);
+  }, [closeEditor]);
   const finishEditor = async (updated?: WorkoutSession): Promise<boolean> => {
     if (editingWorkoutId) {
       const candidate = updated ?? displayedWorkout ?? undefined;

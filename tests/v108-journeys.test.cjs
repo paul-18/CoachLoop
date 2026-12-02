@@ -185,8 +185,8 @@ test('v108: activity-completion matrix — final part auto-completes, all skippe
     setValue(dom, timeInput, '2:00');
     await until(() => !button('+ Add')?.disabled, '+ Add enables');
     button('+ Add').click();
-    await until(async () => (await storedActivity(storage)).completed === false, 'adding a part reopens the completed activity');
     await until(async () => (await storedActivity(storage)).segments.length === 2, 'new part added');
+    assert.equal((await storedActivity(storage)).completed, true, 'adding a part keeps completed activity complete (§3.7/§6)');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 2 of 2/, 'new interval becomes current');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });

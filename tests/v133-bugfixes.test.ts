@@ -9,18 +9,26 @@ import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "..
 import { exportCompletedHistory } from "../app/interchange/history-export";
 import { trainingCsvRows } from "../app/interchange/training-csv";
 
-test("v133 C1: repeat, replan, and active template drafts clear plan-origin flags and keep active edits", () => {
+test("v133 C1 & C-4 M27: repeat/replan clear plan-origin flags; templateWorkoutDraft keeps planned prescriptions and fills freestyle sets", () => {
   const original = makeWorkout("lb", 90, "Push");
   original.status = "active";
   original.startedFromPlan = true;
   original.originPlannedDate = "2026-11-28";
-  const bench = makeExercise("lb", 90, "Bench Press");
-  bench.sets[0].loadType = "weighted";
-  bench.sets[0].actualWeight = 205;
-  bench.sets[0].actualReps = "6";
-  bench.sets[0].completed = true;
-  original.exercises = [bench];
-  original.blockOrder = [{ type: "exercise", id: bench.id }];
+  const plannedBench = makeExercise("lb", 90, "Bench Press");
+  plannedBench.sets[0].plannedWeight = 185;
+  plannedBench.sets[0].plannedReps = "8";
+  plannedBench.sets[0].loadType = "weighted";
+  plannedBench.sets[0].actualWeight = 205;
+  plannedBench.sets[0].actualReps = "6";
+  plannedBench.sets[0].completed = true;
+  const freestyleFly = makeExercise("lb", 90, "Cable Fly");
+  freestyleFly.sets[0].plannedReps = "";
+  freestyleFly.sets[0].loadType = "weighted";
+  freestyleFly.sets[0].actualWeight = 35;
+  freestyleFly.sets[0].actualReps = "12";
+  freestyleFly.sets[0].completed = true;
+  original.exercises = [plannedBench, freestyleFly];
+  original.blockOrder = [{ type: "exercise", id: plannedBench.id }, { type: "exercise", id: freestyleFly.id }];
 
   const repeated = repeatWorkoutDraft(original);
   const replanned = replanWorkoutDraft(original);
@@ -32,8 +40,10 @@ test("v133 C1: repeat, replan, and active template drafts clear plan-origin flag
   assert.equal(replanned.originPlannedDate, undefined);
   assert.equal(template.startedFromPlan, undefined);
   assert.equal(template.isTemplate, true);
-  assert.equal(template.exercises[0]?.sets[0]?.plannedWeight, 205);
-  assert.equal(template.exercises[0]?.sets[0]?.plannedReps, "6");
+  assert.equal(template.exercises[0]?.sets[0]?.plannedWeight, 185);
+  assert.equal(template.exercises[0]?.sets[0]?.plannedReps, "8");
+  assert.equal(template.exercises[1]?.sets[0]?.plannedWeight, 35);
+  assert.equal(template.exercises[1]?.sets[0]?.plannedReps, "12");
 });
 
 test("v133 C2: sanitizeActivityForTypeChange preserves circuit routine style and clears segments on force", () => {
@@ -100,5 +110,5 @@ test("v133 C11: bike speedKmh appears in history export and CSV speed_kmh column
   const speedIdx = rows[0]!.indexOf("speed_kmh");
   assert.ok(speedIdx >= 0);
   assert.equal(rows[1]![speedIdx], "28.4");
-  assert.equal(APP_RELEASE, "v134");
+  assert.equal(APP_RELEASE, "v135");
 });

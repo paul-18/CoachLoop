@@ -345,7 +345,7 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
   const segments: ActivitySegment[] = [];
   let hasRepeatBlock = false;
   const clauses = clean
-    .split(/\n|;|(?![^(]*\))\/(?!\s*(?:km|mi|mile|100m|500m)\b)|(?![^(]*\))\+|,(?=\s*(?:warm|cool|\d))(?![^(]*\))/i)
+    .split(/\n|;|(?![^(]*\))\/(?!\s*(?:km|mi|mile|100m|500m)\b)|(?![^(]*\))\+|(?![^(]*\)),/i)
     .map(c => c.trim())
     .filter(Boolean);
 
@@ -368,7 +368,10 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
       continue;
     }
     const single = parseSingleStep(clause);
-    if (!single) return null;
+    if (!single) {
+      if (!/\d/.test(clause)) continue;
+      return null;
+    }
     if (segments.length + 1 > 100) return null;
     segments.push(single);
   }
@@ -432,7 +435,7 @@ export function updateGroupUncompletedPattern(
   }
   return segments.map(seg => {
     if (!targetIds.has(seg.id)) return seg;
-    if (seg.status !== "unknown") return seg;
+    if (seg.status !== "unknown" || segmentHasTypedActual(seg)) return seg;
     return {
       ...seg,
       ...changes,

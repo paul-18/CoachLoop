@@ -32,13 +32,14 @@ REST|120
   // P0: Import dialog must unmount immediately on Start
   await expect(dialog).toBeHidden();
 
-  // Icon-only back arrow gives workout title generous room (>= 120px)
+  // Compact labeled back button gives workout title generous room (>= 120px) on iPhone 17
   const titleMetrics = await page.evaluate(() => {
     const title = document.querySelector(".workout-header-title h1")!.getBoundingClientRect();
     const back = document.querySelector(".workout-back-btn")!.getBoundingClientRect();
     return { titleWidth: title.width, backWidth: back.width };
   });
-  expect(titleMetrics.backWidth).toBeLessThanOrEqual(52);
+  expect(titleMetrics.backWidth).toBeGreaterThanOrEqual(52);
+  expect(titleMetrics.backWidth).toBeLessThanOrEqual(112);
   expect(titleMetrics.titleWidth).toBeGreaterThanOrEqual(120);
 
   // Notes textarea has generous height (>= 80px) so bottom text is not clipped

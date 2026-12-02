@@ -1,5 +1,11 @@
 # Changelog
 
+## v135 — release
+
+- **Combined Analysis Fixes (`N-1`–`N-5`, `C-1`–`C-5`, `P-1`–`P-3`, HYROX)**: Sanitized Progress activity category changes (`N-1`), reset HYROX timers/splits on discard-to-plan, removed `Fill remaining` (`P-1`), compacted Mobility move rows (`P-2`), demoted `Save as template` in Finish (`P-3`), eliminated M27 template drift (`C-4`), restored visible Back labels in both editors (`C-1`), enforced 14-day history window in Coach Templates mode (`C-2`), stopped post-completion interval adds from reopening activities (`N-2`) with real legacy flat migration tests (`N-4`), froze logged/typed rounds on row removal & pattern edits (`N-3`), guarded History edit while active & preserved past plan dates & History tab highlight (`C-3`, `C-5`, `L-m6`), and brought `GroupedActivityStepper` up to `×N` + Duplicate/Move parity (`N-5`).
+- **Second-Tier Parser, Validation & UI Polish**: Fixed FITLOG `WARM-UP`, `INTERVALS`+`MOVE` clobber, `TYPE` priority, specific `WORKOUT` date errors, trailing-cue interval parsing, repeat pattern `±15s`/presets + original plan subtitle, `#3` unit-label-only option, swap-excluded `skippedSets`, bounded `shortText`/`noteText`, queued `setState` edits, and typography/copy cleanups.
+- **Tests & verification**: Added `tests/v135-analysis-fixes.test.ts` and release notes at `docs/releases/V135-UPDATE-NOTES.md`.
+
 ## v134 — release
 
 - **Loop 2 Final Polish**: Fixed History segmented run `"Walking only: Not recorded · Not recorded"` regression, added contiguous-block reordering (`moveUngroupedSegmentAcrossBlocks`) so moving Warm-up/Cool-down across a repeat group never splits iterations, prevented completed segment `Plan` edits from corrupting `status` to `"modified"` with null actuals, brought `GroupedActivityStepper` (`swim`/`circuit`) up to `C3`/`C4`/`Build intervals` parity, and removed double `<select>` dropdown triangles in `NativeSelect`.

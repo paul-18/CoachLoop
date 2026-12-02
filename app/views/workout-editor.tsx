@@ -36,7 +36,7 @@ import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentOrGroup, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
@@ -377,7 +377,7 @@ function SetRow({
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
-          {set.completed && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4)); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
+          {set.completed && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(4)); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -795,52 +795,29 @@ function ExerciseEditor({
                 ? increment
                 : (activeUnit === "kg" ? defaultWeightStepKg : defaultWeightStepLb);
               const weightedRemaining = remaining.filter((s) => s.loadType !== "bodyweight" && s.unit === activeUnit && s.weightMode === sourceSet.weightMode);
-              const fillSummary = [copyWeight != null ? `${copyWeight}` : null, copyReps || null].filter(Boolean).join("×");
+              if (step <= 0 || weightedRemaining.length === 0 || sourceSet.loadType === "bodyweight") return null;
               return (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const updatedAt = new Date().toISOString();
-                      const ids = new Set(remaining.map((s) => s.id));
-                      onChange({
-                        ...exercise,
-                        updatedAt,
-                        sets: exercise.sets.map((s) => ids.has(s.id)
-                          ? { ...s, plannedWeight: copyWeight, plannedReps: copyReps || s.plannedReps, loadType: sourceSet.loadType, weightMode: sourceSet.weightMode, unit: sourceSet.unit, updatedAt }
-                          : s),
-                      });
-                    }}
-                    className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-white/85 hover:text-white"
-                  >
-                    Fill remaining{fillSummary ? ` (${fillSummary})` : ""}
-                  </Button>
-                  {step > 0 && weightedRemaining.length > 0 && sourceSet.loadType !== "bodyweight" && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const updatedAt = new Date().toISOString();
-                        const ids = new Set(weightedRemaining.map((s) => s.id));
-                        onChange({
-                          ...exercise,
-                          updatedAt,
-                          sets: exercise.sets.map((s) => {
-                            if (!ids.has(s.id)) return s;
-                            const base = s.plannedWeight ?? copyWeight ?? 0;
-                            return { ...s, plannedWeight: Number((base + step).toFixed(4)), loadType: "weighted", updatedAt };
-                          }),
-                        });
-                      }}
-                      className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
-                    >
-                      +{step} {activeUnit}
-                    </Button>
-                  )}
-                </>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const updatedAt = new Date().toISOString();
+                    const ids = new Set(weightedRemaining.map((s) => s.id));
+                    onChange({
+                      ...exercise,
+                      updatedAt,
+                      sets: exercise.sets.map((s) => {
+                        if (!ids.has(s.id)) return s;
+                        const base = s.plannedWeight ?? copyWeight ?? 0;
+                        return { ...s, plannedWeight: Number((base + step).toFixed(4)), loadType: "weighted", updatedAt };
+                      }),
+                    });
+                  }}
+                  className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
+                >
+                  +{step} {activeUnit}
+                </Button>
               );
             })()}
           </div>
@@ -931,14 +908,14 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     finishDone(previous, next, `All remaining ${resolvedWord} done as prescribed`);
   };
   const completeAllLabel = isCircuit ? "Done: all rounds" : groupedUnits.length ? "Done: all sets" : "Done: all intervals";
-  const add = () => update([...segments, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }], { completed: false });
+  const add = () => update([...segments, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
   const addLabel = isCircuit ? "Add station" : "Add set";
   const repeatGroup = (groupId: string) => {
     const previous = segments;
     try {
       const next = appendSegmentGroupIteration(segments, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
-      update(next, { completed: false });
+      update(next);
       toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => update(segmentsRef.current.filter(item => !addedIds.has(item.id)), { completed: activityRefStatus.current }) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
   };
@@ -949,7 +926,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     try {
       const next = appendSegmentGroupIteration(segments, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
-      update(next, { completed: false });
+      update(next);
       toast("Round added", { action: { label: "Undo", onClick: () => update(segmentsRef.current.filter(item => !addedIds.has(item.id)), { completed: activityRefStatus.current }) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Round could not be added"); }
   };
@@ -1025,7 +1002,20 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       <Button type="button" variant="outline" onClick={() => doneOne(segment)}>{segment.actualDurationSec != null || segment.actualDistanceM != null ? "Mark actual" : segment.plannedDurationSec != null || segment.plannedDistanceM != null ? "Complete as prescribed" : "Mark complete"}</Button>
       <Button type="button" variant="ghost" onClick={() => updateOne(segment.id, { status: "skipped" })}>Skip</Button>
       {segment.status !== "unknown" && <Button type="button" variant="ghost" onClick={() => updateOne(segment.id, { status: "unknown" })}>Undo confirmation</Button>}
-      <Button type="button" variant="ghost" aria-label={`Remove ${word.toLowerCase()} ${index + 1}`} onClick={() => { const removed = segment; const at = segments.indexOf(segment); update(segments.filter(item => item.id !== segment.id)); if (expandedId === segment.id) setExpandedId(null); toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const next = [...currentSegments]; next.splice(Math.min(at, currentSegments.length), 0, removed); update(next); } } }); }}><Trash2 /></Button>
+      {!segment.groupId && (() => {
+        const unitIdx = units.findIndex(u => !u.groupId && u.segments[0]?.id === segment.id);
+        const unitKey = unitIdx >= 0 ? units[unitIdx]!.key : null;
+        return (
+          <>
+            <Button type="button" variant="ghost" size="sm" onClick={() => { if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey)); }}>Duplicate</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={unitIdx <= 0} onClick={() => { if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, -1)); }}>Move up</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => { if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, 1)); }}>Move down</Button>
+          </>
+        );
+      })()}
+      {!segment.groupId && segment.status === "unknown" && !segmentHasTypedActual(segment) && (
+        <Button type="button" variant="ghost" aria-label={`Remove ${word.toLowerCase()} ${index + 1}`} onClick={() => { const removed = segment; const at = segments.indexOf(segment); update(segments.filter(item => item.id !== segment.id)); if (expandedId === segment.id) setExpandedId(null); toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const next = [...currentSegments]; next.splice(Math.min(at, currentSegments.length), 0, removed); update(next); } } }); }}><Trash2 /></Button>
+      )}
     </div>
   </div>;
   };
@@ -1059,10 +1049,24 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     const progress = segmentGroupProgress(group);
     const iterations = [...new Set(group.map(segment => segment.iteration ?? 1))].length;
     const multiSegment = iterations > 0 && group.length / iterations > 1;
+    const canShrink = removeLastUncompletedGroupIteration(segments, groupId).removed;
+    const firstUnitKey = units.find(unit => unit.groupId === groupId)?.key ?? null;
     return <div className="activity-segment-group" key={groupId}>
       <span>Repeat group · {progress.roundsDone} of {progress.roundsTotal} {unitWordPlural} done{multiSegment ? ` · ${count.done} of ${count.total} intervals done` : ""}</span>
-      <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segments; const next = completeSegmentGroup(segments, groupId); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
-      <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="px-1 text-xs font-black text-[var(--lime)]">×{iterations}</span>
+        <Button type="button" variant="outline" size="icon-sm" disabled={!canShrink} aria-label={`Decrease repeat group ${unitWordPlural}`} onClick={() => {
+          const previous = segmentsRef.current;
+          const res = removeLastUncompletedGroupIteration(previous, groupId);
+          if (!res.removed) { toast.info(res.reason ?? "Logged rounds stay preserved."); return; }
+          update(res.segments);
+          toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => update(previous, { completed: activityRefStatus.current }) } });
+        }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Minus className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon-sm" aria-label={`Increase repeat group ${unitWordPlural}`} onClick={() => repeatGroup(groupId)} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
+        {firstUnitKey && <Button type="button" variant="outline" size="sm" onClick={() => update(duplicateSegmentOrGroup(segmentsRef.current, firstUnitKey))}>Duplicate</Button>}
+        <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segments; const next = completeSegmentGroup(segments, groupId); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
+        <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
+      </div>
     </div>;
   };
   return <section className="activity-stepper grouped-activity-stepper" aria-label={`${unitWord}s for ${activity.name}`}>
@@ -1303,7 +1307,7 @@ function ActivityStepper({
       plannedDistanceM: parsedQuickM,
       actualDistanceM: null,
       status: "unknown",
-    }], { completed: false });
+    }]);
     setQuickTime("");
     setQuickDistM("");
   };
@@ -1323,7 +1327,7 @@ function ActivityStepper({
     if (delta === 1) {
       try {
         const next = addGroupIteration(previous, groupId);
-        update(next, { completed: false });
+        update(next);
         toast("Round added", { action: { label: "Undo", onClick: () => update(previous, { completed: wasCompleted }) } });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not add round");
@@ -1482,7 +1486,7 @@ function ActivityStepper({
                   return (
                     <>
                       <DropdownMenuItem className="min-h-11" onSelect={() => {
-                        if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey), { completed: false });
+                        if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey));
                       }}>Duplicate interval</DropdownMenuItem>
                       <DropdownMenuItem className="min-h-11" disabled={blockIdx <= 0} onSelect={() => {
                         update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1));
@@ -1494,6 +1498,7 @@ function ActivityStepper({
                   );
                 })()}
                 <DropdownMenuItem className="min-h-11" onSelect={() => setLabelEditingId(id => id === segment.id ? null : segment.id)}>{segment.label ? "Edit label" : "Add label"}</DropdownMenuItem>
+                {!segment.groupId && segment.status === "unknown" && !segmentHasTypedActual(segment) && (
                 <DropdownMenuItem className="min-h-11 text-red-300" onSelect={() => {
                   const removed = segment;
                   const at = index;
@@ -1510,6 +1515,7 @@ function ActivityStepper({
                     },
                   });
                 }}>Remove</DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -1566,7 +1572,14 @@ function ActivityStepper({
         </div>
       )}
 
-      {liveSummary && <p className="text-xs font-semibold text-white/75">{liveSummary}</p>}
+      {liveSummary && (
+        <div className="space-y-0.5">
+          <p className="text-xs font-semibold text-white/75">{liveSummary}</p>
+          {activity.intervals && activity.intervals.trim() !== liveSummary.trim() && (
+            <p className="text-[11px] text-white/50">Plan: {activity.intervals}</p>
+          )}
+        </div>
+      )}
 
       {segments.length > 0 && (
         <>
@@ -1624,28 +1637,49 @@ function ActivityStepper({
                     <div className="space-y-2 border-b border-white/8 bg-black/25 p-2.5">
                       <p className="text-[11px] font-bold text-white/70">Edits remaining uncompleted rounds only (completed rounds stay locked):</p>
                       {pattern.map((slot, slotIdx) => (
-                        <div key={slot.id} className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-bold text-white/80">{slotIdx + 1}. {slot.kind}</span>
-                          <div className="w-24">
-                            <IntervalTimeInput
-                              ariaLabel={`Group step ${slotIdx + 1} duration`}
-                              valueSec={slot.plannedDurationSec}
-                              onCommit={(sec) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: sec }))}
-                            />
-                          </div>
-                          {slot.kind !== "rest" && (
+                        <div key={slot.id} className="space-y-1.5 border-t border-white/6 pt-1.5 first:border-t-0 first:pt-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-white/80">{slotIdx + 1}. {slot.kind}</span>
                             <div className="w-24">
-                              <DecimalInput
-                                aria-label={`Group step ${slotIdx + 1} distance metres`}
-                                min={0}
-                                max={1000000}
-                                value={slot.plannedDistanceM ?? null}
-                                placeholder="m"
-                                onValueChange={(m) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDistanceM: m }))}
-                                className="mt-1 h-10 border-white/10 bg-black/25"
+                              <IntervalTimeInput
+                                ariaLabel={`Group step ${slotIdx + 1} duration`}
+                                valueSec={slot.plannedDurationSec}
+                                onCommit={(sec) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: sec }))}
                               />
                             </div>
-                          )}
+                            {slot.kind !== "rest" && (
+                              <div className="w-24">
+                                <DecimalInput
+                                  aria-label={`Group step ${slotIdx + 1} distance metres`}
+                                  min={0}
+                                  max={1000000}
+                                  value={slot.plannedDistanceM ?? null}
+                                  placeholder="m"
+                                  onValueChange={(m) => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDistanceM: m }))}
+                                  className="mt-1 h-10 border-white/10 bg-black/25"
+                                />
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.max(0, (slot.plannedDurationSec ?? 0) - 15) }))} className="min-h-8 border-white/10 px-2 text-[11px] text-white">−15s</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.min(86400, (slot.plannedDurationSec ?? 0) + 15) }))} className="min-h-8 border-white/10 px-2 text-[11px] text-white">+15s</Button>
+                            {([
+                              { label: "1:00", sec: 60, m: null },
+                              { label: "2:00", sec: 120, m: null },
+                              { label: "3:00", sec: 180, m: null },
+                              ...(slot.kind !== "rest" ? [{ label: "400m", sec: null, m: 400 }, { label: "1km", sec: null, m: 1000 }] : []),
+                            ] as const).map((preset) => (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, preset.sec !== null ? { plannedDurationSec: preset.sec } : { plannedDistanceM: preset.m }))}
+                                className="min-h-8 rounded-md border border-white/10 bg-black/25 px-2 text-[11px] font-bold text-white/80 hover:border-white/25 hover:text-white"
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1979,22 +2013,22 @@ function CardioEditor({
               </Button>
             </div>
             {activity.mobilityMoves.length ? (
-              <div className="space-y-1.5">
+              <div className="mobility-editor-list divide-y divide-white/8 overflow-hidden rounded-lg border border-white/8 bg-black/15">
                 {activity.mobilityMoves.map((move, index) => (
-                  <div key={move.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_auto] items-center gap-1.5 rounded-lg border border-white/8 bg-black/20 p-1.5">
+                  <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_auto] items-center gap-1 px-2 py-0.5">
                     <Input
                       aria-label={`Move ${index + 1} name`}
                       value={move.name}
                       placeholder="Stretch / drill"
                       onChange={(e) => update({ mobilityMoves: activity.mobilityMoves.map((m) => m.id === move.id ? { ...m, name: e.target.value } : m) })}
-                      className="h-9 border-white/8 bg-black/25 text-sm"
+                      className="h-8 border-0 bg-transparent px-1 py-0.5 text-xs shadow-none sm:text-xs"
                     />
                     <Input
                       aria-label={`Move ${index + 1} prescription`}
                       value={move.prescription}
                       placeholder="2 × 30s"
                       onChange={(e) => update({ mobilityMoves: activity.mobilityMoves.map((m) => m.id === move.id ? { ...m, prescription: e.target.value } : m) })}
-                      className="h-9 border-white/8 bg-black/25 text-sm"
+                      className="h-8 border-0 bg-transparent px-1 py-0.5 text-right text-xs font-semibold text-[var(--lime)] shadow-none sm:text-xs"
                     />
                     <Button
                       type="button"
@@ -2002,9 +2036,9 @@ function CardioEditor({
                       size="icon-sm"
                       aria-label={`Remove move ${index + 1}`}
                       onClick={() => update({ mobilityMoves: activity.mobilityMoves.filter((m) => m.id !== move.id) })}
-                      className="h-9 w-9 text-white/65 hover:text-red-300"
+                      className="h-8 w-8 text-white/55 hover:text-red-300"
                     >
-                      <X className="size-4" />
+                      <X className="size-3.5" />
                     </Button>
                   </div>
                 ))}
@@ -2372,7 +2406,13 @@ export function WorkoutEditor({
   const personalRecords = useMemo(() => workoutPersonalRecords(state, reviewWorkout), [state, reviewWorkout]);
   const supersets = useMemo(() => supersetLabels(workout), [workout]);
   const unusual = unusualWorkoutWarning(reviewWorkout);
-  const skippedSets = reviewWorkout.exercises.reduce((sum,e)=>sum+e.sets.filter(s=>s.skipped&&!s.completed).length,0);
+  const substitutedNames = useMemo(
+    () => new Set(reviewWorkout.exercises.filter((e) => e.substitutedFor).map((e) => e.substitutedFor!.trim().toLocaleLowerCase())),
+    [reviewWorkout.exercises],
+  );
+  const skippedSets = reviewWorkout.exercises
+    .filter((e) => !substitutedNames.has(e.name.trim().toLocaleLowerCase()))
+    .reduce((sum, e) => sum + e.sets.filter((s) => s.skipped && !s.completed).length, 0);
   const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.completed && !set.skipped).length, 0);
   const unfinishedActivities = reviewWorkout.cardio.filter((activity) => !activity.completed && !activity.skipped).length;
   const differences = useMemo(() => finishOpen ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
@@ -2417,7 +2457,7 @@ export function WorkoutEditor({
   return (
     <div ref={shellRef} className={`workout-shell ${restUntil ? "has-rest-timer" : ""} ${demoMode ? "in-demo" : ""}`}>
       <header ref={headerRef} className="workout-header">
-        <Button variant="ghost" size="icon-sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 min-w-11 shrink-0 text-white/80 hover:bg-white/8 hover:text-white" aria-label={backLabel} title={backLabel}><ArrowLeft className="size-5 shrink-0" /></Button>
+        <Button variant="ghost" size="sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white" aria-label={backLabel} title={backLabel}><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button>
         <div className="workout-header-title min-w-0 flex-1 overflow-hidden">
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...workout, name: event.target.value })} onBlur={() => setRenaming(false)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === "Escape") setRenaming(false); }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"}{(demoMode || saveStatus === "error" || saveStatus === "saving") ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></> : null}</p>
@@ -2649,7 +2689,7 @@ export function WorkoutEditor({
                 <WorkoutVolume workout={reviewWorkout} unit={state.settings.defaultUnit} />
                 {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
                 {onSaveTemplate && !demoMode && (
-                  <Button type="button" variant="outline" disabled={finishing} onClick={() => onSaveTemplate(finishCandidate ?? latestWorkout.current)} className="min-h-11 w-full justify-center border-white/12 bg-white/[0.03] text-white hover:bg-white/8">
+                  <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => onSaveTemplate(finishCandidate ?? latestWorkout.current)} className="h-9 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
                     Save as template
                   </Button>
                 )}

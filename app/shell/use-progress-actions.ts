@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { coverageExerciseKey, type MuscleGroup } from "../domain/training-coverage";
 import { localDate, uid, type BodyweightEntry, type Unit, type TrainingState, type CardioEntry, type WaistEntry } from "../domain/training-types";
@@ -45,10 +46,18 @@ export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrain
 
   const updateSettings = (update: (settings: TrainingState["settings"]) => TrainingState["settings"]) =>
     setState(current => ({ ...current, settings: update(current.settings), settingsUpdatedAt: new Date().toISOString() }));
-  const changeActivityType = (workoutId: string, activityId: string, type: CardioEntry["activityType"]) =>
+  const changeActivityType = (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => {
+    const now = new Date().toISOString();
     setState(current => ({ ...current, workouts: current.workouts.map(workout => workout.id === workoutId && workout.status === "completed"
-      ? { ...workout, updatedAt: new Date().toISOString(), cardio: workout.cardio.map(activity => activity.id === activityId ? { ...activity, activityType: type, updatedAt: new Date().toISOString() } : activity) }
+      ? {
+          ...workout,
+          updatedAt: now,
+          cardio: workout.cardio.map(activity => activity.id === activityId
+            ? { ...sanitizeActivityForTypeChange(activity, type, now), name: activity.name }
+            : activity),
+        }
       : workout) }));
+  };
   const saveWaist = (entry: WaistEntry) =>
     setState(current => ({ ...current, waistEntries: [...(current.waistEntries ?? []).filter(e => e.date !== entry.date), entry] }));
   const updateLoadIncrement = (key: string, value: number) =>

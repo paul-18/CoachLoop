@@ -553,6 +553,9 @@ const parseFitlogV1 = (
       if (maxFields !== undefined && parts.length > maxFields && !["NOTES", "INTERVALS", "MOVE"].includes(command ?? "") && /\s(?:WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|TYPE|EFFORT|MOBILITY|MOVE|DURATION|DISTANCE|INTENSITY|RUCKLOAD|HR|ELEVATION|PACE|INTERVALS)\|/i.test(line.text)) {
         throw new Error("Multiple FITLOG commands appear on one line. Each command needs an actual newline, not visual word wrapping. Ask your AI for the complete workout in a multiline text code block and copy it using the code block's Copy button.");
       }
+      if (command === "WORKOUT" && parts.length !== arity.WORKOUT) {
+        throw new Error("WORKOUT: expected 2 pipe-separated fields: WORKOUT|Name|YYYY-MM-DD (missing date or extra pipe).");
+      }
       if (command && arity[command] !== undefined && parts.length !== arity[command]) throw new Error(`${command}: expected ${arity[command]} pipe-separated field${arity[command] === 1 ? "" : "s"}. Do not put pipe characters inside text.`);
       if (["EXERCISE", "CARDIO", "MOBILITY"].includes(command ?? "")) scalarFields.clear();
       if (command && ["TYPE", "DURATION", "DISTANCE", "RUCKLOAD", "HR", "ELEVATION", "PACE", "INTENSITY", "INTERVALS"].includes(command) && currentCardio) {
@@ -596,7 +599,7 @@ const parseFitlogV1 = (
         const highRep = repRange ? Number(repRange[2]) : Number(reps);
         if (highRep > 5000) throw new Error("SET: reps must not exceed 5000.");
         if (currentExercise.sets.length >= 500) throw new Error("EXERCISE: maximum supported sets is 500.");
-        if (parts.length > 4 || (parts[3] && !/^warm\s*up$/i.test(parts[3]))) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP. Put instructions on a NOTES line.");
+        if (parts.length > 4 || (parts[3] && !/^warm[\s_-]*up$/i.test(parts[3]))) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP. Put instructions on a NOTES line.");
         const weightText = parts[1] || "";
         const effort = parts[2] || "";
         const effortTarget = parseEffortTarget(effort);
@@ -634,7 +637,7 @@ const parseFitlogV1 = (
             loadType: isBodyweight ? "bodyweight" : numericWeight === null ? "unrecorded" : "weighted",
             weightMode,
             ...effortTarget,
-            warmup: !!parts[3] && /^warm\s*up$/i.test(parts[3]),
+            warmup: !!parts[3] && /^warm[\s_-]*up$/i.test(parts[3]),
           }),
         );
       } else if (command === "REST" && (currentExercise || currentCardio)) {
@@ -716,11 +719,17 @@ const parseFitlogV1 = (
         currentCardio.intensity = value;
       } else if (command === "INTERVALS" && currentCardio) {
         currentCardio.intervals = value;
-        if (currentCardio.activityType === "mobility") {
+        if (currentCardio.activityType === "mobility" && currentCardio.mobilityMoves.length === 0) {
           currentCardio.mobilityMoves = value.split(";").map(parseMobilityMove).filter((move) => move.name);
         }
       } else if (command === "MOVE" && currentCardio) {
-        currentCardio.activityType = "mobility";
+        const inferred = inferredActivities.find(item => item.activity === currentCardio);
+        if (!inferred?.explicit && currentCardio.activityType === "other") {
+          currentCardio.activityType = "mobility";
+          currentCardio.loggingStyle = "routine";
+        } else if (!inferred && currentCardio.activityType !== "mobility" && currentCardio.activityType === "other") {
+          currentCardio.activityType = "mobility";
+        }
         currentCardio.mobilityMoves.push({
           id: uid("move"),
           name: parts[0] || "Movement",

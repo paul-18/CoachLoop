@@ -239,9 +239,12 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
   return replanned;
 }
 
-/** Creates a reusable template workout draft that preserves prescriptions and supersets without actual results. */
+/** Creates a reusable template workout draft preserving planned prescriptions; falls back to performed actuals only when an item had no planned target. */
 export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
-  const base = original.status === "completed" || original.status === "active" ? repeatWorkoutDraft(original) : replanWorkoutDraft(original);
+  const base = replanWorkoutDraft(original);
+  const origExerciseMap = new Map(original.exercises.map((e) => [e.name.trim().toLocaleLowerCase(), e]));
+  const origCardioMap = new Map(original.cardio.map((c) => [`${c.activityType}:${c.name.trim().toLocaleLowerCase()}`, c]));
+  const fallbackFromActuals = original.status === "completed" || original.status === "active";
   return {
     ...base,
     id: uid("template"),
@@ -253,6 +256,54 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
     isTemplate: true,
     templateId: undefined,
     starterSeed: undefined,
+    exercises: fallbackFromActuals ? base.exercises.map((ex) => {
+      const srcEx = origExerciseMap.get(ex.name.trim().toLocaleLowerCase());
+      if (!srcEx) return ex;
+      return {
+        ...ex,
+        sets: ex.sets.map((set, idx) => {
+          const origSet = srcEx.sets[idx];
+          if (!origSet || !origSet.completed) return set;
+          const hasPlannedReps = Boolean(origSet.plannedReps.trim());
+          const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
+          const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;
+          return {
+            ...set,
+            plannedReps: hasPlannedReps ? origSet.plannedReps : (performedReps(origSet) || set.plannedReps),
+            plannedWeight: hasPlannedLoad ? origSet.plannedWeight : fallbackWeight,
+            loadType: !hasPlannedLoad && fallbackWeight != null && origSet.loadType === "unrecorded" ? "weighted" : origSet.loadType,
+          };
+        }),
+      };
+    }) : base.exercises,
+    cardio: fallbackFromActuals ? base.cardio.map((act) => {
+      const srcAct = origCardioMap.get(`${act.activityType}:${act.name.trim().toLocaleLowerCase()}`);
+      if (!srcAct) return act;
+      return {
+        ...act,
+        plannedDurationMin: srcAct.plannedDurationMin != null ? srcAct.plannedDurationMin : (srcAct.completed ? (roundedMeasure(performedDuration(srcAct)) ?? null) : null),
+        plannedDistanceKm: srcAct.plannedDistanceKm != null ? srcAct.plannedDistanceKm : (srcAct.completed ? (roundedMeasure(performedDistance(srcAct)) ?? null) : null),
+        efforts: (act.efforts ?? []).map((entry, idx) => {
+          const origEff = srcAct.efforts?.[idx];
+          if (!origEff || !origEff.completed) return entry;
+          return {
+            ...entry,
+            plannedDistanceM: origEff.plannedDistanceM ?? origEff.actualDistanceM,
+            plannedDurationSec: origEff.plannedDurationSec ?? origEff.actualDurationSec,
+            plannedLoad: origEff.plannedLoad ?? origEff.actualLoad,
+          };
+        }),
+        segments: (act.segments ?? []).map((seg, idx) => {
+          const origSeg = srcAct.segments?.[idx];
+          if (!origSeg || (origSeg.status !== "completed" && origSeg.status !== "modified")) return seg;
+          return {
+            ...seg,
+            plannedDurationSec: origSeg.plannedDurationSec ?? origSeg.actualDurationSec,
+            plannedDistanceM: origSeg.plannedDistanceM ?? origSeg.actualDistanceM,
+          };
+        }),
+      };
+    }) : base.cardio,
     updatedAt: new Date().toISOString(),
   };
 }

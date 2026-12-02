@@ -42,13 +42,15 @@ export function useShellNavigation() {
       skipScrollResetRef.current = true;
     }
   }, []);
-  const pushEditorHistory = useCallback(() => {
+  const pushEditorHistory = useCallback((viewContext: MainView = "today") => {
     if (typeof window === "undefined") return;
     try {
       const url = new URL(window.location.href);
-      url.searchParams.delete("view");
-      if (!(window.history.state as { editor?: boolean } | null)?.editor || window.location.search) {
-        window.history.pushState({ view: "today", editor: true }, "", `${url.pathname}${url.search}${url.hash}`);
+      if (viewContext === "today") url.searchParams.delete("view");
+      else url.searchParams.set("view", viewContext);
+      const currentState = window.history.state as { editor?: boolean } | null;
+      if (!currentState?.editor || (viewContext === "today" && window.location.search)) {
+        window.history.pushState({ view: viewContext, editor: true }, "", `${url.pathname}${url.search}${url.hash}`);
       }
     } catch { /* Ignore history state errors in restricted test contexts. */ }
   }, []);

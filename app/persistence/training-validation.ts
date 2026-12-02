@@ -17,8 +17,8 @@ const bodyweightNumber = finite.positive().max(5000);
 const hrNumber = finite.min(0).max(300).nullable();
 const elevationNumber = finite.min(0).max(100000).nullable();
 const identifier = z.string().min(1).max(500);
-const shortText = z.string();
-const noteText = z.string();
+const shortText = z.string().max(65536);
+const noteText = z.string().max(262144);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
@@ -114,7 +114,7 @@ export const storedStateBoundary = z.object({
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
-  goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: noteText, coachProfileUpdatedAt: timestamp,
+  goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: z.string(), coachProfileUpdatedAt: timestamp,
   exerciseAliases: z.record(shortText, shortText).refine(boundedKeys),
   exerciseAliasesUpdatedAt: timestamp.optional(),
   exerciseMuscleOverrides: z.record(shortText, z.object({

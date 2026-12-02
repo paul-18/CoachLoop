@@ -17,6 +17,8 @@ export function useTrainingPersistence() {
   const [busy, setBusy] = useState(false);
   const [committing, setCommitting] = useState(false);
   const operation = useRef(false);
+  const exclusiveOperation = useRef(false);
+  const pendingUpdatesRef = useRef<SetStateAction<TrainingState>[]>([]);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [localSaveStatus, setLocalSaveStatus] = useState<"saving" | "saved" | "error">("saving");
@@ -45,7 +47,11 @@ export function useTrainingPersistence() {
   }, []);
 
   const setState = useCallback((update: SetStateAction<TrainingState>) => {
-    if (operation.current) { toast.error("Wait for the current save or recovery to finish"); return; }
+    if (exclusiveOperation.current) { toast.error("Wait for recovery or reset to finish"); return; }
+    if (operation.current) {
+      pendingUpdatesRef.current.push(update);
+      return;
+    }
     let checked: ValidatedState;
     try {
       const next = typeof update === "function" ? update(latestStateRef.current) : update;
@@ -128,7 +134,8 @@ export function useTrainingPersistence() {
   const resetAll = async () => {
     if (demoRef.current) { toast.error("Exit demo before erasing the log"); return; }
     if (operation.current) return;
-    operation.current = true; setBusy(true);
+    pendingUpdatesRef.current = [];
+    operation.current = true; exclusiveOperation.current = true; setBusy(true);
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
@@ -136,7 +143,7 @@ export function useTrainingPersistence() {
       latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
       toast.success("This device's log was erased. One recovery copy of the previous log was kept");
     } catch { toast.error("Reset failed; your local log was retained"); }
-    finally { operation.current = false; setBusy(false); }
+    finally { operation.current = false; exclusiveOperation.current = false; setBusy(false); }
   };
   const flushLatest = async () => {
     if (operation.current) throw new Error("Recovery is still running");
@@ -159,16 +166,35 @@ export function useTrainingPersistence() {
     try {
       const next = validatedState(typeof update === "function" ? update(latestStateRef.current) : update);
       await saveValidatedState(next);
-      dirtyRef.current = false;
-      latestStateRef.current = next; setReactState(next); setLocalSaveError(null); setLocalSaveStatus("saved");
-      return next;
-    } catch (error) { clearQueuedState?.(); setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
+      const queued = pendingUpdatesRef.current.splice(0);
+      let resolved = next;
+      if (queued.length > 0) {
+        let queueFailed = false;
+        for (const pending of queued) {
+          try {
+            const candidate = typeof pending === "function" ? pending(resolved) : pending;
+            resolved = validateStateEdit(resolved, candidate);
+          } catch { queueFailed = true; }
+        }
+        if (queueFailed) toast.error("An invalid queued edit was skipped; your saved log was kept");
+        dirtyRef.current = resolved !== next;
+        latestStateRef.current = resolved;
+        setReactState(resolved);
+        if (!dirtyRef.current) { setLocalSaveError(null); setLocalSaveStatus("saved"); }
+        else setLocalSaveStatus("saving");
+      } else {
+        dirtyRef.current = false;
+        latestStateRef.current = resolved; setReactState(resolved); setLocalSaveError(null); setLocalSaveStatus("saved");
+      }
+      return resolved;
+    } catch (error) { pendingUpdatesRef.current = []; clearQueuedState?.(); setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
     finally { operation.current = false; setCommitting(false); }
   };
   const restoreBackup = async (backup: TrainingState, recover = false, mode: RestoreMode = "merge", reviewed?: ReviewedRestore) => {
     if (demoRef.current) throw new Error("Exit demo before restoring a backup");
     if (operation.current) throw new Error("Recovery is already running");
-    operation.current = true; setBusy(true);
+    operation.current = true; exclusiveOperation.current = true; setBusy(true);
+    pendingUpdatesRef.current = [];
     let writingStorage = false;
     try {
       validateSyncedState(backup);
@@ -190,7 +216,7 @@ export function useTrainingPersistence() {
         setLocalSaveStatus("error");
       }
       throw error;
-    } finally { operation.current = false; setBusy(false); }
+    } finally { operation.current = false; exclusiveOperation.current = false; setBusy(false); }
   };
   const saveRecoveryCopy = (snapshot: TrainingState, reason: string) => {
     if (demoRef.current) return;

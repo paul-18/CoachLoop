@@ -684,6 +684,7 @@ export function CoachDialog({
       mode: nextKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
       planKind: nextKind,
       planCount: 3,
+      days: nextKind === "templates" ? 14 : initialCoachOptions().days,
       includeRecentHistory: false,
       energy: checkIn.energy,
       sleep: checkIn.sleep,
@@ -738,6 +739,9 @@ export function CoachDialog({
                       ...current,
                       planKind: choice.value,
                       mode: choice.value === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
+                      days: choice.value === "templates" ? 14 : current.days,
+                      since: choice.value === "templates" ? null : current.since,
+                      sinceAt: choice.value === "templates" ? null : current.sinceAt,
                       planCount: choice.value === "multi_day"
                         ? Math.min(5, Math.max(2, current.planCount ?? 3))
                         : Math.min(5, Math.max(1, current.planCount ?? 3)),
@@ -816,7 +820,16 @@ export function CoachDialog({
               <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-semibold text-white/85">
                 <Checkbox
                   checked={Boolean(options.includeRecentHistory)}
-                  onCheckedChange={(checked) => field("includeRecentHistory", Boolean(checked))}
+                  onCheckedChange={(checked) => {
+                    const enabled = Boolean(checked);
+                    setOptions((current) => ({
+                      ...current,
+                      includeRecentHistory: enabled,
+                      days: enabled ? 14 : current.days,
+                      since: enabled ? null : current.since,
+                      sinceAt: enabled ? null : current.sinceAt,
+                    }));
+                  }}
                 />
                 <span>Include recent 14-day training log (optional)</span>
               </label>
