@@ -4,8 +4,8 @@ import { APP_RELEASE } from "../app/app-release";
 import { defaultState, makeWorkout, makeSet } from "../app/domain/training-types";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 
-test("v136: APP_RELEASE is v136", () => {
-  assert.equal(APP_RELEASE, "v136");
+test("v137: APP_RELEASE is v137", () => {
+  assert.equal(APP_RELEASE, "v137");
 });
 
 test("v131: Coach brief in templates mode omits daily readiness and session noise unless recent history is opted in", () => {

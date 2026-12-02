@@ -17,7 +17,10 @@ export function sanitizeActivityForTypeChange(
   const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
   const keepEfforts = nextType === "force" || nextType === "other";
   const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType) && nextType !== "force";
-  const clearingStructuredWork = (!keepSegments && Boolean(activity.segments?.length)) || (!keepEfforts && Boolean(activity.efforts?.length));
+  const keepRoundsDone = nextType === "circuit" || nextType === "grappling";
+  const clearingStructuredWork = (!keepSegments && Boolean(activity.segments?.length))
+    || (!keepEfforts && Boolean(activity.efforts?.length))
+    || (!keepRoundsDone && (activity.roundsDone ?? 0) > 0);
   const prevDuration = clearingStructuredWork ? performedDuration(activity) : null;
   const prevDistance = clearingStructuredWork ? performedDistance(activity) : null;
   const hadCompletedWork = clearingStructuredWork && !activity.skipped && hasCompletedActivityWork(activity);
@@ -28,10 +31,11 @@ export function sanitizeActivityForTypeChange(
     loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" || nextType === "circuit" ? "routine" : nextType === "other" ? undefined : "single",
     ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
     ...(clearIntervals ? { intervals: "" } : {}),
+    ...(clearingStructuredWork || clearIntervals ? { completedAsPlanned: false } : {}),
     ...(hadCompletedWork ? { completed: true } : {}),
     efforts: keepEfforts ? activity.efforts : [],
     segments: keepSegments ? activity.segments : [],
-    roundsDone: nextType === "circuit" || nextType === "grappling" ? activity.roundsDone : undefined,
+    roundsDone: keepRoundsDone ? activity.roundsDone : undefined,
     mobilityMoves: nextType === "mobility" ? activity.mobilityMoves : [],
     ruckLoad: nextType === "ruck" ? activity.ruckLoad : null,
     speedKmh: nextType === "bike" ? (activity.speedKmh ?? null) : null,

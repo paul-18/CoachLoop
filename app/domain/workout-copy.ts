@@ -263,7 +263,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
         sets: ex.sets.map((set, idx) => {
           const origSet = srcEx.sets[idx];
           if (!origSet || !origSet.completed) return set;
-          const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.loadType === "unrecorded" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
+          const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
           const hasPlannedReps = Boolean(origSet.plannedReps.trim()) && !isDefaultBlankReps;
           const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
           const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;

@@ -338,24 +338,69 @@ function formatSetCountPiece(sets: Array<{ completed: boolean; skipped?: boolean
   return `${done}/${countable.length} ${countable.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
 }
 
-export function substitutedOriginalExerciseNames(workout: WorkoutSession): Set<string> {
-  return new Set(
-    workout.exercises
-      .filter((exercise) => Boolean(exercise.substitutedFor?.trim()))
-      .map((exercise) => exercise.substitutedFor!.trim().toLocaleLowerCase()),
-  );
+/** Maps each swapped-out source exercise ID (including chained A -> B -> C swaps) to its final replacement name without colliding across duplicate exercise names. */
+export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string, string> {
+  const order = normalizedBlockOrder(workout);
+  const byId = new Map(workout.exercises.map((exercise) => [exercise.id, exercise]));
+  const ordered = order
+    .filter((block) => block.type === "exercise")
+    .map((block) => byId.get(block.id))
+    .filter((exercise): exercise is ExerciseBlock => Boolean(exercise));
+  for (const exercise of workout.exercises) {
+    if (!ordered.some((item) => item.id === exercise.id)) ordered.push(exercise);
+  }
+  const normalize = (value: string) => value.trim().toLocaleLowerCase();
+  const isSwappedSource = (exercise: ExerciseBlock) =>
+    exercise.sets.length > 0 &&
+    exercise.sets.some((set) => set.skipped && !set.completed) &&
+    exercise.sets.every((set) => set.completed || set.skipped);
+
+  const map = new Map<string, string>();
+  const claimedSourceIds = new Set<string>();
+  const replacements = ordered.filter((exercise) => Boolean(exercise.substitutedFor?.trim()));
+  for (let rIdx = replacements.length - 1; rIdx >= 0; rIdx -= 1) {
+    const replacement = replacements[rIdx]!;
+    if (map.has(replacement.id)) continue;
+    const rootName = normalize(replacement.substitutedFor!);
+    const repPos = ordered.findIndex((exercise) => exercise.id === replacement.id);
+
+    for (let i = repPos - 1; i >= 0; i -= 1) {
+      const candidate = ordered[i]!;
+      if (claimedSourceIds.has(candidate.id) || !isSwappedSource(candidate)) continue;
+      if (candidate.substitutedFor && normalize(candidate.substitutedFor) === rootName) {
+        claimedSourceIds.add(candidate.id);
+        map.set(candidate.id, replacement.name);
+      }
+    }
+
+    let rootSource: ExerciseBlock | undefined;
+    for (let i = repPos - 1; i >= 0; i -= 1) {
+      const candidate = ordered[i]!;
+      if (!claimedSourceIds.has(candidate.id) && !candidate.substitutedFor && normalize(candidate.name) === rootName && isSwappedSource(candidate)) {
+        rootSource = candidate;
+        break;
+      }
+    }
+    if (!rootSource) {
+      rootSource = ordered.find((candidate) => !claimedSourceIds.has(candidate.id) && !candidate.substitutedFor && normalize(candidate.name) === rootName && isSwappedSource(candidate));
+    }
+    if (rootSource) {
+      claimedSourceIds.add(rootSource.id);
+      map.set(rootSource.id, replacement.name);
+    }
+  }
+  return map;
 }
 
 /** Sets skipped only because their exercise was swapped out for a replacement should not show as skipped work. */
 export function nonSubstitutedWorkoutSets(workout: WorkoutSession): TrainingSet[] {
-  const swappedNames = substitutedOriginalExerciseNames(workout);
-  if (!swappedNames.size) return workout.exercises.flatMap((exercise) => exercise.sets);
-  return workout.exercises.flatMap((exercise) => {
-    const isSwappedOriginal = swappedNames.has(exercise.name.trim().toLocaleLowerCase());
-    return isSwappedOriginal
+  const swappedMap = swappedOriginalExerciseMap(workout);
+  if (!swappedMap.size) return workout.exercises.flatMap((exercise) => exercise.sets);
+  return workout.exercises.flatMap((exercise) =>
+    swappedMap.has(exercise.id)
       ? exercise.sets.filter((set) => !(set.skipped && !set.completed))
-      : exercise.sets;
-  });
+      : exercise.sets,
+  );
 }
 
 /** The same counts for the workout header and the finish dialog. Skipped work is left out. */

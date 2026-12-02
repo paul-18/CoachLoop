@@ -1,5 +1,10 @@
 # Changelog
 
+## v137 — release
+
+- **Loop 2 Code Audit & Live QA Final Fixes**: Fixed blank manual workout `templateWorkoutDraft` rep fallback when typing a load (`plannedWeight === null` preserves logged `actualReps` instead of `"8"`), keyed `swappedOriginalExerciseMap` by exercise ID so chained `A -> B -> C` swaps and duplicate exercise names compute skipped counts & collapsed swap labels accurately (`P-3`), fixed `N-2` completion/group Undo closures + History badge + `updateCardio` openness checks, and preserved `roundsDone` completion / cleared stale `completedAsPlanned` in `sanitizeActivityForTypeChange` (`N-1`).
+- **Tests & verification**: Added `tests/v137-bugfixes.test.ts` and release notes at `docs/releases/V137-UPDATE-NOTES.md`.
+
 ## v136 — release
 
 - **Loop 1 Code & Live PWA QA Fixes**: Restored `"Change unit label to kg/lb (keep number)"` inside **Load & units for remaining sets** (`#3`), excluded swapped-out original skipped sets from `workoutProgressCopy` and collapsed `ExerciseEditor` cards (`P-3`), derived interval/circuit completion cleanly when open intervals are added (`N-2`) while clearing stale `completedAsPlanned` summaries, kept `GroupedActivityStepper` move/duplicate/append ordering contiguous (`N-5`), cleared leaked `intervals` and preserved partial segmented duration on category change (`N-1`), eliminated top-toast overlap with sticky/fixed headers across all views, fixed orphaned `"More details"` grid placement in `CardioEditor`, wrapped `"No previous result"` cleanly on narrow iPhone viewports, and aligned `templateWorkoutDraft` positionally for duplicate names & blank workouts (`C-4` M27).

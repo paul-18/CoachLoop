@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v136**. GitHub Pages publishes from `main` after the release workflow passes. See the [v136 release notes](docs/releases/V136-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v137**. GitHub Pages publishes from `main` after the release workflow passes. See the [v137 release notes](docs/releases/V137-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v137**: Loop 2 edge-case polish: preserves logged reps when saving weighted blank manual sets as templates (`C-4`), handles chained `A -> B -> C` swaps and duplicate exercise names via ID-keyed `swappedOriginalExerciseMap` (`P-3`), fixes `N-2` completion/addition Undo closures + History openness badges, and preserves `roundsDone` / clears `completedAsPlanned` in `sanitizeActivityForTypeChange` (`N-1`). See [v137 update notes](docs/releases/V137-UPDATE-NOTES.md).
 
 - **v136**: Loop 1 stabilization & live QA polish: restored keep-number unit-label relabel (`#3`), excluded swapped-out originals from `skipped` summaries (`P-3`), fixed `N-2` completion/duration sync on post-completion interval adds, fixed `N-5` contiguous group move/duplicate/append ordering, preserved partial segmented duration & cleared `intervals` on category changes (`N-1`), offset top toasts below sticky/fixed headers, fixed `"More details"` grid placement, unclipped `"No previous result"` wrapping, and positional duplicate-name / blank-workout alignment in `templateWorkoutDraft` (`C-4`). See [v136 update notes](docs/releases/V136-UPDATE-NOTES.md).
 
