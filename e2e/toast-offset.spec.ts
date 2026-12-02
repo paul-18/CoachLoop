@@ -15,7 +15,8 @@ test("top toasts sit below the Undo-import bar", async ({ page }) => {
   );
   await expect(page.getByText("Ready to import")).toBeVisible();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
-  await expect(page.getByText("Test QA session")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Test QA session" })).toBeVisible();
   await expect(page.getByText("Last imported plan")).toBeVisible();
 
   // Trigger a live toast while the Last imported plan bar stays mounted.
