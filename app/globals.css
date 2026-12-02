@@ -270,7 +270,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .calendar-markers i { display: block; width: 4px; height: 4px; border-radius: 50%; }
 .calendar-markers i.strength { background: var(--lime); } .calendar-markers i.cardio { background: #66c7ff; } .calendar-markers i.planned { background: #a78bfa; } .calendar-markers i.active { background: #fff; } .calendar-markers i.skipped { background: #ffba66; } .calendar-markers i.event { background: #f472b6; }
 .calendar-marker-more { font-size: .6875rem; line-height: 1; font-weight: 800; color: rgba(255,255,255,.65); }
-.calendar-detail { display: grid; gap: 7px; margin-top: 12px; border-top: 1px solid rgba(255,255,255,.055); padding-top: 12px; color: rgba(255,255,255,.68); font-size: .75rem; line-height: 1.45; }
+.calendar-detail { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; margin-top: 12px; border-top: 1px solid rgba(255,255,255,.055); padding-top: 12px; color: rgba(255,255,255,.68); font-size: .75rem; line-height: 1.45; }
 .calendar-detail strong { color: rgba(255,255,255,.88); }
 .calendar-day-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .record-card { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px 14px; border: 1px solid rgba(255,255,255,.07); border-radius: 17px; background: rgba(255,255,255,.022); padding: 16px; }

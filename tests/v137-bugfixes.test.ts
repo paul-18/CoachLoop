@@ -84,5 +84,5 @@ test("v137 Loop 2 N-1: sanitizeActivityForTypeChange preserves completed work fr
   const runAsYoga = sanitizeActivityForTypeChange(run, "yoga");
   assert.equal(runAsYoga.completedAsPlanned, false);
   assert.deepEqual(runAsYoga.segments, []);
-  assert.equal(APP_RELEASE, "v140");
+  assert.equal(APP_RELEASE, "v141");
 });

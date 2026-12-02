@@ -196,7 +196,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       <Dialog open={Boolean(restoreCandidate)} onOpenChange={(open) => { if (!open && !restoring) setRestoreCandidate(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] text-white"><DialogHeader><DialogTitle>Review backup restore</DialogTitle><DialogDescription className="text-white/55">Choose how to restore. A recovery copy of the current log is saved before applying either option.</DialogDescription></DialogHeader>
         {restoreNotices.map(notice => <p key={notice} className="text-sm text-amber-100">{notice}</p>)}
         {restoreWarning && <div role="alert" className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100"><p>{restoreWarning}</p><label className="mt-3 flex min-h-11 items-center gap-3"><Checkbox checked={restoreWarningAcknowledged} disabled={restoring} onCheckedChange={value => setRestoreWarningAcknowledged(value === true)} />I understand that some newer details may not appear here.</label></div>}
-        <label className="field-label">Restore method<NativeSelect aria-label="Restore method" value={restoreMode} disabled={restoring} onChange={event => { setRestoreMode(event.target.value as RestoreMode); setRecover(false); }}><NativeSelectOption value="merge">Merge — keep newer changes</NativeSelectOption><NativeSelectOption value="replace">Complete restore — use backup only</NativeSelectOption></NativeSelect></label>
+        <label className="field-label">Restore method<NativeSelect aria-label="Restore method" value={restoreMode} disabled={restoring} onChange={event => { setRestoreMode(event.target.value as RestoreMode); setRecover(false); }}><NativeSelectOption value="merge">Merge — keep newer changes</NativeSelectOption><NativeSelectOption value="replace">Complete restore — backup only</NativeSelectOption></NativeSelect></label>
         <p className="text-sm text-white/65">{restoreMode === "replace" ? "Replaces the current workouts, goals, coach profile, measurements and settings with exactly what is in the backup. Current records absent from the backup are removed." : "Combines both logs. Newer local goals, profile and measurements can win over older backup values."}</p>
         <p className="text-sm text-white/65">Adds {restoreAdditions} workouts; removes {restoreRemovals}; changes {changes?.changed ?? 0} existing workouts. Other changed sections: {changes?.sections.join(", ") || "none"}.</p>
         <p className="text-sm text-white/65">After restore: {restorePreview?.goals.length ?? 0} goals, {restorePreview?.bodyweightEntries.length ?? 0} bodyweight entries; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
@@ -315,14 +315,16 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" disabled={demoActive}><Trash2 /> Erase this device’s data</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Erase every workout on this device?</AlertDialogTitle><AlertDialogDescription className="text-white/60">Goals, aliases, history, and the active workout will be removed from this browser. Download a backup first if you want a file. Older automatic recovery copies are erased. One copy of the current log is kept on this device as Before resetting data.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void onReset()}>Erase everything</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
         </div>
       </details>
-      <Dialog open={goalsManagerOpen} onOpenChange={setGoalsManagerOpen}>
+      <Dialog open={goalsManagerOpen && !textEdit} onOpenChange={setGoalsManagerOpen}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Edit training goals</DialogTitle>
             <DialogDescription className="text-white/60">Tap Edit on any goal or add a new one. Changes apply immediately.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
-            {state.goals.map((goal, index) => (
+            {state.goals.length === 0 ? (
+              <p className="rounded-xl border border-white/8 bg-black/20 p-3 text-sm text-white/60">No training goals yet. Tap Add goal below to set your first target.</p>
+            ) : state.goals.map((goal, index) => (
               <div key={goalListKey(state.goals, index)} className="goal-read-card">
                 <p>{goal}</p>
                 <div className="goal-actions">

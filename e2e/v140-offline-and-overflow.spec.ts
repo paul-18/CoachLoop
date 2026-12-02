@@ -73,8 +73,13 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
   await page.goto("/");
   const completed = makeSeedWorkout("Push Strength", 2, "Barbell Bench Press");
   const active = { ...makeSeedWorkout("Active Session", 0, "Romanian Deadlift"), status: "active", completedAt: null as string | null };
+  const base = makeSeedState([completed, active as unknown as typeof completed]);
   const state = {
-    ...makeSeedState([completed, active as unknown as typeof completed]),
+    ...base,
+    settings: {
+      ...base.settings,
+      progressSections: ["weekly", "calendar", "bodyweight", "trends"],
+    },
     activeWorkoutId: active.id,
     scheduleContext: {
       events: [{ id: "ev1", date: completed.date, label: "Force Test" }],
@@ -96,6 +101,8 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
   await assertNoHorizontalOverflow(page, "Progress");
+  await page.locator(".training-calendar-disclosure > summary").click();
+  await assertNoHorizontalOverflow(page, "Progress Calendar");
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
   await assertNoHorizontalOverflow(page, "Settings");

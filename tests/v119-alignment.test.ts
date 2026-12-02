@@ -10,8 +10,8 @@ import { planDifferences } from "../app/domain/plan-review";
 import { parseFitlog } from "../app/interchange/fitlog";
 import { weeklyCards } from "../app/domain/weekly-cards";
 
-test("v140: APP_RELEASE is v140", () => {
-  assert.equal(APP_RELEASE, "v140");
+test("v141: APP_RELEASE is v141", () => {
+  assert.equal(APP_RELEASE, "v141");
 });
 
 test("v119 (Task 1): exerciseProgressCopy and workoutProgressCopy stay synchronized with active denominator and skipped qualifiers", () => {

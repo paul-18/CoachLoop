@@ -84,7 +84,7 @@ export function ExerciseSubstitution({
                 list="replacement-exercises"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Choose a quick swap or type an exercise"
+                placeholder="Quick swap or type exercise…"
                 className="mt-1 border-white/10 bg-black/20"
               />
             </label>

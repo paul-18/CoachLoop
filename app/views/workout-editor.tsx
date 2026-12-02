@@ -988,7 +988,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   const completeAll = () => {
     const previous = segmentsRef.current;
     const next = preserveUneditedDualMetrics(resolveUnknownSegments(previous));
-    finishDone(previous, next, `All remaining ${resolvedWord} done as prescribed`);
+    finishDone(previous, next, `All remaining ${resolvedWord} done`);
   };
   const completeAllLabel = isCircuit ? "Done: all rounds" : groupedUnits.length ? "Done: all sets" : "Done: all intervals";
   const add = () => {
@@ -1131,7 +1131,16 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
         const blockIdx = blockIds.indexOf(segment.id);
         return (
           <>
-            <Button type="button" variant="ghost" size="sm" onClick={() => { if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey)); }}>Duplicate</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => {
+              if (!unitKey) return;
+              const previous = segmentsRef.current;
+              const wasCompleted = activityRefStatus.current;
+              const prevSummary = activitySummaryRef.current;
+              const next = duplicateSegmentOrGroup(previous, unitKey);
+              if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
+              update(next);
+              toast("Interval duplicated", { action: { label: "Undo", onClick: () => update(previous, { completed: wasCompleted, restoreSummary: prevSummary }) } });
+            }}>Duplicate</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx <= 0} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1)); }}>Move up</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx < 0 || blockIdx >= blockIds.length - 1} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1)); }}>Move down</Button>
           </>
@@ -1186,8 +1195,13 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     const multiSegment = iterations > 0 && group.length / iterations > 1;
     const canShrink = removeLastUncompletedGroupIteration(segments, groupId).removed;
     const firstUnitKey = units.find(unit => unit.groupId === groupId)?.key ?? null;
-    const groupOrder = [...new Set(segments.map(s => s.groupId).filter((g): g is string => Boolean(g)))];
-    const groupPos = groupOrder.indexOf(groupId);
+    const blockOrder: string[] = [];
+    const seenGroups = new Set<string>();
+    for (const s of segments) {
+      if (!s.groupId) blockOrder.push(s.id);
+      else if (!seenGroups.has(s.groupId)) { seenGroups.add(s.groupId); blockOrder.push(s.groupId); }
+    }
+    const groupPos = blockOrder.indexOf(groupId);
     return <div className="activity-segment-group" key={groupId}>
       <span>Repeat group · {progress.roundsDone} of {progress.roundsTotal} {unitWordPlural} done{multiSegment ? ` · ${count.done} of ${count.total} intervals done` : ""}</span>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -1221,10 +1235,10 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
             toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary) } });
           } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
-        {groupOrder.length > 1 && (
+        {blockOrder.length > 1 && (
           <>
             <Button type="button" variant="outline" size="icon-sm" disabled={groupPos <= 0} aria-label={`Move repeat group up`} onClick={() => update(moveSegmentBlock(segmentsRef.current, groupId, -1))} className="h-8 w-8 border-white/15 bg-black/25 text-white"><ChevronUp className="size-3.5" /></Button>
-            <Button type="button" variant="outline" size="icon-sm" disabled={groupPos < 0 || groupPos >= groupOrder.length - 1} aria-label={`Move repeat group down`} onClick={() => update(moveSegmentBlock(segmentsRef.current, groupId, 1))} className="h-8 w-8 border-white/15 bg-black/25 text-white"><ChevronDown className="size-3.5" /></Button>
+            <Button type="button" variant="outline" size="icon-sm" disabled={groupPos < 0 || groupPos >= blockOrder.length - 1} aria-label={`Move repeat group down`} onClick={() => update(moveSegmentBlock(segmentsRef.current, groupId, 1))} className="h-8 w-8 border-white/15 bg-black/25 text-white"><ChevronDown className="size-3.5" /></Button>
           </>
         )}
         {firstUnitKey && <Button type="button" variant="outline" size="sm" onClick={() => {
@@ -1489,7 +1503,7 @@ function ActivityStepper({
 
   const completeAll = () => {
     const previous = segmentsRef.current;
-    commitResolution(previous, preserveUneditedDualMetrics(resolveUnknownSegments(previous)), "All remaining intervals done as prescribed");
+    commitResolution(previous, preserveUneditedDualMetrics(resolveUnknownSegments(previous)), "All remaining intervals done");
   };
 
   const parsedQuickSec = quickTime.trim() ? parseMmSs(quickTime) : null;
@@ -2446,6 +2460,7 @@ export function WorkoutEditor({
   const [pendingTemplateSave, setPendingTemplateSave] = useState<WorkoutSession | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [returnToFinishAfterDate, setReturnToFinishAfterDate] = useState(false);
+  const [returnToFinishAfterTemplate, setReturnToFinishAfterTemplate] = useState(false);
   const [activityPickerOpen, setActivityPickerOpen] = useState(false);
   const [collapsedBlockIds, setCollapsedBlockIds] = useState<string[]>([]);
   const [openActivityIds, setOpenActivityIds] = useState<string[]>(() => quickLogActivityId ? [quickLogActivityId] : []);
@@ -3031,7 +3046,7 @@ export function WorkoutEditor({
                 <Button type="button" variant="outline" onClick={() => { setReturnToFinishAfterDate(true); setFinishOpen(false); setDateOpen(true); }}>Workout date: {formatDate(reviewWorkout.date)} · Change</Button>
                 {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
                 {onSaveTemplate && (
-                  <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => setPendingTemplateSave(finishCandidate ?? latestWorkout.current)} className="h-9 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
+                  <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => { setReturnToFinishAfterTemplate(true); setFinishOpen(false); setPendingTemplateSave(finishCandidate ?? latestWorkout.current); }} className="h-9 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
                     Save as template
                   </Button>
                 )}
@@ -3043,7 +3058,7 @@ export function WorkoutEditor({
         </div>
       </div>
       {pendingTemplateSave && onSaveTemplate && (
-        <AlertDialog open={Boolean(pendingTemplateSave)} onOpenChange={(nextOpen) => { if (!nextOpen) setPendingTemplateSave(null); }}>
+        <AlertDialog open={Boolean(pendingTemplateSave)} onOpenChange={(nextOpen) => { if (!nextOpen) { setPendingTemplateSave(null); if (returnToFinishAfterTemplate) { setReturnToFinishAfterTemplate(false); setFinishOpen(true); } } }}>
           <AlertDialogContent className="border-white/10 bg-[#191b18] text-white">
             <AlertDialogHeader>
               <AlertDialogTitle>Save as template?</AlertDialogTitle>
@@ -3053,7 +3068,7 @@ export function WorkoutEditor({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => { onSaveTemplate(pendingTemplateSave); setPendingTemplateSave(null); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+              <AlertDialogAction onClick={() => { onSaveTemplate(pendingTemplateSave); setPendingTemplateSave(null); if (returnToFinishAfterTemplate) { setReturnToFinishAfterTemplate(false); setFinishOpen(true); } }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
                 Save template
               </AlertDialogAction>
             </AlertDialogFooter>

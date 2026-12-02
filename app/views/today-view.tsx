@@ -660,8 +660,8 @@ export function CoachDialog({
   initialPlanKind?: "single" | "multi_day" | "templates";
 }) {
   const [options, setOptions] = useState<CoachOptions>(initialCoachOptions);
-  const wasOpen = useRef(false);
   const prevInitialPlanKind = useRef(initialPlanKind);
+  const prevCheckInRef = useRef(state.settings.coachCheckIn);
   const today = useLocalDay();
   const openedDay = useRef(today);
   const hasInitializedCoach = useRef(false);
@@ -669,6 +669,10 @@ export function CoachDialog({
   const prompt = useMemo(() => buildCoachPrompt(state, options, today), [state, options, today]);
 
   useEffect(() => {
+    if (prevCheckInRef.current !== state.settings.coachCheckIn) {
+      prevCheckInRef.current = state.settings.coachCheckIn;
+      if (!open) hasInitializedCoach.current = false;
+    }
     if (!open) {
       prevInitialPlanKind.current = initialPlanKind;
       return;
@@ -677,12 +681,16 @@ export function CoachDialog({
     if (hasInitializedCoach.current && openedDay.current === today) {
       if (prevInitialPlanKind.current !== initialPlanKind) {
         prevInitialPlanKind.current = initialPlanKind;
-        setOptions((current) => ({ ...current, planKind: nextKind }));
+        setOptions((current) => ({
+          ...current,
+          planKind: nextKind,
+          mode: nextKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
+          days: nextKind === "templates" ? 14 : initialCoachOptions().days,
+        }));
       }
       return;
     }
     hasInitializedCoach.current = true;
-    wasOpen.current = true;
     openedDay.current = today;
     prevInitialPlanKind.current = initialPlanKind;
     const saved = state.settings.coachCheckIn;
@@ -1035,7 +1043,7 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
   const supersets = useMemo(() => workout ? supersetLabels(workout) : new Map<string, string>(), [workout]);
   return <><Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
-    <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1}>{workout?.name}</DialogTitle><DialogDescription className="text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1} className="pr-10 text-left break-words">{workout?.name}</DialogTitle><DialogDescription className="text-left text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
     {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
     {workout?.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{workout.coachNotes}</p>}
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>

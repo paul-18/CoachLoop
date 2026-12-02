@@ -287,7 +287,7 @@ const coachOutputDirective = (options: CoachOptions): string => {
   }
   if (options.planKind === "templates") {
     const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
-    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation${count > 1 ? `; override the single-workout rule below and output all ${count} complete blocks` : ""}) using this format:`;
+    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation${count > 1 ? `; ignore any single-workout rule in the profile and output all ${count} complete blocks` : ""}) using this format:`;
   }
   return "Briefly explain the reasoning, then provide exactly one importable workout using this format:";
 };

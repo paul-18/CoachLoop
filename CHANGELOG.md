@@ -1,5 +1,14 @@
 # Changelog
 
+## v141 — release
+
+- **Pass 2 Code Audit & Live `402×874` PWA QA Fixes**:
+  - Unstacked Finish → `"Save as template"` and Settings → `"Edit training goals"` (`P-5`) modals, adding an empty-goals state inside the goals manager.
+  - Fixed `GroupedActivityStepper` `Move up`/`Move down` across mixed repeat-group + standalone segment blocks, added 100-segment cap + Undo on ungrouped `Duplicate`, and aligned `"Complete all remaining"` toast copy.
+  - Reset `CoachDialog` draft on Demo mode / reset / restore (`coachCheckIn` change), updated `days`/`mode` on `initialPlanKind` change, and fixed the template-mode prompt wording.
+  - Polished iPhone 17 UI: Calendar detail pink event labels + `minmax(0, 1fr)` wrapping, `SavedPlanPreview` title `pr-10` clearance, single-line Settings restore option, and unclipped Swap placeholder.
+- **Tests & verification**: Added `tests/v141-pass2-fixes.test.ts`, extended `e2e/v140-offline-and-overflow.spec.ts`, and added `docs/releases/V141-UPDATE-NOTES.md`.
+
 ## v140 — release
 
 - **Muse Exhaustive Audit, Paul Requests & PWA Polish**:
