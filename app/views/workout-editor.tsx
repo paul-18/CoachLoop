@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
 import { moveBlock, moveBlockLater, substituteExercise, incrementKey, matchedPreviousSetValues, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
 import { workoutPersonalRecords, type SetPersonalRecord } from "../domain/personal-records";
-import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
+import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 
 import { completedSetValues, convertWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance, workoutLiftingVolume } from "../domain/training-metrics";
 
@@ -36,7 +36,18 @@ import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, preserveUneditedDualMetrics, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+
+type SegmentSummarySnapshot = {
+  actualDurationMin: number | null;
+  actualDistanceKm: number | null;
+  completedAsPlanned: boolean;
+};
+
+type SegmentStepperUpdateOpts = {
+  completed?: boolean;
+  restoreSummary?: SegmentSummarySnapshot;
+};
 
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
@@ -879,7 +890,7 @@ function ExerciseEditor({
 
 /** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. It mirrors ActivityStepper (tap-to-expand editing, Add/Repeat, group footers, Undo toasts). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */
 /** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. v111: circuit stations are always visible (no Show-all hiding), one "Done round" action per current round, a rounds-done counter, unlimited rounds via "Add another round", and reaching the prescribed round count completes a circuit activity. Swim keeps its set-card flow; only its row spacing changed (v111). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */
-function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry; onChange: (segments: ActivitySegment[], opts?: { completed?: boolean }) => void }) {
+function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry; onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void }) {
   const isCircuit = activity.activityType === "circuit";
   const unitWord = isCircuit ? "Round" : "Set";
   const unitWordPlural = isCircuit ? "rounds" : "sets";
@@ -892,6 +903,16 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   segmentsRef.current = segments;
   const activityRefStatus = useRef(activity.completed);
   activityRefStatus.current = activity.completed;
+  const activitySummaryRef = useRef<SegmentSummarySnapshot>({
+    actualDurationMin: activity.actualDurationMin,
+    actualDistanceKm: activity.actualDistanceKm,
+    completedAsPlanned: Boolean(activity.completedAsPlanned),
+  });
+  activitySummaryRef.current = {
+    actualDurationMin: activity.actualDurationMin,
+    actualDistanceKm: activity.actualDistanceKm,
+    completedAsPlanned: Boolean(activity.completedAsPlanned),
+  };
   const units = segmentUnits(segments);
   const groupedUnits = units.filter(unit => unit.groupId);
   const counts = segmentCounts(segments);
@@ -914,7 +935,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     if (count.done > 0) return "In progress";
     return "Not confirmed";
   };
-  const update = (next: ActivitySegment[], opts?: { completed?: boolean }) => onChange(next, opts);
+  const update = (next: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => onChange(next, opts);
   const restoredFrom = (previous: ActivitySegment[]) => segmentsRef.current.map(segment => {
     const before = previous.find(item => item.id === segment.id);
     return before ? { ...segment, status: before.status } : segment;
@@ -922,19 +943,20 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   const restoreStatuses = (previous: ActivitySegment[]) => update(restoredFrom(previous));
   // Auto-complete circuit and swim when every unit resolves; Undo restores statuses AND reopens when any segment reverts to unknown.
   const finishDone = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
+    const prevSummary = activitySummaryRef.current;
     const completes = next.length > 0 && next.every(segment => segment.status !== "unknown") && next.some(s => s.status === "completed" || s.status === "modified");
     if (completes) {
       const wasComplete = activityRefStatus.current && previous.length > 0 && previous.every(segment => segment.status !== "unknown");
       update(next, { completed: true });
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete }) } });
+      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }) } });
     } else {
       update(next);
       toast(message, { action: { label: "Undo", onClick: () => restoreStatuses(previous) } });
     }
   };
   const doneOne = (segment: ActivitySegment) => {
-    const previous = segments;
-    const next = segments.map(item => {
+    const previous = segmentsRef.current;
+    const next = previous.map(item => {
       if (item.id !== segment.id) return item;
       const hasTyped = item.actualDurationSec != null || item.actualDistanceM != null;
       return hasTyped
@@ -945,18 +967,18 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   };
   const doneUnit = (unit: SegmentUnit) => {
     if (!unit.groupId) { doneOne(unit.segments[0]!); return; }
-    const previous = segments;
-    const next = completeSegmentGroupIteration(segments, unit.groupId, unit.iteration);
+    const previous = segmentsRef.current;
+    const next = preserveUneditedDualMetrics(completeSegmentGroupIteration(previous, unit.groupId, unit.iteration));
     finishDone(previous, next, `Done: ${unitTitle(unit)}`);
   };
   const doneLabel = (unit: SegmentUnit) => unit.groupId ? (isCircuit ? "Done round" : `Done: ${unitWord} ${unitNumber(unit)}`) : `Done: ${segmentPlanText(unit.segments[0]!)}`;
   const completeAll = () => {
-    const previous = segments;
-    const next = resolveUnknownSegments(segments);
+    const previous = segmentsRef.current;
+    const next = preserveUneditedDualMetrics(resolveUnknownSegments(previous));
     finishDone(previous, next, `All remaining ${resolvedWord} done as prescribed`);
   };
   const completeAllLabel = isCircuit ? "Done: all rounds" : groupedUnits.length ? "Done: all sets" : "Done: all intervals";
-  const add = () => update([...segments, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
+  const add = () => update([...segmentsRef.current, { id: uid("segment"), kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
   const addLabel = isCircuit ? "Add station" : "Add set";
   const undoGroupAddition = (addedIds: Set<string>, wasCompleteBeforeAdd: boolean) => {
     const next = segmentsRef.current.filter(item => !addedIds.has(item.id));
@@ -964,10 +986,10 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     update(next, { completed: canRestoreComplete });
   };
   const repeatGroup = (groupId: string) => {
-    const previous = segments;
+    const previous = segmentsRef.current;
     const wasCompleteBeforeAdd = activityRefStatus.current && previous.length > 0 && previous.every(item => item.status !== "unknown");
     try {
-      const next = appendSegmentGroupIteration(segments, groupId);
+      const next = appendSegmentGroupIteration(previous, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
       update(next);
       toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd) } });
@@ -976,17 +998,17 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   const addAnotherRound = () => {
     const groupId = groupedUnits[0]?.groupId;
     if (!groupId) return;
-    const previous = segments;
+    const previous = segmentsRef.current;
     const wasCompleteBeforeAdd = activityRefStatus.current && previous.length > 0 && previous.every(item => item.status !== "unknown");
     try {
-      const next = addGroupIteration(segments, groupId);
+      const next = addGroupIteration(previous, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
       update(next);
       toast("Round added", { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Round could not be added"); }
   };
-  const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: { completed?: boolean }) => {
-    const nextSegments = segments.map(segment => {
+  const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: SegmentStepperUpdateOpts) => {
+    const nextSegments = segmentsRef.current.map(segment => {
       if (segment.id !== id) return segment;
       let next: ActivitySegment = { ...segment, ...change };
       if (next.kind === "rest") {
@@ -1084,13 +1106,15 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       {!segment.groupId && segment.status === "unknown" && !segmentHasTypedActual(segment) && (
         <Button type="button" variant="ghost" aria-label={`Remove ${word.toLowerCase()} ${index + 1}`} onClick={() => {
           const removed = segment;
-          const at = segments.indexOf(segment);
-          const next = segments.filter(item => item.id !== segment.id);
+          const previous = segmentsRef.current;
+          const at = previous.indexOf(segment);
+          const next = previous.filter(item => item.id !== segment.id);
           const autoComplete = next.length > 0 && next.every(item => item.status !== "unknown") && next.some(item => item.status === "completed" || item.status === "modified");
           const wasCompleted = activityRefStatus.current;
+          const prevSummary = activitySummaryRef.current;
           update(next, autoComplete ? { completed: true } : undefined);
           if (expandedId === segment.id) setExpandedId(null);
-          toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted }); } } });
+          toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
         }}><Trash2 /></Button>
       )}
     </div>
@@ -1109,7 +1133,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
   const undoRound = () => {
     if (!lastDoneRound) return;
     const ids = new Set(lastDoneRound.segments.map(segment => segment.id));
-    const next = segments.map(segment => ids.has(segment.id) && (segment.status === "completed" || segment.status === "modified") ? { ...segment, status: "unknown" as const } : segment);
+    const next = segmentsRef.current.map(segment => ids.has(segment.id) && (segment.status === "completed" || segment.status === "modified") ? { ...segment, status: "unknown" as const } : segment);
     update(next, { completed: false });
   };
   const unitDotClass = (unit: SegmentUnit) => {
@@ -1135,6 +1159,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
         <Button type="button" variant="outline" size="icon-sm" disabled={!canShrink} aria-label={`Decrease repeat group ${unitWordPlural}`} onClick={() => {
           const previous = segmentsRef.current;
           const wasCompleted = activityRefStatus.current;
+          const prevSummary = activitySummaryRef.current;
           const res = removeLastUncompletedGroupIteration(previous, groupId);
           if (!res.removed) { toast.info(res.reason ?? "Logged rounds stay preserved."); return; }
           const removedSegs = previous.filter(seg => !res.segments.some(nextSeg => nextSeg.id === seg.id));
@@ -1146,7 +1171,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
             const restored = [...current];
             if (lastGroupIdx !== undefined) restored.splice(lastGroupIdx + 1, 0, ...removedSegs);
             else restored.push(...removedSegs);
-            update(restored, { completed: wasCompleted });
+            update(restored, { completed: wasCompleted, restoreSummary: prevSummary });
           } } });
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Minus className="size-3.5" /></Button>
         <Button type="button" variant="outline" size="icon-sm" aria-label={`Increase repeat group ${unitWordPlural}`} onClick={() => {
@@ -1160,7 +1185,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
           } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
         {firstUnitKey && <Button type="button" variant="outline" size="sm" onClick={() => update(duplicateSegmentOrGroup(segmentsRef.current, firstUnitKey))}>Duplicate</Button>}
-        <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segments; const next = completeSegmentGroup(segments, groupId); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
+        <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segmentsRef.current; const next = preserveUneditedDualMetrics(completeSegmentGroup(previous, groupId)); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
         <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
       </div>
     </div>;
@@ -1306,7 +1331,7 @@ function ActivityStepper({
   onChange,
 }: {
   activity: CardioEntry;
-  onChange: (segments: ActivitySegment[], opts?: { completed?: boolean }) => void;
+  onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
@@ -1322,6 +1347,16 @@ function ActivityStepper({
   segmentsRef.current = segments;
   const activityCompletedRef = useRef(activity.completed);
   activityCompletedRef.current = activity.completed;
+  const activitySummaryRef = useRef<SegmentSummarySnapshot>({
+    actualDurationMin: activity.actualDurationMin,
+    actualDistanceKm: activity.actualDistanceKm,
+    completedAsPlanned: Boolean(activity.completedAsPlanned),
+  });
+  activitySummaryRef.current = {
+    actualDurationMin: activity.actualDurationMin,
+    actualDistanceKm: activity.actualDistanceKm,
+    completedAsPlanned: Boolean(activity.completedAsPlanned),
+  };
 
   const counts = segmentCounts(segments);
   const currentIndex = segments.findIndex(segment => segment.status === "unknown");
@@ -1338,7 +1373,7 @@ function ActivityStepper({
     [segments],
   );
 
-  const update = (next: ActivitySegment[], opts?: { completed?: boolean }) => onChange(next, opts);
+  const update = (next: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => onChange(next, opts);
   const restoredFrom = (previous: ActivitySegment[]) => segmentsRef.current.map(segment => {
     const before = previous.find(item => item.id === segment.id);
     return before ? { ...segment, status: before.status } : segment;
@@ -1346,20 +1381,21 @@ function ActivityStepper({
 
   // §3.6: auto-complete activity when the last interval resolves; Undo restores statuses & reopens if previous had unknown segments.
   const commitResolution = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
+    const prevSummary = activitySummaryRef.current;
     const allResolved = next.length > 0 && next.every(segment => segment.status !== "unknown");
     const hasDone = next.some(segment => segment.status === "completed" || segment.status === "modified");
     const hadUnknown = previous.some(segment => segment.status === "unknown");
     if (allResolved && hasDone && (!activityCompletedRef.current || hadUnknown)) {
       const wasComplete = activityCompletedRef.current && !hadUnknown;
       update(next, { completed: true });
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete }) } });
+      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }) } });
     } else {
       update(next);
       toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous)) } });
     }
   };
 
-  const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: { completed?: boolean }) => {
+  const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: SegmentStepperUpdateOpts) => {
     const nextSegments = segmentsRef.current.map(segment => {
       if (segment.id !== id) return segment;
       let next: ActivitySegment = { ...segment, ...change };
@@ -1399,7 +1435,7 @@ function ActivityStepper({
 
   const completeAll = () => {
     const previous = segmentsRef.current;
-    commitResolution(previous, resolveUnknownSegments(previous), "All remaining intervals done as prescribed");
+    commitResolution(previous, preserveUneditedDualMetrics(resolveUnknownSegments(previous)), "All remaining intervals done as prescribed");
   };
 
   const parsedQuickSec = quickTime.trim() ? parseMmSs(quickTime) : null;
@@ -1434,6 +1470,7 @@ function ActivityStepper({
   const adjustGroupCount = (groupId: string, delta: 1 | -1) => {
     const previous = segmentsRef.current;
     const wasCompleted = activityCompletedRef.current;
+    const prevSummary = activitySummaryRef.current;
     const wasAllResolved = previous.length > 0 && previous.every(item => item.status !== "unknown");
     if (delta === 1) {
       try {
@@ -1443,7 +1480,7 @@ function ActivityStepper({
         toast("Round added", { action: { label: "Undo", onClick: () => {
           const current = segmentsRef.current.filter(item => !addedIds.has(item.id));
           const canRestoreComplete = wasCompleted && wasAllResolved && current.length > 0 && current.every(item => item.status !== "unknown");
-          update(current, { completed: canRestoreComplete });
+          update(current, { completed: canRestoreComplete, restoreSummary: prevSummary });
         } } });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not add round");
@@ -1464,7 +1501,7 @@ function ActivityStepper({
       const restored = [...current];
       if (lastGroupIdx !== undefined) restored.splice(lastGroupIdx + 1, 0, ...removedSegs);
       else restored.push(...removedSegs);
-      update(restored, { completed: wasCompleted });
+      update(restored, { completed: wasCompleted, restoreSummary: prevSummary });
     } } });
   };
 
@@ -1628,6 +1665,7 @@ function ActivityStepper({
                   const removed = segment;
                   const at = index;
                   const wasCompleted = activityCompletedRef.current;
+                  const prevSummary = activitySummaryRef.current;
                   const next = segmentsRef.current.filter(item => item.id !== segment.id);
                   const autoComplete = next.length > 0 && next.every(item => item.status !== "unknown") && next.some(item => item.status === "completed" || item.status === "modified");
                   update(next, autoComplete ? { completed: true } : undefined);
@@ -1638,7 +1676,7 @@ function ActivityStepper({
                       onClick: () => {
                         const list = [...segmentsRef.current];
                         list.splice(Math.min(at, list.length), 0, removed);
-                        update(list, { completed: wasCompleted });
+                        update(list, { completed: wasCompleted, restoreSummary: prevSummary });
                       },
                     },
                   });
@@ -2009,6 +2047,7 @@ function CardioEditor({
                   ? style === "efforts"
                   : (style === "single" && !activity.segments?.length && !intervalsOpen);
               const hasLoggedSegments = Boolean(activity.segments?.some(s => s.status !== "unknown" || segmentHasTypedActual(s)));
+              const hasLoggedEfforts = Boolean(activity.efforts?.some(effortHasData));
               return (
                 <button
                   key={opt.id}
@@ -2016,8 +2055,15 @@ function CardioEditor({
                   aria-pressed={active}
                   onClick={() => {
                     if (opt.id === "intervals") {
+                      if (style === "efforts" && hasLoggedEfforts) {
+                        toast.info("Remove or uncheck logged efforts before changing style");
+                        return;
+                      }
                       setIntervalsOpen(true);
-                      if (style === "efforts") update({ loggingStyle: "single" });
+                      update({
+                        loggingStyle: "single",
+                        ...(activity.efforts?.length ? { efforts: undefined } : {}),
+                      });
                     } else if (opt.id === "efforts") {
                       setIntervalsOpen(false);
                       update({
@@ -2026,9 +2072,14 @@ function CardioEditor({
                         efforts: activity.efforts?.length ? activity.efforts : [makeActivityEffort()],
                       });
                     } else {
+                      if (style === "efforts" && hasLoggedEfforts) {
+                        toast.info("Remove or uncheck logged efforts before changing style");
+                        return;
+                      }
                       setIntervalsOpen(false);
                       update({
                         loggingStyle: "single",
+                        ...(activity.efforts?.length ? { efforts: undefined } : {}),
                         ...(!hasLoggedSegments && activity.segments?.length ? { segments: undefined } : {}),
                       });
                     }
@@ -2089,29 +2140,38 @@ function CardioEditor({
         {Boolean(activity.segments?.length) && <p className="text-xs text-white/65">Session total, including rest between intervals.</p>}
         </div>
         {unusualActivityWarning(activity) && <p role="status" className="activity-warning">{unusualActivityWarning(activity)}</p>}
-        {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? ((activity.activityType === "circuit" || activity.activityType === "swim") ? <GroupedActivityStepper activity={activity} onChange={(segments, opts) => {
-          const currentActivity = activityRef.current;
-          if (opts && opts.completed !== undefined) {
-            if (opts.completed) {
-              const done = completeActivity({ ...currentActivity, segments });
-              update({ segments: done.segments, completed: true, skipped: false, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
-            } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else {
-            const clearingPlanCopy = currentActivity.completedAsPlanned && segments.some((s) => s.status === "unknown");
-            update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
-          }
-        }} /> : <ActivityStepper activity={activity} onChange={(segments, opts) => {
-          const currentActivity = activityRef.current;
-          if (opts && opts.completed !== undefined) {
-            if (opts.completed) {
-              const done = completeActivity({ ...currentActivity, segments });
-              update({ segments: done.segments, completed: true, skipped: false, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
-            } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else {
-            const clearingPlanCopy = currentActivity.completedAsPlanned && segments.some((s) => s.status === "unknown");
-            update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
-          }
-        }} />) : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
+        {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? (() => {
+          const handleStepperChange = (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => {
+            const currentActivity = activityRef.current;
+            if (opts && opts.completed !== undefined) {
+              if (opts.completed) {
+                const done = completeActivity({ ...currentActivity, segments });
+                update({ segments: done.segments, completed: true, skipped: false, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
+              } else if (opts.restoreSummary) {
+                update({
+                  segments,
+                  completed: false,
+                  actualDurationMin: opts.restoreSummary.actualDurationMin,
+                  actualDistanceKm: opts.restoreSummary.actualDistanceKm,
+                  completedAsPlanned: opts.restoreSummary.completedAsPlanned,
+                }, true);
+              } else {
+                update({
+                  segments,
+                  completed: false,
+                  completedAsPlanned: false,
+                  ...(currentActivity.completedAsPlanned ? { actualDurationMin: null, actualDistanceKm: null } : {}),
+                }, true);
+              }
+            } else {
+              const clearingPlanCopy = currentActivity.completedAsPlanned && segments.some((s) => s.status === "unknown");
+              update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
+            }
+          };
+          return (activity.activityType === "circuit" || activity.activityType === "swim")
+            ? <GroupedActivityStepper activity={activity} onChange={handleStepperChange} />
+            : <ActivityStepper activity={activity} onChange={handleStepperChange} />;
+        })() : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {style === "efforts" && <div className="activity-efforts">
           {efforts.map((effort, index) => {
@@ -2883,7 +2943,7 @@ export function WorkoutEditor({
           </AlertDialog>
         </div>
       </div>
-      {dateOpen && <WorkoutDateDialog workout={reviewWorkout} open={dateOpen} onOpenChange={(nextOpen) => { setDateOpen(nextOpen); if (!nextOpen && returnToFinishAfterDate) { setReturnToFinishAfterDate(false); setFinishOpen(true); } }} onUpdate={(updated) => updateReviewWorkout({ date: updated.date })} returnFocus={workoutOptionsRef} />}
+      {dateOpen && <WorkoutDateDialog workout={reviewWorkout} open={dateOpen} onOpenChange={(nextOpen) => { setDateOpen(nextOpen); if (!nextOpen && returnToFinishAfterDate) { setReturnToFinishAfterDate(false); setFinishOpen(true); } }} onUpdate={(updated) => updateReviewWorkout({ date: updated.date })} returnFocus={returnToFinishAfterDate ? undefined : workoutOptionsRef} />}
     </div>
   );
 }

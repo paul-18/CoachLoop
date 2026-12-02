@@ -391,6 +391,31 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
       map.set(rootSource.id, replacement.name);
     }
   }
+
+  // Handle A -> B -> A revert chains where the reverted final exercise omits substitutedFor.
+  for (let mIdx = 0; mIdx < ordered.length; mIdx += 1) {
+    const mid = ordered[mIdx]!;
+    if (claimedSourceIds.has(mid.id) || !mid.substitutedFor?.trim() || !isSwappedSource(mid)) continue;
+    const rootName = normalize(mid.substitutedFor);
+    let reverted: ExerciseBlock | undefined;
+    for (let j = mIdx + 1; j < ordered.length; j += 1) {
+      const candidate = ordered[j]!;
+      if (!candidate.substitutedFor && normalize(candidate.name) === rootName) {
+        reverted = candidate;
+        break;
+      }
+    }
+    if (!reverted) continue;
+    claimedSourceIds.add(mid.id);
+    map.set(mid.id, reverted.name);
+    for (let i = mIdx - 1; i >= 0; i -= 1) {
+      const earlier = ordered[i]!;
+      if (!earlier.substitutedFor && normalize(earlier.name) === rootName && isSwappedSource(earlier) && (!map.has(earlier.id) || map.get(earlier.id) === mid.name)) {
+        claimedSourceIds.add(earlier.id);
+        map.set(earlier.id, reverted.name);
+      }
+    }
+  }
   return map;
 }
 

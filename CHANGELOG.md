@@ -1,5 +1,17 @@
 # Changelog
 
+## v139 — release
+
+- **Pass 2 Exhaustive Code Audit & Live iPhone 17 Verification Fixes**:
+  - Fixed Custom (`Other activity`) logging style chips getting stuck on `Efforts` (`activityLoggingStyle` + `CardioEditor` clearing blank default efforts when switching back to `Single` or `Intervals`, with a guard if efforts already carry logged/planned data).
+  - Preserved unedited planned duration/distance across bulk dual-target segment completions (`Done round`, `Done: rest of these rounds/sets`, `Done: all intervals/sets/rounds`) via `preserveUneditedDualMetrics`, while keeping `v109` domain helper status-only invariants intact; aligned `GroupedActivityStepper` handlers on `segmentsRef.current`.
+  - Fixed segment/round removal **Undo** closures to snapshot and restore `actualDurationMin`, `actualDistanceKm`, and `completedAsPlanned`.
+  - Fixed History empty-edit pre-edit snapshot restoration inside `closeEditor()` (catching desktop sidebar and tab-switching exits cleanly) and isolated Demo transitions (`skipHistoryRestore`).
+  - Fixed `A -> B -> A` swap reversions in `swappedOriginalExerciseMap` and `collapseTemporaryGymSwaps` so intermediate skipped sets are excluded and Repeat/Template drafts never duplicate the reverted exercise.
+  - Isolated `ProgressView` `coach-loop-progress` `localStorage` preferences when exiting Demo Mode while on the Progress tab.
+  - Rounded converted display weights in `strengthProfile` and `strengthRecords` (`140.4999 lb` → `140.5 lb`); fixed Finish-dialog `WorkoutDateDialog` return focus; styled top Sonner toasts with an opaque dark surface (`#1c1f1b`); enabled `Split rotation` button in Templates header during Demo Mode.
+- **Tests & verification**: Added `tests/v139-pass2-fixes.test.ts`, wired `e2e/v138-iphone17-deep.spec.ts` into `playwright.config.ts` (`webkit-iphone17`) with Pass 2 Custom chip & Demo `localStorage` assertions, and added `docs/releases/V139-UPDATE-NOTES.md`.
+
 ## v138 — release
 
 - **Pass 1 Exhaustive Audit & Live iPhone 17 QA Fixes**:

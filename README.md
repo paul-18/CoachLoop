@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v138**. GitHub Pages publishes from `main` after the release workflow passes. See the [v138 release notes](docs/releases/V138-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v139**. GitHub Pages publishes from `main` after the release workflow passes. See the [v139 release notes](docs/releases/V139-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v139**: Pass 2 exhaustive audit & live `402×874` polish release: fixes Custom activity `Efforts` -> `Single`/`Intervals` chip lock-in, bulk interval/round `preserveUneditedDualMetrics`, segment/round removal Undo metric restoration, History empty-edit snapshot guard across all exits, `A -> B -> A` swap reversion deduplication, Progress `localStorage` isolation on Exit Demo, Best lifts 2-decimal weight rounding, Finish `WorkoutDateDialog` focus handoff, opaque top Sonner toast surface, and `playwright.config.ts` `webkit-iphone17` CI wiring for `v138-iphone17-deep.spec.ts`. See [v139 update notes](docs/releases/V139-UPDATE-NOTES.md).
 
 - **v138**: Pass 1 exhaustive code audit & live `402×874` iPhone 17 PWA overhaul: fixes unplanned HYROX/FITLOG Discard, swapped superset pairing & weighted-dip load retention, empty History edit snapshot restore, `skipped: false` activity completion + Skipped restore badge, mutually exclusive Custom `Single`/`Intervals`/`Efforts` chips, Circuit & Interval stepper/dual-metric/delta-undo/pluralization polish, `−15s` rest timer, `lb ↔ kg` 2-decimal rounding, `EFFORT`-only FITLOG v3 (Example 6), full Demo Mode data overhaul & interactive unlock, actionable Training Calendar (`+ Log workout` / `+ Log bodyweight` / Planned markers / Today jump), Waist edit-date deduplication, `0px` iPhone 17 overflow across every view, and `rAF`-debounced `ResizeObserver`s. See [v138 update notes](docs/releases/V138-UPDATE-NOTES.md).
 

@@ -22,7 +22,7 @@ export default defineConfig({
       // iPhone 17 standalone PWA: the installed app has no Safari chrome, so
       // the viewport approaches the 402x874 screen size (the preset's own
       // viewport is 402x681 for in-browser Safari).
-      testMatch: ["**/iphone17-viewport.spec.ts"],
+      testMatch: ["**/iphone17-viewport.spec.ts", "**/v138-iphone17-deep.spec.ts"],
       use: { ...devices["iPhone 17"], viewport: { width: 402, height: 874 }, browserName: "webkit" },
     },
   ],

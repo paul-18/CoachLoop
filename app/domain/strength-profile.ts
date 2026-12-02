@@ -38,7 +38,7 @@ export function strengthProfile(state: TrainingState, unit: Unit, days = 42, tod
           const value = estimatedOneRepMax(convertWeight(weight, set.unit, unit), reps);
           if (value === null) continue;
           const current = results.get(lift);
-          if (!current || value > current.value) results.set(lift, { lift, date: workout.date, display: `${weight} ${set.unit} × ${reps}`, value, reps });
+          if (!current || value > current.value) results.set(lift, { lift, date: workout.date, display: `${Number(weight.toFixed(2))} ${set.unit} × ${reps}`, value, reps });
         }
       }
     }

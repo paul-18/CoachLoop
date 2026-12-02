@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { localDate, type WorkoutSession } from "../domain/training-types";
 import { changeWorkoutDate } from "../domain/plan-review";
 
-function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: WorkoutSession; onCancel: () => void; onSave: (date: string) => void; returnFocus: RefObject<HTMLButtonElement | null> }) {
+function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: WorkoutSession; onCancel: () => void; onSave: (date: string) => void; returnFocus?: RefObject<HTMLButtonElement | null> }) {
   const [date, setDate] = useState(workout.date);
   return (
-    <DialogContent onCloseAutoFocus={event => { event.preventDefault(); returnFocus.current?.focus(); }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
+    <DialogContent onCloseAutoFocus={event => { if (returnFocus?.current) { event.preventDefault(); returnFocus.current.focus(); } }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
       <DialogHeader>
         <DialogTitle>Change workout date</DialogTitle>
         <DialogDescription className="text-white/70">Choose the day you trained. History, the calendar and weekly totals use this date.</DialogDescription>
@@ -34,7 +34,7 @@ function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: 
   );
 }
 
-export function WorkoutDateDialog({ workout, open, onOpenChange, onUpdate, returnFocus }: { workout: WorkoutSession; open: boolean; onOpenChange: (open: boolean) => void; onUpdate: (workout: WorkoutSession) => void; returnFocus: RefObject<HTMLButtonElement | null> }) {
+export function WorkoutDateDialog({ workout, open, onOpenChange, onUpdate, returnFocus }: { workout: WorkoutSession; open: boolean; onOpenChange: (open: boolean) => void; onUpdate: (workout: WorkoutSession) => void; returnFocus?: RefObject<HTMLButtonElement | null> }) {
   const save = (date: string) => {
     try { onUpdate(changeWorkoutDate(workout, date)); }
     catch { toast.error("Choose a valid workout date up to today"); return; }

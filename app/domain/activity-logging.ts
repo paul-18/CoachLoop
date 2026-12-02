@@ -48,7 +48,18 @@ export function sanitizeActivityForTypeChange(
   };
 }
 
+export const effortHasData = (effort: ActivityEffort) =>
+  effort.completed
+  || effort.actualDistanceM != null
+  || effort.actualDurationSec != null
+  || effort.actualLoad != null
+  || effort.plannedDistanceM != null
+  || effort.plannedDurationSec != null
+  || effort.plannedLoad != null;
+
 export const activityLoggingStyle = (activity: CardioEntry): "single" | "routine" | "efforts" => {
+  // Respect an explicit switch back to Single/Intervals when no efforts carry logged or planned data.
+  if (activity.loggingStyle === "single" && !activity.efforts?.some(effortHasData)) return "single";
   // Old custom activities had no logging style. Infer a useful view without rewriting them.
   if ((activity.efforts?.length ?? 0) > 0) return "efforts";
   if (activity.loggingStyle === "efforts") return "efforts";

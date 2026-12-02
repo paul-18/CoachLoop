@@ -706,6 +706,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 }
 /* Top toasts sit below sticky/fixed headers, the demo bar, and the Undo-import bar instead of covering them. */
 [data-sonner-toaster][data-y-position="top"] { top: max(calc(var(--banner-height, 0px) + var(--reliability-bar-height, 0px) + env(safe-area-inset-top, 0px) + 16px), var(--header-toast-top, 0px)) !important; z-index: 100; }
+[data-sonner-toaster] [data-sonner-toast] { background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }
 .goal-text-dialog { display: flex; flex-direction: column; width: calc(100% - 24px); max-width: 420px; gap: 14px; border-color: rgba(255,255,255,.56); background: #151713; color: white; }
 .goal-text-dialog [data-slot="dialog-description"] { color: rgba(255,255,255,.65); }

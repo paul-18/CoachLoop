@@ -14,8 +14,49 @@ function collapseTemporaryGymSwaps(
   const restoredSupersets = new Map<string, string>();
   const normalize = (name: string) => name.trim().toLocaleLowerCase();
 
+  // Handle A -> B -> A revert chains first (where reverted A omits substitutedFor).
+  for (let mIdx = 0; mIdx < exercises.length; mIdx += 1) {
+    const mid = exercises[mIdx]!;
+    if (dropIds.has(mid.id) || !mid.substitutedFor?.trim()) continue;
+    const targetName = normalize(mid.substitutedFor);
+    let reverted: ExerciseBlock | undefined;
+    for (let rIdx = mIdx + 1; rIdx < exercises.length; rIdx += 1) {
+      const candidate = exercises[rIdx]!;
+      if (!dropIds.has(candidate.id) && !candidate.substitutedFor && normalize(candidate.name) === targetName) {
+        reverted = candidate;
+        break;
+      }
+    }
+    if (!reverted) continue;
+    dropIds.add(mid.id);
+    // Drop any earlier intermediate steps in the same chain (e.g. A -> B -> C -> A).
+    let root: ExerciseBlock | undefined;
+    for (let oIdx = mIdx - 1; oIdx >= 0; oIdx -= 1) {
+      const earlier = exercises[oIdx]!;
+      if (dropIds.has(earlier.id)) continue;
+      if (earlier.substitutedFor && normalize(earlier.substitutedFor) === targetName) {
+        dropIds.add(earlier.id);
+        continue;
+      }
+      if (!earlier.substitutedFor && normalize(earlier.name) === targetName) {
+        root = earlier;
+        break;
+      }
+    }
+    if (root) {
+      const keepRoot = root.sets.length > reverted.sets.length;
+      const survivor = keepRoot ? root : reverted;
+      const loser = keepRoot ? reverted : root;
+      dropIds.add(loser.id);
+      const ss = survivor.supersetId ?? reverted.supersetId ?? mid.supersetId ?? root.supersetId;
+      if (ss && !survivor.supersetId) restoredSupersets.set(survivor.id, ss);
+    } else if (mid.supersetId && !reverted.supersetId) {
+      restoredSupersets.set(reverted.id, mid.supersetId);
+    }
+  }
+
   for (const candidate of exercises) {
-    if (!candidate.substitutedFor?.trim()) continue;
+    if (dropIds.has(candidate.id) || !candidate.substitutedFor?.trim()) continue;
     const targetName = normalize(candidate.substitutedFor);
     const original = exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
     if (!original) continue;

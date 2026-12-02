@@ -128,6 +128,11 @@ export function preserveUneditedDualMetric(segment: ActivitySegment): ActivitySe
   };
 }
 
+/** UI boundary helper: preserves unedited planned metrics on any modified segments returned by bulk status resolvers. */
+export function preserveUneditedDualMetrics(segments: readonly ActivitySegment[]): ActivitySegment[] {
+  return segments.map((segment) => (segment.status === "modified" ? preserveUneditedDualMetric(segment) : segment));
+}
+
 export function resolveUnknownSegments(segments: readonly ActivitySegment[]): ActivitySegment[] {
   return segments.map(segment => segment.status === "unknown"
     ? { ...segment, status: segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" : "completed" }

@@ -50,12 +50,25 @@ export function useWorkoutController(
   const editingWorkout = displayedState.workouts.find((workout) => workout.id === editingWorkoutId && workout.status === "completed") ?? null;
   const displayedWorkout = editingWorkout ?? activeWorkout;
 
-  const closeEditor = useCallback(() => {
+  const closeEditor = useCallback((options?: { skipHistoryRestore?: boolean }) => {
+    const editingId = editingWorkoutIdRef.current;
+    const preEditSnapshot = editedWorkoutSnapshotRef.current;
+    editedWorkoutSnapshotRef.current = null;
     editingWorkoutIdRef.current = null;
+    if (!options?.skipHistoryRestore && editingId && preEditSnapshot) {
+      const latest = liveStateRef.current.workouts.find((item) => item.id === editingId);
+      if (latest && !hasSessionWork(latest, { allowFullySkipped: true })) {
+        applyProjectedUpdate((current) => ({
+          ...current,
+          workouts: current.workouts.map((item) => item.id === editingId ? preEditSnapshot : item),
+        }));
+        toast.info("Restored original workout because all logged work was removed");
+      }
+    }
     setEditingWorkoutId(null);
     setWorkoutOpen(false);
     setQuickLogActivityId(null);
-  }, []);
+  }, [applyProjectedUpdate, liveStateRef]);
 
   const openActiveWorkout = useCallback(() => {
     setEditingWorkoutId(null);
@@ -313,9 +326,7 @@ export function useWorkoutController(
         : finishedState;
     });
     saveRecoveryCopy(next, "workout-complete");
-    setWorkoutOpen(false);
-    setEditingWorkoutId(null);
-    setQuickLogActivityId(null);
+    closeEditor({ skipHistoryRestore: true });
     navigateTab("history");
     toast.success(finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
     return true;
@@ -379,19 +390,6 @@ export function useWorkoutController(
   };
   const leaveEditor = useCallback((info?: LeaveTodayInfo) => {
     const returningToHistory = Boolean(editingWorkoutIdRef.current);
-    const editingId = editingWorkoutIdRef.current;
-    const preEditSnapshot = editedWorkoutSnapshotRef.current;
-    editedWorkoutSnapshotRef.current = null;
-    if (editingId && preEditSnapshot) {
-      const latest = liveStateRef.current.workouts.find((item) => item.id === editingId);
-      if (latest && !hasSessionWork(latest, { allowFullySkipped: true })) {
-        applyProjectedUpdate((current) => ({
-          ...current,
-          workouts: current.workouts.map((item) => item.id === editingId ? preEditSnapshot : item),
-        }));
-        toast.info("Restored original workout because all logged work was removed");
-      }
-    }
     const savedHistoryScroll = historyScrollRef.current;
     historyScrollRef.current = null;
     closeEditor();
@@ -416,7 +414,7 @@ export function useWorkoutController(
         });
       }
     }
-  }, [closeEditor, applyProjectedUpdate, liveStateRef]);
+  }, [closeEditor]);
   const finishEditor = async (updated?: WorkoutSession): Promise<boolean> => {
     if (editingWorkoutId) {
       const candidate = updated ?? displayedWorkout ?? undefined;

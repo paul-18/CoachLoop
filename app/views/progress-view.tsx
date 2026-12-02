@@ -191,27 +191,37 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
   const [exerciseHistoryLimit, setExerciseHistoryLimit] = useState(30);
   useEffect(() => { setExerciseHistoryLimit(30); }, [exerciseHistoryOpen, selectedExercises]);
   const progressPreferencesLoaded = useRef(false);
+  const prevDemoActiveRef = useRef(demoActive);
+  const skipNextPrefsSaveRef = useRef(false);
   useEffect(() => {
+    const exitedDemo = prevDemoActiveRef.current && !demoActive;
+    prevDemoActiveRef.current = demoActive;
+    if (exitedDemo) {
+      progressPreferencesLoaded.current = false;
+    }
+    let loadedExercises: string[] | null = null;
+    if (!progressPreferencesLoaded.current && !demoActive) {
+      skipNextPrefsSaveRef.current = true;
+      try {
+        const saved = JSON.parse(localStorage.getItem("coach-loop-progress") ?? "null") as { exercises?: string[]; range?: "30" | "90" | "180" | "all" } | null;
+        loadedExercises = saved?.exercises?.map((key) => trendSeries.find((series) => series.key === key || series.name === key)?.key ?? "").filter(Boolean).slice(0, 3) ?? null;
+        if (saved?.range && ["30", "90", "180", "all"].includes(saved.range)) setRange(saved.range);
+      } catch { /* Optional preferences never block logging. */ }
+      progressPreferencesLoaded.current = true;
+    }
     setSelectedExercises((current) => {
-      const valid = current.map((key) => trendSeries.find((series) => series.key === key || series.name === key)?.key ?? "").filter(Boolean);
-      if (valid.length) return valid.slice(0, 3);
-      if (!progressPreferencesLoaded.current && !demoActive) {
-        try {
-          const saved = JSON.parse(localStorage.getItem("coach-loop-progress") ?? "null") as { exercises?: string[]; range?: "30" | "90" | "180" | "all" } | null;
-          const savedExercises = saved?.exercises?.map((key) => trendSeries.find((series) => series.key === key || series.name === key)?.key ?? "").filter(Boolean).slice(0, 3) ?? [];
-          if (saved?.range && ["30", "90", "180", "all"].includes(saved.range)) setRange(saved.range);
-          progressPreferencesLoaded.current = true;
-          if (savedExercises.length) return savedExercises;
-        } catch {
-          progressPreferencesLoaded.current = true;
-        }
-      }
-      if (demoActive) progressPreferencesLoaded.current = true;
+      const valid = exitedDemo ? [] : current.map((key) => trendSeries.find((series) => series.key === key || series.name === key)?.key ?? "").filter(Boolean);
+      if (valid.length && !exitedDemo) return valid.slice(0, 3);
+      if (loadedExercises?.length) return loadedExercises;
       return bench ? [bench.key] : [];
     });
   }, [bench, trendSeries, demoActive]);
   useEffect(() => {
     if (!progressPreferencesLoaded.current || demoActive) return;
+    if (skipNextPrefsSaveRef.current) {
+      skipNextPrefsSaveRef.current = false;
+      return;
+    }
     try { localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: selectedExercises, range })); } catch { /* Optional preferences never block logging. */ }
   }, [selectedExercises, range, demoActive]);
 

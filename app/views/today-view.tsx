@@ -1384,7 +1384,7 @@ export function TodayView({
             <small>Copy recent training and goals</small>
           </span>
         </button>
-        <button type="button" className="secondary-action" onClick={onStartBlank}>
+        <button type="button" className="secondary-action" onClick={() => onStartBlank()}>
           <span className="action-icon"><Dumbbell /></span>
           <span>
             <strong>Blank workout</strong>
@@ -1437,7 +1437,7 @@ export function TodayView({
           <div className="template-library-head">
             <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Templates</strong></span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {templates.length > 0 && onUpdateSplitRotation && !demoActive && (
+              {templates.length > 0 && onUpdateSplitRotation && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-xs font-bold text-white/75 hover:bg-white/8 hover:text-white">
                   Split rotation
                 </Button>

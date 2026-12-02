@@ -76,7 +76,7 @@ export const strengthRecords = (state: TrainingState, targetUnit: Unit, sinceDat
             unit: set.unit,
             reps,
             e1rm,
-            display: `${weight} ${set.unit} ${weightModeLabel(set.weightMode)} × ${reps}`,
+            display: `${Number(weight.toFixed(2))} ${set.unit} ${weightModeLabel(set.weightMode)} × ${reps}`,
           },
         });
       }

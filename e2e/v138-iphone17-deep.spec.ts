@@ -19,6 +19,9 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: [], range: "30" }));
+  });
   await page.getByRole("button", { name: "Start blank", exact: true }).click();
   await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Today");
@@ -79,6 +82,15 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "true");
   await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "false");
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "false");
+  // v139: switching back from blank Efforts -> Single and Efforts -> Intervals must work cleanly.
+  await chips.getByRole("button", { name: "Single" }).click();
+  await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "false");
+  await chips.getByRole("button", { name: "Efforts" }).click();
+  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "true");
+  await chips.getByRole("button", { name: "Intervals" }).click();
+  await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "false");
 
   // Trigger Rest Timer and check -15s & +30s controls fit cleanly.
   await page.getByLabel(/actual reps/).first().fill("8");
@@ -88,11 +100,18 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await page.locator(".rest-timer").getByRole("button", { name: "−15s" }).click();
   await expectNoHorizontalOverflow(page, "Workout Editor with Rest Timer");
 
-  // Exit Demo restores real empty session cleanly.
+  // Exit active Demo workout back to Today, change Progress date range in Demo, then Exit Demo to confirm coach-loop-progress is preserved.
+  await page.getByRole("button", { name: "Back to Today" }).click();
+  await expect(page.locator(".mobile-nav")).toBeVisible();
+  await mobileNav.getByRole("tab", { name: "Progress", exact: true }).click();
+  await expect(page.locator("#panel-progress")).toHaveAttribute("data-state", "active");
+  await page.getByRole("group", { name: "Date range" }).getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("button", { name: "Exit demo" }).click();
   await expect(page.locator(".demo-bar")).toBeHidden();
   await expect(page.locator(".workout-header")).toBeHidden();
   await expectNoHorizontalOverflow(page, "After Exit Demo");
+  const savedProgressPrefs = await page.evaluate(() => localStorage.getItem("coach-loop-progress"));
+  expect(savedProgressPrefs).toBe(JSON.stringify({ exercises: [], range: "30" }));
 
   const resizeObserverErrors = consoleErrors.filter((msg) => msg.includes("ResizeObserver"));
   expect(resizeObserverErrors).toEqual([]);
