@@ -74,9 +74,11 @@ export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" |
   if (action === "undo") {
     const last = current < 0 ? session.segments.length - 1 : current - 1;
     if (last >= 0 && !workout.completedAt) {
+      const wasStopped = session.runningSince === null;
       session.segmentElapsedMs = hyroxSegmentElapsed(session, now) + (session.segments[last].splitMs ?? 0);
       session.segments[last].splitMs = null;
-      session.runningSince = session.runningSince === null ? null : now;
+      session.runningSince = wasStopped ? null : now;
+      if (wasStopped) session.paused = true;
       session.endedEarly = false;
     }
   }

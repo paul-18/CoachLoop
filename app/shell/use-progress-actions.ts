@@ -58,8 +58,14 @@ export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrain
         }
       : workout) }));
   };
-  const saveWaist = (entry: WaistEntry) =>
-    setState(current => ({ ...current, waistEntries: [...(current.waistEntries ?? []).filter(e => e.date !== entry.date), entry] }));
+  const saveWaist = (entry: WaistEntry, replaceId?: string) =>
+    setState(current => ({
+      ...current,
+      waistEntries: [
+        ...(current.waistEntries ?? []).filter(e => e.id !== entry.id && e.id !== replaceId && e.date !== entry.date),
+        entry,
+      ],
+    }));
   const updateLoadIncrement = (key: string, value: number) =>
     setState(current => ({ ...current, loadIncrements: { ...current.loadIncrements, [key]: { value, updatedAt: new Date().toISOString() } } }));
   const saveMuscleMapping = (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => {

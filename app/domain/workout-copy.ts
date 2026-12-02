@@ -10,24 +10,42 @@ function collapseTemporaryGymSwaps(
   blockOrder: WorkoutSession["blockOrder"],
 ): { exercises: ExerciseBlock[]; blockOrder: WorkoutSession["blockOrder"] } {
   const dropIds = new Set<string>();
+  const clearSwapMetaIds = new Set<string>();
   const restoredSupersets = new Map<string, string>();
   const normalize = (name: string) => name.trim().toLocaleLowerCase();
 
   for (const candidate of exercises) {
-    if (candidate.substitutionReason !== "gym_busy" || !candidate.substitutedFor?.trim()) continue;
+    if (!candidate.substitutedFor?.trim()) continue;
     const targetName = normalize(candidate.substitutedFor);
     const original = exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
     if (!original) continue;
-    dropIds.add(candidate.id);
-    if (candidate.supersetId && !original.supersetId) {
-      restoredSupersets.set(original.id, candidate.supersetId);
+    if (candidate.substitutionReason === "gym_busy") {
+      dropIds.add(candidate.id);
+      if (candidate.supersetId && !original.supersetId) {
+        restoredSupersets.set(original.id, candidate.supersetId);
+      }
+    } else {
+      // Permanent plan_change (or legacy untyped swap): keep the replacement as the new exercise and drop the skipped original.
+      dropIds.add(original.id);
+      clearSwapMetaIds.add(candidate.id);
+      if (original.supersetId && !candidate.supersetId) {
+        restoredSupersets.set(candidate.id, original.supersetId);
+      }
     }
   }
-  if (!dropIds.size) return { exercises, blockOrder };
+  if (!dropIds.size && !clearSwapMetaIds.size) return { exercises, blockOrder };
   return {
     exercises: exercises
       .filter((ex) => !dropIds.has(ex.id))
-      .map((ex) => (restoredSupersets.has(ex.id) ? { ...ex, supersetId: restoredSupersets.get(ex.id) } : ex)),
+      .map((ex) => {
+        const next = { ...ex };
+        if (restoredSupersets.has(ex.id)) next.supersetId = restoredSupersets.get(ex.id);
+        if (clearSwapMetaIds.has(ex.id)) {
+          delete next.substitutedFor;
+          delete next.substitutionReason;
+        }
+        return next;
+      }),
     blockOrder: blockOrder.filter((block) => !(block.type === "exercise" && dropIds.has(block.id))),
   };
 }

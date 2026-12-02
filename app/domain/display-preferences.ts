@@ -27,7 +27,6 @@ export const PROGRESS_SECTION_OPTIONS = [
   { id: "trends", label: "Exercise trends" }, { id: "benchmarks", label: "Pinned benchmarks" },
   { id: "activities", label: "Activity histories" }, { id: "waist", label: "Waist tracking" },
   { id: "monthly", label: "Monthly review" }, { id: "calendar", label: "Training calendar" },
-  { id: "records", label: "Exercise records" },
 ] as const;
 export type ProgressSection = (typeof PROGRESS_SECTION_OPTIONS)[number]["id"];
 export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = ["weekly", "coverage", "bodyweight", "trends"];

@@ -19,11 +19,12 @@ export function useWorkoutController(
   pushEditorHistory?: (viewContext?: MainView) => void,
   _queuePendingScroll?: (top: number | null) => void,
 ) {
-  const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef, demoActive } = persistence;
+  const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef } = persistence;
   const [workoutOpen, setWorkoutOpen] = useState(false);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const editingWorkoutIdRef = useRef<string | null>(null);
   editingWorkoutIdRef.current = editingWorkoutId;
+  const editedWorkoutSnapshotRef = useRef<WorkoutSession | null>(null);
   const historyScrollRef = useRef<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importMode, setImportMode] = useState<"single" | "week" | "template">("single");
@@ -109,7 +110,6 @@ export function useWorkoutController(
   };
 
   const saveAsTemplate = (idOrWorkout: string | WorkoutSession) => {
-    if (demoActive) { toast.error("Exit demo before saving a template"); return; }
     const source = typeof idOrWorkout === "string"
       ? liveStateRef.current.workouts.find((item) => item.id === idOrWorkout)
       : idOrWorkout;
@@ -154,7 +154,7 @@ export function useWorkoutController(
   };
 
   const saveTemplatesBatch = async (workouts: WorkoutSession[], options?: { addToSplit?: boolean }) => {
-    if (demoActive) { throw new Error("Exit demo before saving templates."); }
+
     if (!workouts.length) return;
     const now = new Date().toISOString();
     const templates = workouts.map((workout, index) => ({
@@ -186,7 +186,7 @@ export function useWorkoutController(
   };
 
   const queueTemplateForLater = (templateId: string, date = localDate()) => {
-    if (demoActive) { toast.error("Exit demo before queueing a template"); return; }
+
     if (!validMeasurementDate(date)) { toast.error("Choose a valid date"); return; }
     const snapshot = liveStateRef.current;
     const template = snapshot.workouts.find((item) => item.id === templateId && item.status === "planned" && item.isTemplate);
@@ -211,7 +211,7 @@ export function useWorkoutController(
   };
 
   const updateSplitRotation = (templateIds: string[], lastCompletedTemplateId?: string | null) => {
-    if (demoActive) { toast.error("Exit demo before updating split rotation"); return; }
+
     const now = new Date().toISOString();
     const uniqueIds = [...new Set(templateIds)];
     void commitState((current) => ({
@@ -233,7 +233,7 @@ export function useWorkoutController(
   };
 
   const skipNextSplitDay = () => {
-    if (demoActive) { toast.error("Exit demo before changing split rotation"); return; }
+
     const next = nextSplitTemplate(liveStateRef.current);
     if (!next) return;
     const now = new Date().toISOString();
@@ -247,6 +247,7 @@ export function useWorkoutController(
   const reschedulePlan = (id: string, date: string) => {
     if (!validMeasurementDate(date)) return toast.error("Choose a valid plan date");
     void commitState((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === id && item.status === "planned" ? reschedulePlannedWorkout(item, date, new Date().toISOString()) : item) }))
+      .then(() => toast.success("Planned date updated"))
       .catch(saveFailure);
   };
 
@@ -274,7 +275,17 @@ export function useWorkoutController(
   };
 
   const saveFailure = (error: unknown) => toast.error(`${error instanceof Error ? error.message : "Could not save"}. Your draft is retained; retry when storage is available.`);
-  const startBlank = () => { setQuickLogActivityId(null); const current = liveStateRef.current; void startWorkout(makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec)).catch(saveFailure); };
+  const startBlank = (date?: string) => {
+    setQuickLogActivityId(null);
+    const current = liveStateRef.current;
+    const draft = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec);
+    const useDate = Boolean(date && validMeasurementDate(date) && date <= localDate());
+    if (useDate && date) {
+      draft.date = date;
+      draft.name = `${formatDate(date)} session`;
+    }
+    void startWorkout(draft, useDate ? { preserveDate: true } : undefined).catch(saveFailure);
+  };
   const quickCardio = (type: CardioEntry["activityType"]) => {
     const current = liveStateRef.current;
     const workout = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec, `${makeCardio(type).name} session`);
@@ -357,7 +368,9 @@ export function useWorkoutController(
       toast.error("Finish or discard the active workout first");
       return;
     }
-    if (!liveStateRef.current.workouts.some((item) => item.id === id && item.status === "completed")) return;
+    const target = liveStateRef.current.workouts.find((item) => item.id === id && item.status === "completed");
+    if (!target) return;
+    editedWorkoutSnapshotRef.current = structuredClone(target);
     historyScrollRef.current = window.scrollY;
     setEditingWorkoutId(id);
     setWorkoutOpen(true);
@@ -366,6 +379,19 @@ export function useWorkoutController(
   };
   const leaveEditor = useCallback((info?: LeaveTodayInfo) => {
     const returningToHistory = Boolean(editingWorkoutIdRef.current);
+    const editingId = editingWorkoutIdRef.current;
+    const preEditSnapshot = editedWorkoutSnapshotRef.current;
+    editedWorkoutSnapshotRef.current = null;
+    if (editingId && preEditSnapshot) {
+      const latest = liveStateRef.current.workouts.find((item) => item.id === editingId);
+      if (latest && !hasSessionWork(latest, { allowFullySkipped: true })) {
+        applyProjectedUpdate((current) => ({
+          ...current,
+          workouts: current.workouts.map((item) => item.id === editingId ? preEditSnapshot : item),
+        }));
+        toast.info("Restored original workout because all logged work was removed");
+      }
+    }
     const savedHistoryScroll = historyScrollRef.current;
     historyScrollRef.current = null;
     closeEditor();
@@ -390,7 +416,7 @@ export function useWorkoutController(
         });
       }
     }
-  }, [closeEditor]);
+  }, [closeEditor, applyProjectedUpdate, liveStateRef]);
   const finishEditor = async (updated?: WorkoutSession): Promise<boolean> => {
     if (editingWorkoutId) {
       const candidate = updated ?? displayedWorkout ?? undefined;
@@ -404,6 +430,7 @@ export function useWorkoutController(
         return false;
       }
       await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
+      editedWorkoutSnapshotRef.current = null;
       leaveEditor();
       toast.success("History edit saved");
       return true;
@@ -433,7 +460,7 @@ export function useWorkoutController(
   const replanWorkout = (id: string) => { void replan(id).catch(saveFailure); };
 
   const deleteWorkout = async (id: string, options?: { showUndo?: boolean }): Promise<boolean> => {
-    if (demoActive) { toast.error("Exit demo before deleting a workout"); return false; }
+
     const snapshot = liveStateRef.current;
     const existingIndex = snapshot.workouts.findIndex((workout) => workout.id === id);
     const deleted = existingIndex >= 0 ? snapshot.workouts[existingIndex] : undefined;

@@ -60,6 +60,7 @@ export function equipmentFamily(name: string): EquipmentFamily {
   if (/\b(?:machine|smith|hack squat|leg press|leg extension|leg curl|pec deck|chest[- ]supported|assisted)\b/.test(value)) return "machine";
   if (/\bcable\b|lat pull ?down|push ?down|face pull/.test(value)) return "cable";
   if (/\b(?:barbell|bb)\b|bench press|back squat|front squat|deadlift|overhead press|military press|bent[- ]over row|barbell row/.test(value)) return "barbell";
+  if (/\bweighted\b/.test(value)) return "other";
   if (/\b(?:push[- ]?ups?|pull[- ]?ups?|chin[- ]?ups?|dips?|bodyweight|air squat|plank)\b/.test(value)) return "bodyweight";
   return "other";
 }
@@ -86,11 +87,13 @@ export function substituteExercise(
   const trimmedName = name.trim();
   const sameEquipment = swapPreservesLoad(original.name, trimmedName);
   const targetFamily = equipmentFamily(trimmedName);
-  const originalHadCompleted = original.sets.some((s) => s.completed);
+  const isWeightedBodyweight = /\bweighted\b/i.test(trimmedName);
+  const rootName = original.substitutedFor ?? original.name;
+  const revertsToRoot = trimmedName.toLocaleLowerCase() === rootName.trim().toLocaleLowerCase();
   const replacement = {
     ...makeExercise(unit, original.restSec, trimmedName),
-    substitutedFor: original.substitutedFor ?? original.name,
-    ...(options?.reason ? { substitutionReason: options.reason } : {}),
+    ...(revertsToRoot ? {} : { substitutedFor: rootName }),
+    ...(options?.reason && !revertsToRoot ? { substitutionReason: options.reason } : {}),
     ...(original.supersetId ? { supersetId: original.supersetId } : {}),
     sets: remaining.map((s) => {
       if (sameEquipment) {
@@ -107,7 +110,7 @@ export function substituteExercise(
         });
       }
       const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
-      const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : "total";
+      const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : isWeightedBodyweight ? "added" : "total";
       return makeSet(s.unit ?? unit, {
         plannedReps: s.plannedReps,
         plannedWeight: null,
@@ -126,7 +129,7 @@ export function substituteExercise(
     if (e.id !== id) return e;
     return {
       ...e,
-      ...(e.supersetId && !originalHadCompleted ? { supersetId: undefined } : {}),
+      ...(e.supersetId ? { supersetId: undefined } : {}),
       updatedAt: now,
       sets: e.sets.map(s => s.completed || s.skipped ? s : { ...s, skipped: true, updatedAt: now }),
     };

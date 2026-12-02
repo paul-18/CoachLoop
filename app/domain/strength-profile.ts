@@ -15,11 +15,11 @@ const liftFor = (name: string): ProfileLift | null => {
   return null;
 };
 
-export function strengthProfile(state: TrainingState, unit: Unit, days = 42) {
+export function strengthProfile(state: TrainingState, unit: Unit, days = 42, today = localDate()) {
   const results = new Map<ProfileLift, ProfileResult>();
-  const since = localDateDaysEarlier(days - 1);
+  const since = localDateDaysEarlier(days - 1, today);
   for (const workout of state.workouts) {
-    if (workout.status !== "completed" || workout.date < since || workout.date > localDate()) continue;
+    if (workout.status !== "completed" || workout.date < since || workout.date > today) continue;
     for (const exercise of workout.exercises) {
       const lift = liftFor(canonicalExerciseName(exercise.name, state.exerciseAliases));
       if (!lift) continue;

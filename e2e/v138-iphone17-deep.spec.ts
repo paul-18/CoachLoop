@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 402, height: 874 } });
+
+const expectNoHorizontalOverflow = async (page: import("@playwright/test").Page, label: string) => {
+  const dims = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(dims.scrollWidth, `${label}: horizontal overflow (${dims.scrollWidth} > ${dims.clientWidth})`).toBeLessThanOrEqual(dims.clientWidth);
+};
+
+test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate, Custom chips, Rest timer -15s, 0px overflow & 0 ResizeObserver errors", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
+  await expectNoHorizontalOverflow(page, "Today");
+
+  // Enter Demo Mode from Settings -> lands cleanly on Today.
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
+  await expectNoHorizontalOverflow(page, "Settings");
+  await page.getByText("Explore a sample log", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Explore a sample log" }).click();
+  await expect(page.locator(".demo-bar")).toBeVisible();
+  await expect(page.locator("#panel-today")).toHaveAttribute("data-state", "active");
+  await expectNoHorizontalOverflow(page, "Demo Today");
+
+  // Templates & split Edit work interactively in Demo Mode.
+  const splitCard = page.getByLabel("Next workout in split rotation");
+  await expect(splitCard).toBeVisible();
+  await splitCard.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Split rotation" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Check History, Coach, Progress & Calendar in Demo Mode.
+  const mobileNav = page.locator(".mobile-nav");
+  for (const name of ["History", "Coach", "Progress"]) {
+    await mobileNav.getByRole("tab", { name, exact: true }).click();
+    await expect(page.locator(`#panel-${name.toLowerCase()}`)).toHaveAttribute("data-state", "active");
+    await expectNoHorizontalOverflow(page, `Demo ${name}`);
+  }
+
+  // Training Calendar: Today button & past day + Log workout.
+  const calendarDisclosure = page.locator(".training-calendar-disclosure");
+  await calendarDisclosure.locator("summary").click();
+  await expect(calendarDisclosure.getByRole("button", { name: "Today", exact: true })).toBeVisible();
+  await calendarDisclosure.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(calendarDisclosure.getByRole("button", { name: "+ Log workout" })).toBeVisible();
+  await expect(calendarDisclosure.getByRole("button", { name: "+ Log bodyweight" })).toBeVisible();
+  await expectNoHorizontalOverflow(page, "Demo Calendar open");
+
+  // Settings in Demo: Verify saved backup must be disabled.
+  await mobileNav.getByRole("tab", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Verify saved backup" })).toBeDisabled();
+  await expectNoHorizontalOverflow(page, "Demo Settings");
+
+  // Active Workout Editor in Demo: 0px overflow, Custom chips mutual exclusion, Rest timer -15s.
+  await mobileNav.getByRole("tab", { name: "Today", exact: true }).click();
+  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await expect(page.locator(".workout-header")).toBeVisible();
+  await expectNoHorizontalOverflow(page, "Demo Workout Editor");
+
+  // Add Custom activity and verify Single / Intervals / Efforts stay mutually exclusive.
+  await page.getByRole("button", { name: "Add activity" }).click();
+  await page.getByRole("button", { name: "Other activity" }).click();
+  const chips = page.getByRole("group", { name: "Custom activity logging style" });
+  await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
+  await chips.getByRole("button", { name: "Intervals" }).click();
+  await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "false");
+  await chips.getByRole("button", { name: "Efforts" }).click();
+  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "false");
+  await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "false");
+
+  // Trigger Rest Timer and check -15s & +30s controls fit cleanly.
+  await page.getByLabel(/actual reps/).first().fill("8");
+  await page.locator("button.set-check").first().click();
+  await expect(page.locator(".rest-timer")).toBeVisible();
+  await expect(page.locator(".rest-timer").getByRole("button", { name: "−15s" })).toBeVisible();
+  await page.locator(".rest-timer").getByRole("button", { name: "−15s" }).click();
+  await expectNoHorizontalOverflow(page, "Workout Editor with Rest Timer");
+
+  // Exit Demo restores real empty session cleanly.
+  await page.getByRole("button", { name: "Exit demo" }).click();
+  await expect(page.locator(".demo-bar")).toBeHidden();
+  await expect(page.locator(".workout-header")).toBeHidden();
+  await expectNoHorizontalOverflow(page, "After Exit Demo");
+
+  const resizeObserverErrors = consoleErrors.filter((msg) => msg.includes("ResizeObserver"));
+  expect(resizeObserverErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

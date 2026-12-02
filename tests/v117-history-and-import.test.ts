@@ -8,8 +8,8 @@ import { exampleSafeImportFitlog, parseFitlog } from "../app/interchange/fitlog"
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-test("v137: APP_RELEASE is v137", () => {
-  assert.equal(APP_RELEASE, "v137");
+test("v138: APP_RELEASE is v138", () => {
+  assert.equal(APP_RELEASE, "v138");
 });
 
 test("v117: safe import example showcases leg press and interval run without segments", () => {

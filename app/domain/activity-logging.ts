@@ -17,7 +17,7 @@ export function sanitizeActivityForTypeChange(
   const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
   const keepEfforts = nextType === "force" || nextType === "other";
   const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType) && nextType !== "force";
-  const keepRoundsDone = nextType === "circuit" || nextType === "grappling";
+  const keepRoundsDone = nextType === "circuit";
   const clearingStructuredWork = (!keepSegments && Boolean(activity.segments?.length))
     || (!keepEfforts && Boolean(activity.efforts?.length))
     || (!keepRoundsDone && (activity.roundsDone ?? 0) > 0);

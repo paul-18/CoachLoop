@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, SquarePen, Trash2 } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, SquarePen, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ import { localDate, type TrainingState, type Unit, type WorkoutSession } from ".
 
 import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { FirstWorkoutNote } from "./first-workout-note";
+import { WorkoutDateDialog } from "./workout-date-dialog";
 
 import { activityStillOpen, performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
@@ -140,7 +141,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
               {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{item.roundsDone} {item.roundsDone === 1 ? "round" : "rounds"} done</strong></div>}
-              {!(["mobility", "soccer", "grappling", "yoga", "water_polo", "circuit"].includes(item.activityType)) && (distance !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Distance</small><strong>{distanceLabel}</strong></div>}
+              {!(["mobility", "soccer", "grappling", "yoga", "water_polo", "circuit", "force"].includes(item.activityType)) && (distance !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Distance</small><strong>{distanceLabel}</strong></div>}
               {!item.skipped && item.activityType === "ruck" && <div><small>Ruck load</small><strong>{item.ruckLoad !== null ? `${item.ruckLoad} ${item.ruckLoadUnit}` : "Not recorded"}</strong></div>}
             </div>
             {item.activityType === "run" && item.intervals && <RunPlan text={item.intervals} />}
@@ -170,6 +171,7 @@ export function HistoryView({
   onReplan,
   onSaveTemplate,
   onDelete,
+  onUpdateWorkout,
   onDismissFirstNote,
   demoActive = false,
 }: {
@@ -181,6 +183,7 @@ export function HistoryView({
   onReplan: (id: string) => void;
   onSaveTemplate?: (id: string) => void;
   onDelete: (id: string) => void;
+  onUpdateWorkout?: (workout: WorkoutSession) => void;
   onDismissFirstNote?: () => void;
   demoActive?: boolean;
 }) {
@@ -189,6 +192,8 @@ export function HistoryView({
   const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "skipped">(initialUi.filter);
   const [expanded, setExpanded] = useState<string | null>(initialUi.expanded);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [dateEditWorkout, setDateEditWorkout] = useState<WorkoutSession | null>(null);
+  const dateEditReturnFocus = useRef<HTMLButtonElement | null>(null);
   const historyOptionsRef = useRef<HTMLButtonElement>(null);
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
   const [exportOpen, setExportOpen] = useState(false);
@@ -286,7 +291,10 @@ export function HistoryView({
                     ) : <HistoryWorkoutDetails workout={workout} unit={state.settings.defaultUnit} state={state} />}
                     <div className="mt-5 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                       {workout.status === "skipped" ? (
-                        <Button size="sm" variant="outline" onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
+                        <>
+                          <Button size="sm" variant="outline" onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
+                          {onUpdateWorkout && <Button size="sm" variant="outline" onClick={(e) => { dateEditReturnFocus.current = e.currentTarget; setDateEditWorkout(workout); }} className="border-white/10 bg-transparent text-white"><Calendar /> Change date</Button>}
+                        </>
                       ) : isWorkoutFullySkipped(workout) ? (
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
@@ -296,10 +304,10 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
-                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => onSaveTemplate(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
+                          {onSaveTemplate && <Button size="sm" variant="outline" onClick={() => onSaveTemplate(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}
-                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{demoActive && <div role="note" className="px-2 py-1.5 text-xs text-white/60">Read-only in Demo mode</div>}{workout.status === "completed" && <DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={() => onSaveTemplate(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem onSelect={() => onSaveTemplate(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
                         <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); deleteButtons.current.get(workout.id)?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>
@@ -312,6 +320,15 @@ export function HistoryView({
         </div>
       ) : (
         <EmptyPanel icon={History} title={search ? "No matching sessions" : "Your history starts here"} text={search ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
+      )}
+      {dateEditWorkout && onUpdateWorkout && (
+        <WorkoutDateDialog
+          workout={dateEditWorkout}
+          open={Boolean(dateEditWorkout)}
+          onOpenChange={(open) => { if (!open) setDateEditWorkout(null); }}
+          onUpdate={(updated) => { onUpdateWorkout(updated); setDateEditWorkout(null); }}
+          returnFocus={dateEditReturnFocus}
+        />
       )}
       {pageControls && <Button variant="outline" onClick={() => historyStart.current?.scrollIntoView({ block: "start", behavior: "instant" })}>Back to history pages</Button>}
     </div>

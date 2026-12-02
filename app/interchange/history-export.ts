@@ -6,6 +6,9 @@ import { hasCompletedActivityWork } from "../domain/completion";
 import { segmentCountLabel } from "../domain/activity-segments";
 const setDescription = (set: TrainingSet) => {
   const weight = performedWeight(set);
+  if (set.loadType === "unrecorded") {
+    return `Weight unrecorded × ${performedReps(set).trim() || "reps unrecorded"}${set.warmup ? " (warm-up)" : ""}`;
+  }
   const load = set.loadType === "bodyweight"
     ? weight !== null && set.weightMode === "added" ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight"
     : weight !== null ? `${weight} ${set.unit}${set.weightMode === "per_hand" ? " each" : set.weightMode === "added" ? " added" : ""}` : "Weight unrecorded";
@@ -39,8 +42,13 @@ export function exportCompletedHistory(state: TrainingState, filter: { from?: st
       if (groups.length) items.push(`${exercise.name}: ${groups.map(({ label, count }) => `${label}${count > 1 ? ` (${count} sets)` : ""}`).join("; ")}`);
     }
     for (const activity of (filter.exercise ? [] : workout.cardio).filter(hasCompletedActivityWork)) {
+      const distKm = performedDistance(activity);
+      const distanceText = distKm === null ? null
+        : activity.activityType === "swim" || activity.activityType === "row"
+          ? `${formatMeasure(distKm * 1000)} m`
+          : `${formatMeasure(distKm)} km`;
       const details = [
-        performedDistance(activity) !== null ? `${formatMeasure(performedDistance(activity)!)} km` : null,
+        distanceText,
         performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null,
         (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null,
         activity.segments?.length ? segmentCountLabel(activity.segments) : null,

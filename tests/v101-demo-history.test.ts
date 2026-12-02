@@ -23,18 +23,20 @@ test("demo history is a fresh two-week log relative to the date it is opened", (
   const today = "2026-10-11";
   const first = validatedState(buildDemoState(today));
   const second = validatedState(buildDemoState(today));
-  const dates = first.workouts.map(workout => workout.date).sort();
+  const completed = first.workouts.filter((w) => w.status === "completed");
+  const dates = completed.map(workout => workout.date).sort();
   assert.ok(dates.every(date => date >= daysBefore(today, 13) && date <= today));
   assert.ok(dates.some(date => date <= daysBefore(today, 7)));
   assert.ok(dates.length < 14);
   assert.ok(new Set(dates).size === dates.length);
-  assert.ok(first.workouts.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /easy/i.test(activity.name)))));
-  assert.ok(first.workouts.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /tempo|interval|fast/i.test(`${activity.name} ${activity.intervals}`)))));
-  assert.ok(first.workouts.some(workout => workout.cardio.some(activity => activity.activityType === "ruck" && activity.completed && activity.ruckLoad && activity.actualDistanceKm && activity.actualDurationMin)));
-  assert.ok(first.workouts.filter(workout => workout.exercises.some(exercise => exercise.sets.some(set => set.completed))).length >= 3);
-  assert.ok(first.workouts.some(workout => workout.cardio.some(activity => activity.activityType === "mobility" && activity.completed)));
-  for (const workout of first.workouts) {
+  assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /easy/i.test(activity.name)))));
+  assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /tempo|interval|fast/i.test(`${activity.name} ${activity.intervals}`)))));
+  assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "ruck" && activity.completed && activity.ruckLoad && activity.actualDistanceKm && activity.actualDurationMin)));
+  assert.ok(completed.filter(workout => workout.exercises.some(exercise => exercise.sets.some(set => set.completed))).length >= 3);
+  assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "mobility" && activity.completed && activity.mobilityMoves.length > 0)));
+  for (const workout of completed) {
     for (const activity of workout.cardio) {
+      if (activity.effort) assert.ok(/^\d+(?:\.\d+)?$/.test(activity.effort), `Demo effort must be numeric RPE, got: ${activity.effort}`);
       if (activity.activityType !== "run" && activity.activityType !== "ruck") continue;
       if (!activity.actualDistanceKm || !activity.actualDurationMin) continue;
       const pace = activity.actualDurationMin / activity.actualDistanceKm;
@@ -42,7 +44,14 @@ test("demo history is a fresh two-week log relative to the date it is opened", (
     }
   }
   assert.notEqual(first.workouts[0]?.id, second.workouts[0]?.id);
-  assert.equal(first.workouts.every(workout => workout.status === "completed"), true);
+  // Showcase coverage: planned workouts, templates + split rotation, skipped session, deadlift, HYROX, circuit, waist, benchmarks
+  assert.ok(first.workouts.some(w => w.status === "planned" && !w.isTemplate));
+  assert.ok(first.workouts.some(w => w.isTemplate));
+  assert.ok((first.settings.splitRotation?.templateIds.length ?? 0) >= 3);
+  assert.ok(first.workouts.some(w => w.status === "skipped"));
+  assert.ok(completed.some(w => Boolean(w.hyrox)));
+  assert.ok((first.waistEntries?.length ?? 0) >= 2);
+  assert.ok((first.benchmarks?.length ?? 0) >= 2);
 });
 
 test("demo strength names are recognized and coverage is uneven", () => {

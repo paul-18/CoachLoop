@@ -15,17 +15,17 @@ export function resumeWorkoutState(state: TrainingState, id: string): TrainingSt
 
 export function startWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString(), today = localDate(), timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", options?: { preserveDate?: boolean }): TrainingState {
   if (state.workouts.some(w => w.status === "active" && w.id !== workout.id)) throw new Error("Finish or discard the active workout first");
-  const wasPlanned = workout.status === "planned";
-  const replaceDate = wasPlanned && !options?.preserveDate;
+  const existing = state.workouts.find(w => w.id === workout.id);
+  const wasSavedPlan = Boolean(existing && existing.status === "planned");
+  const replaceDate = workout.status === "planned" && !options?.preserveDate;
   const active: WorkoutSession = {
     ...workout, date: replaceDate ? today : workout.date,
     timezone: replaceDate ? timezone : workout.timezone,
     status: "active", startedAt: workout.startedAt ?? now, completedAt: null,
     skippedAt: null, skipReason: "", updatedAt: now,
-    ...(wasPlanned ? { startedFromPlan: true, originPlannedDate: workout.originPlannedDate ?? workout.date } : {}),
+    ...(wasSavedPlan ? { startedFromPlan: true, originPlannedDate: workout.originPlannedDate ?? workout.date } : {}),
   };
-  const exists = state.workouts.some(w => w.id === active.id);
-  return { ...state, workouts: exists ? state.workouts.map(w => w.id === active.id ? active : w) : [active, ...state.workouts], activeWorkoutId: active.id };
+  return { ...state, workouts: existing ? state.workouts.map(w => w.id === active.id ? active : w) : [active, ...state.workouts], activeWorkoutId: active.id };
 }
 
 export function finishWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString()): TrainingState {
@@ -78,10 +78,13 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
   if (!target.startedFromPlan) {
     return { state: discardWorkoutState(state, id), restoredPlan: false };
   }
+  const dropReplacementIds = new Set(target.exercises.filter(ex => Boolean(ex.substitutedFor?.trim())).map(ex => ex.id));
   const restored: WorkoutSession = {
     ...target,
     status: "planned",
     date: target.originPlannedDate ?? target.date,
+    notes: "",
+    sessionRpe: "",
     startedAt: null,
     completedAt: null,
     skippedAt: null,
@@ -89,23 +92,29 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
     startedFromPlan: undefined,
     originPlannedDate: undefined,
     updatedAt: now,
-    exercises: target.exercises.map(exercise => ({
-      ...exercise,
-      sets: exercise.sets.map(set => ({
-        ...set,
-        actualReps: "",
-        actualWeight: null,
-        rpe: "",
-        rir: "",
-        completed: false,
-        skipped: false,
-        completedAsPlanned: false,
+    blockOrder: target.blockOrder.filter(block => !(block.type === "exercise" && dropReplacementIds.has(block.id))),
+    exercises: target.exercises
+      .filter(exercise => !dropReplacementIds.has(exercise.id))
+      .map(exercise => ({
+        ...exercise,
+        notes: "",
+        sets: exercise.sets.map(set => ({
+          ...set,
+          actualReps: "",
+          actualWeight: null,
+          rpe: "",
+          rir: "",
+          notes: "",
+          completed: false,
+          skipped: false,
+          completedAsPlanned: false,
+          updatedAt: now,
+        })),
         updatedAt: now,
       })),
-      updatedAt: now,
-    })),
     cardio: target.cardio.map(activity => ({
       ...activity,
+      notes: "",
       actualDurationMin: null,
       actualDistanceKm: null,
       averageHr: null,

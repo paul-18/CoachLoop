@@ -1,6 +1,6 @@
 import type { ActivityEffort, CardioEntry, ExerciseBlock, TrainingSet, WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
-import { segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
+import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export const hasCompletedActivityWork = (activity: CardioEntry) => !activity.skipped && (activity.segments?.length
   ? activity.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
@@ -195,22 +195,24 @@ export const activityStillOpen = (activity: CardioEntry) => {
 
 export function supersetGroupExercises(workout: WorkoutSession, supersetId?: string): ExerciseBlock[] {
   if (!supersetId) return [];
+  const swappedOut = swappedOriginalExerciseMap(workout);
   const byId = new Map(workout.exercises.map(exercise => [exercise.id, exercise]));
   const ordered = normalizedBlockOrder(workout)
     .filter(block => block.type === "exercise")
     .map(block => byId.get(block.id))
-    .filter((exercise): exercise is ExerciseBlock => Boolean(exercise && exercise.supersetId === supersetId));
+    .filter((exercise): exercise is ExerciseBlock => Boolean(exercise && exercise.supersetId === supersetId && !swappedOut.has(exercise.id)));
   return ordered.length >= 2 ? ordered : [];
 }
 
 /** Assigns A1/A2, B1/B2 labels to exercises that share a supersetId with at least one other exercise. */
 export function supersetLabels(workout: WorkoutSession): Map<string, string> {
   const labels = new Map<string, string>();
+  const swappedOut = swappedOriginalExerciseMap(workout);
   const byId = new Map(workout.exercises.map(exercise => [exercise.id, exercise]));
   const orderedExercises = normalizedBlockOrder(workout)
     .filter(block => block.type === "exercise")
     .map(block => byId.get(block.id))
-    .filter((exercise): exercise is ExerciseBlock => Boolean(exercise));
+    .filter((exercise): exercise is ExerciseBlock => Boolean(exercise && !swappedOut.has(exercise.id)));
   const counts = new Map<string, number>();
   for (const exercise of orderedExercises) {
     if (exercise.supersetId) counts.set(exercise.supersetId, (counts.get(exercise.supersetId) ?? 0) + 1);
@@ -549,7 +551,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
     cardio: workout.cardio.map((activity) => {
       if (!chosen.has(activity.id) || activity.skipped) return activity;
       if (activity.segments?.length) {
-        const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? { ...segment, status: "modified" as const } : segment);
+        const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? preserveUneditedDualMetric({ ...segment, status: "modified" as const }) : segment);
         const completed = segments.every(segment => segment.status !== "unknown");
         const segmentsHaveDurationTarget = segments.some(segment => segment.plannedDurationSec != null);
         const segmentsHaveDistanceTarget = segments.some(segment => segment.plannedDistanceM != null);
@@ -565,7 +567,13 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
         };
       }
       if (activity.efforts?.length) {
-        const efforts = activity.efforts.map((effort) => !effort.completed && effortHasTypedActual(effort) ? { ...effort, completed: true } : effort);
+        const efforts = activity.efforts.map((effort) => !effort.completed && effortHasTypedActual(effort) ? {
+          ...effort,
+          actualDistanceM: effort.actualDistanceM ?? effort.plannedDistanceM,
+          actualDurationSec: effort.actualDurationSec ?? effort.plannedDurationSec,
+          actualLoad: effort.actualLoad ?? effort.plannedLoad,
+          completed: true,
+        } : effort);
         return { ...activity, efforts, completed: efforts.length > 0 && efforts.every((effort) => effort.completed), completedAsPlanned: false };
       }
       return {

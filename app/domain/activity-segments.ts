@@ -116,20 +116,28 @@ export function segmentGroupProgress(segments: readonly ActivitySegment[]) {
   return { roundsDone, roundsTotal: iterations.size, ...segmentCounts(segments) };
 }
 
+/** Preserves the unedited planned distance or duration when only one metric of a dual-target segment is modified. */
+export function preserveUneditedDualMetric(segment: ActivitySegment): ActivitySegment {
+  const hasActualDur = segment.actualDurationSec != null;
+  const hasActualDist = segment.actualDistanceM != null;
+  if (!hasActualDur && !hasActualDist) return segment;
+  return {
+    ...segment,
+    actualDurationSec: hasActualDur ? segment.actualDurationSec : (segment.plannedDurationSec ?? null),
+    actualDistanceM: segment.kind === "rest" ? null : (hasActualDist ? segment.actualDistanceM : (segment.plannedDistanceM ?? null)),
+  };
+}
+
 export function resolveUnknownSegments(segments: readonly ActivitySegment[]): ActivitySegment[] {
-  return segments.map(segment => {
-    if (segment.status !== "unknown") return segment;
-    const status = segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" as const : "completed" as const;
-    return { ...segment, status };
-  });
+  return segments.map(segment => segment.status === "unknown"
+    ? { ...segment, status: segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" : "completed" }
+    : segment);
 }
 
 export function completeSegmentGroup(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
-  return segments.map(segment => {
-    if (segment.groupId !== groupId || segment.status !== "unknown") return segment;
-    const status = segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" as const : "completed" as const;
-    return { ...segment, status };
-  });
+  return segments.map(segment => segment.groupId === groupId && segment.status === "unknown"
+    ? { ...segment, status: segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" : "completed" }
+    : segment);
 }
 
 export type SegmentUnit = { key: string; groupId: string | null; iteration: number | null; segments: ActivitySegment[] };
@@ -150,11 +158,9 @@ export function segmentUnits(segments: readonly ActivitySegment[]): SegmentUnit[
 
 /** Complete unknown segments of ONE iteration of a group only (v109 round/set Done). Other iterations, other groups, and skips are untouched. Typed actuals become Measured, the rest complete as prescribed. */
 export function completeSegmentGroupIteration(segments: readonly ActivitySegment[], groupId: string, iteration: number | null): ActivitySegment[] {
-  return segments.map(segment => {
-    if (segment.groupId !== groupId || (segment.iteration ?? null) !== iteration || segment.status !== "unknown") return segment;
-    const status = segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" as const : "completed" as const;
-    return { ...segment, status };
-  });
+  return segments.map(segment => segment.groupId === groupId && (segment.iteration ?? null) === iteration && segment.status === "unknown"
+    ? { ...segment, status: segment.actualDurationSec != null || segment.actualDistanceM != null ? "modified" : "completed" }
+    : segment);
 }
 
 /** Repeating a pattern replaces the pattern rows with fresh copies, so a pattern row that already carries entered actuals or a confirmed state would lose that data. Refuse instead of destroying it. */
@@ -165,12 +171,16 @@ export function repeatPatternError(pattern: readonly ActivitySegment[]): string 
   return null;
 }
 
-/** v111 one-tap repeat helper: clones the first iteration of groupId with fresh IDs and next iteration number. */
-function cloneNextGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
+/** v111 one-tap repeat helper: clones the pattern iteration of groupId with fresh IDs and next iteration number. */
+function cloneNextGroupIteration(segments: readonly ActivitySegment[], groupId: string, preferEditablePattern = false): ActivitySegment[] {
   const group = segments.filter(segment => segment.groupId === groupId);
   if (!group.length) throw new Error("That group has no segments to repeat.");
-  const firstIteration = Math.min(...group.map(segment => segment.iteration ?? 1));
-  const pattern = group.filter(segment => (segment.iteration ?? 1) === firstIteration);
+  const iterations = [...new Set(group.map(segment => segment.iteration ?? 1))].sort((a, b) => a - b);
+  const firstIteration = iterations[0] ?? 1;
+  const targetIter = preferEditablePattern
+    ? (iterations.find(iter => group.some(s => (s.iteration ?? 1) === iter && s.status === "unknown" && !segmentHasTypedActual(s))) ?? firstIteration)
+    : firstIteration;
+  const pattern = group.filter(segment => (segment.iteration ?? 1) === targetIter);
   const nextIteration = Math.max(...group.map(segment => segment.iteration ?? 1)) + 1;
   if (nextIteration > 50) throw new Error("A repeated block can have at most 50 repetitions.");
   if (segments.length + pattern.length > 100) throw new Error("A repeated block can create at most 100 segments.");
@@ -223,7 +233,7 @@ export function completeActivity(activity: CardioEntry): CardioEntry {
   const hasSegments = Boolean(activity.segments?.length);
   const segments = hasSegments ? activity.segments!.map(segment => segment.status !== "unknown" ? segment
     : segment.actualDurationSec != null || segment.actualDistanceM != null
-      ? { ...segment, status: "modified" as const }
+      ? preserveUneditedDualMetric({ ...segment, status: "modified" as const })
       : { ...segment, status: "completed" as const }) : activity.segments;
   const next = hasSegments ? { ...activity, segments } : activity;
   const allAsPrescribed = hasSegmentPrescription(activity)
@@ -396,7 +406,7 @@ export function summarizeSegmentsToPlanLine(segments: readonly ActivitySegment[]
 }
 
 export function addGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
-  const added = cloneNextGroupIteration(segments, groupId);
+  const added = cloneNextGroupIteration(segments, groupId, true);
   let lastGroupIndex = -1;
   segments.forEach((segment, idx) => {
     if (segment.groupId === groupId) lastGroupIndex = idx;

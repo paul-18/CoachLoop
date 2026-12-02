@@ -24,7 +24,19 @@ export function AppScreens({ model }: { model: ShellModel }) {
   const { view, navigateTab, returnTabToTop, openSettingsSection, openTrainingCalendar, calendarRequest, consumeCalendarRequest, bodyweightPromptOpen, setBodyweightPromptOpen, settingsSection, consumeSettingsSection } = navigation;
   const { lastImportId, setLastImportId, deleteWorkout, openCoach, openImport, activeChoices, resumeWorkout, openActiveWorkout, closeEditor, workoutOpen, editingWorkoutId, displayedWorkout, activeWorkout, setHyroxOpen, startBlank, quickCardio, startPlannedWorkout, saveAsTemplate, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, reschedulePlan, setSkipWorkoutId, editWorkout, repeatWorkout, replanWorkout } = workouts;
   const [sampleOpen, setSampleOpen] = useState(false);
-  const leaveDemo = () => { exitDemo(); closeEditor(); setSampleOpen(false); };
+  const startDemo = () => {
+    enterDemo();
+    closeEditor();
+    setHyroxOpen(false);
+    setSampleOpen(false);
+    navigateTab("today");
+  };
+  const leaveDemo = () => {
+    exitDemo();
+    closeEditor();
+    setHyroxOpen(false);
+    setSampleOpen(false);
+  };
   const dismissFirstNote = () => applyProjectedUpdate(current => ({ ...current, settings: { ...current.settings, firstWorkoutNote: "dismissed" as const }, settingsUpdatedAt: new Date().toISOString() }));
   const { offlineReady, updateReady, release, checkUpdates } = offline;
   const { logBodyweight, deleteBodyweight, updateSettings, changeActivityType, saveWaist, saveMuscleMapping } = progress;
@@ -38,6 +50,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
   }, [view, workoutOpen, editingWorkoutId, closeEditor]);
   useEffect(() => {
     if (workoutOpen || sampleOpen) return;
+    let raf = 0;
     const updateToastTop = () => {
       const panel = document.getElementById(`panel-${view}`);
       const header = panel?.querySelector<HTMLElement>(".mobile-header");
@@ -48,16 +61,23 @@ export function AppScreens({ model }: { model: ShellModel }) {
         document.documentElement.style.removeProperty("--header-toast-top");
       }
     };
-    const raf = requestAnimationFrame(updateToastTop);
+    const scheduleUpdate = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        updateToastTop();
+      });
+    };
+    scheduleUpdate();
     const panel = document.getElementById(`panel-${view}`);
     const header = panel?.querySelector<HTMLElement>(".mobile-header");
-    const observer = typeof ResizeObserver === "undefined" || !header ? null : new ResizeObserver(updateToastTop);
+    const observer = typeof ResizeObserver === "undefined" || !header ? null : new ResizeObserver(scheduleUpdate);
     if (header) observer?.observe(header);
-    window.addEventListener("resize", updateToastTop);
+    window.addEventListener("resize", scheduleUpdate);
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
       observer?.disconnect();
-      window.removeEventListener("resize", updateToastTop);
+      window.removeEventListener("resize", scheduleUpdate);
       document.documentElement.style.removeProperty("--header-toast-top");
     };
   }, [view, workoutOpen, sampleOpen, demoActive, lastImportId]);
@@ -146,7 +166,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
     };
   }, [workoutOpen, view]);
   return (
-      <Tabs value={view} onValueChange={(value) => handleTabChange(value as MainView)} className="min-h-dvh bg-[#10120f] text-white">
+      <Tabs value={view} onValueChange={(value) => handleTabChange(value as MainView)} className="app-shell min-h-dvh w-full max-w-full min-w-0 bg-[#10120f] text-white">
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <aside className="desktop-rail">
           <div className="rail-brand"><AppMark /></div>
@@ -162,15 +182,15 @@ export function AppScreens({ model }: { model: ShellModel }) {
           {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
 
 
-          {!sampleOpen && !workoutOpen && !displayedState.activeWorkoutId && <FirstSteps state={displayedState} view={view} onStarter={() => applyProjectedUpdate(exampleSetupState)} onBlank={() => applyProjectedUpdate(blankStartState)} onRestore={() => openSettingsSection("backup")} onDemo={enterDemo} onSample={() => { navigateTab("today"); setSampleOpen(true); }} />}
+          {!sampleOpen && !workoutOpen && !displayedState.activeWorkoutId && <FirstSteps state={displayedState} view={view} onStarter={() => applyProjectedUpdate(exampleSetupState)} onBlank={() => applyProjectedUpdate(blankStartState)} onRestore={() => openSettingsSection("backup")} onDemo={startDemo} onSample={() => { navigateTab("today"); setSampleOpen(true); }} />}
           
           {(activeChoices.length > 1 || (activeChoices.length > 0 && !displayedState.activeWorkoutId)) && <div role="status" className="m-3 rounded-xl border border-amber-300/25 p-3 text-sm"><p className="font-bold">Choose the workout to resume</p><div className="mt-2 flex flex-wrap gap-2">{activeChoices.map((choice) => <Button key={choice.id} size="sm" variant="outline" onClick={() => { resumeWorkout(choice.id); }}>{choice.name} · {choice.date}</Button>)}</div></div>}
           {localSaveStatus === "error" && !workoutOpen && <div role="alert" className="m-3 rounded-xl border border-red-300/30 bg-red-950/30 p-3 text-sm">Latest changes are not saved on this device.{localSaveError ? ` ${localSaveError}` : ""} <Button size="sm" onClick={() => setLocalSaveRetry((value) => value + 1)}>Retry save</Button></div>}
           <TabsContent id="panel-today" aria-label="Today" value="today"><ViewErrorBoundary onReload={restart} label="Today" resetKey={view}>{sampleOpen ? <SampleWorkoutPreview unit={displayedState.settings.defaultUnit} onClose={() => setSampleOpen(false)} onAdd={demoActive ? undefined : () => { applyProjectedUpdate(addSamplePlan); setSampleOpen(false); }} /> : workoutOpen && !editingWorkoutId && displayedWorkout ? <WorkoutScreen model={model} /> : <TodayView demoActive={demoActive} existingWorkoutRequest={navigation.existingWorkoutRequest} onExistingWorkoutOpened={navigation.consumeExistingWorkoutRequest} state={displayedState} onHyrox={() => setHyroxOpen(true)} onStartBlank={startBlank} onQuickCardio={quickCardio} onImport={() => openImport("single")} onImportTemplates={() => openImport("template")} onCoach={() => openCoach("single")} onResume={openActiveWorkout} onStartPlan={startPlannedWorkout} onSaveTemplate={saveAsTemplate} onQueueTemplate={queueTemplateForLater} onUpdateSplitRotation={updateSplitRotation} onSkipSplitDay={skipNextSplitDay} onDeleteTemplate={deleteWorkout} onDeletePlan={deleteWorkout} onReschedulePlan={reschedulePlan} onSkipPlan={setSkipWorkoutId} onHistory={() => navigateTab("history")} onTrainingCalendar={openTrainingCalendar} onBodyweightLog={() => { setBodyweightPromptOpen(true); navigateTab("progress"); }} onEditGoals={() => openSettingsSection("training-goals")} onOpenBackup={() => openSettingsSection("backup")} onSnoozeBackup={(until) => updateSettings((settings) => ({ ...settings, backupReminderSnoozedUntil: until }))} onRemoveStarter={() => applyProjectedUpdate(removeStarterState)} onUndoBlank={() => applyProjectedUpdate(undoBlankStart)} onDismissCoachingPrompt={() => applyProjectedUpdate(dismissCoachingPrompt)} onOpenCoachingPreferences={() => openSettingsSection("coach-profile")} onDismissFirstNote={dismissFirstNote} syncStatus={syncStatus} updateReady={updateReady} onOpenUpdate={() => navigateTab("settings")} />}</ViewErrorBoundary></TabsContent>
-          <TabsContent id="panel-history" aria-label="History" value="history"><ViewErrorBoundary onReload={restart} label="History" resetKey={view}>{workoutOpen && Boolean(editingWorkoutId) && Boolean(displayedWorkout) ? <WorkoutScreen model={model} /> : <HistoryView existingWorkoutRequest={navigation.existingWorkoutRequest} onExistingWorkoutOpened={navigation.consumeExistingWorkoutRequest} state={displayedState} demoActive={demoActive} onDismissFirstNote={dismissFirstNote} onEdit={editWorkout} onRepeat={repeatWorkout} onReplan={replanWorkout} onSaveTemplate={saveAsTemplate} onDelete={deleteWorkout} />}</ViewErrorBoundary></TabsContent>
+          <TabsContent id="panel-history" aria-label="History" value="history"><ViewErrorBoundary onReload={restart} label="History" resetKey={view}>{workoutOpen && Boolean(editingWorkoutId) && Boolean(displayedWorkout) ? <WorkoutScreen model={model} /> : <HistoryView existingWorkoutRequest={navigation.existingWorkoutRequest} onExistingWorkoutOpened={navigation.consumeExistingWorkoutRequest} state={displayedState} demoActive={demoActive} onDismissFirstNote={dismissFirstNote} onEdit={editWorkout} onRepeat={repeatWorkout} onReplan={replanWorkout} onSaveTemplate={saveAsTemplate} onDelete={deleteWorkout} onUpdateWorkout={workouts.putWorkout} />}</ViewErrorBoundary></TabsContent>
           <TabsContent id="panel-coach" aria-label="Coach" value="coach"><ViewErrorBoundary onReload={restart} label="Coach" resetKey={view}><CoachView state={displayedState} onEditGoals={() => openSettingsSection("training-goals")} onEditProfile={() => openSettingsSection("coach-profile")} onBuild={(kind) => openCoach(kind ?? "single")} onImport={() => openImport("single")} /></ViewErrorBoundary></TabsContent>
-          <TabsContent id="panel-progress" aria-label="Progress" value="progress"><ViewErrorBoundary onReload={restart} label="Progress" resetKey={view}><ProgressView onUpdateSettings={updateSettings} onSaveMuscleMapping={saveMuscleMapping} state={displayedState} calendarRequest={calendarRequest} onCalendarOpened={consumeCalendarRequest} onChangeActivityType={changeActivityType} onLogBodyweight={logBodyweight} onDeleteBodyweight={deleteBodyweight} bodyweightPromptOpen={bodyweightPromptOpen} onBodyweightPromptChange={setBodyweightPromptOpen} onSaveWaist={saveWaist} onOpenWorkoutInHistory={(id) => { navigation.setExistingWorkoutRequest(id); navigation.navigateTab("history"); }} /></ViewErrorBoundary></TabsContent>
-          <TabsContent id="panel-settings" aria-label="Settings" value="settings"><ViewErrorBoundary onReload={restart} label="Settings" resetKey={view}><SettingsView openSection={settingsSection} onSectionOpened={consumeSettingsSection} state={displayedState} canonicalState={state} demoActive={demoActive} onEnterDemo={enterDemo} setState={applyProjectedUpdate} onResolveConflict={resolveConflict} onRestoreBackup={restoreBackup} onReset={resetAll} syncStatus={syncStatus} syncFailure={syncFailure} onRetrySync={retrySync} lastSyncedAt={lastSyncedAt} offlineReady={offlineReady} updateReady={updateReady} updateStatus={offline.updateStatus} release={release} localSaveStatus={localSaveStatus} updateBlocked={demoActive || busy || !!activeWorkout || workoutOpen || localSaveStatus !== "saved"} onCheckUpdates={demoActive ? undefined : checkUpdates} onApplyUpdate={onApplyUpdate} /></ViewErrorBoundary></TabsContent>
+          <TabsContent id="panel-progress" aria-label="Progress" value="progress"><ViewErrorBoundary onReload={restart} label="Progress" resetKey={view}><ProgressView demoActive={demoActive} activeWorkoutId={displayedState.activeWorkoutId} onOpenPlanOnToday={(id) => { navigation.setExistingWorkoutRequest(id); navigateTab("today"); }} onStartWorkoutOnDate={(date) => { navigateTab("today"); startBlank(date); }} onUpdateSettings={updateSettings} onSaveMuscleMapping={saveMuscleMapping} state={displayedState} calendarRequest={calendarRequest} onCalendarOpened={consumeCalendarRequest} onChangeActivityType={changeActivityType} onLogBodyweight={logBodyweight} onDeleteBodyweight={deleteBodyweight} bodyweightPromptOpen={bodyweightPromptOpen} onBodyweightPromptChange={setBodyweightPromptOpen} onSaveWaist={saveWaist} onOpenWorkoutInHistory={(id) => { navigation.setExistingWorkoutRequest(id); navigation.navigateTab("history"); }} /></ViewErrorBoundary></TabsContent>
+          <TabsContent id="panel-settings" aria-label="Settings" value="settings"><ViewErrorBoundary onReload={restart} label="Settings" resetKey={view}><SettingsView openSection={settingsSection} onSectionOpened={consumeSettingsSection} state={displayedState} canonicalState={state} demoActive={demoActive} onEnterDemo={startDemo} setState={applyProjectedUpdate} onResolveConflict={resolveConflict} onRestoreBackup={restoreBackup} onReset={resetAll} syncStatus={syncStatus} syncFailure={syncFailure} onRetrySync={retrySync} lastSyncedAt={lastSyncedAt} offlineReady={offlineReady} updateReady={updateReady} updateStatus={offline.updateStatus} release={release} localSaveStatus={localSaveStatus} updateBlocked={demoActive || busy || !!activeWorkout || workoutOpen || localSaveStatus !== "saved"} onCheckUpdates={demoActive ? undefined : checkUpdates} onApplyUpdate={onApplyUpdate} /></ViewErrorBoundary></TabsContent>
         </main>
 
         {/* No bottom bar during a live workout: the workout header's Back

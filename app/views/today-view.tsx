@@ -29,6 +29,7 @@ import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecov
 import { validMeasurementDate } from "../domain/training-workflow";
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
+import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
@@ -87,7 +88,7 @@ export function ImportWorkoutDialog({
   onOpenExisting,
   listFirst: _listFirst = false,
   initialMode = "single",
-  demoActive = false,
+  demoActive: _demoActive = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -131,16 +132,13 @@ export function ImportWorkoutDialog({
   }, [open, initialMode]);
 
   useEffect(() => {
-    if (preview) setKeepImportedDate(true);
-  }, [preview]);
-
-  useEffect(() => {
     if (!open) return;
     if (!text.trim()) {
       setPreview(null);
       setBatchPreview(null);
       setBatchSkipped([]);
       setError("");
+      setKeepImportedDate(true);
       return;
     }
     let blockCount = 0;
@@ -358,7 +356,7 @@ export function ImportWorkoutDialog({
               ) : (
                 <div key={block.activity.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-4">
                   <p className="min-w-0 font-bold">{block.activity.name}</p>
-                  <label className="mt-2 block text-xs text-white/60">Category<span className="mt-1 block [&>[data-slot=native-select-wrapper]]:w-full"><NativeSelect aria-label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(event) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? { ...item, activityType: event.target.value as CardioEntry["activityType"], loggingStyle: undefined } : item) } : current)} className="h-11 w-full border-white/15 bg-[#20231e] text-white">{(["run", "ruck", "bike", "swim", "water_polo", "row", "walk", "hike", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type.replace("_", " ")}</NativeSelectOption>)}</NativeSelect></span></label>
+                  <label className="mt-2 block text-xs text-white/60">Category<span className="mt-1 block [&>[data-slot=native-select-wrapper]]:w-full"><NativeSelect aria-label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(event) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? sanitizeActivityForTypeChange(item, event.target.value as CardioEntry["activityType"]) : item) } : current)} className="h-11 w-full border-white/15 bg-[#20231e] text-white">{(["run", "ruck", "bike", "swim", "water_polo", "row", "walk", "hike", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type.replace("_", " ")}</NativeSelectOption>)}</NativeSelect></span></label>
                   <p className="mt-1 text-sm text-white/60">
                     {block.activity.plannedDurationMin ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "Duration open"}
                     {block.activity.plannedDistanceKm ? ` · ${formatMeasure(block.activity.plannedDistanceKm)} km` : ""}
@@ -394,11 +392,6 @@ export function ImportWorkoutDialog({
               {duplicateBatchDates && (
                 <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
                   Multiple workouts share a date. Adjust dates below if you meant consecutive days.
-                </p>
-              )}
-              {resolvedMode === "template" && demoActive && (
-                <p role="note" className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100/85">
-                  Saving templates is disabled in Demo mode.
                 </p>
               )}
               {batchWarnings.length > 0 && (
@@ -525,7 +518,7 @@ export function ImportWorkoutDialog({
             <div className="flex w-full justify-end gap-2">
               <Button
                 onClick={() => void applyBatch(resolvedMode === "template" ? "template" : "week")}
-                disabled={saving || batchPreview.length === 0 || invalidBatchDates || (resolvedMode === "template" && demoActive)}
+                disabled={saving || batchPreview.length === 0 || invalidBatchDates}
                 className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
               >
                 {resolvedMode === "template" ? <Save /> : <ClipboardCheck />}
@@ -738,7 +731,11 @@ export function CoachDialog({
                     onClick={() => setOptions((current) => ({
                       ...current,
                       planKind: choice.value,
-                      mode: choice.value === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
+                      mode: choice.value === "templates"
+                        ? "new"
+                        : current.planKind === "templates"
+                          ? (state.settings.lastCoachBriefAt ? "continue" : "new")
+                          : current.mode,
                       days: choice.value === "templates" ? 14 : current.days,
                       since: choice.value === "templates" ? null : current.since,
                       sinceAt: choice.value === "templates" ? null : current.sinceAt,
@@ -958,7 +955,7 @@ export function CoachDialog({
                       <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
                       <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
                     </NativeSelect>
-                    {state.settings.lastCoachBriefAt && <button type="button" onClick={() => setOptions((current) => ({ ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt }))} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+                    {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
                   </label>
                   <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
                   <Button
@@ -1287,7 +1284,7 @@ export function TodayView({
               <Button type="button" size="sm" variant="ghost" onClick={() => setPreviewId(nextSplit.template.id)} className="min-h-11 px-2 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white">
                 Preview
               </Button>
-              {onUpdateSplitRotation && !demoActive && (
+              {onUpdateSplitRotation && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white">
                   Edit
                 </Button>
@@ -1501,7 +1498,7 @@ export function TodayView({
                         Preview
                       </Button>
                       <div className="ml-auto flex shrink-0 items-center gap-0.5">
-                        {onUpdateSplitRotation && !demoActive && (
+                        {onUpdateSplitRotation && (
                           <>
                             <Button
                               type="button"

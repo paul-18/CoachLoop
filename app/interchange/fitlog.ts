@@ -815,7 +815,7 @@ function parseSegmentDistance(value: string, line: number): number | null {
   return distance;
 }
 
-type FitlogV2Activity = { mode: "summary" | "segments" | null; modeLine: number; line: number; explicitType: boolean; segments: ActivitySegment[] };
+type FitlogV2Activity = { mode: "summary" | "segments" | null; modeLine: number; line: number; explicitType: boolean; effortCount: number; segments: ActivitySegment[] };
 type RepeatPattern = { count: number; line: number; pattern: ActivitySegment[] };
 
 /** Shared segmented parser: v3 extends v2 (labels + post-session rejections), it does not copy it. */
@@ -852,7 +852,7 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     }
     if (command === "CARDIO" || command === "MOBILITY") {
       inExercise = false;
-      current = { mode: null, modeLine: line.number, line: line.number, explicitType: false, segments: [] };
+      current = { mode: null, modeLine: line.number, line: line.number, explicitType: false, effortCount: 0, segments: [] };
       specs.push(current);
     } else if (command === "SUPERSET") {
       if (version !== 3) throw new Error(`Line ${line.number}: SUPERSET is supported in FITLOG version 3.`);
@@ -862,6 +862,7 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
       exerciseSupersets.set(exerciseIndex, fields[1].toLowerCase());
     } else if (command === "EFFORT" && current) {
       if (current.mode === "segments") throw new Error(`Line ${line.number}: EFFORT lines cannot be combined with MODE|segments; use MODE|summary or omit MODE.`);
+      current.effortCount += 1;
     } else if (command === "TYPE" && current) {
       const type = (fields[1] ?? "").toLowerCase().replace(/[ -]/g, "_");
       if (!["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"].includes(type)) throw new Error(`Line ${line.number}: TYPE: choose a supported activity such as run, water_polo, circuit, or ruck`);
@@ -916,7 +917,7 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
   }
   if (repeat) throw new Error(`Line ${repeat.line}: REPEAT is missing ENDREPEAT.`);
   for (const spec of specs) {
-    if (spec.mode === null) throw new Error(`Line ${spec.modeLine}: every activity in FITLOG version ${version} needs MODE|summary or MODE|segments.`);
+    if (spec.mode === null && spec.effortCount === 0) throw new Error(`Line ${spec.modeLine}: every activity in FITLOG version ${version} needs MODE|summary or MODE|segments.`);
     if (spec.mode === "summary" && spec.segments.length) throw new Error(`Line ${spec.modeLine}: MODE|summary cannot contain SEGMENT lines.`);
     if (spec.mode === "segments" && !spec.segments.length) throw new Error(`Line ${spec.modeLine}: MODE|segments requires at least one SEGMENT line.`);
     const kinds = new Set(spec.segments.map(segment => segment.kind));
