@@ -41,7 +41,7 @@ const setSchema = z.object({
 const exerciseSchema = z.object({
   id: identifier, name: shortText, restSec: restSecNumber, notes: noteText,
   coachNotes: noteText, sets: z.array(setSchema).max(500), deletedSetIds: stringArray.optional(),
-  updatedAt: timestamp, substitutedFor: shortText.optional(), substitutionReason: z.enum(["gym_busy", "plan_change"]).optional(), supersetId: identifier.optional(),
+  updatedAt: timestamp, substitutedFor: shortText.optional(), substitutedForId: identifier.optional(), substitutionReason: z.enum(["gym_busy", "plan_change"]).optional(), supersetId: identifier.optional(),
 }).passthrough();
 const moveSchema = z.object({ id: identifier, name: shortText, prescription: shortText }).passthrough();
 const effortSchema = z.object({
@@ -97,7 +97,7 @@ const workoutSchema = z.object({
   notes: noteText, coachNotes: z.string().max(10000).optional(), sessionRpe: shortText,
   source: z.enum(["manual", "fitlog", "repeat", "history"]),
   importWarnings: z.array(noteText).max(200).optional(), importFingerprint: shortText.optional(),
-  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
+  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), originBlockIds: stringArray.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
 const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText, equipment: shortText.optional(), timeAvailable: shortText.optional() });
 const conflictSchema = z.object({
@@ -126,7 +126,6 @@ export const storedStateBoundary = z.object({
   }),
   settings: z.object({
     colorTheme: z.enum(COLOR_THEMES.map(theme => theme.id) as [ColorTheme, ...ColorTheme[]]).optional(),
-    portraitLock: z.boolean().optional(),
     restTimerSound: z.boolean().optional(),
     restTimerVisualCue: z.boolean().optional(),
     splitRotation: z.object({
@@ -135,12 +134,12 @@ export const storedStateBoundary = z.object({
       updatedAt: timestamp.optional(),
     }).optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
-    progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar", "records"])).refine(values => new Set(values).size === values.length).optional(),
+    progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),
     defaultWeightStepLb: finite.nonnegative().max(1000).optional(), defaultWeightStepKg: finite.nonnegative().max(500).optional(),
-    lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(), installedHintDismissed: z.boolean(),
+    lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(),
     coachCheckIn: checkInSchema, lastCoachBriefAt: timestamp.nullable(),
     welcomeChoice: z.enum(["starter", "blank"]).optional(),
     firstWorkoutNote: z.enum(["show", "dismissed"]).optional(),
@@ -152,16 +151,16 @@ export const storedStateBoundary = z.object({
 
 /** Before normalization, allow missing legacy optional fields, but never malformed nesting. */
 const legacyStateBoundary = z.object({
-  version: z.literal(1), evidenceVersion: z.union([z.literal(1), z.literal(2)]).optional(), goals: z.array(noteText).max(200),
+  version: z.literal(1), evidenceVersion: z.union([z.literal(1), z.literal(2)]).optional(), goals: z.array(noteText).max(200).optional(),
   workouts: z.array(z.object({
     id: identifier, date, exercises: z.array(z.object({
       id: identifier, name: shortText, sets: z.array(z.object({
         id: identifier, plannedReps: shortText, actualReps: shortText,
         plannedWeight: loadNumber, actualWeight: loadNumber,
         completed: z.boolean(), rpe: shortText, rir: shortText,
-      }).passthrough()).max(500),
-    }).passthrough()).max(200),
-    cardio: z.array(z.object({ id: identifier }).passthrough()).max(200),
+      }).passthrough()).max(500).optional(),
+    }).passthrough()).max(200).optional(),
+    cardio: z.array(z.object({ id: identifier }).passthrough()).max(200).optional(),
   }).passthrough()).max(5000),
 }).passthrough();
 

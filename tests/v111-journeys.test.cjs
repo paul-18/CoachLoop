@@ -323,7 +323,7 @@ test('v111: swim set rows are distinct title/status/action blocks, micro-counter
     button('Repeat this set', footerAfter).click();
     await until(async () => (await storedActivity(storage)).segments.length === 7, 'one more set appended');
     const saved = await storedActivity(storage);
-    assert.deepEqual(saved.segments.slice(5).map(s => s.iteration), [3, 3], 'appended set is iteration 3');
+    assert.deepEqual(saved.segments.filter(s => s.groupId).slice(-2).map(s => s.iteration), [3, 3], 'appended set is iteration 3');
     assert.match(cssRule('.activity-stepper-unit'), /display:\s*grid/, 'set rows are grid blocks, not inline runs');
     assert.match(cssRule('.activity-stepper-unit'), /gap:\s*8px/, 'set rows have a real gap');
     assert.match(cssRule('.activity-stepper-unit'), /padding:\s*10px/, 'set rows have real padding');

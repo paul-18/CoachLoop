@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
-import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
+import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
@@ -42,6 +42,7 @@ export function useWorkoutController(
     setCoachOpen(true);
   };
   const [lastImportId, setLastImportId] = useState<string | null>(null);
+  const finishingRef = useRef(false);
   const [skipWorkoutId, setSkipWorkoutId] = useState<string | null>(null);
   const [quickLogActivityId, setQuickLogActivityId] = useState<string | null>(null);
   const skipWorkout = displayedState.workouts.find((workout) => workout.id === skipWorkoutId) ?? null;
@@ -313,23 +314,31 @@ export function useWorkoutController(
   const finishWorkout = async (updatedWorkout?: WorkoutSession): Promise<boolean> => {
     const finishingWorkout = updatedWorkout ?? selectedActiveWorkout(liveStateRef.current);
     if (!finishingWorkout) return false;
-    if (!hasSessionWork(finishingWorkout)) {
+    const allSkipped = !hasSessionWork(finishingWorkout) && isWorkoutFullySkipped(finishingWorkout);
+    if (!hasSessionWork(finishingWorkout) && !allSkipped) {
       toast.error("Complete something first, or discard this workout.");
       return false;
     }
-    const now = new Date().toISOString();
-    const next = await commitState((current) => {
-      const finishedState = finishWorkoutState(current, finishingWorkout);
-      const nextSettings = advanceSplitRotation(finishedState.settings, finishingWorkout.templateId, now);
-      return nextSettings !== finishedState.settings
-        ? { ...finishedState, settings: nextSettings, settingsUpdatedAt: now }
-        : finishedState;
-    });
-    saveRecoveryCopy(next, "workout-complete");
-    closeEditor({ skipHistoryRestore: true });
-    navigateTab("history");
-    toast.success(finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
-    return true;
+    if (finishingRef.current) return false;
+    finishingRef.current = true;
+    try {
+      const now = new Date().toISOString();
+      const next = await commitState((current) => {
+        if (allSkipped) return finishSkippedWorkoutState(current, finishingWorkout, now);
+        const finishedState = finishWorkoutState(current, finishingWorkout);
+        const nextSettings = advanceSplitRotation(finishedState.settings, finishingWorkout.templateId, now);
+        return nextSettings !== finishedState.settings
+          ? { ...finishedState, settings: nextSettings, settingsUpdatedAt: now }
+          : finishedState;
+      });
+      saveRecoveryCopy(next, "workout-complete");
+      closeEditor({ skipHistoryRestore: true });
+      navigateTab("history");
+      toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
+      return true;
+    } finally {
+      finishingRef.current = false;
+    }
   };
 
   const discardWorkout = () => {
@@ -358,13 +367,17 @@ export function useWorkoutController(
             onClick: () => {
               void commitState((current) => {
                 if (current.workouts.some(w => w.id === snapshot.id)) return current;
+                const hasActive = Boolean(selectedActiveWorkout(current));
+                const restored = hasActive
+                  ? { ...snapshot, status: "planned" as const, startedAt: null, completedAt: null, updatedAt: new Date().toISOString() }
+                  : { ...snapshot, updatedAt: new Date().toISOString() };
                 const list = [...current.workouts];
-                list.splice(Math.min(Math.max(0, insertAt), list.length), 0, { ...snapshot, updatedAt: new Date().toISOString() });
+                list.splice(Math.min(Math.max(0, insertAt), list.length), 0, restored);
                 return {
                   ...current,
                   workouts: list,
                   deletedWorkoutIds: current.deletedWorkoutIds.filter(did => did !== snapshot.id),
-                  activeWorkoutId: current.activeWorkoutId ?? snapshot.id,
+                  activeWorkoutId: current.activeWorkoutId ?? (hasActive ? null : snapshot.id),
                 };
               }).catch(saveFailure);
             },
@@ -375,7 +388,7 @@ export function useWorkoutController(
   };
 
   const editWorkout = (id: string) => {
-    if (liveStateRef.current.activeWorkoutId) {
+    if (selectedActiveWorkout(liveStateRef.current)) {
       toast.error("Finish or discard the active workout first");
       return;
     }
@@ -427,11 +440,17 @@ export function useWorkoutController(
         toast.error("Nothing is marked complete yet — this edit would leave an empty session. Complete at least one set or activity, or delete the workout from History.");
         return false;
       }
-      await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
-      editedWorkoutSnapshotRef.current = null;
-      leaveEditor();
-      toast.success("History edit saved");
-      return true;
+      if (finishingRef.current) return false;
+      finishingRef.current = true;
+      try {
+        await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
+        editedWorkoutSnapshotRef.current = null;
+        leaveEditor();
+        toast.success("History edit saved");
+        return true;
+      } finally {
+        finishingRef.current = false;
+      }
     }
     return await finishWorkout(updated);
   };
@@ -540,5 +559,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

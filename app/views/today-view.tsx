@@ -6,7 +6,7 @@ import { QuickLogButtons } from "./quick-log-buttons";
 import { APP_RELEASE } from "../app-release";
 
 import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -114,6 +114,7 @@ export function ImportWorkoutDialog({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
+  const deferredText = useDeferredValue(text);
   const resolvedMode: ImportMode = destination === "template" ? "template" : batchPreview ? "week" : "single";
 
   useEffect(() => {
@@ -133,7 +134,7 @@ export function ImportWorkoutDialog({
 
   useEffect(() => {
     if (!open) return;
-    if (!text.trim()) {
+    if (!deferredText.trim()) {
       setPreview(null);
       setBatchPreview(null);
       setBatchSkipped([]);
@@ -141,11 +142,18 @@ export function ImportWorkoutDialog({
       setKeepImportedDate(true);
       return;
     }
+    if (deferredText.length > 500_000) {
+      setPreview(null);
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError("Import text is too large (over 500 KB). Paste one workout or week at a time.");
+      return;
+    }
     let blockCount = 0;
-    try { blockCount = extractFitlogBlocks(text).length; } catch { blockCount = 0; }
+    try { blockCount = extractFitlogBlocks(deferredText).length; } catch { blockCount = 0; }
     if (destination === "template" || blockCount > 1) {
       try {
-        const parsed = parseFitlogBatchWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases);
+        const parsed = parseFitlogBatchWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases);
         setBatchPreview(parsed.workouts);
         setBatchSkipped(parsed.skippedBlocks);
         setPreview(null);
@@ -159,7 +167,7 @@ export function ImportWorkoutDialog({
       return;
     }
     try {
-      setPreview(parseFitlogWithRecovery(text, state.settings.defaultUnit, state.exerciseAliases));
+      setPreview(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases));
       setBatchPreview(null);
       setBatchSkipped([]);
       setError("");
@@ -169,7 +177,7 @@ export function ImportWorkoutDialog({
       setBatchSkipped([]);
       setError(cause instanceof Error ? cause.message : "This workout could not be read.");
     }
-  }, [open, text, destination, state.settings.defaultUnit, state.exerciseAliases]);
+  }, [open, deferredText, destination, state.settings.defaultUnit, state.exerciseAliases]);
 
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
@@ -208,18 +216,24 @@ export function ImportWorkoutDialog({
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
+    if (start && selectedActiveWorkout(state)) {
+      const msg = "Finish or discard the active workout first";
+      setSaveError(msg);
+      toast.error(msg);
+      return;
+    }
     const candidate = preview;
-    const priorText = text;
     const preserveDate = start && candidate.date < localDate() && keepImportedDate;
     setSaving(true);
     setSaveError("");
-    onOpenChange(false);
-    onTextChange("");
     try {
       await (start ? onStart(candidate, preserveDate ? { preserveDate: true } : undefined) : onSave(candidate));
-    } catch {
-      onTextChange(priorText);
-      toast.error("Could not save this import. Retry when storage is available.");
+      onTextChange("");
+      onOpenChange(false);
+    } catch (failure) {
+      const msg = failure instanceof Error ? failure.message : "Could not save this import. Retry when storage is available.";
+      setSaveError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -228,12 +242,9 @@ export function ImportWorkoutDialog({
   const applyBatch = async (targetMode: "week" | "template") => {
     if (!batchPreview?.length || saving) return;
     const candidates = batchPreview;
-    const priorText = text;
     const shouldAddSplit = addBatchToSplit;
     setSaving(true);
     setSaveError("");
-    onOpenChange(false);
-    onTextChange("");
     try {
       if (targetMode === "week") {
         if (onSaveBatch) await onSaveBatch(candidates);
@@ -241,9 +252,12 @@ export function ImportWorkoutDialog({
       } else if (onSaveTemplates) {
         await onSaveTemplates(candidates, { addToSplit: shouldAddSplit });
       }
-    } catch {
-      onTextChange(priorText);
-      toast.error("Could not save this import. Retry when storage is available.");
+      onTextChange("");
+      onOpenChange(false);
+    } catch (failure) {
+      const msg = failure instanceof Error ? failure.message : "Could not save this import. Retry when storage is available.";
+      setSaveError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -650,23 +664,24 @@ export function CoachDialog({
   const prevInitialPlanKind = useRef(initialPlanKind);
   const today = useLocalDay();
   const openedDay = useRef(today);
+  const hasInitializedCoach = useRef(false);
 
   const prompt = useMemo(() => buildCoachPrompt(state, options, today), [state, options, today]);
 
   useEffect(() => {
     if (!open) {
-      wasOpen.current = false;
       prevInitialPlanKind.current = initialPlanKind;
       return;
     }
     const nextKind = initialPlanKind ?? "single";
-    if (wasOpen.current && openedDay.current === today) {
+    if (hasInitializedCoach.current && openedDay.current === today) {
       if (prevInitialPlanKind.current !== initialPlanKind) {
         prevInitialPlanKind.current = initialPlanKind;
         setOptions((current) => ({ ...current, planKind: nextKind }));
       }
       return;
     }
+    hasInitializedCoach.current = true;
     wasOpen.current = true;
     openedDay.current = today;
     prevInitialPlanKind.current = initialPlanKind;
@@ -977,7 +992,8 @@ export function CoachDialog({
           )}
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Preview copied text</summary>
-            <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
+            <p className="mt-2 text-xs text-white/60">Includes training profile, goals &amp; recent logs — does not export personal session notes or coach cues.</p>
+            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>
         <DialogFooter className="border-t border-white/8 p-5">
@@ -986,6 +1002,7 @@ export function CoachDialog({
               onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
               if (await copyText(prompt)) {
                 if (!isTemplates) onMarkSent();
+                setOptions((current) => ({ ...current, emphasis: "", request: "" }));
                 toast.success("Coach brief copied — paste it into your AI chat");
                 onOpenChange(false);
               } else {
@@ -1013,18 +1030,31 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
 
 function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onQueueTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onQueueTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
   const [date, setDate] = useState(workout?.date ?? "");
+  const [confirmTemplateOpen, setConfirmTemplateOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
   const supersets = useMemo(() => workout ? supersetLabels(workout) : new Map<string, string>(), [workout]);
-  return <Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
+  return <><Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
     <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1}>{workout?.name}</DialogTitle><DialogDescription className="text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
     {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
     {workout?.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{workout.coachNotes}</p>}
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
     </section>)}{workout?.notes && <p className="text-sm text-white/65">{workout.notes}</p>}</div>
-    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => onSaveTemplate(workout.id)}><Save /> Save as template</Button>}{workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
-  </DialogContent></Dialog>;
+    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => setConfirmTemplateOpen(true)}><Save /> Save as template</Button>}{workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
+  </DialogContent></Dialog>
+  <AlertDialog open={confirmTemplateOpen} onOpenChange={setConfirmTemplateOpen}>
+    <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+      <AlertDialogHeader>
+        <AlertDialogTitle>Save this workout as a template?</AlertDialogTitle>
+        <AlertDialogDescription className="text-white/60">Adds a reusable copy to Templates on Today.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={() => { if (workout && onSaveTemplate) onSaveTemplate(workout.id); setConfirmTemplateOpen(false); }} className="bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90">Save template</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog></>;
 }
 
 function SplitRotationDialog({
@@ -1112,7 +1142,15 @@ function SplitRotationDialog({
         </div>
         <DialogFooter className="gap-2">
           {selectedIds.length > 0 && (
-            <Button type="button" variant="ghost" onClick={() => { onSave([], null); onOpenChange(false); }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
+            <Button type="button" variant="ghost" onClick={() => {
+              const prevIds = state.settings.splitRotation?.templateIds ?? [];
+              const prevLast = state.settings.splitRotation?.lastCompletedTemplateId ?? null;
+              onSave([], null);
+              onOpenChange(false);
+              if (prevIds.length > 0) {
+                toast("Split rotation cleared", { action: { label: "Undo", onClick: () => onSave(prevIds, prevLast) } });
+              }
+            }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
               Clear rotation
             </Button>
           )}
@@ -1164,6 +1202,7 @@ export function TodayView({
   updateReady = false,
   onOpenUpdate,
   demoActive = false,
+  committing = false,
 }: {
   existingWorkoutRequest?: string | null;
   onExistingWorkoutOpened?: () => void;
@@ -1199,6 +1238,7 @@ export function TodayView({
   updateReady?: boolean;
   onOpenUpdate?: () => void;
   demoActive?: boolean;
+  committing?: boolean;
 }) {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [splitDialogOpen, setSplitDialogOpen] = useState(false);
@@ -1292,11 +1332,11 @@ export function TodayView({
             </div>
           </div>
           <div className="split-next-actions">
-            <Button type="button" size="sm" onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90 sm:flex-none">
+            <Button type="button" size="sm" disabled={committing} onClick={() => onStartPlan(nextSplit.template.id)} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90 sm:flex-none">
               <Play /> Start
             </Button>
             {onSkipSplitDay && nextSplit.total > 1 && (
-              <Button type="button" size="sm" variant="ghost" onClick={onSkipSplitDay} className="min-h-11 text-white/70 hover:bg-white/8 hover:text-white">
+              <Button type="button" size="sm" variant="ghost" disabled={committing} onClick={onSkipSplitDay} className="min-h-11 text-white/70 hover:bg-white/8 hover:text-white">
                 Next day
               </Button>
             )}
@@ -1344,7 +1384,7 @@ export function TodayView({
                     <p className="mt-1 text-xs text-white/70">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
                   </div>
                   <div className="plan-card-actions">
-                    <Button size="sm" onClick={() => onStartPlan(workout.id)} className="plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Play /> Start</Button>
+                    <Button size="sm" disabled={committing} onClick={() => onStartPlan(workout.id)} className="plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Play /> Start</Button>
                     <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
                     <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-10 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
                     {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-10 min-w-10 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
@@ -1384,7 +1424,7 @@ export function TodayView({
             <small>Copy recent training and goals</small>
           </span>
         </button>
-        <button type="button" className="secondary-action" onClick={() => onStartBlank()}>
+        <button type="button" className="secondary-action" disabled={committing} onClick={() => onStartBlank()}>
           <span className="action-icon"><Dumbbell /></span>
           <span>
             <strong>Blank workout</strong>
@@ -1426,7 +1466,7 @@ export function TodayView({
             <h2>Quick log</h2>
           </div>
         </div>
-        <QuickLogButtons settings={state.settings} disabled={Boolean(active)} onChoose={onQuickCardio} />
+        <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} />
         {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in Settings.</p>}
       </section>}
 
@@ -1478,6 +1518,7 @@ export function TodayView({
                   <div key={template.id} className="template-card">
                     <button
                       type="button"
+                      disabled={committing}
                       onClick={() => onStartPlan(template.id)}
                       className="template-card-launch"
                     >

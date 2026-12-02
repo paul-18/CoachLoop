@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HYROX_DIVISIONS, hyroxPreset, makeHyroxWorkout, hyroxTotal, hyroxCurrentIndex, updateHyrox, correctHyroxSplit, hyroxExport } from "../app/hyrox";
 import { defaultState } from "../app/training-types";
-import { mergeTrainingStates } from "../app/cloud-sync";
+import { mergeTrainingStates } from "../app/persistence/cloud-sync";
 import { exportCompletedHistory } from "../app/history-export";
 import { workoutToText } from "../app/coach-export";
 

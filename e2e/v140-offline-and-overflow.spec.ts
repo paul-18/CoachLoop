@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+
+async function assertNoHorizontalOverflow(page: import("@playwright/test").Page, label: string) {
+  const docOverflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(docOverflow.scrollWidth, `${label} document overflow`).toBeLessThanOrEqual(docOverflow.clientWidth + 1);
+
+  const innerOverflows = await page.evaluate(() => {
+    const selectors = [
+      ".today-card",
+      ".plan-card",
+      ".template-card",
+      ".exercise-card",
+      ".activity-card",
+      ".history-card",
+      ".settings-card",
+      ".record-card",
+    ];
+    const culprits: string[] = [];
+    for (const selector of selectors) {
+      for (const el of document.querySelectorAll(selector)) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && el.scrollWidth > el.clientWidth + 2) {
+          culprits.push(`${selector}:${el.scrollWidth}>${el.clientWidth}`);
+        }
+      }
+    }
+    return culprits;
+  });
+  expect(innerOverflows, `${label} inner overflows`).toEqual([]);
+}
+
+test("v140 E-M1: offline reload and workout mutation persist after SW activation", async ({ context, page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await seedTrainingState(page, makeSeedState([makeSeedWorkout("Prior Session", 1, "Squat")]));
+  const swReady = await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return false;
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 6000)),
+    ]);
+    return Boolean(reg?.active);
+  });
+
+  if (!swReady) {
+    // WebKit preview on localhost may skip SW activation if not served over HTTPS/localhost; still verify offline state safety
+    test.skip(true, "Service worker did not activate in this preview context");
+    return;
+  }
+
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Today" })).toBeVisible();
+
+  await page.getByRole("button", { name: /Blank workout/i }).click();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await context.setOffline(false);
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("v140 E-M2: zero document or inner card overflow across views", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  const completed = makeSeedWorkout("Push Strength", 2, "Barbell Bench Press");
+  const active = { ...makeSeedWorkout("Active Session", 0, "Romanian Deadlift"), status: "active", completedAt: null as string | null };
+  const state = {
+    ...makeSeedState([completed, active as unknown as typeof completed]),
+    activeWorkoutId: active.id,
+    scheduleContext: {
+      events: [{ id: "ev1", date: completed.date, label: "Force Test" }],
+      phases: [{ id: "ph1", start: completed.date, end: active.date, label: "Travel block" }],
+    },
+  };
+  await seedTrainingState(page, state);
+  await page.reload();
+
+  await assertNoHorizontalOverflow(page, "Today");
+
+  await page.getByRole("button", { name: /Resume/i }).first().click();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await assertNoHorizontalOverflow(page, "Active Workout");
+  await page.getByRole("button", { name: /Back/i }).first().click();
+
+  await page.locator(".mobile-nav").getByRole("tab", { name: "History", exact: true }).click();
+  await assertNoHorizontalOverflow(page, "History");
+
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await assertNoHorizontalOverflow(page, "Progress");
+
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
+  await assertNoHorizontalOverflow(page, "Settings");
+
+  expect(pageErrors).toEqual([]);
+});

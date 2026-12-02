@@ -23,7 +23,11 @@ export function startWorkoutState(state: TrainingState, workout: WorkoutSession,
     timezone: replaceDate ? timezone : workout.timezone,
     status: "active", startedAt: workout.startedAt ?? now, completedAt: null,
     skippedAt: null, skipReason: "", updatedAt: now,
-    ...(wasSavedPlan ? { startedFromPlan: true, originPlannedDate: workout.originPlannedDate ?? workout.date } : {}),
+    ...(wasSavedPlan ? {
+      startedFromPlan: true,
+      originPlannedDate: workout.originPlannedDate ?? workout.date,
+      originBlockIds: [...workout.exercises.map(e => e.id), ...workout.cardio.map(a => a.id)],
+    } : {}),
   };
   return { ...state, workouts: existing ? state.workouts.map(w => w.id === active.id ? active : w) : [active, ...state.workouts], activeWorkoutId: active.id };
 }
@@ -43,7 +47,7 @@ export function finishWorkoutState(state: TrainingState, workout: WorkoutSession
         },
       }
     : workout;
-  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", updatedAt: now };
+  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, updatedAt: now };
   const alreadyNoted = state.settings.firstWorkoutNote === "dismissed" || state.settings.firstWorkoutNote === "show";
   const firstReal = !alreadyNoted && hasGenuineTraining(completed) && !state.workouts.some(existing => existing.id !== completed.id && existing.status === "completed" && hasGenuineTraining(existing));
   const next = {
@@ -51,6 +55,26 @@ export function finishWorkoutState(state: TrainingState, workout: WorkoutSession
     workouts: state.workouts.map(w => w.id === completed.id ? completed : w),
     settings: firstReal ? { ...state.settings, firstWorkoutNote: "show" as const } : state.settings,
     settingsUpdatedAt: firstReal ? now : state.settingsUpdatedAt,
+  };
+  return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
+}
+
+/** F-F-2: Allows finishing an active workout when every set and activity was explicitly skipped. */
+export function finishSkippedWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString()): TrainingState {
+  const existing = state.workouts.find(w => w.id === workout.id);
+  if (!existing) throw new Error("This workout is no longer in the log");
+  if (existing.status !== "active") throw new Error("Only an active workout can be marked skipped");
+  const skipped: WorkoutSession = {
+    ...workout,
+    status: "skipped",
+    skippedAt: workout.skippedAt ?? now,
+    completedAt: null,
+    originBlockIds: undefined,
+    updatedAt: now,
+  };
+  const next = {
+    ...state,
+    workouts: state.workouts.map(w => w.id === skipped.id ? skipped : w),
   };
   return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
 }
@@ -78,7 +102,35 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
   if (!target.startedFromPlan) {
     return { state: discardWorkoutState(state, id), restoredPlan: false };
   }
-  const dropReplacementIds = new Set(target.exercises.filter(ex => Boolean(ex.substitutedFor?.trim())).map(ex => ex.id));
+  const originIds = target.originBlockIds?.length ? new Set(target.originBlockIds) : null;
+  const dropExerciseIds = new Set(
+    target.exercises
+      .filter(ex => Boolean(ex.substitutedFor?.trim()) && ex.substitutionReason !== "plan_change")
+      .map(ex => ex.id),
+  );
+  const keptPlanChangeSupersets = new Map<string, string>();
+  const keptPlanChangeIds = new Set<string>();
+  const normalizeName = (value: string) => value.trim().toLocaleLowerCase();
+  for (const rep of target.exercises) {
+    if (!rep.substitutedFor?.trim() || rep.substitutionReason !== "plan_change") continue;
+    keptPlanChangeIds.add(rep.id);
+    const original = (rep.substitutedForId
+      ? target.exercises.find(ex => ex.id !== rep.id && !dropExerciseIds.has(ex.id) && ex.id === rep.substitutedForId)
+      : undefined)
+      ?? target.exercises.find(ex => ex.id !== rep.id && !dropExerciseIds.has(ex.id) && normalizeName(ex.name) === normalizeName(rep.substitutedFor!));
+    if (original) {
+      dropExerciseIds.add(original.id);
+      if (original.supersetId && !rep.supersetId) keptPlanChangeSupersets.set(rep.id, original.supersetId);
+    }
+  }
+  if (originIds) {
+    for (const ex of target.exercises) {
+      if (!originIds.has(ex.id) && !keptPlanChangeIds.has(ex.id)) dropExerciseIds.add(ex.id);
+    }
+  }
+  const dropActivityIds = new Set(
+    originIds ? target.cardio.filter(a => !originIds.has(a.id)).map(a => a.id) : [],
+  );
   const restored: WorkoutSession = {
     ...target,
     status: "planned",
@@ -91,62 +143,78 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
     skipReason: "",
     startedFromPlan: undefined,
     originPlannedDate: undefined,
+    originBlockIds: undefined,
     updatedAt: now,
-    blockOrder: target.blockOrder.filter(block => !(block.type === "exercise" && dropReplacementIds.has(block.id))),
+    blockOrder: target.blockOrder.filter(block =>
+      !(block.type === "exercise" && dropExerciseIds.has(block.id))
+      && !(block.type === "activity" && dropActivityIds.has(block.id)),
+    ),
     exercises: target.exercises
-      .filter(exercise => !dropReplacementIds.has(exercise.id))
-      .map(exercise => ({
-        ...exercise,
-        notes: "",
-        sets: exercise.sets.map(set => ({
-          ...set,
-          actualReps: "",
-          actualWeight: null,
-          rpe: "",
-          rir: "",
+      .filter(exercise => !dropExerciseIds.has(exercise.id))
+      .map(exercise => {
+        const nextExercise = {
+          ...exercise,
+          ...(keptPlanChangeSupersets.has(exercise.id) ? { supersetId: keptPlanChangeSupersets.get(exercise.id) } : {}),
           notes: "",
-          completed: false,
-          skipped: false,
-          completedAsPlanned: false,
+          sets: exercise.sets.map(set => ({
+            ...set,
+            actualReps: "",
+            actualWeight: null,
+            rpe: "",
+            rir: "",
+            notes: "",
+            completed: false,
+            skipped: false,
+            completedAsPlanned: false,
+            updatedAt: now,
+          })),
           updatedAt: now,
+        };
+        if (keptPlanChangeIds.has(exercise.id)) {
+          delete nextExercise.substitutedFor;
+          delete nextExercise.substitutedForId;
+          delete nextExercise.substitutionReason;
+        }
+        return nextExercise;
+      }),
+    cardio: target.cardio
+      .filter(activity => !dropActivityIds.has(activity.id))
+      .map(activity => ({
+        ...activity,
+        notes: "",
+        actualDurationMin: null,
+        actualDistanceKm: null,
+        averageHr: null,
+        elevationM: null,
+        speedKmh: null,
+        pace: "",
+        effort: "",
+        roundsDone: undefined,
+        completed: false,
+        completedAsPlanned: false,
+        skipped: false,
+        efforts: activity.efforts?.map(effort => ({
+          ...effort,
+          actualDistanceM: null,
+          actualDurationSec: null,
+          actualLoad: null,
+          completed: false,
+        })),
+        segments: activity.segments?.map(segment => ({
+          ...segment,
+          actualDurationSec: null,
+          actualDistanceM: null,
+          status: "unknown" as const,
         })),
         updatedAt: now,
       })),
-    cardio: target.cardio.map(activity => ({
-      ...activity,
-      notes: "",
-      actualDurationMin: null,
-      actualDistanceKm: null,
-      averageHr: null,
-      elevationM: null,
-      speedKmh: null,
-      pace: "",
-      effort: "",
-      roundsDone: undefined,
-      completed: false,
-      completedAsPlanned: false,
-      skipped: false,
-      efforts: activity.efforts?.map(effort => ({
-        ...effort,
-        actualDistanceM: null,
-        actualDurationSec: null,
-        actualLoad: null,
-        completed: false,
-      })),
-      segments: activity.segments?.map(segment => ({
-        ...segment,
-        actualDurationSec: null,
-        actualDistanceM: null,
-        status: "unknown" as const,
-      })),
-      updatedAt: now,
-    })),
     ...(target.hyrox ? {
       hyrox: {
         ...target.hyrox,
         runningSince: null,
         segmentElapsedMs: 0,
         started: false,
+        modified: false,
         paused: false,
         endedEarly: false,
         segments: target.hyrox.segments.map((segment) => ({ ...segment, splitMs: null, corrected: false })),

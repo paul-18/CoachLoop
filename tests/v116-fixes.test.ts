@@ -7,8 +7,8 @@ import { APP_RELEASE } from "../app/app-release";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-test("v139: APP_RELEASE is v139", () => {
-  assert.equal(APP_RELEASE, "v139");
+test("v140: APP_RELEASE is v140", () => {
+  assert.equal(APP_RELEASE, "v140");
 });
 
 test("v116: dialog styling enforces screen margin gutters", () => {

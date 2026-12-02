@@ -131,17 +131,6 @@ export function mergeConcurrentState(
   return { state, raised };
 }
 
-export function projectLocalOverrides(state: TrainingState, overrides: Record<string, unknown>): TrainingState {
-  if (!(state.pendingConflicts ?? []).some((item) => Object.hasOwn(overrides, item.id))) return state;
-  const projected = structuredClone(state);
-  for (const conflict of state.pendingConflicts ?? []) {
-    if (Object.hasOwn(overrides, conflict.id)) {
-      writeConflictValue(projected, conflict.fieldPath, overrides[conflict.id]);
-    }
-  }
-  return projected;
-}
-
 export function resolveFieldConflict(state: TrainingState, id: string, value: unknown): TrainingState {
   const next = structuredClone(state);
   const conflict = next.pendingConflicts?.find((item) => item.id === id);

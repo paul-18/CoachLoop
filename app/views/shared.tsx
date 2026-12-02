@@ -91,7 +91,7 @@ export function DecimalInput({
         props.onBlur?.(event);
       }}
       onChange={(event) => {
-        const next = event.target.value;
+        const next = event.target.value.trim().replace(/\s*(?:lbs?|kgs?|km|mi|m|cm|in|min|secs?|s)\s*$/i, "");
         if (!/^-?\d*\.?\d*$/.test(next)) return;
         setRaw(next);
         dirty.current = true;

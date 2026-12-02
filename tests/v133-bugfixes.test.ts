@@ -110,5 +110,5 @@ test("v133 C11: bike speedKmh appears in history export and CSV speed_kmh column
   const speedIdx = rows[0]!.indexOf("speed_kmh");
   assert.ok(speedIdx >= 0);
   assert.equal(rows[1]![speedIdx], "28.4");
-  assert.equal(APP_RELEASE, "v139");
+  assert.equal(APP_RELEASE, "v140");
 });

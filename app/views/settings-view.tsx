@@ -76,6 +76,7 @@ function ConflictReviewItem({ conflict, onResolve }: { conflict: FieldConflict; 
 
 export function SettingsView({ openSection, onSectionOpened, state, canonicalState, setState, onResolveConflict, onRestoreBackup, onReset, offlineReady, updateReady, release, localSaveStatus, updateStatus, updateBlocked, onCheckUpdates, onApplyUpdate, demoActive = false, onEnterDemo }: { openSection?: "coach-profile" | "training-goals" | "backup" | null; onSectionOpened?: () => void; state: TrainingState; canonicalState: TrainingState; setState: React.Dispatch<React.SetStateAction<TrainingState>>; onResolveConflict: (id: string, value: unknown) => Promise<void>; onRestoreBackup: (backup: TrainingState, recover?: boolean, mode?: RestoreMode, reviewed?: ReviewedRestore) => Promise<void>; onReset: () => Promise<void>; syncStatus: SyncStatus; syncFailure: string | null; onRetrySync: () => void; lastSyncedAt: string | null; offlineReady: "checking" | "ready" | "failed"; updateReady: boolean; release?: string | null; localSaveStatus?: "saving" | "saved" | "error"; updateStatus?: string; updateBlocked?: boolean; onCheckUpdates?: () => Promise<"up-to-date" | "update-ready" | void>; onApplyUpdate?: () => Promise<void>; demoActive?: boolean; onEnterDemo?: () => void }) {
   const [textEdit, setTextEdit] = useState<{ kind: "goal" | "new-goal" | "profile"; index?: number; value: string; starter?: boolean } | null>(null);
+  const [goalsManagerOpen, setGoalsManagerOpen] = useState(false);
   useEffect(() => {
     if (!openSection) return;
     let raf = 0;
@@ -85,9 +86,13 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     });
     if (openSection === "coach-profile" && !state.coachProfile.trim()) setTextEdit({ kind: "profile", value: DEFAULT_COACH_PROFILE, starter: true });
+    if (openSection === "training-goals") {
+      if (state.goals.length === 0) setTextEdit({ kind: "new-goal", value: "" });
+      else setGoalsManagerOpen(true);
+    }
     onSectionOpened?.();
     return () => { if (raf) window.cancelAnimationFrame(raf); };
-  }, [openSection, onSectionOpened, state.coachProfile]);
+  }, [openSection, onSectionOpened, state.coachProfile, state.goals.length]);
   const { health, refresh: refreshStorageHealth } = useStorageHealth();
   const [recover, setRecover] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -233,7 +238,8 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <div className="space-y-2">
           {state.goals.map((goal, index) => <div key={goalListKey(state.goals, index)} className="goal-read-card"><p>{goal}</p><div className="goal-actions"><Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button><Button type="button" variant="ghost" size="icon" disabled={index === 0} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move goal ${index + 1} up`}><ChevronUp /></Button><Button type="button" variant="ghost" size="icon" disabled={index === state.goals.length - 1} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move goal ${index + 1} down`}><ChevronDown /></Button><Button type="button" variant="ghost" size="icon" onClick={() => updateGoals((goals) => goals.filter((_, goalIndex) => goalIndex !== index))} aria-label={`Remove goal ${index + 1}`}><X /></Button></div></div>)}
           {!state.goals.length && <p className="text-sm text-white/60">No goals yet.</p>}
-          <Button variant="outline" onClick={() => setTextEdit({ kind: "new-goal", value: "" })}><Plus /> Add goal</Button>
+          <Button variant="outline" disabled={state.goals.length >= 200} onClick={() => setTextEdit({ kind: "new-goal", value: "" })}><Plus /> Add goal</Button>
+          {state.goals.length >= 200 && <p className="text-xs text-amber-200/80">Goal limit reached (200 max).</p>}
           <GoalExamples unit={state.settings.defaultUnit} onChoose={(value) => setTextEdit({ kind: "new-goal", value })} />
         </div>
         </div>
@@ -259,13 +265,14 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           <label className="field-label">Kilogram bar weight<DecimalInput min={0} max={100} value={state.settings.barWeightKg} onValueChange={(barWeightKg) => { if (barWeightKg !== null) updateSettings((settings) => ({ ...settings, barWeightKg })); }} className="mt-2 border-white/8 bg-black/15" /></label>
           <label className="field-label">Default weight step (lb)<DecimalInput min={0} max={1000} value={state.settings.defaultWeightStepLb ?? 5} placeholder="5" onValueChange={(value) => { if (value !== null) updateSettings((settings) => ({ ...settings, defaultWeightStepLb: value })); }} className="mt-2 border-white/8 bg-black/15" /></label>
           <label className="field-label">Default weight step (kg)<DecimalInput min={0} max={500} value={state.settings.defaultWeightStepKg ?? 2.5} placeholder="2.5" onValueChange={(value) => { if (value !== null) updateSettings((settings) => ({ ...settings, defaultWeightStepKg: value })); }} className="mt-2 border-white/8 bg-black/15" /></label>
+          <p className="text-xs text-white/50 sm:col-span-2">Set a weight step to 0 to hide the quick +step button during sets.</p>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 pt-1 text-sm text-white/85 sm:col-span-2"><Checkbox checked={state.settings.restTimerSound !== false} onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, restTimerSound: checked === true }))} />Rest timer chime when countdown ends</label>
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-white/85 sm:col-span-2"><Checkbox checked={state.settings.restTimerVisualCue === true} onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, restTimerVisualCue: checked === true }))} />Flash screen when rest ends while muted (plus vibrate where supported)</label>
         </div>
         </div>
       </details>
       <details className="settings-panel profile-editor">
-        <summary><span><strong>Upcoming PT & training periods</strong><small>PT is a scheduled training event. Saved dates are added to your brief.</small></span><ChevronDown /></summary>
+        <summary><span><strong>Upcoming events &amp; periods</strong><small>Anything the coach should know about. Saved dates are added to your brief.</small></span><ChevronDown /></summary>
         <div className="mt-5 space-y-5">
           <div className="min-w-0">
             <p className="mb-2 text-sm font-bold text-white/75">Upcoming events</p>
@@ -276,20 +283,20 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
               <summary className="min-h-11 cursor-pointer text-sm font-semibold text-white/65">Archived events · {archivedEvents.length}</summary>
               <div className="mt-2 space-y-2">{archivedEvents.map((entry) => <div key={entry.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/55"><strong>{formatDate(entry.date)}</strong> · {entry.label}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${entry.label}`} onClick={() => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, updatedAt: new Date().toISOString(), deletedAt: new Date().toISOString() } : item) } }))}><X /></Button></div>)}</div>
             </details>}
-            <div className="schedule-form-grid mt-2 grid gap-2 sm:grid-cols-[minmax(145px,0.7fr)_minmax(0,1fr)_auto]"><Input type="date" aria-label="Event date" value={scheduleDate} onChange={(event) => setScheduleDate(event.target.value)} className="border-white/8 bg-black/15" /><Input aria-label="Event name" value={scheduleLabel} onChange={(event) => setScheduleLabel(event.target.value)} placeholder="Morning ruck, pool PT, FORCE test…" className="border-white/8 bg-black/15" /><Button onClick={() => { if (!scheduleLabel.trim() || !validMeasurementDate(scheduleDate)) { toast.error("Enter an event name and valid date"); return; } setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: [...current.scheduleContext.events, { id: uid("event"), date: scheduleDate, label: scheduleLabel.trim(), updatedAt: new Date().toISOString() }].sort((a, b) => a.date.localeCompare(b.date)) } })); setScheduleLabel(""); }} className="bg-white/8 text-white"><Plus /> Add</Button></div>
+            <div className="schedule-form-grid mt-2 grid gap-2 sm:grid-cols-[minmax(145px,0.7fr)_minmax(0,1fr)_auto]"><Input type="date" aria-label="Event date" value={scheduleDate} onChange={(event) => setScheduleDate(event.target.value)} className="border-white/8 bg-black/15" /><Input aria-label="Event name" value={scheduleLabel} onChange={(event) => setScheduleLabel(event.target.value)} placeholder="Morning ruck, race, FORCE test…" className="border-white/8 bg-black/15" /><Button onClick={() => { if (!scheduleLabel.trim() || !validMeasurementDate(scheduleDate)) { toast.error("Enter an event name and valid date"); return; } setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: [...current.scheduleContext.events, { id: uid("event"), date: scheduleDate, label: scheduleLabel.trim(), updatedAt: new Date().toISOString() }].sort((a, b) => a.date.localeCompare(b.date)) } })); setScheduleLabel(""); }} className="bg-white/8 text-white"><Plus /> Add</Button></div>
           </div>
           <div className="min-w-0">
-            <p className="mb-2 text-sm font-bold text-white/75">Training periods</p>
+            <p className="mb-2 text-sm font-bold text-white/75">Periods</p>
             <div className="space-y-2">{currentAndUpcomingPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: new Date().toISOString(), deletedAt: new Date().toISOString() } : item) } }))}><X /></Button></div>)}
-              {currentAndUpcomingPhases.length === 0 && <p className="text-sm text-white/50">No active or upcoming training periods.</p>}
+              {currentAndUpcomingPhases.length === 0 && <p className="text-sm text-white/50">No active or upcoming periods.</p>}
             </div>
             {archivedPhases.length > 0 && <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-3">
               <summary className="min-h-11 cursor-pointer text-sm font-semibold text-white/65">Archived training periods · {archivedPhases.length}</summary>
               <div className="mt-2 space-y-2">{archivedPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/55"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: new Date().toISOString(), deletedAt: new Date().toISOString() } : item) } }))}><X /></Button></div>)}</div>
             </details>}
-            <div className="schedule-form-grid periods mt-2 grid gap-2 sm:grid-cols-[minmax(130px,0.7fr)_minmax(130px,0.7fr)_minmax(0,1fr)_auto]"><Input type="date" aria-label="Period start" value={phaseStart} onChange={(event) => setPhaseStart(event.target.value)} className="border-white/8 bg-black/15" /><Input type="date" aria-label="Period end" value={phaseEnd} onChange={(event) => setPhaseEnd(event.target.value)} className="border-white/8 bg-black/15" /><Input aria-label="Training period name" value={phaseLabel} onChange={(event) => setPhaseLabel(event.target.value)} placeholder="Field exercise, travel, build block…" className="border-white/8 bg-black/15" /><Button onClick={() => { if (!phaseLabel.trim() || !validMeasurementDate(phaseStart) || !validMeasurementDate(phaseEnd) || phaseEnd < phaseStart) { toast.error("Enter a name and valid start and end dates"); return; } setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: [...current.scheduleContext.phases, { id: uid("phase"), start: phaseStart, end: phaseEnd, label: phaseLabel.trim(), updatedAt: new Date().toISOString() }].sort((a, b) => a.start.localeCompare(b.start)) } })); setPhaseLabel(""); }} className="bg-white/8 text-white"><Plus /> Add</Button></div>
+            <div className="schedule-form-grid periods mt-2 grid gap-2 sm:grid-cols-[minmax(130px,0.7fr)_minmax(130px,0.7fr)_minmax(0,1fr)_auto]"><Input type="date" aria-label="Period start" value={phaseStart} onChange={(event) => setPhaseStart(event.target.value)} className="border-white/8 bg-black/15" /><Input type="date" aria-label="Period end" value={phaseEnd} onChange={(event) => setPhaseEnd(event.target.value)} className="border-white/8 bg-black/15" /><Input aria-label="Period name" value={phaseLabel} onChange={(event) => setPhaseLabel(event.target.value)} placeholder="Trip, field exercise, time off…" className="border-white/8 bg-black/15" /><Button onClick={() => { if (!phaseLabel.trim() || !validMeasurementDate(phaseStart) || !validMeasurementDate(phaseEnd) || phaseEnd < phaseStart) { toast.error("Enter a name and valid start and end dates"); return; } setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: [...current.scheduleContext.phases, { id: uid("phase"), start: phaseStart, end: phaseEnd, label: phaseLabel.trim(), updatedAt: new Date().toISOString() }].sort((a, b) => a.start.localeCompare(b.start)) } })); setPhaseLabel(""); }} className="bg-white/8 text-white"><Plus /> Add</Button></div>
           </div>
-          <p className="text-xs leading-5 text-white/60">Individual events and active or upcoming periods appear in coach context through their end date. Saved workouts already appear on Today.</p>
+          <p className="text-xs leading-5 text-white/60">Events and active or upcoming periods appear on your Training calendar and in coach context through their end date.</p>
         </div>
       </details>
       <BenchmarkSettings state={state} setState={setState} />
@@ -308,6 +315,29 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" disabled={demoActive}><Trash2 /> Erase this device’s data</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Erase every workout on this device?</AlertDialogTitle><AlertDialogDescription className="text-white/60">Goals, aliases, history, and the active workout will be removed from this browser. Download a backup first if you want a file. Older automatic recovery copies are erased. One copy of the current log is kept on this device as Before resetting data.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void onReset()}>Erase everything</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
         </div>
       </details>
+      <Dialog open={goalsManagerOpen} onOpenChange={setGoalsManagerOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit training goals</DialogTitle>
+            <DialogDescription className="text-white/60">Tap Edit on any goal or add a new one. Changes apply immediately.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            {state.goals.map((goal, index) => (
+              <div key={goalListKey(state.goals, index)} className="goal-read-card">
+                <p>{goal}</p>
+                <div className="goal-actions">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => updateGoals((goals) => goals.filter((_, goalIndex) => goalIndex !== index))} aria-label={`Remove goal ${index + 1}`}><X /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={state.goals.length >= 200} onClick={() => setTextEdit({ kind: "new-goal", value: "" })}><Plus /> Add goal</Button>
+            <Button type="button" className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => setGoalsManagerOpen(false)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {textEdit && <TextEditorDialog compact={textEdit.kind !== "profile"} title={textEdit.kind === "profile" ? "Edit coach profile" : textEdit.kind === "new-goal" ? "Add training goal" : "Edit training goal"} description={textEdit.starter ? "Starting profile. Edit it if you want, then Save. Nothing is stored until you save." : textEdit.kind === "profile" ? "Changes apply when you tap Save." : "One short goal, such as a lift, a race, or a habit. It is not a long training note. Changes apply when you tap Save."} value={textEdit.value} allowEmpty={textEdit.kind === "profile"} onChange={(value) => setTextEdit((current) => current ? { ...current, value } : current)} onClose={() => setTextEdit(null)} onSave={() => {
         if (textEdit.kind === "profile") updateCoachProfile(textEdit.value);
         else if (textEdit.kind === "new-goal") updateGoals((goals) => [...goals, textEdit.value.trim()]);

@@ -85,7 +85,6 @@ export function makeSeedState(workouts: ReturnType<typeof makeSeedWorkout>[]) {
       barWeightLb: 45,
       barWeightKg: 20,
       lastBackupAt: null,
-      installedHintDismissed: false,
       coachCheckIn: { date: "", energy: "", sleep: "", soreness: "", restrictions: "", schedule: "" },
       lastCoachBriefAt: null,
     },

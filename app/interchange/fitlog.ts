@@ -17,6 +17,7 @@ import {
 import { validMeasurementDate } from "../domain/training-workflow";
 
 const normalizedFitlogText = (source: string) => source
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
   .replace(/\u00a0/g, " ")
   .replace(/[\u2018\u2019]/g, "'")
   .replace(/[\u201c\u201d]/g, '"')
@@ -366,9 +367,13 @@ export const extractFitlogBlocks = (source: string): string[] => {
   }
   const cleaned = normalizedFitlogText(source);
   const openingTags = [...cleaned.matchAll(/\[FITLOG:([^\]]+)\]/gi)];
-  const unsupported = openingTags.find((tag) => !["1", "2", "3"].includes((tag[1] ?? "").trim()));
-  if (unsupported) {
-    throw new Error(`Unsupported FITLOG version ${unsupported[1]}. Use FITLOG:1, FITLOG:2, or FITLOG:3.`);
+  const malformed = openingTags.find((tag) => !["1", "2", "3"].includes(tag[1] ?? ""));
+  if (malformed) {
+    const rawVer = malformed[1] ?? "";
+    if (["1", "2", "3"].includes(rawVer.trim())) {
+      throw new Error(`Malformed FITLOG version tag [FITLOG:${rawVer}]. Use [FITLOG:1], [FITLOG:2], or [FITLOG:3] with no spaces.`);
+    }
+    throw new Error(`Unsupported FITLOG version ${rawVer}. Use FITLOG:1, FITLOG:2, or FITLOG:3.`);
   }
   const blocks = [...cleaned.matchAll(/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/gi)].map((match) => match[0]);
   if (openingTags.length > 0 && blocks.length !== openingTags.length) {
@@ -430,10 +435,14 @@ export const parseFitlogBatchWithRecovery = (
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);
+  const firstTag = cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
+  if (firstTag && !["1", "2", "3"].includes(firstTag) && ["1", "2", "3"].includes(firstTag.trim())) {
+    throw new Error(`Malformed FITLOG version tag [FITLOG:${firstTag}]. Use [FITLOG:1], [FITLOG:2], or [FITLOG:3] with no spaces.`);
+  }
   if (/\[FITLOG:[123]\]/i.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Your AI response may have been cut off—ask your AI to output the complete block.");
   }
-  const firstVersion = cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
+  const firstVersion = firstTag;
   if (firstVersion === "2") return parseFitlogV2(source, defaultUnit, aliases);
   if (firstVersion === "3") return parseFitlogV3(source, defaultUnit, aliases);
   return parseFitlogV1(source, defaultUnit, aliases);
@@ -537,6 +546,7 @@ const parseFitlogV1 = (
   const scalarFields = new Set<string>();
   const blockRest = new Map<string, number>();
   const inferredActivities: { activity: CardioEntry; line: number; explicit: boolean }[] = [];
+  const inferredMovesFromIntervals = new Set<CardioEntry>();
   const appendCoachNote = (current: ExerciseBlock | CardioEntry, note: string) => {
     current.coachNotes = [current.coachNotes, note].filter(Boolean).join(" ");
   };
@@ -721,14 +731,19 @@ const parseFitlogV1 = (
         currentCardio.intervals = value;
         if (currentCardio.activityType === "mobility" && currentCardio.mobilityMoves.length === 0) {
           currentCardio.mobilityMoves = value.split(";").map(parseMobilityMove).filter((move) => move.name);
+          if (currentCardio.mobilityMoves.length > 0) inferredMovesFromIntervals.add(currentCardio);
         }
       } else if (command === "MOVE" && currentCardio) {
+        if (inferredMovesFromIntervals.has(currentCardio)) {
+          currentCardio.mobilityMoves = [];
+          inferredMovesFromIntervals.delete(currentCardio);
+        }
         const inferred = inferredActivities.find(item => item.activity === currentCardio);
         if (!inferred?.explicit && currentCardio.activityType === "other") {
           currentCardio.activityType = "mobility";
           currentCardio.loggingStyle = "routine";
-        } else if (!inferred && currentCardio.activityType !== "mobility" && currentCardio.activityType === "other") {
-          currentCardio.activityType = "mobility";
+        } else if (inferred?.explicit && currentCardio.activityType !== "mobility") {
+          warnings.push(`Line ${line.number}: MOVE added to ${currentCardio.activityType} activity "${currentCardio.name}".`);
         }
         currentCardio.mobilityMoves.push({
           id: uid("move"),

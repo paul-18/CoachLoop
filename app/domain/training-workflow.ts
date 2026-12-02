@@ -89,10 +89,11 @@ export function substituteExercise(
   const targetFamily = equipmentFamily(trimmedName);
   const isWeightedBodyweight = /\bweighted\b/i.test(trimmedName);
   const rootName = original.substitutedFor ?? original.name;
+  const rootId = original.substitutedForId ?? original.id;
   const revertsToRoot = trimmedName.toLocaleLowerCase() === rootName.trim().toLocaleLowerCase();
   const replacement = {
     ...makeExercise(unit, original.restSec, trimmedName),
-    ...(revertsToRoot ? {} : { substitutedFor: rootName }),
+    ...(revertsToRoot ? {} : { substitutedFor: rootName, substitutedForId: rootId }),
     ...(options?.reason && !revertsToRoot ? { substitutionReason: options.reason } : {}),
     ...(original.supersetId ? { supersetId: original.supersetId } : {}),
     sets: remaining.map((s) => {
@@ -272,4 +273,10 @@ export function activityTotals(rows:ReturnType<typeof activityRows>) {
       distanceIncomplete: sum.distanceIncomplete || measure.distanceIncomplete};
   },{minutes:0,distance:0,ascent:0,ruckKgKm:0,minutesIncomplete:false,distanceIncomplete:false});
 }
-export const validMeasurementDate = (date:string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date+'T12:00:00Z')) && new Date(date+'T12:00:00Z').toISOString().slice(0,10)===date;
+export const validMeasurementDate = (date:string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const year = Number(date.slice(0, 4));
+  if (year < 2000 || year > 2100) return false;
+  const parsed = Date.parse(`${date}T12:00:00Z`);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === date;
+};

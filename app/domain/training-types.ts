@@ -54,6 +54,7 @@ export interface TrainingSet {
 
 export interface ExerciseBlock {
   substitutedFor?: string;
+  substitutedForId?: string;
   substitutionReason?: "gym_busy" | "plan_change";
   supersetId?: string;
   id: string;
@@ -179,6 +180,8 @@ export interface WorkoutSession {
   startedFromPlan?: boolean;
   /** Original planned calendar date saved when starting a plan (F-1). */
   originPlannedDate?: string;
+  /** Block IDs present when a planned workout was started, so Discard can prune ad-hoc additions (F-3). */
+  originBlockIds?: string[];
   updatedAt?: string;
 }
 
@@ -221,7 +224,6 @@ export type SplitRotation = {
 
 export interface AppSettings {
   colorTheme?: ColorTheme;
-  portraitLock?: boolean;
   restTimerSound?: boolean;
   restTimerVisualCue?: boolean;
   splitRotation?: SplitRotation;
@@ -237,7 +239,6 @@ export interface AppSettings {
   defaultWeightStepKg?: number;
   lastBackupAt: string | null;
   backupReminderSnoozedUntil?: string | null;
-  installedHintDismissed: boolean;
   coachCheckIn: CoachCheckIn;
   lastCoachBriefAt: string | null;
   welcomeChoice?: "starter" | "blank";
@@ -490,7 +491,6 @@ export const defaultState = (): TrainingState => ({
     barWeightLb: 45,
     barWeightKg: 20,
     lastBackupAt: null,
-    installedHintDismissed: false,
     coachCheckIn: { date: "", energy: "", sleep: "", soreness: "", restrictions: "", schedule: "" },
     lastCoachBriefAt: null,
   },

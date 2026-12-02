@@ -138,12 +138,19 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
         } else {
           lines.push(`- Total distance: ${measure.distanceIncomplete ? "Not fully recorded" : formatSegmentMeasure(distance, "distance")}`);
         }
+        const hasSegEvidence = (m: ReturnType<typeof segmentMeasure>) => Boolean(m && (m.value !== null || (!m.fullyRecorded && m.done > 0)));
         if (activity.activityType === "run") {
           if (activity.segments.some((segment) => segment.kind === "run")) {
-            lines.push(`- Running only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "run"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "run"), "distance")}`);
+            const rDur = segmentMeasure(activity, "duration", "run");
+            const rDist = segmentMeasure(activity, "distance", "run");
+            const parts = [hasSegEvidence(rDur) ? formatSegmentMeasure(rDur, "duration") : "", hasSegEvidence(rDist) ? formatSegmentMeasure(rDist, "distance") : ""].filter(Boolean);
+            if (parts.length) lines.push(`- Running only: ${parts.join(" · ")}`);
           }
           if (activity.segments.some((segment) => segment.kind === "walk")) {
-            lines.push(`- Walking only: ${formatSegmentMeasure(segmentMeasure(activity, "duration", "walk"), "duration")} · ${formatSegmentMeasure(segmentMeasure(activity, "distance", "walk"), "distance")}`);
+            const wDur = segmentMeasure(activity, "duration", "walk");
+            const wDist = segmentMeasure(activity, "distance", "walk");
+            const parts = [hasSegEvidence(wDur) ? formatSegmentMeasure(wDur, "duration") : "", hasSegEvidence(wDist) ? formatSegmentMeasure(wDist, "distance") : ""].filter(Boolean);
+            if (parts.length) lines.push(`- Walking only: ${parts.join(" · ")}`);
           }
           if (activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
         }
@@ -183,7 +190,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
         if (activity.notes) lines.push(`- Notes: ${activity.notes}`);
       }
     }
-    if (activity.completed && activity.efforts?.length) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
+    if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
     if (workout.status !== "planned" && !activity.completed && !activity.segments?.length && activity.efforts?.length) {
       lines.push(...activity.efforts.map((effort, index) => `- Effort ${index + 1}: ${effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "completed; measures unrecorded" : "NOT COMPLETED"}`));
     }

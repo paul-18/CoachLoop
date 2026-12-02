@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,15 +25,30 @@ function BenchmarkRow({ item, onSave }: { item: PinnedBenchmark; onSave: (item: 
     if (result.trim() && (!validMeasurementDate(testedOn) || testedOn > localDate())) return toast.error("Choose a test date up to today");
     const now = new Date().toISOString();
     const previous = item.attempts?.length ? item.attempts : benchmarkAttempts(item);
-    const nextAttempts = result.trim() ? [...previous, { id: uid("test"), date: testedOn, result: result.trim(), protocol: protocol.trim(), updatedAt: now }] : previous;
+    const trimmedProtocol = protocol.trim();
+    const trimmedResult = result.trim();
+    let nextAttempts = previous;
+    if (trimmedResult) {
+      const existingIndex = previous.findIndex((a) => a.date === testedOn && a.protocol.trim() === trimmedProtocol);
+      const entry = { id: existingIndex >= 0 ? previous[existingIndex]!.id : uid("test"), date: testedOn, result: trimmedResult, protocol: trimmedProtocol, updatedAt: now };
+      nextAttempts = existingIndex >= 0 ? previous.map((a, idx) => idx === existingIndex ? entry : a) : [...previous, entry];
+    }
     const latest = [...nextAttempts].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
-    onSave({ ...item, name: name.trim(), protocol: protocol.trim(), result: latest?.result ?? "", testedOn: latest?.date ?? null, attempts: nextAttempts, retestDays: interval, updatedAt: now });
+    onSave({ ...item, name: name.trim(), protocol: trimmedProtocol, result: latest?.result ?? "", testedOn: latest?.date ?? null, attempts: nextAttempts, retestDays: interval, updatedAt: now });
     setResult("");
     setEditing(false);
   };
+  const removeAttempt = (attemptId: string) => {
+    const now = new Date().toISOString();
+    const previous = item.attempts?.length ? item.attempts : benchmarkAttempts(item);
+    const nextAttempts = previous.filter((a) => a.id !== attemptId);
+    const latest = [...nextAttempts].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
+    onSave({ ...item, result: latest?.result ?? "", testedOn: latest?.date ?? null, attempts: nextAttempts, updatedAt: now });
+    toast.success("Attempt removed");
+  };
   return <div className="benchmark-row"><div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/60">{item.protocol}</p>}<p className="text-xs text-white/55">{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{due ? ` · re-test ${due}` : ""}</p>{attempts[1] && <p className="text-xs text-white/60">Previous: {attempts[1].result} · {attempts[1].date}{attempts[1].protocol !== attempts[0].protocol ? " · different protocol" : ""}</p>}</div><Button size="sm" variant="ghost" onClick={() => { if (!editing) { setName(item.name); setProtocol(item.protocol); setResult(""); setTestedOn(localDate()); setRetestDays(item.retestDays === null ? "" : String(item.retestDays)); } setEditing((value) => !value); }}>{editing ? "Close" : "Update"}</Button></div>
     {editing && <div className="benchmark-edit"><label className="field-label">Test name<Input value={name} onChange={(event) => setName(event.target.value)} /></label><label className="field-label">Protocol<Input value={protocol} onChange={(event) => setProtocol(event.target.value)} /></label><label className="field-label">New result<Input value={result} onChange={(event) => setResult(event.target.value)} placeholder="24:30 or 10 strict reps" /></label><label className="field-label">Tested on<Input type="date" max={localDate()} value={testedOn} onChange={(event) => setTestedOn(event.target.value)} /></label><label className="field-label">Re-test every (days)<Input inputMode="numeric" value={retestDays} onChange={(event) => setRetestDays(event.target.value)} placeholder="Optional" /></label><div className="flex gap-2"><Button onClick={save}>Save benchmark</Button><Button variant="ghost" className="text-red-300" onClick={() => { onSave({ ...item, deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); setEditing(false); }}>Remove</Button></div></div>}
-    {attempts.length > 2 && <details className="mt-2 text-xs text-white/55"><summary>All {attempts.length} tests</summary><div className="mt-2 space-y-1">{attempts.map((attempt) => <p key={attempt.id}>{attempt.date} · {attempt.result}{attempt.protocol !== item.protocol ? ` · ${attempt.protocol}` : ""}</p>)}</div></details>}
+    {attempts.length > 0 && <details className="mt-2 text-xs text-white/55"><summary>All {attempts.length} test{attempts.length === 1 ? "" : "s"}</summary><div className="mt-2 space-y-1">{attempts.map((attempt) => <div key={attempt.id} className="flex items-center justify-between gap-2"><span>{attempt.date} · {attempt.result}{attempt.protocol !== item.protocol ? ` · ${attempt.protocol}` : ""}</span><Button type="button" size="sm" variant="ghost" aria-label={`Remove ${item.name} attempt ${attempt.date}`} onClick={() => removeAttempt(attempt.id)} className="h-7 px-2 text-xs text-white/55 hover:text-red-300"><X className="size-3.5" /></Button></div>)}</div></details>}
   </div>;
 }
 

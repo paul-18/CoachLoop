@@ -1,5 +1,13 @@
 # Changelog
 
+## v140 — release
+
+- **Muse Exhaustive Audit, Paul Requests & PWA Polish**:
+  - **Persistence & Schema Integrity**: Fixed `/CoachLoop/<subpath>` IndexedDB scope resolution (`G-BUG-01`); preserved & replayed `pendingUpdatesRef` on commit failure (`H-1`); cleared nudge `localStorage` keys in `resetAll` (`S-8`); surfaced `ZodError` field names in validation toasts (`C-m-22`); added `substitutedForId` & `originBlockIds` and stripped dead `portraitLock`/`installedHintDismissed` & `"records"` (`S-3`, `S-4`, `A-S-2`); added `normalizeLoadedState` non-destructive dedupe/repair pass (`H-M-4`).
+  - **Domain, Swaps, Discard, Segments & FITLOG**: Updated `substituteExercise` and `collapseTemporaryGymSwaps` to match by `substitutedForId` (`B-F-1`); fixed `swappedOriginalExerciseMap` for `A->B->C->A` chains (`F-2`); allowed all-skipped workout completion with `"Finish as skipped"` (`F-F-2`); preserved `plan_change` swaps, pruned ad-hoc blocks, and reset `hyrox.modified` on planned discard (`F-F-1`, `F-3`, `F-7`); rejected `AMRAP`/`EMOM`/`for time` in `parsePlanTextToSegments` (`BUG-03`); gated `"Running only"`/`"Walking only"` & `Efforts:` in Coach Export (`BUG-02`, `H-M-1`); added `moveSegmentBlock` (`N-5`); removed dead `app/cloud-sync.ts`, `projectLocalOverrides`, and `.effort-wheel*` CSS.
+  - **Paul's Requests (`P-4`, `P-5`, `P-6`) & UI/Editor Polish**: Added `"Save as template"` confirmation `AlertDialog`s (`P-4`); wired Today `"Edit goals"` directly to the Settings goals editor (`P-5`); rendered `scheduleContext` `events` markers and `phases` range shading in Training Calendar (`P-6`); added `committing` double-submit guards, `useDeferredValue` + 500KB Import guard, Undo on `"Clear rotation"`, Workout Editor grouped `Move up`/`Move down` + kind chips + `×N −` toast + 0s interval guard + `rpe-`/`rir-` focus + label-only unit fix for skipped sets + Escape/non-empty name revert + `finishingRef`, and updated `manifest.webmanifest` (`display_override`, `share_target`, `file_handlers`) & `globals.css`.
+- **Tests & verification**: Added `tests/v140-muse-fixes.test.ts`, `e2e/v140-offline-and-overflow.spec.ts` (real offline SW reload/mutation & zero inner card overflow), and `docs/releases/V140-UPDATE-NOTES.md`.
+
 ## v139 — release
 
 - **Pass 2 Exhaustive Code Audit & Live iPhone 17 Verification Fixes**:

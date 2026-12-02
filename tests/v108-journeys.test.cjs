@@ -94,7 +94,7 @@ test('v108: complete-all logs a 13-interval run and auto-completes the activity 
   try {
     await openActivity(dom, 'Run');
     assert.match(document.querySelector('.stepper-position').textContent, /Interval 1 of 13/);
-    button('Complete all remaining as prescribed').click();
+    button('Complete all remaining').click();
     await until(async () => (await storedActivity(storage)).segments.every(s => s.status === 'completed'), 'all 13 intervals completed by one tap');
     await until(async () => (await storedActivity(storage)).completed === true, 'resolving final interval auto-completes the activity');
     const saved = await storedActivity(storage);
@@ -201,7 +201,7 @@ test('v108: all-skipped activity is not complete', async () => {
     await until(() => button('Skip'), 'skip available');
     button('Skip').click();
     await until(async () => (await storedActivity(storage)).segments[0].status === 'skipped', 'interval 1 skipped');
-    button('Complete all remaining as prescribed').click();
+    button('Complete all remaining').click();
     await until(async () => (await storedActivity(storage)).segments[1].status === 'completed', 'remaining intervals complete');
     assert.equal((await storedActivity(storage)).segments[0].status, 'skipped', 'skip survives complete-all');
     assert.equal((await storedActivity(storage)).completed, true, 'resolving remaining intervals with completed + skipped auto-completes');

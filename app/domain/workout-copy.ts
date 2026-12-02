@@ -58,7 +58,10 @@ function collapseTemporaryGymSwaps(
   for (const candidate of exercises) {
     if (dropIds.has(candidate.id) || !candidate.substitutedFor?.trim()) continue;
     const targetName = normalize(candidate.substitutedFor);
-    const original = exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
+    const original = (candidate.substitutedForId
+      ? exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && ex.id === candidate.substitutedForId)
+      : undefined)
+      ?? exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
     if (!original) continue;
     if (candidate.substitutionReason === "gym_busy") {
       dropIds.add(candidate.id);
@@ -83,6 +86,7 @@ function collapseTemporaryGymSwaps(
         if (restoredSupersets.has(ex.id)) next.supersetId = restoredSupersets.get(ex.id);
         if (clearSwapMetaIds.has(ex.id)) {
           delete next.substitutedFor;
+          delete next.substitutedForId;
           delete next.substitutionReason;
         }
         return next;

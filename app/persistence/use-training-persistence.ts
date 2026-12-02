@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { ZodError } from "zod";
 import { toast } from "sonner";
 import { defaultState, type TrainingState } from "../domain/training-types";
 import { buildDemoState, projectDemoUpdate } from "../domain/demo-session";
@@ -57,7 +58,12 @@ export function useTrainingPersistence() {
       const next = typeof update === "function" ? update(latestStateRef.current) : update;
       checked = validateStateEdit(latestStateRef.current, next);
     }
-    catch { toast.error("This change is invalid; your saved log was kept"); return; }
+    catch (error) {
+      const issue = error instanceof ZodError ? error.issues[0] : null;
+      const field = issue?.path?.length ? String(issue.path.at(-1)) : null;
+      toast.error(field ? `Invalid ${field} value; your saved log was kept` : "This change is invalid; your saved log was kept");
+      return;
+    }
     latestStateRef.current = checked;
     dirtyRef.current = true;
     setLocalSaveStatus("saving");
@@ -139,6 +145,10 @@ export function useTrainingPersistence() {
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
+      try {
+        localStorage.removeItem("coach-loop-backup-nudge-until");
+        localStorage.removeItem("coach-loop-bodyweight-nudge");
+      } catch { /* Optional browser preferences. */ }
       dirtyRef.current = false;
       latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
       toast.success("This device's log was erased. One recovery copy of the previous log was kept");
@@ -187,7 +197,35 @@ export function useTrainingPersistence() {
         latestStateRef.current = resolved; setReactState(resolved); setLocalSaveError(null); setLocalSaveStatus("saved");
       }
       return resolved;
-    } catch (error) { pendingUpdatesRef.current = []; clearQueuedState?.(); setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
+    } catch (error) {
+      const queued = pendingUpdatesRef.current.splice(0);
+      clearQueuedState?.();
+      if (queued.length > 0) {
+        let resolved = latestStateRef.current;
+        let applied = 0;
+        let dropped = 0;
+        for (const pending of queued) {
+          try {
+            const candidate = typeof pending === "function" ? pending(resolved) : pending;
+            resolved = validateStateEdit(resolved, candidate);
+            applied += 1;
+          } catch { dropped += 1; }
+        }
+        if (applied > 0) {
+          dirtyRef.current = true;
+          latestStateRef.current = resolved;
+          setReactState(resolved);
+        }
+        toast.error(
+          applied > 0
+            ? `Save failed — kept ${applied} pending edit${applied === 1 ? "" : "s"} to retry${dropped ? ` (${dropped} invalid skipped)` : ""}`
+            : "Save failed and queued edits could not be applied; your saved log was kept",
+        );
+      }
+      setLocalSaveError(error instanceof Error ? error.message : null);
+      setLocalSaveStatus("error");
+      throw error;
+    }
     finally { operation.current = false; setCommitting(false); }
   };
   const restoreBackup = async (backup: TrainingState, recover = false, mode: RestoreMode = "merge", reviewed?: ReviewedRestore) => {

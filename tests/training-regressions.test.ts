@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { currentCoachCheckIn, defaultState, makeWorkout, makeSet, makeCardio, localDate, type CoachOptions } from "../app/training-types";
 import { canonicalExerciseName, completedSetValues, completedActivityValues, performedReps, performedWeight, performedDuration, estimatedOneRepMax, formatPerformedSet, strengthRecords, workoutLiftingVolume } from "../app/training-metrics";
 import { buildExerciseTrends, dateInWindow, localDateDaysEarlier } from "../app/training-insights";
-import { mergeRestoredState, mergeTrainingStates } from "../app/cloud-sync";
+import { mergeRestoredState, mergeTrainingStates } from "../app/persistence/cloud-sync";
 import { parseFitlog } from "../app/fitlog";
 import { coverageForLastDays, targetForCoverage, activityBreakdownForLastDays, exerciseMappingEntries, normalizeExerciseMuscleOverrides } from "../app/training-coverage";
 import { coverageColor } from "../app/body-coverage-map";

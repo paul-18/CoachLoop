@@ -9,9 +9,12 @@ export function starterGoals(unit: Unit = "lb") {
 
 export const STARTER_GOALS = starterGoals("lb");
 
-export function goalsAreStarter(goals: string[], unit: Unit = "lb") {
-  const expected = starterGoals(unit);
-  return goals.length === expected.length && goals.every((goal, index) => goal === expected[index]);
+export function goalsAreStarter(goals: string[], _unit: Unit = "lb") {
+  void _unit;
+  return (["lb", "kg"] as const).some((u) => {
+    const expected = starterGoals(u);
+    return goals.length === expected.length && goals.every((goal, index) => goal === expected[index]);
+  });
 }
 
 /** Stable list key without adding an id to saved goals. Unique text stays with the goal when it moves. */

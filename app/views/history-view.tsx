@@ -136,8 +136,15 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             {item.segments?.length ? <div className="history-segments">{segSummary && segSummary !== badgeLabel && <p className="text-sm text-white/65">{segSummary}</p>}<div className="mt-2 space-y-1">{compactSegments(item).map(row => <p key={row.key} className="text-xs text-white/55">{row.label}</p>)}</div></div> : null}
             {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration") : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration") : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
             {mismatch && <p role="note" className="mt-2 rounded-lg border border-amber-300/25 p-2 text-xs text-amber-100">{mismatch.message}</p>}
-            {item.activityType === "mobility" && item.mobilityMoves.length > 0 && <div className="mobility-list mt-3">{item.mobilityMoves.map((move) => <div key={move.id}><span>{move.name}</span><strong>{move.prescription}</strong></div>)}</div>}
-            {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">{item.efforts!.map((effort, index) => <div key={effort.id}><span>Effort {index + 1}{effort.completed ? "" : " · not done"}</span><strong>{[effort.actualDistanceM !== null ? effort.actualDistanceM : effort.plannedDistanceM, effort.actualLoad !== null ? effort.actualLoad : effort.plannedLoad, effort.actualDurationSec !== null ? effort.actualDurationSec : effort.plannedDurationSec].map((value, i) => value === null ? "" : `${value} ${["m", item.effortLoadUnit ?? "lb", "sec"][i]}`).filter(Boolean).join(" · ") || "No measurement"}</strong></div>)}</div>}
+            {item.mobilityMoves.length > 0 && <div className="mobility-list mt-3">{item.mobilityMoves.map((move) => <div key={move.id}><span>{move.name}</span><strong>{move.prescription}</strong></div>)}</div>}
+            {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">{item.efforts!.map((effort, index) => {
+              const parts = [
+                effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m (planned)` : "",
+                effort.actualLoad !== null ? `${effort.actualLoad} ${item.effortLoadUnit ?? "lb"}` : effort.plannedLoad !== null ? `${effort.plannedLoad} ${item.effortLoadUnit ?? "lb"} (planned)` : "",
+                effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec (planned)` : "",
+              ].filter(Boolean);
+              return <div key={effort.id}><span>Effort {index + 1}{effort.completed ? "" : " · not done"}</span><strong>{parts.join(" · ") || "No measurement"}</strong></div>;
+            })}</div>}
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
               {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{item.roundsDone} {item.roundsDone === 1 ? "round" : "rounds"} done</strong></div>}
@@ -174,6 +181,7 @@ export function HistoryView({
   onUpdateWorkout,
   onDismissFirstNote,
   demoActive = false,
+  committing = false,
 }: {
   existingWorkoutRequest?: string | null;
   onExistingWorkoutOpened?: () => void;
@@ -186,12 +194,14 @@ export function HistoryView({
   onUpdateWorkout?: (workout: WorkoutSession) => void;
   onDismissFirstNote?: () => void;
   demoActive?: boolean;
+  committing?: boolean;
 }) {
-  const [initialUi] = useState(savedHistoryUi);
+  const [initialUi] = useState(() => demoActive ? { search: "", filter: "all" as const, expanded: null, page: null } : savedHistoryUi());
   const [search, setSearch] = useState(initialUi.search);
   const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "skipped">(initialUi.filter);
   const [expanded, setExpanded] = useState<string | null>(initialUi.expanded);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
   const [dateEditWorkout, setDateEditWorkout] = useState<WorkoutSession | null>(null);
   const dateEditReturnFocus = useRef<HTMLButtonElement | null>(null);
   const historyOptionsRef = useRef<HTMLButtonElement>(null);
@@ -241,9 +251,22 @@ export function HistoryView({
     card.scrollIntoView({ block: "nearest", behavior: "instant" });
     card.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
   }, [expanded, page, existingWorkoutRequest]);
+  const prevDemoActiveRef = useRef(demoActive);
   useEffect(() => {
+    if (prevDemoActiveRef.current === demoActive) return;
+    prevDemoActiveRef.current = demoActive;
+    if (demoActive) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSearch(""); setStatusFilter("all"); setExpanded(null); setPage(0);
+    } else {
+      const restored = savedHistoryUi();
+      setSearch(restored.search); setStatusFilter(restored.filter); setExpanded(restored.expanded); setPage(restored.page ?? 0);
+    }
+  }, [demoActive]);
+  useEffect(() => {
+    if (demoActive) return;
     try { sessionStorage.setItem(historyUiKey, JSON.stringify({ search, filter: statusFilter, expanded, page })); } catch { /* Optional view memory. */ }
-  }, [search, statusFilter, expanded, page]);
+  }, [search, statusFilter, expanded, page, demoActive]);
   const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => setPage(page + 1)}>Next 50</Button></nav> : null;
 
   return (
@@ -292,24 +315,24 @@ export function HistoryView({
                     <div className="mt-5 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                       {workout.status === "skipped" ? (
                         <>
-                          <Button size="sm" variant="outline" onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
+                          <Button size="sm" variant="outline" disabled={committing} onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
                           {onUpdateWorkout && <Button size="sm" variant="outline" onClick={(e) => { dateEditReturnFocus.current = e.currentTarget; setDateEditWorkout(workout); }} className="border-white/10 bg-transparent text-white"><Calendar /> Change date</Button>}
                         </>
                       ) : isWorkoutFullySkipped(workout) ? (
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
-                          <Button size="sm" variant="outline" onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
+                          <Button size="sm" variant="outline" disabled={committing} onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
                         </>
                       ) : (
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
-                          <Button size="sm" variant="outline" onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
-                          {onSaveTemplate && <Button size="sm" variant="outline" onClick={() => onSaveTemplate(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
+                          <Button size="sm" variant="outline" disabled={committing} onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
+                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}
-                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem onSelect={() => onSaveTemplate(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem disabled={committing} onSelect={() => setPendingTemplateId(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
-                        <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); deleteButtons.current.get(workout.id)?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                        <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); deleteButtons.current.get(workout.id)?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>
                     </div>
                   </div>
@@ -330,6 +353,28 @@ export function HistoryView({
           returnFocus={dateEditReturnFocus}
         />
       )}
+      {pendingTemplateId && onSaveTemplate && (() => {
+        const templateWorkout = state.workouts.find((item) => item.id === pendingTemplateId);
+        if (!templateWorkout) return null;
+        return (
+          <AlertDialog open={Boolean(pendingTemplateId)} onOpenChange={(nextOpen) => { if (!nextOpen) setPendingTemplateId(null); }}>
+            <AlertDialogContent className="border-white/10 bg-[#191b18] text-white">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Save as template?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/65">
+                  Creates a reusable workout template from “{templateWorkout.name}” without affecting this history entry.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => { onSaveTemplate(templateWorkout.id); setPendingTemplateId(null); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+                  Save template
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        );
+      })()}
       {pageControls && <Button variant="outline" onClick={() => historyStart.current?.scrollIntoView({ block: "start", behavior: "instant" })}>Back to history pages</Button>}
     </div>
   );

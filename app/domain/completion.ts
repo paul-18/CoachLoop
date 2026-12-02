@@ -156,7 +156,7 @@ export const hasSessionWork = (workout: WorkoutSession, { allowFullySkipped = fa
     ? c.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
     : hasCompletedActivityWork(c)))) return true;
   if (workout.hyrox && (workout.hyrox.segments.some((s) => s.splitMs !== null) || (workout.hyrox.endedEarly && workout.hyrox.segmentElapsedMs > 0))) return true;
-  if (allowFullySkipped && workout.status === "completed" && isWorkoutFullySkipped(workout)) return true;
+  if (allowFullySkipped && isWorkoutFullySkipped(workout)) return true;
   return false;
 };
 
@@ -188,8 +188,9 @@ export const completedSetValues = (set: TrainingSet) => {
 
 export const activityStillOpen = (activity: CardioEntry) => {
   if (activity.skipped) return false;
-  if (activity.segments?.length) return activity.segments.some(segment => segment.status === "unknown");
+  if (activity.segments?.length && activity.segments.some(segment => segment.status === "unknown")) return true;
   if (activity.efforts?.length) return activity.efforts.some(effort => !effort.completed);
+  if (activity.segments?.length) return false;
   return !activity.completed;
 };
 
@@ -410,7 +411,9 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
     map.set(mid.id, reverted.name);
     for (let i = mIdx - 1; i >= 0; i -= 1) {
       const earlier = ordered[i]!;
-      if (!earlier.substitutedFor && normalize(earlier.name) === rootName && isSwappedSource(earlier) && (!map.has(earlier.id) || map.get(earlier.id) === mid.name)) {
+      const matchesRootOrChain = (!earlier.substitutedFor && normalize(earlier.name) === rootName)
+        || (Boolean(earlier.substitutedFor) && normalize(earlier.substitutedFor!) === rootName);
+      if (matchesRootOrChain && isSwappedSource(earlier) && (!map.has(earlier.id) || map.get(earlier.id) === mid.name)) {
         claimedSourceIds.add(earlier.id);
         map.set(earlier.id, reverted.name);
       }

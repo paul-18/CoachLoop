@@ -238,6 +238,8 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     moreBtn.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: false }));
     await until(() => [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Save as template')), 'Save as template menu item opens');
     [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Save as template')).click();
+    await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template'), 'Save template confirmation dialog opens');
+    [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template').click();
 
     // Switch to Today and verify Routine library appears below HYROX simulation and is distinct from .plan-card
     tab('Today');

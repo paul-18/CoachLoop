@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v139**. GitHub Pages publishes from `main` after the release workflow passes. See the [v139 release notes](docs/releases/V139-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v140**. GitHub Pages publishes from `main` after the release workflow passes. See the [v140 release notes](docs/releases/V140-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v140**: Muse exhaustive audit, Paul requests (`P-4` Save template confirmation, `P-5` direct Edit goals, `P-6` Calendar events & travel/training phases), & PWA polish: fixes `/CoachLoop/` subpath IndexedDB scope (`G-BUG-01`), `pendingUpdatesRef` replay on commit error (`H-1`), `normalizeLoadedState` dedupe/repair (`H-M-4`), `substitutedForId` swap matching (`B-F-1`), `AMRAP`/`EMOM`/`for time` interval rejection (`BUG-03`), Coach export running/walking & effort gates (`BUG-02`, `H-M-1`), all-skipped workout finish (`F-F-2`), grouped `Move up`/`Move down` (`N-5`) & kind chips (`C-m-24`), and `manifest.webmanifest` `share_target`/`file_handlers` + `e2e/v140-offline-and-overflow.spec.ts`. See [v140 update notes](docs/releases/V140-UPDATE-NOTES.md).
 
 - **v139**: Pass 2 exhaustive audit & live `402×874` polish release: fixes Custom activity `Efforts` -> `Single`/`Intervals` chip lock-in, bulk interval/round `preserveUneditedDualMetrics`, segment/round removal Undo metric restoration, History empty-edit snapshot guard across all exits, `A -> B -> A` swap reversion deduplication, Progress `localStorage` isolation on Exit Demo, Best lifts 2-decimal weight rounding, Finish `WorkoutDateDialog` focus handoff, opaque top Sonner toast surface, and `playwright.config.ts` `webkit-iphone17` CI wiring for `v138-iphone17-deep.spec.ts`. See [v139 update notes](docs/releases/V139-UPDATE-NOTES.md).
 

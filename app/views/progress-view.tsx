@@ -158,7 +158,7 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
-export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; activeWorkoutId?: string | null; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
+export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; onResumeActive?: () => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
@@ -278,8 +278,8 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
     setBodyweightOpen(true);
   };
   const sortedBodyweights = useMemo(
-    () => [...state.bodyweightEntries].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt)),
-    [state.bodyweightEntries],
+    () => [...state.bodyweightEntries].filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt)),
+    [state.bodyweightEntries, today],
   );
   const prevPromptOpen = useRef(bodyweightPromptOpen);
   const latestBodyweightRef = useRef(latestBodyweight);
@@ -403,29 +403,46 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
         <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>{editingBodyweightId ? "Edit bodyweight" : "Log bodyweight"}</DialogTitle><DialogDescription className="text-white/65">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="e.g. 180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate, editingBodyweightId ?? undefined); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
       </Dialog>
 
-      {show("benchmarks") && (state.benchmarks ?? []).some((item) => !item.deletedAt) && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; })}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
+      {show("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
 
       {show("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
       {show("waist") && <WaistTracking state={state} onSave={onSaveWaist} />}
       {show("monthly") && <MonthlyReview state={state} />}
-      {(show("calendar") || calendarForced || calendarRequest > 0) && <details ref={calendarRef} className="page-disclosure training-calendar-disclosure"><summary><span>Training calendar<small>Browse workouts, planned days, and log past dates</small></span><ChevronDown /></summary><section className="progress-panel">
+      {(show("calendar") || calendarForced || calendarRequest > 0) && (() => {
+        const activeEvents = (state.scheduleContext?.events ?? []).filter((entry) => !entry.deletedAt);
+        const activePhases = (state.scheduleContext?.phases ?? []).filter((phase) => !phase.deletedAt);
+        const selectedDayEvents = selectedDate ? activeEvents.filter((entry) => entry.date === selectedDate) : [];
+        const selectedDayPhases = selectedDate ? activePhases.filter((phase) => phase.start <= selectedDate && selectedDate <= phase.end) : [];
+        return <details ref={calendarRef} className="page-disclosure training-calendar-disclosure"><summary><span>Training calendar<small>Browse workouts, planned days, and log past dates</small></span><ChevronDown /></summary><section className="progress-panel">
         <div className="progress-heading"><div><h2>{new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(calendarMonth)}</h2></div><div className="calendar-nav"><button type="button" className="calendar-today-btn" onClick={jumpToCalendarToday}>Today</button><button type="button" aria-label="Previous month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDate(null); }}><ChevronLeft /></button><button type="button" aria-label="Next month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDate(null); }}><ChevronRight /></button></div></div>
-        <div className="calendar-legend"><span className="strength">Strength</span><span className="cardio">Cardio</span><span className="planned">Planned</span><span className="skipped">Skipped</span></div>
+        <div className="calendar-legend"><span className="strength">Strength</span><span className="cardio">Cardio</span><span className="planned">Planned</span><span className="skipped">Skipped</span>{activeEvents.length > 0 && <span className="event">Event</span>}{activePhases.length > 0 && <span className="period">Period</span>}</div>
         <div className="activity-calendar">
           {['M','T','W','T','F','S','S'].map((label, index) => <span key={`${label}-${index}`} className="calendar-weekday">{label}</span>)}
           {calendarDays.map((day) => {
             const key = dayKey(day); const workouts = activityWorkouts.filter((workout) => workout.date === key);
-            const markers = workouts.flatMap((workout) => {
-              if (workout.status === "skipped" || isWorkoutFullySkipped(workout)) return ["skipped"];
-              if (workout.status === "planned") return ["planned"];
-              if (workout.status === "active") return ["active"];
-              const parts = [hasWorkingStrength(workout) ? "strength" : null, hasTrainingActivity(workout) ? "cardio" : null].filter(Boolean) as string[];
-              return parts.length ? parts : [workout.exercises.length > 0 ? "strength" : "cardio"];
-            });
-            return <button key={key} type="button" aria-label={`${dateLabel(key)}: ${workouts.length ? workouts.map((w) => `${w.name}, ${w.status}`).join("; ") : "No training recorded"}`} aria-pressed={selectedDate === key} className={`calendar-day ${day.getMonth() !== calendarMonth.getMonth() ? "outside" : ""} ${key === today ? "is-today" : ""} ${selectedDate === key ? "selected" : ""}`} onClick={() => setSelectedDate(key)}><span>{day.getDate()}</span><span className="calendar-markers">{markers.slice(0, 4).map((marker, index) => <i key={`${marker}-${index}`} className={marker} />)}</span></button>;
+            const dayEvents = activeEvents.filter((entry) => entry.date === key);
+            const dayPhases = activePhases.filter((phase) => phase.start <= key && key <= phase.end);
+            const markers = [
+              ...workouts.flatMap((workout) => {
+                if (workout.status === "skipped" || isWorkoutFullySkipped(workout)) return ["skipped"];
+                if (workout.status === "planned") return ["planned"];
+                if (workout.status === "active") return ["active"];
+                const parts = [hasWorkingStrength(workout) ? "strength" : null, hasTrainingActivity(workout) ? "cardio" : null].filter(Boolean) as string[];
+                return parts.length ? parts : [workout.exercises.length > 0 ? "strength" : "cardio"];
+              }),
+              ...dayEvents.map(() => "event"),
+            ];
+            const visibleMarkers = markers.length > 4 ? markers.slice(0, 3) : markers;
+            const overflowMarkers = markers.length > 4 ? markers.length - 3 : 0;
+            const ariaParts = [
+              workouts.length ? workouts.map((w) => `${w.name}, ${w.status}`).join("; ") : "",
+              dayEvents.map((e) => `Event: ${e.label}`).join("; "),
+              dayPhases.map((p) => `Period: ${p.label}`).join("; "),
+            ].filter(Boolean);
+            return <button key={key} type="button" aria-label={`${dateLabel(key)}: ${ariaParts.length ? ariaParts.join("; ") : "No training recorded"}`} aria-pressed={selectedDate === key} className={`calendar-day ${day.getMonth() !== calendarMonth.getMonth() ? "outside" : ""} ${key === today ? "is-today" : ""} ${dayPhases.length > 0 ? "in-period" : ""} ${selectedDate === key ? "selected" : ""}`} onClick={() => setSelectedDate(key)}><span>{day.getDate()}</span><span className="calendar-markers">{visibleMarkers.map((marker, index) => <i key={`${marker}-${index}`} className={marker} />)}{overflowMarkers > 0 && <em className="calendar-marker-more">+{overflowMarkers}</em>}</span></button>;
           })}
         </div>
-        {selectedDate && <div className="calendar-detail"><strong>{dateLabel(selectedDate)}{selectedDate === today ? " · Today" : ""}</strong>{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => {
+        {selectedDate && <div className="calendar-detail"><strong>{dateLabel(selectedDate)}{selectedDate === today ? " · Today" : ""}</strong>{selectedDayEvents.map((entry) => <span key={entry.id} className="text-xs text-amber-200/90">Event · {entry.label}</span>)}{selectedDayPhases.map((phase) => <span key={phase.id} className="text-xs text-white/65">Period · {phase.label} ({formatDate(phase.start)} – {formatDate(phase.end)})</span>)}{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => {
           const isSkippedDay = workout.status === "skipped" || isWorkoutFullySkipped(workout);
           const subtitle = isSkippedDay
             ? ` · Skipped${workout.skipReason ? `: ${workout.skipReason}` : ""}`
@@ -442,6 +459,14 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
               </button>
             );
           }
+          if (workout.status === "active" && onResumeActive) {
+            return (
+              <button key={workout.id} type="button" onClick={onResumeActive} className="feature-session-link text-left">
+                <span>{workout.name}{subtitle}</span>
+                <span>Resume</span>
+              </button>
+            );
+          }
           if ((workout.status === "completed" || workout.status === "skipped") && onOpenWorkoutInHistory) {
             return (
               <button key={workout.id} type="button" onClick={() => onOpenWorkoutInHistory(workout.id)} className="feature-session-link text-left">
@@ -451,14 +476,14 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
             );
           }
           return <span key={workout.id}>{workout.name}{subtitle}</span>;
-        }) : <span>No activity recorded.</span>}{selectedDate <= today && (
+        }) : (!selectedDayEvents.length && !selectedDayPhases.length ? <span>No activity recorded.</span> : null)}{selectedDate <= today && (
           <div className="calendar-day-actions">
             {onStartWorkoutOnDate && (
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={Boolean(activeWorkoutId)}
+                disabled={Boolean(activeWorkoutId) || committing}
                 title={activeWorkoutId ? "Finish or discard the active workout first" : undefined}
                 onClick={() => onStartWorkoutOnDate(selectedDate)}
                 className="min-h-10 border-white/12 bg-black/20 text-xs text-white"
@@ -477,7 +502,8 @@ export function ProgressView({ demoActive = false, activeWorkoutId = null, onOpe
             </Button>
           </div>
         )}</div>}
-      </section></details>}
+      </section></details>;
+      })()}
 
       <div className="progress-modify"><Button variant="outline" onClick={() => setCustomizeOpen(true)}>Modify Progress</Button><p className="mt-2 text-xs text-white/50">Choose the cards and sections you want to see.</p></div>
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} showColors={false} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>

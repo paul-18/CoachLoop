@@ -360,7 +360,7 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
   const clean = planText.replace(/\r/g, "\n").trim();
   if (!clean) return null;
-  if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean) && !/\b\d+\s*[x×]\s*\(/i.test(clean)) return null;
+  if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean)) return null;
   const segments: ActivitySegment[] = [];
   let hasRepeatBlock = false;
   const clauses = clean
@@ -388,7 +388,8 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
     }
     const single = parseSingleStep(clause);
     if (!single) {
-      if (!/\d/.test(clause)) continue;
+      const isTrailingCue = segments.length > 0 && (!/\d/.test(clause) || /\b(?:rpe|rir|zone|z[1-5]|hr|heart\s*rate|bpm|pace|tempo|effort|cadence|watts?|5k|10k|hm|marathon|easy|hard|moderate|recovery|steady|keep|hold|aim|target|focus|stay)\b/i.test(clause));
+      if (isTrailingCue) continue;
       return null;
     }
     if (segments.length + 1 > 100) return null;
@@ -530,4 +531,30 @@ export function moveUngroupedSegmentAcrossBlocks(segments: readonly ActivitySegm
   const next = [...blocks];
   [next[index], next[target]] = [next[target]!, next[index]!];
   return next.flatMap(block => block.kind === "single" ? [block.segment] : block.segments);
+}
+
+/** N-5: Moves an entire rendered block (standalone segment or repeat group) up or down without splitting repeat iterations. */
+export function moveSegmentBlock(segments: readonly ActivitySegment[], blockKey: string, direction: -1 | 1): ActivitySegment[] {
+  const blocks: Array<{ key: string; segments: ActivitySegment[] }> = [];
+  const seenGroups = new Map<string, { key: string; segments: ActivitySegment[] }>();
+  for (const segment of segments) {
+    if (!segment.groupId) {
+      blocks.push({ key: segment.id, segments: [segment] });
+      continue;
+    }
+    let group = seenGroups.get(segment.groupId);
+    if (!group) {
+      group = { key: segment.groupId, segments: [] };
+      seenGroups.set(segment.groupId, group);
+      blocks.push(group);
+    }
+    group.segments.push(segment);
+  }
+  const index = blocks.findIndex(block => block.key === blockKey);
+  if (index < 0) return [...segments];
+  const target = index + direction;
+  if (target < 0 || target >= blocks.length) return [...segments];
+  const next = [...blocks];
+  [next[index], next[target]] = [next[target]!, next[index]!];
+  return next.flatMap(block => block.segments);
 }
