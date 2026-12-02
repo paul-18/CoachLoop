@@ -70,11 +70,28 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
   const finish = async (next: WorkoutSession) => { if (saving) return; setSaving(true); try { await onFinish(next); } catch { toast.error("Could not save; your session is retained. Retry when storage is available."); } finally { setSaving(false); } };
   const [now, setNow] = useState(() => Date.now());
   const { keepAwakeRequested: awake, setKeepAwakeRequested: setAwake } = useWakeLock();
+  const headerRef = useRef<HTMLElement>(null);
   const lastTap = useRef(0);
   const lastAction = useRef<string | null>(null);
   useEffect(() => { const handle = window.setInterval(() => setNow(Date.now()), 500); return () => clearInterval(handle); }, []);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const updateToastTop = () => {
+      document.documentElement.style.setProperty("--header-toast-top", `${Math.ceil(header.getBoundingClientRect().bottom) + 8}px`);
+    };
+    updateToastTop();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateToastTop);
+    observer?.observe(header);
+    window.addEventListener("resize", updateToastTop);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateToastTop);
+      document.documentElement.style.removeProperty("--header-toast-top");
+    };
+  }, []);
   const act = (action: "start" | "pause" | "complete" | "undo") => { const time = Date.now(); if (action === lastAction.current && time-lastTap.current < 600) return; lastTap.current = time; lastAction.current = action; onUpdate(updateHyrox(workout, action, time)); setNow(time); };
-  return <div className={`hyrox-workout${demoMode ? " in-demo" : ""}`}><header className="hyrox-header"><Button variant="ghost" size="sm" aria-label={backLabel} title={backLabel} onClick={onBack} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white"><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button><div><strong>{editing ? "Edit HYROX session" : "HYROX simulation"}</strong><small>{HYROX_DIVISIONS[session.division]} · {session.modified ? "Modified" : "Division preset"}</small><small role="status">{saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved on this device"}</small></div><Button variant="outline" aria-pressed={awake} onClick={() => setAwake((v) => !v)}>{awake ? "Awake on" : "Keep awake"}</Button></header>
+  return <div className={`hyrox-workout${demoMode ? " in-demo" : ""}`}><header ref={headerRef} className="hyrox-header"><Button variant="ghost" size="sm" aria-label={backLabel} title={backLabel} onClick={onBack} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white"><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button><div><strong>{editing ? "Edit HYROX session" : "HYROX simulation"}</strong><small>{HYROX_DIVISIONS[session.division]} · {session.modified ? "Modified" : "Division preset"}</small><small role="status">{saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved on this device"}</small></div><Button variant="outline" aria-pressed={awake} onClick={() => setAwake((v) => !v)}>{awake ? "Awake on" : "Keep awake"}</Button></header>
     <div className="hyrox-main">{!editing && current && <section className="hyrox-live"><p className="eyebrow">Segment {index+1} of {session.segments.length}</p><h1>{current.name}</h1><p className="hyrox-requirement">{hyroxPrescription(current, unit)}</p><div className="hyrox-clocks"><div><span>This segment</span><strong>{hyroxTime(hyroxSegmentElapsed(session, now))}</strong></div><div><span>Total</span><strong>{hyroxTime(hyroxTotal(session, now))}</strong></div></div><div className="hyrox-live-actions">{session.runningSince !== null ? <><Button variant="outline" onClick={() => act("pause")}>Pause</Button><Button className="hyrox-primary" onClick={() => act("complete")}><Check />Complete segment</Button></> : <Button className="hyrox-primary" onClick={() => act("start")}><Timer />{session.started ? "Resume timer" : "Start timer"}</Button>}</div><p className="hyrox-muted">{current.cue}</p>{session.segments[index+1] && <p className="hyrox-next">Next: {session.segments[index+1].name} · {hyroxPrescription(session.segments[index+1], unit)}</p>}<p className="hyrox-muted">{!session.started ? "Tap Start timer when ready." : session.runningSince === null ? "Paused · timer excludes this break." : "Timer continues when you leave this screen."}</p></section>}
     {editing && <label className="field-label">Workout date<Input type="date" max={localDate()} value={workout.date} onChange={(event) => { const date = event.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= localDate()) onUpdate({ ...workout, date, updatedAt: new Date().toISOString() }); }} /></label>}
     {(editing || !current) ? <HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /> : <details className="hyrox-info"><summary>Full session & recorded splits <ChevronDown size={16} /></summary><HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /></details>}

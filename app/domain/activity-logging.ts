@@ -1,3 +1,4 @@
+import { hasCompletedActivityWork, performedDistance, performedDuration, roundedMeasure } from "./completion";
 import { makeCardio, uid, type ActivityEffort, type CardioEntry } from "./training-types";
 
 const SEGMENT_INCOMPATIBLE_TYPES = new Set<CardioEntry["activityType"]>(["mobility", "yoga", "soccer", "grappling", "water_polo"]);
@@ -16,11 +17,18 @@ export function sanitizeActivityForTypeChange(
   const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
   const keepEfforts = nextType === "force" || nextType === "other";
   const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType) && nextType !== "force";
+  const clearingStructuredWork = (!keepSegments && Boolean(activity.segments?.length)) || (!keepEfforts && Boolean(activity.efforts?.length));
+  const prevDuration = clearingStructuredWork ? performedDuration(activity) : null;
+  const prevDistance = clearingStructuredWork ? performedDistance(activity) : null;
+  const hadCompletedWork = clearingStructuredWork && !activity.skipped && hasCompletedActivityWork(activity);
+  const clearIntervals = SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force";
   return {
     ...activity,
     activityType: nextType,
     loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" || nextType === "circuit" ? "routine" : nextType === "other" ? undefined : "single",
     ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
+    ...(clearIntervals ? { intervals: "" } : {}),
+    ...(hadCompletedWork ? { completed: true } : {}),
     efforts: keepEfforts ? activity.efforts : [],
     segments: keepSegments ? activity.segments : [],
     roundsDone: nextType === "circuit" || nextType === "grappling" ? activity.roundsDone : undefined,
@@ -29,7 +37,8 @@ export function sanitizeActivityForTypeChange(
     speedKmh: nextType === "bike" ? (activity.speedKmh ?? null) : null,
     elevationM: ELEVATION_TYPES.has(nextType) ? activity.elevationM : null,
     plannedDistanceKm: DISTANCE_TYPES.has(nextType) ? activity.plannedDistanceKm : null,
-    actualDistanceKm: DISTANCE_TYPES.has(nextType) ? activity.actualDistanceKm : null,
+    actualDurationMin: activity.actualDurationMin ?? (prevDuration !== null ? roundedMeasure(prevDuration) : null),
+    actualDistanceKm: DISTANCE_TYPES.has(nextType) ? (activity.actualDistanceKm ?? (prevDistance !== null ? roundedMeasure(prevDistance) : null)) : null,
     pace: PACE_TYPES.has(nextType) ? activity.pace : "",
     updatedAt: now,
   };

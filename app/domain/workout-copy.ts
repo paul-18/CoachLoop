@@ -242,8 +242,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
 /** Creates a reusable template workout draft preserving planned prescriptions; falls back to performed actuals only when an item had no planned target. */
 export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
   const base = replanWorkoutDraft(original);
-  const origExerciseMap = new Map(original.exercises.map((e) => [e.name.trim().toLocaleLowerCase(), e]));
-  const origCardioMap = new Map(original.cardio.map((c) => [`${c.activityType}:${c.name.trim().toLocaleLowerCase()}`, c]));
+  const collapsed = collapseTemporaryGymSwaps(original.exercises, normalizedBlockOrder(original));
   const fallbackFromActuals = original.status === "completed" || original.status === "active";
   return {
     ...base,
@@ -256,15 +255,16 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
     isTemplate: true,
     templateId: undefined,
     starterSeed: undefined,
-    exercises: fallbackFromActuals ? base.exercises.map((ex) => {
-      const srcEx = origExerciseMap.get(ex.name.trim().toLocaleLowerCase());
+    exercises: fallbackFromActuals && !original.hyrox ? base.exercises.map((ex, exIdx) => {
+      const srcEx = collapsed.exercises[exIdx];
       if (!srcEx) return ex;
       return {
         ...ex,
         sets: ex.sets.map((set, idx) => {
           const origSet = srcEx.sets[idx];
           if (!origSet || !origSet.completed) return set;
-          const hasPlannedReps = Boolean(origSet.plannedReps.trim());
+          const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.loadType === "unrecorded" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
+          const hasPlannedReps = Boolean(origSet.plannedReps.trim()) && !isDefaultBlankReps;
           const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
           const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;
           return {
@@ -276,8 +276,8 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
         }),
       };
     }) : base.exercises,
-    cardio: fallbackFromActuals ? base.cardio.map((act) => {
-      const srcAct = origCardioMap.get(`${act.activityType}:${act.name.trim().toLocaleLowerCase()}`);
+    cardio: fallbackFromActuals && !original.hyrox ? base.cardio.map((act, actIdx) => {
+      const srcAct = original.cardio[actIdx];
       if (!srcAct) return act;
       return {
         ...act,

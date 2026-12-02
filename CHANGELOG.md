@@ -1,5 +1,10 @@
 # Changelog
 
+## v136 — release
+
+- **Loop 1 Code & Live PWA QA Fixes**: Restored `"Change unit label to kg/lb (keep number)"` inside **Load & units for remaining sets** (`#3`), excluded swapped-out original skipped sets from `workoutProgressCopy` and collapsed `ExerciseEditor` cards (`P-3`), derived interval/circuit completion cleanly when open intervals are added (`N-2`) while clearing stale `completedAsPlanned` summaries, kept `GroupedActivityStepper` move/duplicate/append ordering contiguous (`N-5`), cleared leaked `intervals` and preserved partial segmented duration on category change (`N-1`), eliminated top-toast overlap with sticky/fixed headers across all views, fixed orphaned `"More details"` grid placement in `CardioEditor`, wrapped `"No previous result"` cleanly on narrow iPhone viewports, and aligned `templateWorkoutDraft` positionally for duplicate names & blank workouts (`C-4` M27).
+- **Tests & verification**: Added `tests/v136-bugfixes.test.ts` and release notes at `docs/releases/V136-UPDATE-NOTES.md`.
+
 ## v135 — release
 
 - **Combined Analysis Fixes (`N-1`–`N-5`, `C-1`–`C-5`, `P-1`–`P-3`, HYROX)**: Sanitized Progress activity category changes (`N-1`), reset HYROX timers/splits on discard-to-plan, removed `Fill remaining` (`P-1`), compacted Mobility move rows (`P-2`), demoted `Save as template` in Finish (`P-3`), eliminated M27 template drift (`C-4`), restored visible Back labels in both editors (`C-1`), enforced 14-day history window in Coach Templates mode (`C-2`), stopped post-completion interval adds from reopening activities (`N-2`) with real legacy flat migration tests (`N-4`), froze logged/typed rounds on row removal & pattern edits (`N-3`), guarded History edit while active & preserved past plan dates & History tab highlight (`C-3`, `C-5`, `L-m6`), and brought `GroupedActivityStepper` up to `×N` + Duplicate/Move parity (`N-5`).

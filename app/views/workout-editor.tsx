@@ -30,13 +30,13 @@ import { insertExerciseSet } from "../domain/exercise-sets";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy } from "../domain/completion";
+import { duplicateExerciseEntries, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets } from "../domain/completion";
 import { unusualActivityWarning, unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentOrGroup, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, appendSegmentGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
@@ -461,6 +461,7 @@ function ExerciseEditor({
   onLinkSuperset,
   onUnlinkSuperset,
   onNameBlur,
+  swappedTo,
 }: {
   nextSetId?: string;
   exercise: ExerciseBlock;
@@ -493,6 +494,7 @@ function ExerciseEditor({
   onLinkSuperset?: () => void;
   onUnlinkSuperset?: () => void;
   onNameBlur?: () => void;
+  swappedTo?: string;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
@@ -552,8 +554,12 @@ function ExerciseEditor({
   const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
   const hasExercisePr = exercise.sets.some((set) => personalRecords?.has(set.id));
   if (allDone && !showCompleted) {
+    const completedSets = exercise.sets.filter((set) => set.completed);
     const summary = compactSetSummary(exercise.sets);
-    return <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{summary ? ` · ${summary}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
+    const progressLabel = swappedTo
+      ? (completedSets.length > 0 ? `${exerciseProgressCopy(completedSets)} · Swapped to ${swappedTo}` : `Swapped to ${swappedTo}`)
+      : `${exerciseProgressCopy(exercise.sets)}${summary ? ` · ${summary}` : ""}`;
+    return <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
   }
   if (collapsed && !allDone) {
     return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
@@ -638,7 +644,7 @@ function ExerciseEditor({
                     <NativeSelectOption value="unrecorded">Load not recorded</NativeSelectOption>
                   </NativeSelect>
                 </label>
-                <label className="field-label">Units for remaining sets
+                <label className="field-label">Units for remaining sets (converts weights)
                   <NativeSelect
                     value={exercise.sets.find((set) => !set.completed && !set.skipped)?.unit ?? exercise.sets[0]?.unit ?? defaultUnit}
                     onChange={(event) => {
@@ -660,6 +666,30 @@ function ExerciseEditor({
                     <NativeSelectOption value="kg">kg</NativeSelectOption>
                   </NativeSelect>
                 </label>
+                {(() => {
+                  const currentUnit = exercise.sets.find((set) => !set.completed && !set.skipped)?.unit ?? exercise.sets[0]?.unit ?? defaultUnit;
+                  const targetUnit: Unit = currentUnit === "lb" ? "kg" : "lb";
+                  return (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const updatedAt = new Date().toISOString();
+                        onChange({
+                          ...exercise,
+                          updatedAt,
+                          sets: exercise.sets.map((set) =>
+                            set.completed || set.skipped ? set : { ...set, unit: targetUnit, updatedAt },
+                          ),
+                        });
+                        toast.success(`Changed remaining unit label to ${targetUnit} (kept weight numbers)`);
+                      }}
+                      className="w-full min-h-10 border-white/15 bg-black/20 text-xs font-bold text-white hover:bg-white/10"
+                    >
+                      Change unit label to {targetUnit} (keep number)
+                    </Button>
+                  );
+                })()}
                 <Button type="button" onClick={() => setLoadUnitOpen(false)} className="w-full bg-[var(--lime)] font-black text-[#11140d]">Done</Button>
               </div>
             </DialogContent>
@@ -1005,11 +1035,18 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
       {!segment.groupId && (() => {
         const unitIdx = units.findIndex(u => !u.groupId && u.segments[0]?.id === segment.id);
         const unitKey = unitIdx >= 0 ? units[unitIdx]!.key : null;
+        const blockIds: string[] = [];
+        const seenGroups = new Set<string>();
+        for (const item of segments) {
+          if (!item.groupId) blockIds.push(item.id);
+          else if (!seenGroups.has(item.groupId)) { seenGroups.add(item.groupId); blockIds.push(item.groupId); }
+        }
+        const blockIdx = blockIds.indexOf(segment.id);
         return (
           <>
             <Button type="button" variant="ghost" size="sm" onClick={() => { if (unitKey) update(duplicateSegmentOrGroup(segmentsRef.current, unitKey)); }}>Duplicate</Button>
-            <Button type="button" variant="ghost" size="sm" disabled={unitIdx <= 0} onClick={() => { if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, -1)); }}>Move up</Button>
-            <Button type="button" variant="ghost" size="sm" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => { if (unitKey) update(moveSegmentOrGroup(segmentsRef.current, unitKey, 1)); }}>Move down</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={blockIdx <= 0} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1)); }}>Move up</Button>
+            <Button type="button" variant="ghost" size="sm" disabled={blockIdx < 0 || blockIdx >= blockIds.length - 1} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1)); }}>Move down</Button>
           </>
         );
       })()}
@@ -1062,7 +1099,15 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
           update(res.segments);
           toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => update(previous, { completed: activityRefStatus.current }) } });
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Minus className="size-3.5" /></Button>
-        <Button type="button" variant="outline" size="icon-sm" aria-label={`Increase repeat group ${unitWordPlural}`} onClick={() => repeatGroup(groupId)} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
+        <Button type="button" variant="outline" size="icon-sm" aria-label={`Increase repeat group ${unitWordPlural}`} onClick={() => {
+          const previous = segmentsRef.current;
+          try {
+            const next = addGroupIteration(previous, groupId);
+            const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
+            update(next);
+            toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => update(segmentsRef.current.filter(item => !addedIds.has(item.id)), { completed: activityRefStatus.current }) } });
+          } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
+        }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
         {firstUnitKey && <Button type="button" variant="outline" size="sm" onClick={() => update(duplicateSegmentOrGroup(segmentsRef.current, firstUnitKey))}>Duplicate</Button>}
         <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segments; const next = completeSegmentGroup(segments, groupId); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
         <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
@@ -1086,7 +1131,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
     {isCircuit && <div className="stepper-rounds-bar">
       <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
         <p className="stepper-rounds-count">{doneUnits} {doneUnits === 1 ? "round" : "rounds"} done</p>
-        <span className="stepper-rounds-helper text-xs text-white/60">{activity.completed ? "Complete" : `${doneUnits} ${doneUnits === 1 ? "round" : "rounds"} logged · Tap Done when finished`}</span>
+        <span className="stepper-rounds-helper text-xs text-white/60">{Boolean(activity.completed) && !activityStillOpen(activity) ? "Complete" : `${doneUnits} ${doneUnits === 1 ? "round" : "rounds"} logged · Tap Done when finished`}</span>
       </div>
       {lastDoneRound && <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Undo round" onClick={undoRound}><Minus /><span className="sr-only">Undo round</span></Button>}
     </div>}
@@ -1251,9 +1296,11 @@ function ActivityStepper({
   const commitResolution = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
     const allResolved = next.length > 0 && next.every(segment => segment.status !== "unknown");
     const hasDone = next.some(segment => segment.status === "completed" || segment.status === "modified");
-    if (allResolved && hasDone && !activityCompletedRef.current) {
+    const hadUnknown = previous.some(segment => segment.status === "unknown");
+    if (allResolved && hasDone && (!activityCompletedRef.current || hadUnknown)) {
+      const wasCompleted = activityCompletedRef.current;
       update(next, { completed: true });
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: false }) } });
+      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasCompleted }) } });
     } else {
       update(next);
       toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous)) } });
@@ -1609,7 +1656,7 @@ function ActivityStepper({
               }
               const groupSegs = block.segments.map(s => s.segment);
               const iterations = [...new Set(groupSegs.map(s => s.iteration ?? 1))].sort((a, b) => a - b);
-              const firstEditableIter = iterations.find(iter => groupSegs.some(s => (s.iteration ?? 1) === iter && s.status === "unknown")) ?? iterations[0] ?? 1;
+              const firstEditableIter = iterations.find(iter => groupSegs.some(s => (s.iteration ?? 1) === iter && s.status === "unknown" && !segmentHasTypedActual(s))) ?? iterations[0] ?? 1;
               const pattern = groupSegs.filter(s => (s.iteration ?? 1) === firstEditableIter);
               const patternSummary = pattern.map(segmentPlanText).join(" + ");
               const showGroupAll = Boolean(shownGroups[block.groupId]) || block.segments.some(({ segment }) => segment.id === expandedId);
@@ -1814,7 +1861,8 @@ function CardioEditor({
   const mobilitySessionCard = activity.activityType === "mobility" && style === "routine";
   const canAddIntervals = ["run", "walk", "hike", "ruck", "bike", "row", "swim", "circuit", "other"].includes(activity.activityType) && style !== "efforts";
   const hasParseablePlan = useMemo(() => Boolean(activity.intervals && parsePlanTextToSegments(activity.intervals)), [activity.intervals]);
-  if (!isOpen && !activity.completed) {
+  const isActivityComplete = activity.segments?.length ? (Boolean(activity.completed) && !activityStillOpen(activity)) : Boolean(activity.completed);
+  if (!isOpen && !isActivityComplete) {
     const summary = [activity.activityType === "other" ? "Custom activity" : activity.activityType.replace(/_/g, " "), activity.segments?.length ? segmentCountLabel(activity.segments) : activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "", activity.intensity].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
@@ -1822,7 +1870,7 @@ function CardioEditor({
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </>;
   }
-  if (activity.completed && !showCompleted) {
+  if (isActivityComplete && !showCompleted) {
     const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
@@ -1832,7 +1880,7 @@ function CardioEditor({
   }
   const hasIntervalsVisible = Boolean(activity.segments?.length) || intervalsOpen || hasParseablePlan;
   return (
-    <Card className={`exercise-card activity-card gap-0 py-0 shadow-none ${isNext ? "is-next-activity" : ""} ${activity.completed ? "is-complete" : "border-white/8 bg-[#171916]"}`}>
+    <Card className={`exercise-card activity-card gap-0 py-0 shadow-none ${isNext ? "is-next-activity" : ""} ${isActivityComplete ? "is-complete" : "border-white/8 bg-[#171916]"}`}>
       <CardHeader className="border-b border-white/7 px-4 py-4 sm:px-5">
         <div className="min-w-0">
           <Input
@@ -1845,8 +1893,8 @@ function CardioEditor({
           <p className="mt-1 text-xs capitalize text-white/65">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>
         </div>
         <div className="exercise-header-actions flex items-center gap-0">
-          {activity.completed && <Badge className="activity-complete-badge"><Check /> Complete</Badge>}
-          <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${activity.name}`} onClick={() => { if (activity.completed) setShowCompleted(false); else setCardOpen(false); }}><ChevronUp /><span className="sr-only">{activity.completed ? "Complete · Collapse" : "Collapse"}</span></Button>
+          {isActivityComplete && <Badge className="activity-complete-badge"><Check /> Complete</Badge>}
+          <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${activity.name}`} onClick={() => { if (isActivityComplete) setShowCompleted(false); else setCardOpen(false); }}><ChevronUp /><span className="sr-only">{isActivityComplete ? "Complete · Collapse" : "Collapse"}</span></Button>
           <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${activity.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => update({ skipped: !activity.skipped, completed: false, completedAsPlanned: false })}>{activity.skipped ? "Restore activity" : "Skip activity"}</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove activity</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </div>
       </CardHeader>
@@ -1910,7 +1958,6 @@ function CardioEditor({
             </label>
           )}
         </div>}
-        {Boolean(activity.segments?.length) && <p className="text-xs text-white/65">Session total, including rest between intervals.</p>}
         <details className="activity-details"><summary>{activity.activityType === "mobility" ? "Activity options" : "More details"}{activity.intensity ? ` · ${activity.intensity}` : ""}</summary>
           <div className="activity-option-grid"><label className="field-label">Activity effort / 10<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
             <label className="field-label">Type<NativeSelect value={activity.activityType} onChange={(event) => {
@@ -1932,6 +1979,7 @@ function CardioEditor({
             {activity.activityType !== "mobility" && <label className="field-label col-span-2">Plan / intervals<Textarea value={activity.intervals} onChange={(event) => update({ intervals: event.target.value })} placeholder="4 × (3 min run / 1 min walk) or optional instructions…" className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
           </div>
         </details>
+        {Boolean(activity.segments?.length) && <p className="text-xs text-white/65">Session total, including rest between intervals.</p>}
         </div>
         {unusualActivityWarning(activity) && <p role="status" className="activity-warning">{unusualActivityWarning(activity)}</p>}
         {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? ((activity.activityType === "circuit" || activity.activityType === "swim") ? <GroupedActivityStepper activity={activity} onChange={(segments, opts) => {
@@ -1941,7 +1989,10 @@ function CardioEditor({
               const done = completeActivity({ ...currentActivity, segments });
               update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
             } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else update({ segments }, true);
+          } else {
+            const clearingPlanCopy = currentActivity.completedAsPlanned && segments.some((s) => s.status === "unknown");
+            update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
+          }
         }} /> : <ActivityStepper activity={activity} onChange={(segments, opts) => {
           const currentActivity = activityRef.current;
           if (opts && opts.completed !== undefined) {
@@ -1949,7 +2000,10 @@ function CardioEditor({
               const done = completeActivity({ ...currentActivity, segments });
               update({ segments: done.segments, completed: true, completedAsPlanned: done.completedAsPlanned, actualDurationMin: done.actualDurationMin, actualDistanceKm: done.actualDistanceKm }, true);
             } else update({ segments, completed: false, completedAsPlanned: false }, true);
-          } else update({ segments }, true);
+          } else {
+            const clearingPlanCopy = currentActivity.completedAsPlanned && segments.some((s) => s.status === "unknown");
+            update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
+          }
         }} />) : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {style === "efforts" && <div className="activity-efforts">
@@ -2052,7 +2106,7 @@ function CardioEditor({
           type="button"
           variant="outline"
           onClick={() => {
-            const completing = !activity.completed;
+            const completing = !isActivityComplete;
             const completed = completing ? completeActivity(activity) : null;
             const clearingAcceptedPlan = !completing && activity.completedAsPlanned;
             update({
@@ -2064,9 +2118,9 @@ function CardioEditor({
             });
             setShowCompleted(false);
           }}
-          className={activity.completed ? "border-[var(--lime)]/25 bg-[var(--lime)]/8 text-[var(--lime)]" : "border-white/10 bg-white/[0.025] text-white"}
+          className={isActivityComplete ? "border-[var(--lime)]/25 bg-[var(--lime)]/8 text-[var(--lime)]" : "border-white/10 bg-white/[0.025] text-white"}
         >
-          <Check />{activity.completed ? " Activity complete" : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
+          <Check />{isActivityComplete ? " Activity complete" : <> Done<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${activity.plannedDistanceKm !== null ? ` ${formatMeasure(activity.plannedDistanceKm)} km` : ""}`}</span> : null}</>}
         </Button>}
         {style === "efforts" && <p className="text-xs text-white/60">Complete each effort above. Unfinished efforts stay incomplete when you finish.</p>}
       </CardContent>
@@ -2222,6 +2276,8 @@ export function WorkoutEditor({
       // Otherwise the first orientation's pixel height freezes its safe-area sizing.
       shell.style.setProperty("--measured-header-height", `${Math.ceil(header.getBoundingClientRect().height)}px`);
       shell.style.setProperty("--live-rest-height", `${Math.ceil(restTimerRef.current?.getBoundingClientRect().height ?? 0)}px`);
+      const toastTop = Math.ceil(Math.max(header.getBoundingClientRect().bottom, restTimerRef.current?.getBoundingClientRect().bottom ?? 0)) + 8;
+      document.documentElement.style.setProperty("--header-toast-top", `${toastTop}px`);
     };
     updateOffsets();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateOffsets);
@@ -2231,6 +2287,7 @@ export function WorkoutEditor({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", updateOffsets);
+      document.documentElement.style.removeProperty("--header-toast-top");
     };
   }, [restUntil]);
   const priorWorkouts = useMemo(() => {
@@ -2406,15 +2463,9 @@ export function WorkoutEditor({
   const personalRecords = useMemo(() => workoutPersonalRecords(state, reviewWorkout), [state, reviewWorkout]);
   const supersets = useMemo(() => supersetLabels(workout), [workout]);
   const unusual = unusualWorkoutWarning(reviewWorkout);
-  const substitutedNames = useMemo(
-    () => new Set(reviewWorkout.exercises.filter((e) => e.substitutedFor).map((e) => e.substitutedFor!.trim().toLocaleLowerCase())),
-    [reviewWorkout.exercises],
-  );
-  const skippedSets = reviewWorkout.exercises
-    .filter((e) => !substitutedNames.has(e.name.trim().toLocaleLowerCase()))
-    .reduce((sum, e) => sum + e.sets.filter((s) => s.skipped && !s.completed).length, 0);
+  const skippedSets = nonSubstitutedWorkoutSets(reviewWorkout).filter((s) => s.skipped && !s.completed).length;
   const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.completed && !set.skipped).length, 0);
-  const unfinishedActivities = reviewWorkout.cardio.filter((activity) => !activity.completed && !activity.skipped).length;
+  const unfinishedActivities = reviewWorkout.cardio.filter((activity) => activityStillOpen(activity)).length;
   const differences = useMemo(() => finishOpen ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
   const pendingActuals = unconfirmedActualActivities(workout);
   const updateReviewWorkout = (update: Partial<WorkoutSession>) => {
@@ -2527,6 +2578,7 @@ export function WorkoutEditor({
                   nextExerciseName={canLinkNext ? nextExercise?.name : undefined}
                   onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(workout, block.exercise.id)); toast.success(`Linked superset with ${nextExercise.name}`); } : undefined}
                   onUnlinkSuperset={block.exercise.supersetId ? () => { commitUpdate(unlinkSuperset(workout, block.exercise.id)); toast.success("Superset unlinked"); } : undefined}
+                  swappedTo={workout.exercises.find((candidate) => candidate.substitutedFor?.trim().toLocaleLowerCase() === block.exercise.name.trim().toLocaleLowerCase())?.name}
                 />
               );
             }

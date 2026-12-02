@@ -165,8 +165,8 @@ export function repeatPatternError(pattern: readonly ActivitySegment[]): string 
   return null;
 }
 
-/** v111 one-tap repeat: append ONE more iteration of a group, cloned from its first iteration (the pattern), with fresh ids, no actuals, all unknown. The pattern itself is never touched, so unlike the old selection repeat there is nothing to guard and nothing to lose. Throws when the block would exceed 100 segments. */
-export function appendSegmentGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
+/** v111 one-tap repeat helper: clones the first iteration of groupId with fresh IDs and next iteration number. */
+function cloneNextGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
   const group = segments.filter(segment => segment.groupId === groupId);
   if (!group.length) throw new Error("That group has no segments to repeat.");
   const firstIteration = Math.min(...group.map(segment => segment.iteration ?? 1));
@@ -174,7 +174,7 @@ export function appendSegmentGroupIteration(segments: readonly ActivitySegment[]
   const nextIteration = Math.max(...group.map(segment => segment.iteration ?? 1)) + 1;
   if (nextIteration > 50) throw new Error("A repeated block can have at most 50 repetitions.");
   if (segments.length + pattern.length > 100) throw new Error("A repeated block can create at most 100 segments.");
-  const added = pattern.map(segment => ({
+  return pattern.map(segment => ({
     id: uid("segment"), kind: segment.kind,
     label: segment.label,
     plannedDurationSec: segment.plannedDurationSec ?? null,
@@ -184,7 +184,11 @@ export function appendSegmentGroupIteration(segments: readonly ActivitySegment[]
     status: "unknown" as const,
     groupId, iteration: nextIteration,
   }));
-  return [...segments, ...added];
+}
+
+/** v111 one-tap repeat: append ONE more iteration of a group, cloned from its first iteration (the pattern), with fresh ids, no actuals, all unknown. The pattern itself is never touched, so unlike the old selection repeat there is nothing to guard and nothing to lose. Throws when the block would exceed 100 segments. */
+export function appendSegmentGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
+  return [...segments, ...cloneNextGroupIteration(segments, groupId)];
 }
 
 export function repeatedSegments(pattern: readonly ActivitySegment[], repetitions: number, groupId = uid("segment-group")): ActivitySegment[] {
@@ -392,7 +396,13 @@ export function summarizeSegmentsToPlanLine(segments: readonly ActivitySegment[]
 }
 
 export function addGroupIteration(segments: readonly ActivitySegment[], groupId: string): ActivitySegment[] {
-  return appendSegmentGroupIteration(segments, groupId);
+  const added = cloneNextGroupIteration(segments, groupId);
+  let lastGroupIndex = -1;
+  segments.forEach((segment, idx) => {
+    if (segment.groupId === groupId) lastGroupIndex = idx;
+  });
+  const insertAt = lastGroupIndex >= 0 ? lastGroupIndex + 1 : segments.length;
+  return [...segments.slice(0, insertAt), ...added, ...segments.slice(insertAt)];
 }
 
 /** §3.4 − guard: only drops the trailing iteration if every segment in that iteration is still unconfirmed (unknown). */
@@ -470,8 +480,14 @@ export function duplicateSegmentOrGroup(segments: readonly ActivitySegment[], un
     actualDistanceM: null,
     status: "unknown" as const,
   }));
-  const before = units.slice(0, index + 1).flatMap(u => u.segments);
-  const after = units.slice(index + 1).flatMap(u => u.segments);
+  let insertUnitIndex = index + 1;
+  if (source.groupId) {
+    for (let i = index + 1; i < units.length; i += 1) {
+      if (units[i]?.groupId === source.groupId) insertUnitIndex = i + 1;
+    }
+  }
+  const before = units.slice(0, insertUnitIndex).flatMap(u => u.segments);
+  const after = units.slice(insertUnitIndex).flatMap(u => u.segments);
   return [...before, ...cloned, ...after];
 }
 

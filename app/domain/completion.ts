@@ -338,9 +338,29 @@ function formatSetCountPiece(sets: Array<{ completed: boolean; skipped?: boolean
   return `${done}/${countable.length} ${countable.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
 }
 
+export function substitutedOriginalExerciseNames(workout: WorkoutSession): Set<string> {
+  return new Set(
+    workout.exercises
+      .filter((exercise) => Boolean(exercise.substitutedFor?.trim()))
+      .map((exercise) => exercise.substitutedFor!.trim().toLocaleLowerCase()),
+  );
+}
+
+/** Sets skipped only because their exercise was swapped out for a replacement should not show as skipped work. */
+export function nonSubstitutedWorkoutSets(workout: WorkoutSession): TrainingSet[] {
+  const swappedNames = substitutedOriginalExerciseNames(workout);
+  if (!swappedNames.size) return workout.exercises.flatMap((exercise) => exercise.sets);
+  return workout.exercises.flatMap((exercise) => {
+    const isSwappedOriginal = swappedNames.has(exercise.name.trim().toLocaleLowerCase());
+    return isSwappedOriginal
+      ? exercise.sets.filter((set) => !(set.skipped && !set.completed))
+      : exercise.sets;
+  });
+}
+
 /** The same counts for the workout header and the finish dialog. Skipped work is left out. */
 export function workoutProgressCopy(workout: WorkoutSession): string {
-  const allSets = workout.exercises.flatMap(exercise => exercise.sets);
+  const allSets = nonSubstitutedWorkoutSets(workout);
   const sets = countableSets(workout);
   const activities = openActivities(workout);
   const segmented = activities.filter(activity => activity.segments?.length);
