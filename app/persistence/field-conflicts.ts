@@ -38,7 +38,9 @@ export function writeConflictValue(state: TrainingState, path: string, value: un
   const slash = path.lastIndexOf("/");
   const node = readEntity(state, path.slice(0, slash));
   if (!node) return false;
-  node[decodeURIComponent(path.slice(slash + 1))] = value;
+  const key = decodeURIComponent(path.slice(slash + 1));
+  if (value === undefined) delete node[key];
+  else node[key] = value;
   return true;
 }
 
@@ -73,11 +75,13 @@ export function mergeConcurrentState(
         if (skip.has(field)) continue;
         const outcome = mergeField(b[field], l[field], r[field]);
         if (!outcome.conflict) {
-          destination[field] = outcome.value;
+          if (outcome.value === undefined) delete destination[field];
+          else destination[field] = outcome.value;
           continue;
         }
         // The server's existing value is canonical; this device's value is local-only.
-        destination[field] = outcome.remote;
+        if (outcome.remote === undefined) delete destination[field];
+        else destination[field] = outcome.remote;
         const fieldPath = `${path}/${segment(field)}`;
         const existing = [...pending.values()].find((item) => item.fieldPath === fieldPath && same(item.base, outcome.base));
         if (existing) {

@@ -20,6 +20,7 @@ export function useTrainingPersistence() {
   const operation = useRef(false);
   const exclusiveOperation = useRef(false);
   const pendingUpdatesRef = useRef<SetStateAction<TrainingState>[]>([]);
+  const lastPersistedStateRef = useRef<ValidatedState | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [localSaveStatus, setLocalSaveStatus] = useState<"saving" | "saved" | "error">("saving");
@@ -87,6 +88,7 @@ export function useTrainingPersistence() {
       }
       const next = validatedState(prepareLoadedState(stored ?? defaultState()));
       if (disposed) return;
+      if (stored && stored.evidenceVersion === 2) lastPersistedStateRef.current = next;
       latestStateRef.current = next;
       setReactState(next);
       setReady(true);
@@ -103,23 +105,43 @@ export function useTrainingPersistence() {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready || operation.current || demoRef.current) return;
+    if (!ready || operation.current || demoRef.current || demoState !== null) return;
+    if (state === lastPersistedStateRef.current && localSaveStatusRef.current === "saved") return;
     let current = true;
+    let skipped = false;
     // IndexedDB status follows the start and completion of an external save.
     setLocalSaveStatus("saving");
-    void Promise.resolve().then(() => saveValidatedState(state)).then(
-      () => { if (current && !operation.current) { dirtyRef.current = false; setLocalSaveError(null); setLocalSaveStatus("saved"); } },
-      (error) => { if (current && !operation.current) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); } },
+    void Promise.resolve().then(() => {
+      if (!current || operation.current || demoRef.current) { skipped = true; return; }
+      return saveValidatedState(state);
+    }).then(
+      () => {
+        if (!skipped && current && !operation.current) {
+          lastPersistedStateRef.current = state;
+          dirtyRef.current = false;
+          setLocalSaveError(null);
+          setLocalSaveStatus("saved");
+        }
+      },
+      (error) => { if (!skipped && current && !operation.current) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); } },
     );
     return () => { current = false; };
-  }, [state, ready, localSaveRetry]);
+  }, [state, ready, localSaveRetry, demoState]);
 
   useEffect(() => {
     if (!ready) return;
     const flush = () => {
       if (demoRef.current || operation.current || (!dirtyRef.current && localSaveStatusRef.current === "saved")) return;
-      void saveValidatedState(latestStateRef.current).then(
-        () => { dirtyRef.current = false; },
+      const target = latestStateRef.current;
+      void saveValidatedState(target).then(
+        () => {
+          if (target === latestStateRef.current && !operation.current) {
+            lastPersistedStateRef.current = target;
+            dirtyRef.current = false;
+            setLocalSaveError(null);
+            setLocalSaveStatus("saved");
+          }
+        },
         (error) => { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); },
       );
     };
@@ -148,7 +170,10 @@ export function useTrainingPersistence() {
       try {
         localStorage.removeItem("coach-loop-backup-nudge-until");
         localStorage.removeItem("coach-loop-bodyweight-nudge");
+        localStorage.removeItem("coach-loop-progress");
+        sessionStorage.removeItem("coach-loop-history-view");
       } catch { /* Optional browser preferences. */ }
+      lastPersistedStateRef.current = cleared;
       dirtyRef.current = false;
       latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
       toast.success("This device's log was erased. One recovery copy of the previous log was kept");
@@ -160,6 +185,7 @@ export function useTrainingPersistence() {
     try {
       let candidate: ValidatedState;
       do { candidate = latestStateRef.current; await saveValidatedState(candidate); } while (candidate !== latestStateRef.current);
+      lastPersistedStateRef.current = candidate;
       dirtyRef.current = false; setLocalSaveError(null); setLocalSaveStatus("saved");
     } catch (error) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
   };
@@ -193,6 +219,7 @@ export function useTrainingPersistence() {
         if (!dirtyRef.current) { setLocalSaveError(null); setLocalSaveStatus("saved"); }
         else setLocalSaveStatus("saving");
       } else {
+        lastPersistedStateRef.current = resolved;
         dirtyRef.current = false;
         latestStateRef.current = resolved; setReactState(resolved); setLocalSaveError(null); setLocalSaveStatus("saved");
       }
@@ -242,6 +269,7 @@ export function useTrainingPersistence() {
       await saveSnapshot(latestStateRef.current, "before-restore");
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
       await saveValidatedState(next);
+      lastPersistedStateRef.current = next;
       dirtyRef.current = false;
       latestStateRef.current = next;
       setReactState(next);

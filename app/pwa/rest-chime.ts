@@ -5,6 +5,7 @@
  * reused at expiry; if audio is unavailable the toast still fires. */
 
 let sharedContext: AudioContext | null = null;
+let chimeToken = 0;
 
 function ensureContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -30,6 +31,7 @@ export function unlockRestAudio() {
 }
 
 export function suspendRestChime() {
+  chimeToken += 1;
   try {
     if (sharedContext && sharedContext.state === "running") {
       void sharedContext.suspend().catch(() => undefined);
@@ -44,8 +46,12 @@ export function playRestChime() {
     const ctx = sharedContext;
     if (!ctx || ctx.state === "closed") return;
     if ((ctx.state as string) === "interrupted" || ctx.state === "suspended") {
+      const token = chimeToken;
+      const requestedAt = Date.now();
       void ctx.resume().then(() => {
-        if (ctx.state === "running") triggerBeeps(ctx);
+        if (token === chimeToken && Date.now() - requestedAt <= 1500 && ctx.state === "running") {
+          triggerBeeps(ctx);
+        }
       }).catch(() => undefined);
       return;
     }

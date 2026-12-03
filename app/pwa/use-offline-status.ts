@@ -19,12 +19,12 @@ export function useOfflineStatus() {
     if (!registration) throw new Error("Offline installation is not ready yet. Open online and try again.");
     await registration.update();
     const installing = registration.installing;
-    if (installing && installing.state === "installing") {
+    if (installing && (installing.state === "installing" || installing.state === "parsed")) {
       let timedOut = false;
       await new Promise<void>(resolve => {
         const timer = setTimeout(() => { timedOut = true; installing.removeEventListener("statechange", onChange); resolve(); }, 15_000);
         const onChange = () => {
-          if (installing.state !== "installing") {
+          if (installing.state !== "installing" && installing.state !== "parsed") {
             clearTimeout(timer);
             installing.removeEventListener("statechange", onChange);
             resolve();
@@ -89,7 +89,12 @@ export function useOfflineStatus() {
     };
     refreshRef.current = refresh;
     const onState = () => { if (["installed", "activated"].includes(observedWorker?.state ?? "")) refresh(); };
-    const onUpdate = () => { observedWorker?.removeEventListener("statechange", onState); observedWorker = registration?.installing ?? null; observedWorker?.addEventListener("statechange", onState); };
+    const onUpdate = () => {
+      observedWorker?.removeEventListener("statechange", onState);
+      observedWorker = registration?.installing ?? null;
+      observedWorker?.addEventListener("statechange", onState);
+      if (["installed", "activated"].includes(observedWorker?.state ?? "")) refresh();
+    };
     const maybeUpdateRegistration = () => {
       if (navigator.onLine !== false && Date.now() - lastCheck > 60_000) { lastCheck = Date.now(); void registration?.update().catch(() => undefined); }
     };

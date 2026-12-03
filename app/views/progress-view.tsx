@@ -158,7 +158,7 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
-export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; onResumeActive?: () => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
+export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
@@ -265,7 +265,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const latestWaist = [...(state.waistEntries ?? [])].filter((entry) => !entry.deletedAt && entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
   const openBodyweightDialog = (initialDate?: string) => {
     setEditingBodyweightId(null);
-    setBodyweightDate(initialDate ?? localDate());
+    setBodyweightDate(initialDate ?? today);
     setBodyweightUnit(state.settings.defaultUnit);
     setBodyweightValue(latestBodyweight ? String(Number(convertWeight(latestBodyweight.weight, latestBodyweight.unit, state.settings.defaultUnit).toFixed(1))) : "");
     setBodyweightOpen(true);
@@ -281,18 +281,18 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
     () => [...state.bodyweightEntries].filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt)),
     [state.bodyweightEntries, today],
   );
-  const prevPromptOpen = useRef(bodyweightPromptOpen);
+  const prevPromptOpen = useRef(false);
   const latestBodyweightRef = useRef(latestBodyweight);
   latestBodyweightRef.current = latestBodyweight;
   useEffect(() => {
     if (bodyweightPromptOpen && !prevPromptOpen.current) {
       setEditingBodyweightId(null);
-      setBodyweightDate(localDate()); setBodyweightUnit(state.settings.defaultUnit);
+      setBodyweightDate(today); setBodyweightUnit(state.settings.defaultUnit);
       setBodyweightValue(latestBodyweightRef.current ? String(Number(convertWeight(latestBodyweightRef.current.weight, latestBodyweightRef.current.unit, state.settings.defaultUnit).toFixed(1))) : "");
       setBodyweightOpen(true);
     }
     prevPromptOpen.current = bodyweightPromptOpen;
-  }, [bodyweightPromptOpen, state.settings.defaultUnit]);
+  }, [bodyweightPromptOpen, state.settings.defaultUnit, today]);
   const closeBodyweightDialog = () => { setBodyweightOpen(false); setEditingBodyweightId(null); onBodyweightPromptChange?.(false); };
 
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -415,7 +415,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
         const selectedDayPhases = selectedDate ? activePhases.filter((phase) => phase.start <= selectedDate && selectedDate <= phase.end) : [];
         return <details ref={calendarRef} className="page-disclosure training-calendar-disclosure"><summary><span>Training calendar<small>Browse workouts, planned days, and log past dates</small></span><ChevronDown /></summary><section className="progress-panel">
         <div className="progress-heading"><div><h2>{new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(calendarMonth)}</h2></div><div className="calendar-nav"><button type="button" className="calendar-today-btn" onClick={jumpToCalendarToday}>Today</button><button type="button" aria-label="Previous month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDate(null); }}><ChevronLeft /></button><button type="button" aria-label="Next month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDate(null); }}><ChevronRight /></button></div></div>
-        <div className="calendar-legend"><span className="strength">Strength</span><span className="cardio">Cardio</span><span className="planned">Planned</span><span className="skipped">Skipped</span>{activeEvents.length > 0 && <span className="event">Event</span>}{activePhases.length > 0 && <span className="period">Period</span>}</div>
+        <div className="calendar-legend"><span className="strength">Strength</span><span className="cardio">Cardio</span><span className="planned">Planned</span><span className="skipped">Skipped</span>{activeWorkoutId && <span className="active">Active</span>}{activeEvents.length > 0 && <span className="event">Event</span>}{activePhases.length > 0 && <span className="period">Period</span>}</div>
         <div className="activity-calendar">
           {['M','T','W','T','F','S','S'].map((label, index) => <span key={`${label}-${index}`} className="calendar-weekday">{label}</span>)}
           {calendarDays.map((day) => {
@@ -442,7 +442,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
             return <button key={key} type="button" aria-label={`${dateLabel(key)}: ${ariaParts.length ? ariaParts.join("; ") : "No training recorded"}`} aria-pressed={selectedDate === key} className={`calendar-day ${day.getMonth() !== calendarMonth.getMonth() ? "outside" : ""} ${key === today ? "is-today" : ""} ${dayPhases.length > 0 ? "in-period" : ""} ${selectedDate === key ? "selected" : ""}`} onClick={() => setSelectedDate(key)}><span>{day.getDate()}</span><span className="calendar-markers">{visibleMarkers.map((marker, index) => <i key={`${marker}-${index}`} className={marker} />)}{overflowMarkers > 0 && <em className="calendar-marker-more">+{overflowMarkers}</em>}</span></button>;
           })}
         </div>
-        {selectedDate && <div className="calendar-detail"><strong>{dateLabel(selectedDate)}{selectedDate === today ? " · Today" : ""}</strong>{selectedDayEvents.map((entry) => <span key={entry.id} className="min-w-0 break-words text-xs text-pink-300">Event · {entry.label}</span>)}{selectedDayPhases.map((phase) => <span key={phase.id} className="min-w-0 break-words text-xs text-white/65">Period · {phase.label} ({formatDate(phase.start)} – {formatDate(phase.end)})</span>)}{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => {
+        {selectedDate && <div className="calendar-detail" aria-live="polite"><strong>{dateLabel(selectedDate)}{selectedDate === today ? " · Today" : ""}</strong>{selectedDayEvents.map((entry) => <span key={entry.id} className="min-w-0 break-words text-xs text-pink-300">Event · {entry.label}</span>)}{selectedDayPhases.map((phase) => <span key={phase.id} className="min-w-0 break-words text-xs text-white/65">Period · {phase.label} ({formatDate(phase.start)} – {formatDate(phase.end)})</span>)}{selectedDayWorkouts.length ? selectedDayWorkouts.map((workout) => {
           const isSkippedDay = workout.status === "skipped" || isWorkoutFullySkipped(workout);
           const subtitle = isSkippedDay
             ? ` · Skipped${workout.skipReason ? `: ${workout.skipReason}` : ""}`
@@ -461,7 +461,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
           }
           if (workout.status === "active" && onResumeActive) {
             return (
-              <button key={workout.id} type="button" onClick={onResumeActive} className="feature-session-link text-left">
+              <button key={workout.id} type="button" onClick={() => onResumeActive(workout.id)} className="feature-session-link text-left">
                 <span>{workout.name}{subtitle}</span>
                 <span>Resume</span>
               </button>

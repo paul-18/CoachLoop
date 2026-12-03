@@ -4,11 +4,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { localDate, type WorkoutSession } from "../domain/training-types";
+import { type WorkoutSession } from "../domain/training-types";
 import { changeWorkoutDate } from "../domain/plan-review";
+import { useLocalDay } from "../pwa/use-local-day";
 
 function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: WorkoutSession; onCancel: () => void; onSave: (date: string) => void; returnFocus?: RefObject<HTMLButtonElement | null> }) {
   const [date, setDate] = useState(workout.date);
+  const today = useLocalDay();
   return (
     <DialogContent onCloseAutoFocus={event => { if (returnFocus?.current) { event.preventDefault(); returnFocus.current.focus(); } }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
       <DialogHeader>
@@ -19,7 +21,7 @@ function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: 
         Workout date
         <Input
           type="date"
-          max={workout.status === "planned" ? undefined : localDate()}
+          max={workout.status === "planned" ? undefined : today}
           value={date}
           onChange={(event) => setDate(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onCancel(); } }}

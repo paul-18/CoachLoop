@@ -1,9 +1,13 @@
 import { localDate, timestampMs, type PinnedBenchmark } from "./training-types";
 
 export function benchmarkAttempts(item: PinnedBenchmark) {
-  const attempts = [...(item.attempts ?? [])];
+  const deletedIds = new Set(item.deletedAttemptIds ?? []);
+  const attempts = [...(item.attempts ?? [])].filter((entry) => !deletedIds.has(entry.id));
   if (item.result && item.testedOn && !attempts.some((entry) => entry.result === item.result && entry.date === item.testedOn)) {
-    attempts.push({ id: `legacy-${item.id}-${item.testedOn}`, date: item.testedOn, result: item.result, protocol: item.protocol, updatedAt: item.updatedAt });
+    const legacyId = `legacy-${item.id}-${item.testedOn}`;
+    if (!deletedIds.has(legacyId)) {
+      attempts.push({ id: legacyId, date: item.testedOn, result: item.result, protocol: item.protocol, updatedAt: item.updatedAt });
+    }
   }
   return attempts.sort((a, b) => b.date.localeCompare(a.date) || timestampMs(b.updatedAt) - timestampMs(a.updatedAt) || b.id.localeCompare(a.id));
 }
@@ -11,6 +15,7 @@ export function benchmarkAttempts(item: PinnedBenchmark) {
 export function benchmarkDueDate(item: PinnedBenchmark): string | null {
   if (!item.testedOn || !item.retestDays || item.deletedAt) return null;
   const date = new Date(`${item.testedOn}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
   date.setUTCDate(date.getUTCDate() + item.retestDays);
   return date.toISOString().slice(0, 10);
 }

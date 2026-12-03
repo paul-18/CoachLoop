@@ -14,8 +14,9 @@ export function resumeWorkoutState(state: TrainingState, id: string): TrainingSt
 }
 
 export function startWorkoutState(state: TrainingState, workout: WorkoutSession, now = new Date().toISOString(), today = localDate(), timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", options?: { preserveDate?: boolean }): TrainingState {
+  if (workout.isTemplate) throw new Error("Templates cannot be started directly");
   if (state.workouts.some(w => w.status === "active" && w.id !== workout.id)) throw new Error("Finish or discard the active workout first");
-  const existing = state.workouts.find(w => w.id === workout.id);
+  const existing = state.workouts.find(w => w.id === workout.id && !w.isTemplate);
   const wasSavedPlan = Boolean(existing && existing.status === "planned");
   const replaceDate = workout.status === "planned" && !options?.preserveDate;
   const active: WorkoutSession = {
@@ -47,7 +48,7 @@ export function finishWorkoutState(state: TrainingState, workout: WorkoutSession
         },
       }
     : workout;
-  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, updatedAt: now };
+  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, startedFromPlan: undefined, originPlannedDate: undefined, updatedAt: now };
   const alreadyNoted = state.settings.firstWorkoutNote === "dismissed" || state.settings.firstWorkoutNote === "show";
   const firstReal = !alreadyNoted && hasGenuineTraining(completed) && !state.workouts.some(existing => existing.id !== completed.id && existing.status === "completed" && hasGenuineTraining(existing));
   const next = {
@@ -64,12 +65,25 @@ export function finishSkippedWorkoutState(state: TrainingState, workout: Workout
   const existing = state.workouts.find(w => w.id === workout.id);
   if (!existing) throw new Error("This workout is no longer in the log");
   if (existing.status !== "active") throw new Error("Only an active workout can be marked skipped");
+  const nowMs = timestampMs(now) || Date.now();
+  const frozenWorkout = workout.hyrox && workout.hyrox.runningSince !== null
+    ? {
+        ...workout,
+        hyrox: {
+          ...workout.hyrox,
+          segmentElapsedMs: hyroxSegmentElapsed(workout.hyrox, nowMs),
+          runningSince: null,
+        },
+      }
+    : workout;
   const skipped: WorkoutSession = {
-    ...workout,
+    ...frozenWorkout,
     status: "skipped",
-    skippedAt: workout.skippedAt ?? now,
+    skippedAt: frozenWorkout.skippedAt ?? now,
     completedAt: null,
     originBlockIds: undefined,
+    startedFromPlan: undefined,
+    originPlannedDate: undefined,
     updatedAt: now,
   };
   const next = {
@@ -80,11 +94,11 @@ export function finishSkippedWorkoutState(state: TrainingState, workout: Workout
 }
 
 export function skipPlannedWorkoutState(state: TrainingState, id: string, reason: string, skippedAt = new Date().toISOString()): TrainingState {
-  if (!state.workouts.some(w => w.id === id && w.status === "planned")) return state;
+  if (!state.workouts.some(w => w.id === id && w.status === "planned" && !w.isTemplate)) return state;
   return {
     ...state,
-    workouts: state.workouts.map(w => w.id === id && w.status === "planned"
-      ? { ...w, status: "skipped" as const, skippedAt, skipReason: reason, startedAt: null, completedAt: null, updatedAt: skippedAt }
+    workouts: state.workouts.map(w => w.id === id && w.status === "planned" && !w.isTemplate
+      ? { ...w, status: "skipped" as const, skippedAt, skipReason: reason, startedAt: null, completedAt: null, startedFromPlan: undefined, originPlannedDate: undefined, updatedAt: skippedAt }
       : w),
   };
 }
@@ -103,29 +117,54 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
     return { state: discardWorkoutState(state, id), restoredPlan: false };
   }
   const originIds = target.originBlockIds?.length ? new Set(target.originBlockIds) : null;
-  const dropExerciseIds = new Set(
-    target.exercises
-      .filter(ex => Boolean(ex.substitutedFor?.trim()) && ex.substitutionReason !== "plan_change")
-      .map(ex => ex.id),
-  );
+  const normalizeName = (value: string) => value.trim().toLocaleLowerCase();
+  const findOriginal = (rep: (typeof target.exercises)[number]) =>
+    (rep.substitutedForId
+      ? target.exercises.find(ex => ex.id !== rep.id && ex.id === rep.substitutedForId)
+      : undefined)
+    ?? target.exercises.find(ex => ex.id !== rep.id && normalizeName(ex.name) === normalizeName(rep.substitutedFor!));
+  const dropExerciseIds = new Set<string>();
+  const keptGymBusySupersets = new Map<string, string>();
+  for (const rep of target.exercises) {
+    if (!rep.substitutedFor?.trim() || rep.substitutionReason === "plan_change") continue;
+    dropExerciseIds.add(rep.id);
+    if (rep.supersetId) {
+      const original = findOriginal(rep);
+      if (original && !original.supersetId) keptGymBusySupersets.set(original.id, rep.supersetId);
+    }
+  }
   const keptPlanChangeSupersets = new Map<string, string>();
   const keptPlanChangeIds = new Set<string>();
-  const normalizeName = (value: string) => value.trim().toLocaleLowerCase();
+  const replacedByPlanChange = new Set<string>();
   for (const rep of target.exercises) {
     if (!rep.substitutedFor?.trim() || rep.substitutionReason !== "plan_change") continue;
     keptPlanChangeIds.add(rep.id);
-    const original = (rep.substitutedForId
-      ? target.exercises.find(ex => ex.id !== rep.id && !dropExerciseIds.has(ex.id) && ex.id === rep.substitutedForId)
-      : undefined)
-      ?? target.exercises.find(ex => ex.id !== rep.id && !dropExerciseIds.has(ex.id) && normalizeName(ex.name) === normalizeName(rep.substitutedFor!));
+    const original = findOriginal(rep);
     if (original) {
       dropExerciseIds.add(original.id);
-      if (original.supersetId && !rep.supersetId) keptPlanChangeSupersets.set(rep.id, original.supersetId);
+      replacedByPlanChange.add(original.id);
+    }
+  }
+  for (const rep of target.exercises) {
+    if (!keptPlanChangeIds.has(rep.id) || dropExerciseIds.has(rep.id) || rep.supersetId) continue;
+    let cursor: (typeof target.exercises)[number] | undefined = rep;
+    const seen = new Set<string>([rep.id]);
+    while (cursor?.substitutedFor?.trim()) {
+      const prev = findOriginal(cursor);
+      if (!prev || seen.has(prev.id)) break;
+      seen.add(prev.id);
+      if (prev.supersetId) {
+        keptPlanChangeSupersets.set(rep.id, prev.supersetId);
+        break;
+      }
+      cursor = prev;
     }
   }
   if (originIds) {
     for (const ex of target.exercises) {
-      if (!originIds.has(ex.id) && !keptPlanChangeIds.has(ex.id)) dropExerciseIds.add(ex.id);
+      if (!originIds.has(ex.id) && (!keptPlanChangeIds.has(ex.id) || replacedByPlanChange.has(ex.id))) {
+        dropExerciseIds.add(ex.id);
+      }
     }
   }
   const dropActivityIds = new Set(
@@ -154,7 +193,11 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
       .map(exercise => {
         const nextExercise = {
           ...exercise,
-          ...(keptPlanChangeSupersets.has(exercise.id) ? { supersetId: keptPlanChangeSupersets.get(exercise.id) } : {}),
+          ...(keptPlanChangeSupersets.has(exercise.id)
+            ? { supersetId: keptPlanChangeSupersets.get(exercise.id) }
+            : keptGymBusySupersets.has(exercise.id)
+              ? { supersetId: keptGymBusySupersets.get(exercise.id) }
+              : {}),
           notes: "",
           sets: exercise.sets.map(set => ({
             ...set,
@@ -206,6 +249,7 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
           actualDistanceM: null,
           status: "unknown" as const,
         })),
+        externalSourceId: undefined,
         updatedAt: now,
       })),
     ...(target.hyrox ? {

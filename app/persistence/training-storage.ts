@@ -103,7 +103,11 @@ export const loadTrainingState = async (): Promise<TrainingState | null> => {
         routineSnapshotsPresent = metas.some(isRoutineSnapshot);
         resolve((stateRequest.result as TrainingState | undefined) ?? null);
       };
-      transaction.onerror = () => fail(transaction?.error ?? stateRequest.error);
+      transaction.onerror = () => fail(
+        transaction?.error
+        ?? (stateRequest.readyState === "done" ? stateRequest.error : null)
+        ?? (metaRequest.readyState === "done" ? metaRequest.error : null),
+      );
       transaction.onabort = () => fail(transaction?.error ?? new Error("Local transaction aborted"));
     } catch (error) {
       try { transaction?.abort(); } catch { /* Transaction may be inactive. */ }
@@ -228,35 +232,76 @@ const enqueueState = (snapshot: TrainingState): Promise<void> => {
 export const retryQueuedState = (): Promise<void> =>
   queuedState ? enqueueState(queuedState) : Promise.resolve();
 
-export const saveSnapshot = async (state: TrainingState, reason: string) => {
+const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
   const database = await openDatabase();
   await new Promise<void>((resolve, reject) => {
     let transaction: IDBTransaction | undefined;
+    let settled = false;
+    const failWith = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      database.close();
+      reject(error);
+    };
     try {
       transaction = database.transaction([SNAPSHOT_STORE, SNAPSHOT_META_STORE], "readwrite");
       const store = transaction.objectStore(SNAPSHOT_STORE);
       const metadata = transaction.objectStore(SNAPSHOT_META_STORE);
       const info: SnapshotMetadata = { id: uid("snapshot"), createdAt: new Date().toISOString(), reason };
-      if (isRoutineSnapshot(info)) routineSnapshotsPresent = true;
-      store.add({ ...info, state }); // IndexedDB clones once inside its transaction.
-      metadata.add(info);
       const allRequest = metadata.getAll();
       allRequest.onsuccess = () => {
-        const snapshots = (allRequest.result as SnapshotMetadata[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || (a.id === info.id ? -1 : b.id === info.id ? 1 : 0));
-        const checkpoints = snapshots.filter((item) => item.reason === "before-restore" || item.reason === "before-evidence-migration");
-        const resetCopies = snapshots.filter((item) => item.reason === "before-reset");
-        const routine = snapshots.filter((item) => item.reason !== "before-restore" && item.reason !== "before-evidence-migration" && item.reason !== "before-reset");
-        for (const item of [...checkpoints.slice(2), ...resetCopies.slice(1), ...routine.slice(5)]) { store.delete(item.id); metadata.delete(item.id); }
+        try {
+          const existing = (allRequest.result as SnapshotMetadata[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          const checkpoints = existing.filter((item) => item.reason === "before-restore" || item.reason === "before-evidence-migration");
+          const resetCopies = existing.filter((item) => item.reason === "before-reset");
+          const routine = existing.filter((item) => item.reason !== "before-restore" && item.reason !== "before-evidence-migration" && item.reason !== "before-reset");
+          const dropCheckpoints = reason === "before-restore" || reason === "before-evidence-migration" ? checkpoints.slice(1) : checkpoints.slice(2);
+          const dropReset = reason === "before-reset" ? resetCopies : resetCopies.slice(1);
+          const dropRoutine = reason !== "before-restore" && reason !== "before-evidence-migration" && reason !== "before-reset" ? routine.slice(4) : routine.slice(5);
+          for (const item of [...dropCheckpoints, ...dropReset, ...dropRoutine]) { store.delete(item.id); metadata.delete(item.id); }
+          if (isRoutineSnapshot(info)) routineSnapshotsPresent = true;
+          store.add({ ...info, state }); // IndexedDB clones once inside its transaction.
+          metadata.add(info);
+        } catch (error) {
+          try { transaction?.abort(); } catch { /* Already inactive. */ }
+          failWith(error);
+        }
       };
-      transaction.oncomplete = () => { database.close(); resolve(); };
-      const fail = () => { database.close(); reject(transaction?.error ?? new Error("Snapshot write failed")); };
+      transaction.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        database.close();
+        resolve();
+      };
+      const fail = () => failWith(transaction?.error ?? new Error("Snapshot write failed"));
       transaction.onerror = fail;
       transaction.onabort = fail;
     } catch (error) {
       try { transaction?.abort(); } catch { /* Already inactive. */ }
-      database.close(); reject(error);
+      failWith(error);
     }
   });
+};
+
+export const saveSnapshot = async (state: TrainingState, reason: string) => {
+  try {
+    await writeSnapshotOnce(state, reason);
+  } catch (error) {
+    const isCritical = reason === "before-restore" || reason === "before-evidence-migration";
+    const isQuota = error instanceof DOMException && error.name === "QuotaExceededError";
+    if (isCritical && isQuota && routineSnapshotsPresent) {
+      const database = await openDatabase();
+      try {
+        await pruneRoutineSnapshotsOnDatabase(database);
+        routineSnapshotsPresent = false;
+      } finally {
+        database.close();
+      }
+      await writeSnapshotOnce(state, reason);
+      return;
+    }
+    throw error;
+  }
 };
 
 export interface SnapshotMetadata { id: string; createdAt: string; reason: string; }
@@ -272,12 +317,10 @@ export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> 
 
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
   queuedState = null;
-  routineSnapshotsPresent = false;
   const snapshot = structuredClone(nextState);
   const retained = checkpoint ? structuredClone(checkpoint) : undefined;
   const reset = pendingSave.catch(() => undefined).then(async () => {
     queuedState = null;
-    routineSnapshotsPresent = false;
     const database = await openDatabase();
     await new Promise<void>((resolve, reject) => {
       let transaction: IDBTransaction | undefined;
@@ -295,7 +338,7 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
         transaction.objectStore(SYNC_STORE).clear();
         if (meta) transaction.objectStore(SYNC_STORE).put(structuredClone(meta), "cloud-sync");
         transaction.objectStore(DEVICE_STORE).delete("conflict-overrides");
-        transaction.oncomplete = () => { database.close(); resolve(); };
+        transaction.oncomplete = () => { routineSnapshotsPresent = false; database.close(); resolve(); };
         const fail = () => { database.close(); reject(transaction?.error ?? new Error("Local reset failed")); };
         transaction.onerror = fail;
         transaction.onabort = fail;

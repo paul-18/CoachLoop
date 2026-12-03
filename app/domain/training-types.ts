@@ -268,6 +268,7 @@ export interface PinnedBenchmark {
   result: string;
   testedOn: string | null;
   attempts?: { id: string; date: string; result: string; protocol: string; updatedAt: string }[];
+  deletedAttemptIds?: string[];
   retestDays: number | null;
   updatedAt: string;
   deletedAt?: string;

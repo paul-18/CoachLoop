@@ -67,7 +67,7 @@ export const coverageSources = (state: TrainingState, selected: MuscleGroup, day
   .flatMap(workout => workout.exercises.flatMap(exercise => {
     const target = coverageTarget(state, exercise.name);
     const credit = target?.primary.includes(selected) ? 1 : target?.secondary?.includes(selected) ? 0.5 : 0;
-    const sets = exercise.sets.filter(set => set.completed && !set.warmup && parseExactReps(performedReps(set)) !== null).length;
+    const sets = exercise.sets.filter(set => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null).length;
     return credit && sets ? [{ id: `${workout.id}:${exercise.id}`, date: workout.date, exercise: exercise.name, sets, effective: sets * credit }] : [];
   })).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -78,7 +78,7 @@ export const coverageForLastDays = (state: TrainingState, days = 7, today = loca
     .forEach((workout) => workout.exercises.forEach((exercise) => {
       const targets = coverageTarget(state, exercise.name);
       if (!targets) return;
-      const workingSets = exercise.sets.filter((set) => set.completed && !set.warmup && parseExactReps(performedReps(set)) !== null);
+      const workingSets = exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null);
       if (!workingSets.length) return;
       for (const muscle of targets.primary) {
         const current = totals.get(muscle)!;

@@ -138,18 +138,64 @@ function compareReleaseTuples(a: number[], b: number[]): number {
 /** Deliberate recovery uses new IDs so existing tombstones still protect stale merges. */
 export function recoverDeleted(current: TrainingState, backup: TrainingState): TrainingState {
   const copy = structuredClone(backup);
+  const workoutIdMap = new Map<string, string>();
   for (const workout of copy.workouts) {
     const local = current.workouts.find(w => w.id === workout.id);
-    if (current.deletedWorkoutIds.includes(workout.id)) { workout.id = uid("recovered"); delete workout.originKey; }
+    if (current.deletedWorkoutIds.includes(workout.id)) {
+      const nextId = uid("recovered");
+      workoutIdMap.set(workout.id, nextId);
+      workout.id = nextId;
+      delete workout.originKey;
+    }
     if (local) {
       const replace = (id: string, deleted: string[] = []) => deleted.includes(id) ? uid("recovered") : id;
+      const exerciseIdMap = new Map<string, string>();
       workout.exercises.forEach(e => {
         const old = e.id; e.id = replace(old, local.deletedExerciseIds);
+        if (e.id !== old) exerciseIdMap.set(old, e.id);
         const localExercise = local.exercises.find(x => x.id === old);
         e.sets.forEach(s => { s.id = replace(s.id, localExercise?.deletedSetIds); });
         workout.blockOrder.forEach(b => { if (b.id === old) b.id = e.id; });
       });
+      workout.exercises.forEach(e => {
+        if (e.substitutedForId && exerciseIdMap.has(e.substitutedForId)) {
+          e.substitutedForId = exerciseIdMap.get(e.substitutedForId);
+        }
+      });
       workout.cardio.forEach(c => { const old = c.id; c.id = replace(old, local.deletedActivityIds); workout.blockOrder.forEach(b => { if (b.id === old) b.id = c.id; }); });
+    }
+  }
+  for (const workout of copy.workouts) {
+    if (workout.templateId && workoutIdMap.has(workout.templateId)) {
+      workout.templateId = workoutIdMap.get(workout.templateId);
+    }
+  }
+  if (copy.settings.splitRotation) {
+    copy.settings.splitRotation.templateIds = copy.settings.splitRotation.templateIds.map((id) => workoutIdMap.get(id) ?? id);
+    if (copy.settings.splitRotation.lastCompletedTemplateId && workoutIdMap.has(copy.settings.splitRotation.lastCompletedTemplateId)) {
+      copy.settings.splitRotation.lastCompletedTemplateId = workoutIdMap.get(copy.settings.splitRotation.lastCompletedTemplateId) ?? null;
+    }
+  }
+  const now = new Date().toISOString();
+  if (copy.benchmarks && current.benchmarks) {
+    const localDeleted = new Set(current.benchmarks.filter(b => b.deletedAt).map(b => b.id));
+    copy.benchmarks = copy.benchmarks.map(b => (!b.deletedAt && localDeleted.has(b.id)) ? { ...b, id: uid("recovered"), updatedAt: now } : b);
+  }
+  if (copy.waistEntries && current.waistEntries) {
+    const localDeleted = new Set(current.waistEntries.filter(w => w.deletedAt).map(w => w.id));
+    copy.waistEntries = copy.waistEntries.map(w => (!w.deletedAt && localDeleted.has(w.id)) ? { ...w, id: uid("recovered"), updatedAt: now } : w);
+  }
+  if (copy.scheduleContext?.events && current.scheduleContext?.events) {
+    const localDeleted = new Set(current.scheduleContext.events.filter(e => e.deletedAt).map(e => e.id));
+    copy.scheduleContext.events = copy.scheduleContext.events.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+  }
+  if (copy.scheduleContext?.phases && current.scheduleContext?.phases) {
+    const localDeleted = new Set(current.scheduleContext.phases.filter(p => p.deletedAt).map(p => p.id));
+    copy.scheduleContext.phases = copy.scheduleContext.phases.map(p => (!p.deletedAt && localDeleted.has(p.id)) ? { ...p, id: uid("recovered"), updatedAt: now } : p);
+  }
+  for (const [key, override] of Object.entries(copy.exerciseMuscleOverrides ?? {})) {
+    if (!override.deletedAt && current.exerciseMuscleOverrides?.[key]?.deletedAt) {
+      copy.exerciseMuscleOverrides[key] = { ...override, updatedAt: now };
     }
   }
   copy.activeWorkoutId = null;

@@ -24,7 +24,8 @@ import { exportCompletedHistory } from "../interchange/history-export";
 
 import { formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 
-import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
+import { type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
+import { useLocalDay } from "../pwa/use-local-day";
 
 import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { FirstWorkoutNote } from "./first-workout-note";
@@ -197,6 +198,7 @@ export function HistoryView({
   committing?: boolean;
 }) {
   const [initialUi] = useState(() => demoActive ? { search: "", filter: "all" as const, expanded: null, page: null } : savedHistoryUi());
+  const today = useLocalDay();
   const [search, setSearch] = useState(initialUi.search);
   const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "skipped">(initialUi.filter);
   const [expanded, setExpanded] = useState<string | null>(initialUi.expanded);
@@ -210,9 +212,24 @@ export function HistoryView({
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
   const [exportExercise, setExportExercise] = useState("");
-  const exportText = useMemo(() => exportOpen ? exportCompletedHistory(state, { from: exportFrom, to: exportTo, exercise: exportExercise }) : "", [exportOpen, state, exportFrom, exportTo, exportExercise]);
+  const exportRangeInvalid = Boolean(exportFrom && exportTo && exportFrom > exportTo);
+  const exportText = useMemo(() => exportOpen && !exportRangeInvalid ? exportCompletedHistory(state, { from: exportFrom, to: exportTo, exercise: exportExercise }) : "", [exportOpen, exportRangeInvalid, state, exportFrom, exportTo, exportExercise]);
   const exportTitleRef = useRef<HTMLHeadingElement>(null);
-  const exportExercises = useMemo(() => exportOpen ? [...new Set(state.workouts.filter((workout) => workout.status === "completed").flatMap((workout) => workout.exercises.filter((exercise) => exercise.sets.some((set) => set.completed)).map((exercise) => exercise.name.trim())))].sort((a, b) => a.localeCompare(b)) : [], [state.workouts, exportOpen]);
+  const exportExercises = useMemo(() => {
+    if (!exportOpen) return [];
+    const seen = new Map<string, string>();
+    for (const workout of state.workouts) {
+      if (workout.status !== "completed") continue;
+      for (const exercise of workout.exercises) {
+        if (!exercise.sets.some((set) => set.completed && !set.skipped)) continue;
+        const trimmed = exercise.name.trim();
+        const key = trimmed.toLocaleLowerCase();
+        if (trimmed && !seen.has(key)) seen.set(key, trimmed);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }, [state.workouts, exportOpen]);
+  const trimmedSearch = search.trim();
   const workouts = useMemo(() => [...state.workouts]
     .filter((workout) => workout.status === "completed" || workout.status === "skipped")
     .filter((workout) => {
@@ -222,10 +239,11 @@ export function HistoryView({
       return true;
     })
     .filter((workout) => {
+      if (!trimmedSearch) return true;
       const haystack = `${workout.name} ${workout.skipReason} ${workout.exercises.map((exercise) => exercise.name).join(" ")} ${workout.cardio.map((item) => item.name).join(" ")}`.toLowerCase();
-      return haystack.includes(search.toLowerCase());
+      return haystack.includes(trimmedSearch.toLowerCase());
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")), [state.workouts, search, statusFilter]);
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")), [state.workouts, trimmedSearch, statusFilter]);
   const pageSize = 50;
   const [requestedPage, setPage] = useState(() => initialUi.page ?? Math.floor(Math.max(0, workouts.findIndex(w => w.id === initialUi.expanded)) / pageSize));
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(workouts.length / pageSize) - 1));
@@ -274,15 +292,18 @@ export function HistoryView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
       <section className="topline"><h1>History</h1><DropdownMenu><DropdownMenuTrigger asChild><Button ref={historyOptionsRef} size="icon" variant="ghost" aria-label="History options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white"><DropdownMenuItem disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onSelect={() => setExportOpen(true)}><Download /> Export history</DropdownMenuItem></DropdownMenuContent></DropdownMenu></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto overflow-x-hidden max-w-[calc(100vw-2rem)] border-white/10 bg-[#151713] text-white sm:max-w-lg">
-          <DialogHeader><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="field-label block min-w-0">From<Input type="date" value={exportFrom} onChange={(event) => setExportFrom(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
-            <label className="field-label block min-w-0">To<Input type="date" value={exportTo} onChange={(event) => setExportTo(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
-            <label className="field-label block min-w-0">Exercise<NativeSelect value={exportExercise} onChange={(event) => setExportExercise(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20"><NativeSelectOption value="">All exercises</NativeSelectOption>{exportExercises.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}</NativeSelect></label>
+        <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="flex max-h-[85dvh] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-lg">
+          <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="field-label block min-w-0">From<Input type="date" value={exportFrom} onChange={(event) => setExportFrom(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
+              <label className="field-label block min-w-0">To<Input type="date" value={exportTo} onChange={(event) => setExportTo(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
+              <label className="field-label block min-w-0">Exercise<NativeSelect value={exportExercise} onChange={(event) => setExportExercise(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20"><NativeSelectOption value="">All exercises</NativeSelectOption>{exportExercises.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}</NativeSelect></label>
+            </div>
+            {exportRangeInvalid && <p role="alert" className="text-sm text-amber-200">“From” date must be on or before “To” date.</p>}
+            <pre className="max-h-[40dvh] overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/75">{exportText}</pre>
           </div>
-          <pre className="max-h-[42dvh] overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/75">{exportText}</pre>
-          <DialogFooter className="gap-2 sm:gap-0"><Button variant="outline" className="border-white/10 bg-transparent text-white" onClick={async () => { if (await copyText(exportText)) toast.success("History copied"); else toast.error("Could not copy. Select the history text and copy it manually."); }}><Copy /> Copy text</Button><Button className="bg-[var(--lime)] font-bold text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => downloadText(exportText, `coach-loop-history-${localDate()}.txt`, "text/plain;charset=utf-8")}><Download /> Download .txt</Button></DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t border-white/8 p-5 sm:gap-2"><Button disabled={exportRangeInvalid} variant="outline" className="border-white/10 bg-transparent text-white" onClick={async () => { if (await copyText(exportText)) toast.success("History copied"); else toast.error("Could not copy. Select the history text and copy it manually."); }}><Copy /> Copy text</Button><Button disabled={exportRangeInvalid} className="bg-[var(--lime)] font-bold text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => downloadText(exportText, `coach-loop-history-${today}.txt`, "text/plain;charset=utf-8")}><Download /> Download .txt</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <Input aria-label="Search workouts or exercises" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search workouts or exercises…" className="h-12 border-white/9 bg-white/[0.025] px-4" />
@@ -332,7 +353,7 @@ export function HistoryView({
                       )}
                       <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem disabled={committing} onSelect={() => setPendingTemplateId(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
-                        <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); deleteButtons.current.get(workout.id)?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                        <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); const btn = deleteButtons.current.get(workout.id); if (btn?.isConnected) btn.focus(); else historyOptionsRef.current?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>
                     </div>
                   </div>
@@ -342,7 +363,7 @@ export function HistoryView({
           })}
         </div>
       ) : (
-        <EmptyPanel icon={History} title={search ? "No matching sessions" : "Your history starts here"} text={search ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
+        <EmptyPanel icon={History} title={trimmedSearch ? "No matching sessions" : "Your history starts here"} text={trimmedSearch ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
       )}
       {dateEditWorkout && onUpdateWorkout && (
         <WorkoutDateDialog

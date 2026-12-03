@@ -315,8 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v141**. GitHub Pages publishes from `main` after the release workflow passes. See the [v141 release notes](docs/releases/V141-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v142**. GitHub Pages publishes from `main` after the release workflow passes. See the [v142 release notes](docs/releases/V142-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
 
+- **v142**: 5-track `v141` audit fixes across persistence/backups/locks/PWA, domain/FITLOG interchange, Demo Undo isolation, editor Undo/effort guards, Today bodyweight nudge, sticky modal footers on `402×874`, `useLocalDay()` freshness, and mobile CSS. See [v142 update notes](docs/releases/V142-UPDATE-NOTES.md).
 - **v141**: Pass 2 code audit & live `402×874` PWA QA polish: unstacked Finish → `"Save as template"` and Settings → `"Edit training goals"` (`P-5`) modals, mixed-block `GroupedActivityStepper` Move up/down + ungrouped Duplicate 100-cap/Undo, `CoachDialog` Demo/reset draft isolation & template prompt cleanup, Calendar pink event labels & `minmax(0, 1fr)` wrapping, `SavedPlanPreview` title `×` clearance, and Settings/Swap text polish. See [v141 update notes](docs/releases/V141-UPDATE-NOTES.md).
 
 - **v140**: Muse exhaustive audit, Paul requests (`P-4` Save template confirmation, `P-5` direct Edit goals, `P-6` Calendar events & travel/training phases), & PWA polish: fixes `/CoachLoop/` subpath IndexedDB scope (`G-BUG-01`), `pendingUpdatesRef` replay on commit error (`H-1`), `normalizeLoadedState` dedupe/repair (`H-M-4`), `substitutedForId` swap matching (`B-F-1`), `AMRAP`/`EMOM`/`for time` interval rejection (`BUG-03`), Coach export running/walking & effort gates (`BUG-02`, `H-M-1`), all-skipped workout finish (`F-F-2`), grouped `Move up`/`Move down` (`N-5`) & kind chips (`C-m-24`), and `manifest.webmanifest` `share_target`/`file_handlers` + `e2e/v140-offline-and-overflow.spec.ts`. See [v140 update notes](docs/releases/V140-UPDATE-NOTES.md).

@@ -33,7 +33,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         hyrox_total_time: hyroxTime(totalMs),
       });
     }
-    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.completed ? "completed" : s.skipped ? "skipped" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: `${e.notes} ${s.notes}`.trim(), warmup: String(s.warmup) })); });
+    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.skipped ? "skipped" : s.completed ? "completed" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: `${e.notes} ${s.notes}`.trim(), warmup: String(s.warmup) })); });
     w.cardio.forEach(c => {
       const hasEvidence = hasCompletedActivityWork(c);
       const measure = hasEvidence ? performedActivityMeasure(c) : null;

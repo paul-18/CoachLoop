@@ -13,11 +13,15 @@ function collapseTemporaryGymSwaps(
   const clearSwapMetaIds = new Set<string>();
   const restoredSupersets = new Map<string, string>();
   const normalize = (name: string) => name.trim().toLocaleLowerCase();
+  const isSwappedSource = (ex: ExerciseBlock) =>
+    ex.sets.length > 0 &&
+    ex.sets.some((set) => set.skipped && !set.completed) &&
+    ex.sets.every((set) => set.completed || set.skipped);
 
   // Handle A -> B -> A revert chains first (where reverted A omits substitutedFor).
   for (let mIdx = 0; mIdx < exercises.length; mIdx += 1) {
     const mid = exercises[mIdx]!;
-    if (dropIds.has(mid.id) || !mid.substitutedFor?.trim()) continue;
+    if (dropIds.has(mid.id) || !mid.substitutedFor?.trim() || !isSwappedSource(mid)) continue;
     const targetName = normalize(mid.substitutedFor);
     let reverted: ExerciseBlock | undefined;
     for (let rIdx = mIdx + 1; rIdx < exercises.length; rIdx += 1) {
@@ -34,11 +38,15 @@ function collapseTemporaryGymSwaps(
     for (let oIdx = mIdx - 1; oIdx >= 0; oIdx -= 1) {
       const earlier = exercises[oIdx]!;
       if (dropIds.has(earlier.id)) continue;
-      if (earlier.substitutedFor && normalize(earlier.substitutedFor) === targetName) {
+      if (mid.substitutedForId && earlier.id === mid.substitutedForId) {
+        root = earlier;
+        break;
+      }
+      if (earlier.substitutedFor && (earlier.substitutedForId ? earlier.substitutedForId === mid.substitutedForId : normalize(earlier.substitutedFor) === targetName)) {
         dropIds.add(earlier.id);
         continue;
       }
-      if (!earlier.substitutedFor && normalize(earlier.name) === targetName) {
+      if (!mid.substitutedForId && !earlier.substitutedFor && normalize(earlier.name) === targetName) {
         root = earlier;
         break;
       }
@@ -55,7 +63,8 @@ function collapseTemporaryGymSwaps(
     }
   }
 
-  for (const candidate of exercises) {
+  for (let idx = 0; idx < exercises.length; idx += 1) {
+    const candidate = exercises[idx]!;
     if (dropIds.has(candidate.id) || !candidate.substitutedFor?.trim()) continue;
     const targetName = normalize(candidate.substitutedFor);
     const original = (candidate.substitutedForId
@@ -63,18 +72,27 @@ function collapseTemporaryGymSwaps(
       : undefined)
       ?? exercises.find((ex) => ex.id !== candidate.id && !dropIds.has(ex.id) && normalize(ex.name) === targetName);
     if (!original) continue;
-    if (candidate.substitutionReason === "gym_busy") {
-      dropIds.add(candidate.id);
-      if (candidate.supersetId && !original.supersetId) {
-        restoredSupersets.set(original.id, candidate.supersetId);
-      }
+    // Collect any later nodes in the same swap chain sharing this root.
+    const chain = [candidate];
+    for (let j = idx + 1; j < exercises.length; j += 1) {
+      const later = exercises[j]!;
+      if (dropIds.has(later.id) || !later.substitutedFor?.trim()) continue;
+      const sameRoot = candidate.substitutedForId && later.substitutedForId
+        ? later.substitutedForId === candidate.substitutedForId
+        : normalize(later.substitutedFor) === targetName;
+      if (sameRoot) chain.push(later);
+    }
+    const terminal = chain[chain.length - 1]!;
+    for (const mid of chain.slice(0, -1)) dropIds.add(mid.id);
+    if (terminal.substitutionReason === "gym_busy") {
+      dropIds.add(terminal.id);
+      const ss = terminal.supersetId ?? chain.find(c => c.supersetId)?.supersetId;
+      if (ss && !original.supersetId) restoredSupersets.set(original.id, ss);
     } else {
-      // Permanent plan_change (or legacy untyped swap): keep the replacement as the new exercise and drop the skipped original.
       dropIds.add(original.id);
-      clearSwapMetaIds.add(candidate.id);
-      if (original.supersetId && !candidate.supersetId) {
-        restoredSupersets.set(candidate.id, original.supersetId);
-      }
+      clearSwapMetaIds.add(terminal.id);
+      const ss = original.supersetId ?? chain.find(c => c.supersetId)?.supersetId;
+      if (ss && !terminal.supersetId) restoredSupersets.set(terminal.id, ss);
     }
   }
   if (!dropIds.size && !clearSwapMetaIds.size) return { exercises, blockOrder };
@@ -128,6 +146,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
     id: uid("workout"),
     name: original.name,
     originKey: undefined,
+    originBlockIds: undefined,
     startedFromPlan: undefined,
     originPlannedDate: undefined,
     importFingerprint: undefined,
@@ -247,6 +266,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
     ...structuredClone(original),
     id: uid("workout"),
     originKey: undefined,
+    originBlockIds: undefined,
     startedFromPlan: undefined,
     originPlannedDate: undefined,
     importFingerprint: undefined,
@@ -326,7 +346,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
         sets: ex.sets.map((set, idx) => {
           const origSet = srcEx.sets[idx];
           if (!origSet || !origSet.completed) return set;
-          const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
+          const isDefaultBlankReps = origSet.plannedWeight == null && origSet.loadType !== "bodyweight" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
           const hasPlannedReps = Boolean(origSet.plannedReps.trim()) && !isDefaultBlankReps;
           const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
           const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;
@@ -344,8 +364,8 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
       if (!srcAct) return act;
       return {
         ...act,
-        plannedDurationMin: srcAct.plannedDurationMin != null ? srcAct.plannedDurationMin : (srcAct.completed ? (roundedMeasure(performedDuration(srcAct)) ?? null) : null),
-        plannedDistanceKm: srcAct.plannedDistanceKm != null ? srcAct.plannedDistanceKm : (srcAct.completed ? (roundedMeasure(performedDistance(srcAct)) ?? null) : null),
+        plannedDurationMin: srcAct.plannedDurationMin != null ? srcAct.plannedDurationMin : (srcAct.completed ? (srcAct.segments?.length ? srcAct.actualDurationMin : (roundedMeasure(performedDuration(srcAct)) ?? null)) : null),
+        plannedDistanceKm: srcAct.plannedDistanceKm != null ? srcAct.plannedDistanceKm : (srcAct.completed ? (srcAct.segments?.length ? srcAct.actualDistanceKm : (roundedMeasure(performedDistance(srcAct)) ?? null)) : null),
         efforts: (act.efforts ?? []).map((entry, idx) => {
           const origEff = srcAct.efforts?.[idx];
           if (!origEff || !origEff.completed) return entry;

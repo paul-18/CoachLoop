@@ -138,14 +138,21 @@ export function editedSet(set: TrainingSet, changes: Partial<TrainingSet>, updat
 }
 
 export const hasWorkingStrength = (workout: WorkoutSession) => workout.exercises.some(e => e.sets.some(s => s.completed && !s.skipped && !s.warmup && parseExactReps(s.actualReps) !== null));
-export const hasTrainingActivity = (workout: WorkoutSession) => workout.cardio.some(hasCompletedActivityWork) || !!workout.hyrox?.segments.some(s => s.splitMs !== null);
+export const hasTrainingActivity = (workout: WorkoutSession) =>
+  workout.cardio.some(hasCompletedActivityWork)
+  || !!workout.hyrox?.segments.some(s => s.splitMs !== null)
+  || Boolean(workout.hyrox?.endedEarly && workout.hyrox.segmentElapsedMs > 0);
 export const hasTrainingEvidence = (workout: WorkoutSession) => hasWorkingStrength(workout) || hasTrainingActivity(workout);
 
-export const isWorkoutFullySkipped = (workout: WorkoutSession) =>
-  workout.status === "skipped" ||
-  ((workout.exercises.some((e) => e.sets.some((s) => s.skipped)) || workout.cardio.some((c) => c.skipped)) &&
-    !workout.exercises.some((e) => e.sets.some((s) => s.completed)) &&
-    !workout.cardio.some((c) => hasCompletedActivityWork(c)));
+export const isWorkoutFullySkipped = (workout: WorkoutSession) => {
+  if (workout.status === "skipped") return true;
+  const allSets = workout.exercises.flatMap((e) => e.sets);
+  const hasAnyItem = allSets.length > 0 || workout.cardio.length > 0;
+  if (!hasAnyItem) return false;
+  const allSetsSkipped = allSets.every((s) => s.skipped);
+  const allActivitiesSkipped = workout.cardio.every((c) => c.skipped || (Boolean(c.segments?.length) && c.segments!.every((s) => s.status === "skipped")));
+  return allSetsSkipped && allActivitiesSkipped;
+};
 
 /** Finish-gating check: requires working (non-warmup) completed sets,
  * completed activities (excluding rest-only segments), HYROX splits or early
@@ -220,14 +227,23 @@ export function supersetLabels(workout: WorkoutSession): Map<string, string> {
   }
   const groupLetters = new Map<string, string>();
   const groupIndex = new Map<string, number>();
-  let nextGroupCode = 65; // 'A'
+  let nextGroupIndex = 0;
+  const formatGroupLabel = (index: number): string => {
+    let n = index;
+    let out = "";
+    do {
+      out = String.fromCharCode(65 + (n % 26)) + out;
+      n = Math.floor(n / 26) - 1;
+    } while (n >= 0);
+    return out;
+  };
   for (const exercise of orderedExercises) {
     const groupId = exercise.supersetId;
     if (!groupId || (counts.get(groupId) ?? 0) < 2) continue;
     let letter = groupLetters.get(groupId);
     if (!letter) {
-      letter = String.fromCharCode(nextGroupCode);
-      nextGroupCode += 1;
+      letter = formatGroupLabel(nextGroupIndex);
+      nextGroupIndex += 1;
       groupLetters.set(groupId, letter);
     }
     const memberNumber = (groupIndex.get(groupId) ?? 0) + 1;
@@ -377,11 +393,16 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
     }
 
     let rootSource: ExerciseBlock | undefined;
-    for (let i = repPos - 1; i >= 0; i -= 1) {
-      const candidate = ordered[i]!;
-      if (!claimedSourceIds.has(candidate.id) && !candidate.substitutedFor && normalize(candidate.name) === rootName && isSwappedSource(candidate)) {
-        rootSource = candidate;
-        break;
+    if (replacement.substitutedForId) {
+      rootSource = ordered.find((candidate) => !claimedSourceIds.has(candidate.id) && candidate.id === replacement.substitutedForId && isSwappedSource(candidate));
+    }
+    if (!rootSource) {
+      for (let i = repPos - 1; i >= 0; i -= 1) {
+        const candidate = ordered[i]!;
+        if (!claimedSourceIds.has(candidate.id) && !candidate.substitutedFor && normalize(candidate.name) === rootName && isSwappedSource(candidate)) {
+          rootSource = candidate;
+          break;
+        }
       }
     }
     if (!rootSource) {
@@ -469,7 +490,7 @@ export function workoutCompletionSummary(workout: WorkoutSession): string {
     .filter(effort => effort.completed).length;
   const doneSingles = activities.filter(activity => !activity.segments?.length && !activity.efforts?.length && hasCompletedActivityWork(activity)).length;
   const doneSegments = activities
-    .filter(activity => activity.segments?.length)
+    .filter(activity => activity.segments?.length && hasCompletedActivityWork(activity))
     .reduce((sum, activity) => sum + segmentCounts(activity.segments ?? []).done, 0);
   const anyDone = doneSets > 0 || doneEfforts > 0 || doneSingles > 0 || doneSegments > 0;
   if (!anyDone) return "Nothing is marked complete yet.";

@@ -20,7 +20,9 @@
     "action": "./",
     "method": "GET",
     "params": {
-      "text": "text"
+      "title": "title",
+      "text": "text",
+      "url": "url"
     }
   },
   "file_handlers": [

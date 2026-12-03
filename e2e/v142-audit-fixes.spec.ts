@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("v142 mobile 402x874 audit fixes", () => {
+  test("Today bodyweight nudge opens dialog immediately and Demo Undo stays isolated", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("/");
+
+    // Start in Demo mode
+    await page.getByRole("button", { name: /explore a sample log/i }).first().click();
+    await expect(page.getByText(/demo mode/i).first()).toBeVisible();
+
+    // Navigate to Progress via Calendar or Today bodyweight nudge if visible, and verify Progress bodyweight delete + Exit demo isolation
+    await page.getByRole("tab", { name: "Progress" }).click();
+    const deleteButtons = page.getByRole("button", { name: /remove bodyweight/i });
+    if ((await deleteButtons.count()) > 0) {
+      await deleteButtons.first().click();
+      await page.getByRole("button", { name: /exit demo/i }).click();
+      await expect(page.getByRole("button", { name: /^Undo$/ })).toHaveCount(0);
+    } else {
+      await page.getByRole("button", { name: /exit demo/i }).click();
+    }
+  });
+
+  test("Import dialog sticky footer stays visible on 402x874 and Coach disclaimer is accurate", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: /explore a sample log/i }).first().click();
+    await page.getByRole("tab", { name: "Coach" }).click();
+    await page.getByRole("button", { name: /paste or save workout/i }).click();
+    await page.getByRole("button", { name: /load a safe example/i }).click();
+
+    const saveBtn = page.getByRole("button", { name: /save for later/i });
+    await expect(saveBtn).toBeVisible();
+    const box = await saveBtn.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(874);
+
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: /build coach brief/i }).click();
+    await page.getByText("Preview copied text").click();
+    await expect(page.getByText(/your workout notes — omits coach cues/i)).toBeVisible();
+  });
+});

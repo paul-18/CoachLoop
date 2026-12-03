@@ -35,7 +35,8 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, localDate, timestampMs, uid, type FieldConflict, type TrainingState, type Unit } from "../domain/training-types";
+import { useLocalDay } from "../pwa/use-local-day";
+import { DEFAULT_QUICK_LOG_ACTIVITIES, timestampMs, uid, type FieldConflict, type TrainingState, type Unit } from "../domain/training-types";
 
 const previewJson = (value: unknown) => {
   const json = JSON.stringify(value) ?? "";
@@ -116,13 +117,14 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
     return timestampMs(workout.completedAt ?? workout.updatedAt ?? workout.createdAt) > lastBackupMs;
   }).length;
 
+  const today = useLocalDay();
   useEffect(() => { setInstalled(window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true); }, []);
-  const [scheduleDate, setScheduleDate] = useState(localDate());
+  const [scheduleDate, setScheduleDate] = useState(today);
   const [scheduleLabel, setScheduleLabel] = useState("");
-  const [phaseStart, setPhaseStart] = useState(localDate());
-  const [phaseEnd, setPhaseEnd] = useState(localDate());
+  const [phaseStart, setPhaseStart] = useState(today);
+  const [phaseEnd, setPhaseEnd] = useState(today);
   const [phaseLabel, setPhaseLabel] = useState("");
-  const scheduleToday = localDate();
+  const scheduleToday = today;
   const upcomingEvents = state.scheduleContext.events.filter((entry) => !entry.deletedAt && entry.date >= scheduleToday);
   const archivedEvents = state.scheduleContext.events.filter((entry) => !entry.deletedAt && entry.date < scheduleToday);
   const currentAndUpcomingPhases = state.scheduleContext.phases.filter((phase) => !phase.deletedAt && phase.end >= scheduleToday);
@@ -141,7 +143,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
       const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
       const text = serializeBackup(portableBackup(canonicalStamped, displayedStamped));
-      downloadText(text, `coach-loop-backup-${localDate()}.json`, "application/json");
+      downloadText(text, `coach-loop-backup-${today}.json`, "application/json");
       updateSettings((settings) => ({ ...settings, lastBackupAt: backedUpAt }));
       toast(new Blob([text]).size > LARGE_BACKUP_BYTES ? "Large backup requested. Allow time to save it and confirm it is in Files." : "Backup download requested");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Backup could not be prepared; keep your log"); }
@@ -154,7 +156,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
       const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
       const text = serializeBackup(portableBackup(canonicalStamped, displayedStamped));
-      await shareTextFile(text, `coach-loop-backup-${localDate()}.json`, "application/json");
+      await shareTextFile(text, `coach-loop-backup-${today}.json`, "application/json");
       updateSettings(settings => ({ ...settings, lastBackupAt: backedUpAt }));
       toast("Backup shared; confirm it is saved in Files");
     } catch (error) {
@@ -164,7 +166,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   };
   const exportCsv = () => {
     if (demoActive) { toast.error("Exit demo before exporting"); return; }
-    downloadText(`\uFEFF${exportTrainingCsv(state)}`, `coach-loop-training-${localDate()}.csv`, "text/csv;charset=utf-8");
+    downloadText(`\uFEFF${exportTrainingCsv(state)}`, `coach-loop-training-${today}.csv`, "text/csv;charset=utf-8");
     toast("CSV download requested");
   };
   const restore = async (file: File) => {
@@ -240,7 +242,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           {!state.goals.length && <p className="text-sm text-white/60">No goals yet.</p>}
           <Button variant="outline" disabled={state.goals.length >= 200} onClick={() => setTextEdit({ kind: "new-goal", value: "" })}><Plus /> Add goal</Button>
           {state.goals.length >= 200 && <p className="text-xs text-amber-200/80">Goal limit reached (200 max).</p>}
-          <GoalExamples unit={state.settings.defaultUnit} onChoose={(value) => setTextEdit({ kind: "new-goal", value })} />
+          <GoalExamples unit={state.settings.defaultUnit} onChoose={(value) => { if (state.goals.length >= 200) { toast.error("Goal limit reached (200 max)."); return; } setTextEdit({ kind: "new-goal", value }); }} />
         </div>
         </div>
       </details>
@@ -276,7 +278,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <div className="mt-5 space-y-5">
           <div className="min-w-0">
             <p className="mb-2 text-sm font-bold text-white/75">Upcoming events</p>
-            <div className="space-y-2">{upcomingEvents.map((entry) => <div key={entry.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{formatDate(entry.date)}</strong> · {entry.label}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${entry.label}`} onClick={() => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, updatedAt: new Date().toISOString(), deletedAt: new Date().toISOString() } : item) } }))}><X /></Button></div>)}
+            <div className="space-y-2">{upcomingEvents.map((entry) => <div key={entry.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{formatDate(entry.date)}</strong> · {entry.label}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${entry.label}`} onClick={() => { const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${entry.label}"`, { action: { label: "Undo", onClick: () => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })) } }); }}><X /></Button></div>)}
               {upcomingEvents.length === 0 && <p className="text-sm text-white/50">No upcoming events.</p>}
             </div>
             {archivedEvents.length > 0 && <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-3">
@@ -287,7 +289,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           </div>
           <div className="min-w-0">
             <p className="mb-2 text-sm font-bold text-white/75">Periods</p>
-            <div className="space-y-2">{currentAndUpcomingPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: new Date().toISOString(), deletedAt: new Date().toISOString() } : item) } }))}><X /></Button></div>)}
+            <div className="space-y-2">{currentAndUpcomingPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => { const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${phase.label}"`, { action: { label: "Undo", onClick: () => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })) } }); }}><X /></Button></div>)}
               {currentAndUpcomingPhases.length === 0 && <p className="text-sm text-white/50">No active or upcoming periods.</p>}
             </div>
             {archivedPhases.length > 0 && <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-3">
@@ -312,7 +314,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <summary><span><strong>Reset & erase data</strong><small>Destructive actions · backup first</small></span><ChevronDown /></summary>
         <div className="pt-4">
         <div className="settings-title"><div><h2>Reset Coach Loop</h2><p>Download a backup first. This removes the log saved on this device.</p></div></div>
-        <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" disabled={demoActive}><Trash2 /> Erase this device’s data</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Erase every workout on this device?</AlertDialogTitle><AlertDialogDescription className="text-white/60">Goals, aliases, history, and the active workout will be removed from this browser. Download a backup first if you want a file. Older automatic recovery copies are erased. One copy of the current log is kept on this device as Before resetting data.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void onReset()}>Erase everything</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+        <AlertDialog><AlertDialogTrigger asChild><Button variant="destructive" disabled={demoActive}><Trash2 /> Erase this device’s data</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Erase every workout on this device?</AlertDialogTitle><AlertDialogDescription className="text-white/60">Goals, aliases, history, and the active workout will be removed from this browser. Download a backup first if you want a file. Older automatic recovery copies are erased. One copy of the current log is kept on this device as Before resetting data.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={async () => { await onReset(); listSnapshots().then(setSnapshots).catch(() => {}); }}>Erase everything</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
         </div>
       </details>
       <Dialog open={goalsManagerOpen && !textEdit} onOpenChange={setGoalsManagerOpen}>
@@ -329,6 +331,8 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
                 <p>{goal}</p>
                 <div className="goal-actions">
                   <Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button>
+                  <Button type="button" variant="ghost" size="icon" disabled={index === 0} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move goal ${index + 1} up`}><ChevronUp /></Button>
+                  <Button type="button" variant="ghost" size="icon" disabled={index === state.goals.length - 1} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move goal ${index + 1} down`}><ChevronDown /></Button>
                   <Button type="button" variant="ghost" size="icon" onClick={() => updateGoals((goals) => goals.filter((_, goalIndex) => goalIndex !== index))} aria-label={`Remove goal ${index + 1}`}><X /></Button>
                 </div>
               </div>

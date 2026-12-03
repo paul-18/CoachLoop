@@ -26,14 +26,16 @@ export function exportCompletedHistory(state: TrainingState, filter: { from?: st
 
   for (const workout of sessions) {
     if (workout.hyrox) {
-      if (!filter.exercise && workout.hyrox.segments.some((s) => s.splitMs !== null)) lines.push(`${workout.date} — ${workout.name}`, ...hyroxExport(workout), "");
+      if (!filter.exercise && (workout.hyrox.segments.some((s) => s.splitMs !== null) || (workout.hyrox.endedEarly && workout.hyrox.segmentElapsedMs > 0))) {
+        lines.push(`${workout.date} — ${workout.name}`, ...hyroxExport(workout), "");
+      }
       continue;
     }
     const items: string[] = [];
     for (const exercise of workout.exercises) {
       if (filter.exercise && exerciseIdentity(exercise.name, state.exerciseAliases) !== exerciseIdentity(filter.exercise, state.exerciseAliases)) continue;
       const groups: Array<{ label: string; count: number }> = [];
-      for (const set of exercise.sets.filter((candidate) => candidate.completed)) {
+      for (const set of exercise.sets.filter((candidate) => candidate.completed && !candidate.skipped)) {
         const label = setDescription(set);
         const last = groups.at(-1);
         if (last?.label === label) last.count++;

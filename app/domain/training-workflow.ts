@@ -1,5 +1,6 @@
 import { makeExercise, makeSet, uid, type WorkoutSession, type TrainingState, type TrainingSet, type Unit } from './training-types';
 import { normalizedBlockOrder } from "./block-order";
+import { swappedOriginalExerciseMap } from "./completion";
 import { hasCompletedActivityWork, performedActivityMeasure } from "./completion";
 import { exerciseIdentity, convertWeight } from './training-metrics';
 import { coverageTarget } from './training-coverage';
@@ -81,6 +82,7 @@ export function substituteExercise(
 ): WorkoutSession {
   const original = workout.exercises.find(e => e.id === id);
   if (!original || !name.trim()) return workout;
+  if (name.trim().toLocaleLowerCase() === original.name.trim().toLocaleLowerCase()) return workout;
   const remaining = original.sets.filter(s => !s.completed && !s.skipped);
   if (!remaining.length) return workout;
   const now = new Date().toISOString();
@@ -174,10 +176,14 @@ export function suggestedSubstitutions(state: TrainingState, exerciseName: strin
   };
 
   const lower = exerciseName.toLowerCase();
+  const wordRegex = lower.length >= 4 ? new RegExp(`\\b${lower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i") : null;
   for (const group of SWAP_EQUIVALENTS) {
     const matches = group.some((item) => {
       const itemId = exerciseIdentity(item, state.exerciseAliases);
-      return (sourceIdentity && itemId === sourceIdentity) || lower.includes(item.toLowerCase()) || item.toLowerCase().includes(lower);
+      const itemLower = item.toLowerCase();
+      return (sourceIdentity && itemId === sourceIdentity)
+        || (wordRegex ? wordRegex.test(itemLower) : itemLower === lower)
+        || (itemLower.length >= 4 && lower.includes(itemLower));
     });
     if (matches) {
       for (const candidate of group) {
@@ -206,7 +212,8 @@ export function suggestedSubstitutions(state: TrainingState, exerciseName: strin
 
 /** Pair an exercise with the next exercise in blockOrder as a superset, or unlink an exercise from its superset. */
 export function linkSupersetWithNext(workout: WorkoutSession, exerciseId: string): WorkoutSession {
-  const order = normalizedBlockOrder(workout).filter(b => b.type === "exercise");
+  const swappedOut = swappedOriginalExerciseMap(workout);
+  const order = normalizedBlockOrder(workout).filter(b => b.type === "exercise" && !swappedOut.has(b.id));
   const idx = order.findIndex(b => b.id === exerciseId);
   const nextBlock = idx >= 0 ? order[idx + 1] : undefined;
   if (!nextBlock) return workout;

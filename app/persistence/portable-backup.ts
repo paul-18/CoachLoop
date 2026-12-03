@@ -10,7 +10,9 @@ export function portableBackup(canonical: TrainingState, displayed: TrainingStat
   };
   for (const conflict of canonical.pendingConflicts ?? []) {
     const path = conflict.fieldPath;
-    const parts = path.split("/").filter(Boolean);
+    const parts = path.split("/").filter(Boolean).map((part) => {
+      try { return decodeURIComponent(part); } catch { return part; }
+    });
     if (parts[0] === "workouts" && parts[1]) {
       const workout = readEntity(backup, `/workouts/${parts[1]}`);
       if (workout) workout.updatedAt = newerThan(readEntity(canonical, `/workouts/${parts[1]}`)?.updatedAt);

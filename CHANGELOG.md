@@ -1,5 +1,12 @@
 # Changelog
 
+## v142 — release
+
+- **Persistence, Backups & PWA**: Fixed `writeSnapshotOnce` error propagation & quota pruning, `deletedAttemptIds` benchmark/cloud-sync filtering, `field-conflicts` undefined deletion, `portable-backup` URI decoding, `recoverDeleted` expansion, and PWA lease/chime/wake-lock/offline-status/manifest hardening.
+- **Domain & FITLOG**: Fixed `parseExactReps` `8-8` rejection, multi-hop swap chains & `gym_busy` superset restoration, `originBlockIds` clearing, template start guards, `isWorkoutFullySkipped`, >26 supersets, `!set.skipped` coverage/volume filters, and FITLOG v3 `bw +`/tag/segment validations.
+- **UI, Editor, Demo Isolation & Mobile CSS**: Isolated Demo Undo toasts, fixed Today bodyweight nudge, sticky Import/Export footers on `402×874`, Coach brief disclaimer, `useLocalDay()` date freshness, `DialogHeader`/`NativeSelect` layout, and `.demo-bar`/`.mobile-nav` CSS.
+- **Tests & verification**: Added `tests/v142-exhaustive-fixes.test.ts`, `e2e/v142-audit-fixes.spec.ts`, and `docs/releases/V142-UPDATE-NOTES.md`.
+
 ## v141 — release
 
 - **Pass 2 Code Audit & Live `402×874` PWA QA Fixes**:

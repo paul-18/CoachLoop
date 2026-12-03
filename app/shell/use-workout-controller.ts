@@ -19,7 +19,9 @@ export function useWorkoutController(
   pushEditorHistory?: (viewContext?: MainView) => void,
   _queuePendingScroll?: (top: number | null) => void,
 ) {
-  const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef } = persistence;
+  const { displayedState, applyProjectedUpdate, saveRecoveryCopy, commitState, liveStateRef, demoActive } = persistence;
+  const demoActiveRef = useRef(demoActive);
+  demoActiveRef.current = demoActive;
   const [workoutOpen, setWorkoutOpen] = useState(false);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const editingWorkoutIdRef = useRef<string | null>(null);
@@ -79,7 +81,7 @@ export function useWorkoutController(
   }, [pushEditorHistory]);
 
   const putWorkout = (workout: WorkoutSession) =>
-    applyProjectedUpdate((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === workout.id ? { ...workout, updatedAt: new Date().toISOString() } : item) }));
+    applyProjectedUpdate((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === workout.id && item.status === workout.status ? { ...workout, updatedAt: new Date().toISOString() } : item) }));
 
   const startWorkout = async (workout: WorkoutSession, options?: { preserveDate?: boolean }) => {
     const before = liveStateRef.current;
@@ -361,10 +363,15 @@ export function useWorkoutController(
       } else if (outcome.discarded) {
         const snapshot = outcome.discarded;
         const insertAt = outcome.index;
+        const wasDemo = demoActiveRef.current;
         toast("Workout discarded", {
           action: {
             label: "Undo",
             onClick: () => {
+              if (demoActiveRef.current !== wasDemo) {
+                toast.info("Demo session changed — Undo is no longer available");
+                return;
+              }
               void commitState((current) => {
                 if (current.workouts.some(w => w.id === snapshot.id)) return current;
                 const hasActive = Boolean(selectedActiveWorkout(current));
@@ -497,10 +504,15 @@ export function useWorkoutController(
         };
       });
       if (options?.showUndo !== false && deleted) {
+        const wasDemo = demoActiveRef.current;
         toast(`Deleted “${deleted.name}”`, {
           action: {
             label: "Undo",
             onClick: () => {
+              if (demoActiveRef.current !== wasDemo) {
+                toast.info("Demo session changed — Undo is no longer available");
+                return;
+              }
               void commitState((current) => {
                 const undoNow = new Date().toISOString();
                 let nextSettings = current.settings;
@@ -556,6 +568,7 @@ export function useWorkoutController(
     void commitState(current => resumeWorkoutState(current, id)).then(() => {
       navigateTab("today");
       setWorkoutOpen(true);
+      pushEditorHistory?.();
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };

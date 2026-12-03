@@ -116,7 +116,7 @@ const parseRestSeconds = (value: string) => {
   return Number(amount[1]) * (/^min/i.test(amount[2] ?? "") ? 60 : 1);
 };
 
-const loadPattern = /^(?:body\s*weight\s*\+\s*)?(\d+(?:\.\d+)?)\s*(kg|lbs?)(?:\s+(total|combined|each|per hand|each hand|added))?$/i;
+const loadPattern = /^(?:(?:body\s*weight|bw)\s*\+\s*)?(\d+(?:\.\d+)?)\s*(kg|lbs?)(?:\s+(total|combined|each|per hand|each hand|added))?$/i;
 const ruckLoadPattern = /^(\d+(?:\.\d+)?)\s*(kg|lbs?)$/i;
 
 const parseEffortTarget = (value: string) => {
@@ -366,7 +366,7 @@ export const extractFitlogBlocks = (source: string): string[] => {
     throw new Error("This paste is too large to import. Keep batches within 14 workouts.");
   }
   const cleaned = normalizedFitlogText(source);
-  const openingTags = [...cleaned.matchAll(/\[FITLOG:([^\]]+)\]/gi)];
+  const openingTags = [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)];
   const malformed = openingTags.find((tag) => !["1", "2", "3"].includes(tag[1] ?? ""));
   if (malformed) {
     const rawVer = malformed[1] ?? "";
@@ -435,11 +435,11 @@ export const parseFitlogBatchWithRecovery = (
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);
-  const firstTag = cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
+  const firstTag = cleaned.match(/^\s*\[FITLOG:([^\]]+)\]/im)?.[1] ?? cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
   if (firstTag && !["1", "2", "3"].includes(firstTag) && ["1", "2", "3"].includes(firstTag.trim())) {
     throw new Error(`Malformed FITLOG version tag [FITLOG:${firstTag}]. Use [FITLOG:1], [FITLOG:2], or [FITLOG:3] with no spaces.`);
   }
-  if (/\[FITLOG:[123]\]/i.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
+  if (/^\s*\[FITLOG:[123]\]/im.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Your AI response may have been cut off—ask your AI to output the complete block.");
   }
   const firstVersion = firstTag;
@@ -476,7 +476,7 @@ export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb"
         if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > lines.length || removed.has(lineNum)) {
           throw attempt === 0 ? initialError : err;
         }
-        if (/^(?:\[\/?FITLOG[^\]]*\]|WORKOUT\|)/i.test(lines[lineNum - 1].trim())) throw initialError;
+        if (/^(?:\[\/?FITLOG[^\]]*\]|(?:WORKOUT|EXERCISE|CARDIO|MOBILITY|REPEAT)\|)|^ENDREPEAT\b/i.test(lines[lineNum - 1].trim())) throw initialError;
         removed.add(lineNum);
         skippedWarnings.push(`Skipped invalid line ${lineNum}: ${match[2]}`);
         lines[lineNum - 1] = "";
@@ -514,10 +514,11 @@ const parseFitlogV1 = (
   const cleanedSource = normalizedFitlogText(source);
   // Version dispatch applies only to new imports. Stored workouts are structured
   // evidence and must never be reparsed using this or a future FITLOG grammar.
-  const versions = [...cleanedSource.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map((match) => match[1]);
-  if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1, 2, or 3. Your saved history is unchanged.");
   const blocks = [...cleanedSource.matchAll(/\[FITLOG:1\]([\s\S]*?)\[\/FITLOG\]/gi)];
-  const openingTags = cleanedSource.match(/\[FITLOG:1\]/gi) ?? [];
+  const versionSlice = blocks.length ? cleanedSource.slice(blocks[0].index!) : cleanedSource;
+  const versions = [...versionSlice.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map((match) => match[1]);
+  if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1, 2, or 3. Your saved history is unchanged.");
+  const openingTags = cleanedSource.match(/^\s*\[FITLOG:1\]/gmi) ?? [];
   if (blocks.length !== 1 || openingTags.length !== 1) {
     throw new Error("Paste exactly one complete FITLOG workout at a time.");
   }
@@ -613,7 +614,7 @@ const parseFitlogV1 = (
         const weightText = parts[1] || "";
         const effort = parts[2] || "";
         const effortTarget = parseEffortTarget(effort);
-        const addedBodyweight = /body\s*weight\s*\+\s*\d/i.test(weightText);
+        const addedBodyweight = /(?:body\s*weight|bw)\s*\+\s*\d/i.test(weightText);
         const isBodyweight = !addedBodyweight && /^(?:body\s*weight|bw)$/i.test(weightText.trim());
         const loadMatch = isBodyweight || !weightText.trim() ? null : loadPattern.exec(weightText.trim());
         if (!isBodyweight && weightText.trim() && !loadMatch) {
@@ -703,7 +704,9 @@ const parseFitlogV1 = (
         currentCardio.activityType = type as CardioEntry["activityType"];
         const inferred = inferredActivities.find(item => item.activity === currentCardio);
         if (inferred) inferred.explicit = true;
-        currentCardio.loggingStyle = makeCardio(currentCardio.activityType).loggingStyle;
+        if (!(currentCardio.efforts?.length)) {
+      currentCardio.loggingStyle = makeCardio(currentCardio.activityType).loggingStyle;
+    }
       } else if (command === "DURATION" && currentCardio) {
         currentCardio.plannedDurationMin = parseNonNegativeNumber(value, "DURATION", 10080);
       } else if (command === "DISTANCE" && currentCardio) {
@@ -836,14 +839,17 @@ type RepeatPattern = { count: number; line: number; pattern: ActivitySegment[] }
 /** Shared segmented parser: v3 extends v2 (labels + post-session rejections), it does not copy it. */
 function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record<string, string>, version: 2 | 3): WorkoutSession {
   const cleaned = normalizedFitlogText(source);
-  const versions = [...cleaned.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map(match => match[1]);
-  const envelope = new RegExp(`\\[FITLOG:${version}\\]([\\s\\S]*?)\\[\\/FITLOG\\]`, "gi");
+  const versions = [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)].map(match => match[1]);
+  const envelope = new RegExp(`(?:^|\\r?\\n|\\[\\/FITLOG\\])\\s*\\[FITLOG:${version}\\]([\\s\\S]*?)\\[\\/FITLOG\\]`, "gi");
   const blocks = [...cleaned.matchAll(envelope)];
   if (versions.length !== 1 || versions[0] !== String(version) || blocks.length !== 1) throw new Error(`Paste exactly one complete FITLOG version ${version} workout at a time.`);
-  const openingCount = cleaned.match(new RegExp(`\\[FITLOG:${version}\\]`, "gi"))?.length ?? 0;
+  const openingCount = cleaned.match(new RegExp(`^\\s*\\[FITLOG:${version}\\]`, "gmi"))?.length ?? 0;
   if (openingCount !== 1) throw new Error(`Paste exactly one complete FITLOG version ${version} workout at a time.`);
   const block = blocks[0];
-  const firstLine = cleaned.slice(0, block.index! + `[FITLOG:${version}]`.length).split(/\r?\n/).length;
+  const tagOffset = block[0].search(new RegExp(`\\[FITLOG:${version}\\]`, "i"));
+  const tagStart = block.index! + tagOffset;
+  const bodyStart = tagStart + `[FITLOG:${version}]`.length;
+  const firstLine = cleaned.slice(0, bodyStart).split(/\r?\n/).length;
   const rawLines = block[1].split(/\r?\n/).map((text, index) => ({ raw: text, text: text.trim(), number: firstLine + index }));
   const specs: FitlogV2Activity[] = [];
   const segmentWarnings: string[] = [];
@@ -902,10 +908,18 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
       const kind = fields[1]?.toLowerCase();
       if (!(["run", "walk", "rest", "other"] as const).includes(kind as ActivitySegment["kind"])) throw new Error(`Line ${line.number}: SEGMENT kind must be run, walk, rest or other.`);
       const label = version === 3 ? (fields[4]?.trim() || undefined) : undefined;
+      const plannedDurationSec = parseSegmentDuration(fields[2] ?? "", line.number);
+      const plannedDistanceM = parseSegmentDistance(fields[3] ?? "", line.number);
+      if (kind === "rest" && plannedDistanceM !== null) {
+        throw new Error(`Line ${line.number}: rest segments cannot have a distance.`);
+      }
+      if (kind === "other" && plannedDurationSec === null && plannedDistanceM === null && !label) {
+        throw new Error(`Line ${line.number}: blank SEGMENT|other||| must include a duration, distance, or label.`);
+      }
       const segment: ActivitySegment = {
         id: uid("segment"), kind: kind as ActivitySegment["kind"],
-        plannedDurationSec: parseSegmentDuration(fields[2] ?? "", line.number), actualDurationSec: null,
-        plannedDistanceM: parseSegmentDistance(fields[3] ?? "", line.number), actualDistanceM: null,
+        plannedDurationSec, actualDurationSec: null,
+        plannedDistanceM, actualDistanceM: null,
         status: "unknown",
         ...(label ? { label } : {}),
       };
@@ -939,10 +953,9 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     if (kinds.has("run") && kinds.has("walk") && !spec.explicitType) throw new Error(`Line ${spec.line}: mixed run/walk sessions require an explicit TYPE line, normally TYPE|run.`);
   }
 
-  const bodyStart = block.index! + `[FITLOG:${version}]`.length;
   const bodyEnd = bodyStart + block[1].length;
   const v1Body = rawLines.map(line => /^(?:(?:MODE|SEGMENT|REPEAT|SUPERSET)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
-  const v1Source = `${cleaned.slice(0, bodyStart).replace(new RegExp(`\\[FITLOG:${version}\\]`, "i"), "[FITLOG:1]")}${v1Body}${cleaned.slice(bodyEnd)}`;
+  const v1Source = `${cleaned.slice(0, tagStart)}[FITLOG:1]${v1Body}${cleaned.slice(bodyEnd)}`;
   const workout = parseFitlogV1(v1Source, defaultUnit, aliases);
   workout.importFingerprint = fitlogFingerprint(cleaned);
   if (segmentWarnings.length) workout.importWarnings = [...(workout.importWarnings ?? []), ...segmentWarnings];
@@ -964,7 +977,7 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
   }
   if (workout.cardio.some(activity => activity.activityType === "yoga" && (activity.segments?.length ?? 0) > 0)) throw new Error("Yoga is recorded after the session: use MODE|summary with DURATION and NOTES, not SEGMENT lines.");
   if (version === 3) {
-    for (const [type, display] of [["grappling", "Grappling"], ["soccer", "Soccer"], ["water_polo", "Water polo"]] as const) {
+    for (const [type, display] of [["grappling", "Grappling"], ["soccer", "Soccer"], ["water_polo", "Water polo"], ["force", "Force"]] as const) {
       if (workout.cardio.some(activity => activity.activityType === type && (activity.segments?.length ?? 0) > 0)) throw new Error(`${display} is recorded after the session: use MODE|summary with DURATION and NOTES, not SEGMENT lines.`);
     }
     if (workout.cardio.some(activity => activity.activityType === "mobility" && (activity.segments?.length ?? 0) > 0)) throw new Error("Mobility uses MOVE lines, not SEGMENT lines: use MOVE|name|prescription with MODE|summary.");

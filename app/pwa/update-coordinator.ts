@@ -37,6 +37,7 @@ export function createUpdateCoordinator(env: UpdateEnvironment, timeoutMs = 15_0
       if (intent !== current || disposed || !env.visible() || !current.safe() || env.controller() !== current.worker) return;
       reloaded = true; clear(current); notice(""); current.resolve(); env.reload();
     } catch (error) {
+      clear(current);
       notice("Restart deferred: the latest changes could not be saved. Retry saving, then restart here. Your log has not been reloaded.");
       current.reject(error instanceof Error ? error : new Error("Save failed; update restart is deferred"));
     }

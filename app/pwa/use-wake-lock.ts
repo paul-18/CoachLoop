@@ -10,22 +10,26 @@ export function useWakeLock() {
   };
   useEffect(() => {
     if (!keepAwakeRequested) return;
-    let disposed = false, pending = false, retries = 0;
+    let disposed = false, pending = false, reacquireNeeded = false, retries = 0;
     let sentinel: WakeLockSentinelLike | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
     const maxRetries = 3;
     const acquire = async () => {
-      if (disposed || pending || retries >= maxRetries || (sentinel && !sentinel.released) || document.visibilityState !== "visible") return;
+      if (disposed || retries >= maxRetries || (sentinel && !sentinel.released) || document.visibilityState !== "visible") return;
+      if (pending) { reacquireNeeded = true; return; }
       if (sentinel?.released) sentinel = null;
+      const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } }).wakeLock;
+      if (!wakeLock) { setWakeLockHeld(false); return; }
       pending = true;
+      reacquireNeeded = false;
       try {
-        const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } }).wakeLock;
-        if (!wakeLock) throw new Error("unsupported");
         const next = await wakeLock.request("screen");
         if (disposed || document.visibilityState !== "visible") { await next.release().catch(() => undefined); return; }
         const acquiredAt = Date.now();
         sentinel = next; setWakeLockHeld(true);
-        const resetTimer = setTimeout(() => { if (!disposed && sentinel === next) retries = 0; }, 5000);
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { if (!disposed && sentinel === next) retries = 0; }, 5000);
         next.addEventListener("release", () => {
           clearTimeout(resetTimer);
           if (sentinel !== next) return;
@@ -50,7 +54,13 @@ export function useWakeLock() {
           }
         }
       }
-      finally { pending = false; }
+      finally {
+        pending = false;
+        if (reacquireNeeded && !disposed && document.visibilityState === "visible") {
+          reacquireNeeded = false;
+          void acquire();
+        }
+      }
     };
     const onResume = () => {
       if (document.visibilityState !== "visible") return;
@@ -65,7 +75,7 @@ export function useWakeLock() {
     window.addEventListener("pageshow", onResume);
     window.addEventListener("focus", onResume);
     return () => {
-      disposed = true; clearTimeout(retryTimer);
+      disposed = true; clearTimeout(retryTimer); clearTimeout(resetTimer);
       document.removeEventListener("visibilitychange", onResume);
       window.removeEventListener("pageshow", onResume);
       window.removeEventListener("focus", onResume);

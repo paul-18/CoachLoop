@@ -11,9 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
-import { localDate, type Unit, type WorkoutSession } from "../domain/training-types";
+import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
+import { useLocalDay } from "../pwa/use-local-day";
 import { useWakeLock } from "../pwa/use-wake-lock";
 
 function NumberField({ label, value, onChange, integer = false, max, ariaLabel }: { label: string; value: number; onChange: (value: number) => void; integer?: boolean; max?: number; ariaLabel?: string }) {
@@ -100,15 +101,18 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
       document.documentElement.style.removeProperty("--header-toast-top");
     };
   }, []);
+  const today = useLocalDay();
   const act = (action: "start" | "pause" | "complete" | "undo") => { const time = Date.now(); if (action === lastAction.current && time-lastTap.current < 600) return; lastTap.current = time; lastAction.current = action; onUpdate(updateHyrox(workout, action, time)); setNow(time); };
   const handleDateChange = (date: string) => {
-    if (validMeasurementDate(date) && date <= localDate()) {
+    if (validMeasurementDate(date) && date <= today) {
       onUpdate({ ...workout, date, updatedAt: new Date().toISOString() });
+    } else {
+      toast.error("Choose a valid workout date up to today");
     }
   };
   return <div className={`hyrox-workout${demoMode ? " in-demo" : ""}`}><header ref={headerRef} className="hyrox-header"><Button variant="ghost" size="sm" aria-label={backLabel} title={backLabel} onClick={onBack} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white"><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button><div><strong>{editing ? "Edit HYROX session" : "HYROX simulation"}</strong><small>{HYROX_DIVISIONS[session.division]} · {session.modified ? "Modified" : "Division preset"}</small><small role="status">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved on this device"}</small></div><Button variant="outline" aria-pressed={awake} aria-label={awake ? "Keep screen awake: on" : "Keep screen awake: off"} onClick={() => setAwake((v) => !v)}>{awake ? "Awake" : "Awake off"}</Button></header>
     <div className="hyrox-main">{!editing && current && <section className="hyrox-live"><p className="eyebrow">Segment {index+1} of {session.segments.length}</p><h1>{current.name}</h1><p className="hyrox-requirement">{hyroxPrescription(current, unit)}</p><div className="hyrox-clocks"><div><span>This segment</span><strong>{hyroxTime(hyroxSegmentElapsed(session, now))}</strong></div><div><span>Total</span><strong>{hyroxTime(hyroxTotal(session, now))}</strong></div></div><div className="hyrox-live-actions">{session.runningSince !== null ? <><Button variant="outline" onClick={() => act("pause")}>Pause</Button><Button className="hyrox-primary" onClick={() => act("complete")}><Check />Complete segment</Button></> : <Button className="hyrox-primary" onClick={() => act("start")}><Timer />{session.started ? "Resume timer" : "Start timer"}</Button>}</div><p className="hyrox-muted">{current.cue}</p>{session.segments[index+1] && <p className="hyrox-next">Next: {session.segments[index+1].name} · {hyroxPrescription(session.segments[index+1], unit)}</p>}<p className="hyrox-muted">{!session.started ? "Tap Start timer when ready." : session.runningSince === null ? "Paused · timer excludes this break." : "Timer continues when you leave this screen."}</p></section>}
-    {editing ? <label className="field-label">Workout date<Input type="date" max={localDate()} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label> : <details className="hyrox-info"><summary>Workout date · {workout.date} <ChevronDown size={16} /></summary><label className="field-label block pt-1">Workout date<Input type="date" max={localDate()} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label></details>}
+    {editing ? <label className="field-label">Workout date<Input type="date" max={today} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label> : <details className="hyrox-info"><summary>Workout date · {workout.date} <ChevronDown size={16} /></summary><label className="field-label block pt-1">Workout date<Input type="date" max={today} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label></details>}
     {(editing || !current) ? <HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /> : <details className="hyrox-info"><summary>Full session & recorded splits <ChevronDown size={16} /></summary><HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /></details>}
     {!editing && index !== 0 && <Button variant="outline" onClick={() => act("undo")}>Undo last completion</Button>}
     <details className="hyrox-info"><summary>Your notes <ChevronDown size={16} /></summary><Textarea aria-label="HYROX session notes" value={workout.notes} onChange={(event) => onUpdate({ ...workout, notes: event.target.value })} placeholder="Turf, substitutions, interruptions…" /></details>

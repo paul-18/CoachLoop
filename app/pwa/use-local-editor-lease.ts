@@ -12,7 +12,7 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
   const needsReacquireRef = useRef(false);
   const retry = useCallback(() => {
     needsReacquireRef.current = false;
-    setLease(current => current === "owner" ? current : "checking");
+    setLease("checking");
     setAttempt((value) => value + 1);
   }, []);
   useEffect(() => {

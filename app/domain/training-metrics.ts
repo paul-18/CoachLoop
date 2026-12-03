@@ -93,7 +93,7 @@ export const workoutLiftingVolume = (workout: WorkoutSession, unit: Unit) => {
   let countedSets = 0;
   let excludedSets = 0;
   for (const exercise of workout.exercises) for (const set of exercise.sets) {
-    if (!set.completed || set.warmup) continue;
+    if (!set.completed || set.skipped || set.warmup) continue;
     const reps = parseExactReps(performedReps(set));
     const weight = performedWeight(set);
     if (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0 || reps === null) {

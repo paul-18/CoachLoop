@@ -110,7 +110,7 @@ const conflictSchema = z.object({
 export const storedStateBoundary = z.object({
   version: z.literal(1), evidenceVersion: z.literal(2).optional(), workouts: z.array(workoutSchema).max(5000),
   bodyweightEntries: z.array(z.object({ id: identifier, date, weight: bodyweightNumber, unit, updatedAt: timestamp })).max(5000),
-  benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
+  benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), deletedAttemptIds: stringArray.optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
@@ -252,7 +252,7 @@ export function assertValidatedState(state: TrainingState): asserts state is Val
   if (!admittedStates.has(state)) throw new Error("Internal save requires a validated immutable candidate");
 }
 export const validatedState = (raw: unknown): ValidatedState => admit(validateSyncedState(raw));
-const workoutList = z.array(z.unknown());
+const workoutList = z.array(z.unknown()).max(5000);
 export function validateStateEdit(current: ValidatedState, candidate: TrainingState): ValidatedState {
   assertValidatedState(current);
   if (candidate === current) return current;

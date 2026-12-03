@@ -15,7 +15,7 @@ export default defineConfig({
   projects: [
     {
       name: "webkit",
-      testMatch: ["**/mobile-navigation.spec.ts", "**/dialog-escape.spec.ts", "**/date-picker.spec.ts", "**/modal-close.spec.ts", "**/finish-empty.spec.ts", "**/toast-offset.spec.ts", "**/large-backup.spec.ts", "**/v127-regressions.spec.ts", "**/v128-regressions.spec.ts", "**/v129-features.spec.ts", "**/v130-fixes.spec.ts", "**/v131-ux-and-bodyweight.spec.ts", "**/v132-qol-and-intervals.spec.ts", "**/v140-offline-and-overflow.spec.ts"],
+      testMatch: ["**/mobile-navigation.spec.ts", "**/dialog-escape.spec.ts", "**/date-picker.spec.ts", "**/modal-close.spec.ts", "**/finish-empty.spec.ts", "**/toast-offset.spec.ts", "**/large-backup.spec.ts", "**/v127-regressions.spec.ts", "**/v128-regressions.spec.ts", "**/v129-features.spec.ts", "**/v130-fixes.spec.ts", "**/v131-ux-and-bodyweight.spec.ts", "**/v132-qol-and-intervals.spec.ts", "**/v140-offline-and-overflow.spec.ts", "**/v142-audit-fixes.spec.ts"],
       use: { ...devices["iPhone 13"], browserName: "webkit" },
     },
     {
@@ -23,7 +23,7 @@ export default defineConfig({
       // iPhone 17 standalone PWA: the installed app has no Safari chrome, so
       // the viewport approaches the 402x874 screen size (the preset's own
       // viewport is 402x681 for in-browser Safari).
-      testMatch: ["**/iphone17-viewport.spec.ts", "**/v138-iphone17-deep.spec.ts", "**/v140-offline-and-overflow.spec.ts"],
+      testMatch: ["**/iphone17-viewport.spec.ts", "**/v138-iphone17-deep.spec.ts", "**/v140-offline-and-overflow.spec.ts", "**/v142-audit-fixes.spec.ts"],
       use: { ...devices["iPhone 17"], viewport: { width: 402, height: 874 }, browserName: "webkit" },
     },
   ],

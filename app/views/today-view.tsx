@@ -267,8 +267,8 @@ export function ImportWorkoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
-      <DialogContent onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="max-h-[88dvh] overflow-y-auto border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
-        <DialogHeader className="border-b border-white/8 p-5 pb-4 text-left">
+      <DialogContent onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="flex max-h-[88dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
+        <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4 text-left">
           <DialogTitle className="text-xl font-black tracking-[-0.035em]">
             Bring a workout in
           </DialogTitle>
@@ -277,7 +277,7 @@ export function ImportWorkoutDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 p-5" inert={saving}>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" inert={saving}>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -501,7 +501,7 @@ export function ImportWorkoutDialog({
           ) : null}
         </div>
 
-        <DialogFooter className="flex-col gap-3 border-t border-white/8 p-5 sm:flex-col">
+        <DialogFooter className="shrink-0 flex-col gap-3 border-t border-white/8 p-5 sm:flex-col">
           <div className="import-mode-tabs w-full" role="group" aria-label="Save destination">
             <button type="button" aria-pressed={destination === "workout"} className={destination === "workout" ? "active" : ""} onClick={() => setDestination("workout")}>
               Workout / Schedule
@@ -980,7 +980,7 @@ export function CoachDialog({
                     </NativeSelect>
                     {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
                   </label>
-                  <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder="Recommend my next workout based on my recent training, recovery, and goals." className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
+                  <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder={planKind === "multi_day" ? "Plan my next 2–5 workouts based on my recent training, recovery, and goals." : "Recommend my next workout based on my recent training, recovery, and goals."} className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
                   <Button
                     type="button"
                     variant="outline"
@@ -1000,7 +1000,7 @@ export function CoachDialog({
           )}
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Preview copied text</summary>
-            <p className="mt-2 text-xs text-white/60">Includes training profile, goals &amp; recent logs — does not export personal session notes or coach cues.</p>
+            <p className="mt-2 text-xs text-white/60">Includes training profile, goals, recent logs &amp; your workout notes — omits coach cues.</p>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>

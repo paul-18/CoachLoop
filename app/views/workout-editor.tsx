@@ -545,6 +545,7 @@ function ExerciseEditor({
     toast("Set removed", {
       action: { label: "Undo", onClick: () => {
         const current = latestExercise.current;
+        if (current.sets.some((item) => item.id === removed.id)) return;
         const sets = [...current.sets];
         sets.splice(Math.min(index, sets.length), 0, { ...removed, updatedAt: new Date().toISOString() });
         onChange({ ...current, deletedSetIds: (current.deletedSetIds ?? []).filter((id) => id !== removed.id), sets, updatedAt: new Date().toISOString() });
@@ -1217,10 +1218,12 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
           update(res.segments, autoComplete ? { completed: true } : undefined);
           toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => {
             const current = segmentsRef.current;
+            const toRestore = removedSegs.filter(seg => !current.some(existing => existing.id === seg.id));
+            if (!toRestore.length) return;
             const lastGroupIdx = current.map((s, idx) => s.groupId === groupId ? idx : -1).filter(i => i >= 0).at(-1);
             const restored = [...current];
-            if (lastGroupIdx !== undefined) restored.splice(lastGroupIdx + 1, 0, ...removedSegs);
-            else restored.push(...removedSegs);
+            if (lastGroupIdx !== undefined) restored.splice(lastGroupIdx + 1, 0, ...toRestore);
+            else restored.push(...toRestore);
             update(restored, { completed: wasCompleted, restoreSummary: prevSummary });
           } } });
         }} className={`h-8 w-8 border-white/15 bg-black/25 text-white${!canShrink ? " opacity-45" : ""}`}><Minus className="size-3.5" /></Button>
@@ -2171,10 +2174,14 @@ function CardioEditor({
                         ...(activity.efforts?.length ? { efforts: undefined } : {}),
                       });
                     } else if (opt.id === "efforts") {
+                      if (hasLoggedSegments) {
+                        toast.info("Clear or uncheck logged intervals before changing style");
+                        return;
+                      }
                       setIntervalsOpen(false);
                       update({
                         loggingStyle: "efforts",
-                        ...(!hasLoggedSegments && activity.segments?.length ? { segments: undefined } : {}),
+                        ...(activity.segments?.length ? { segments: undefined } : {}),
                         efforts: activity.efforts?.length ? activity.efforts : [makeActivityEffort()],
                       });
                     } else {
@@ -2296,7 +2303,7 @@ function CardioEditor({
                 <Button type="button" variant={effort.completed ? "default" : "outline"} className="activity-effort-check" aria-label={`${effort.completed ? "Undo" : "Complete"} effort ${index + 1}: ${shownText}`} onClick={() => {
                   const next = efforts.map((item) => item.id === effort.id ? effort.completed ? { ...item, completed: false, ...(!hasDifferentActual ? { actualDistanceM: null, actualDurationSec: null, actualLoad: null } : {}) } : completeActivityEffort(item) : item);
                   const allComplete = next.length > 0 && next.every((item) => item.completed);
-                  update({ efforts: next, completed: allComplete, ...(allComplete ? { skipped: false } : {}), completedAsPlanned: false }, true);
+                  update({ efforts: next, completed: allComplete, ...(!effort.completed ? { skipped: false } : {}), completedAsPlanned: false }, true);
                   if (!effort.completed && next.some((item) => !item.completed) && (activity.effortRestSec ?? 0) > 0) onCompleteEffort(activity.effortRestSec!, effort.id);
                   if (!effort.completed && next.every((item) => item.completed)) setShowCompleted(false);
                 }}><Check /><span className="sr-only">Done</span></Button>
@@ -2311,7 +2318,7 @@ function CardioEditor({
             </div>;
           })}
           <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => { const currentEfforts = activityRef.current.efforts ?? []; const nextEfforts = [...currentEfforts, makeActivityEffort()]; update({ efforts: nextEfforts, completed: false, completedAsPlanned: false }, true); }}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => update({ efforts: prevEfforts, completed: previous.completed, completedAsPlanned: previous.completedAsPlanned }, true) } }); }}><X /></Button></div>)}</div></details>}
+          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => update({ efforts: prevEfforts, completed: previous.completed, completedAsPlanned: previous.completedAsPlanned }, true) } }); }}><X /></Button></div>)}</div></details>}
         </div>}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {activity.activityType === "circuit" && !activity.segments?.length && <div className="routine-rounds-bar space-y-1">
@@ -2727,6 +2734,7 @@ export function WorkoutEditor({
         label: "Undo",
         onClick: () => {
           const current = latestWorkout.current;
+          if (current.exercises.some((item) => item.id === removed.id)) return;
           const restored = { ...removed, updatedAt: new Date().toISOString() };
           const exercises = [...current.exercises];
           exercises.splice(Math.min(index, exercises.length), 0, restored);
@@ -2907,6 +2915,7 @@ export function WorkoutEditor({
                 commitUpdate({ ...workout, deletedActivityIds: [...(workout.deletedActivityIds ?? []), removed.id], cardio: workout.cardio.filter((item) => item.id !== removed.id), blockOrder: workout.blockOrder.filter((item) => item.id !== removed.id) });
                 toast(`${removed.name} removed`, { action: { label: "Undo", onClick: () => {
                   const current = latestWorkout.current;
+                  if (current.cardio.some((item) => item.id === removed.id)) return;
                   const restored = { ...removed, updatedAt: new Date().toISOString() };
                   const blockOrder = [...normalizedBlockOrder(current)];
                   blockOrder.splice(Math.max(0, index), 0, { type: "activity", id: restored.id });
@@ -2977,7 +2986,7 @@ export function WorkoutEditor({
           </AlertDialog>
           <AlertDialog open={finishOpen} onOpenChange={open => { if (!finishing) setFinishOpen(open); if (!open) { setFinishCandidate(null); acknowledgedActuals.current = null; } if (!open && finishFromMenu.current) queueMicrotask(() => { workoutOptionsRef.current?.focus(); finishFromMenu.current = false; }); }}>
             <Button onClick={() => openFinish(false)} className="h-12 bg-[var(--lime)] px-6 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Check /> {finishLabel}</Button>
-            <AlertDialogContent onCloseAutoFocus={(event) => { if (!finishFromMenu.current) return; event.preventDefault(); workoutOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] p-4 text-white sm:p-6">
+            <AlertDialogContent onEscapeKeyDown={(event) => { if (finishing) event.preventDefault(); }} onCloseAutoFocus={(event) => { if (!finishFromMenu.current) return; event.preventDefault(); workoutOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] p-4 text-white sm:p-6">
               <AlertDialogHeader><AlertDialogTitle>{finishLabel}</AlertDialogTitle><AlertDialogDescription className="text-white/60">{workoutCompletionSummary(reviewWorkout)}{(() => {
                 const remainingParts = [
                   unfinishedSets > 0 ? `${unfinishedSets} unfinished ${unfinishedSets === 1 ? "set" : "sets"}` : "",

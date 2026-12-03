@@ -132,7 +132,7 @@ export const formatDate = (date: string) =>
   }).format(new Date(`${date}T12:00:00`));
 
 export const formatDuration = (seconds: number) => {
-  const safe = Math.max(0, seconds);
+  const safe = Math.max(0, Math.round(seconds));
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 };
 

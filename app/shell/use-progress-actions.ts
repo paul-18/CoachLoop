@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { toast } from "sonner";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { validMeasurementDate } from "../domain/training-workflow";
@@ -6,7 +7,9 @@ import { localDate, uid, type BodyweightEntry, type Unit, type TrainingState, ty
 import { formatDate } from "../views/shared";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 
-export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrainingPersistence>, "setState">) {
+export function useProgressActions({ setState, demoActive = false }: Pick<ReturnType<typeof useTrainingPersistence>, "setState"> & { demoActive?: boolean }) {
+  const demoActiveRef = useRef(demoActive);
+  demoActiveRef.current = demoActive;
   const logBodyweight = (weight: number, unit: Unit, date: string, editingId?: string) => {
     if (!validMeasurementDate(date) || date > localDate()) return toast.error("Use a valid date that is not in the future");
     const updatedAt = new Date().toISOString();
@@ -24,6 +27,7 @@ export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrain
   };
 
   const deleteBodyweight = (entry: BodyweightEntry) => {
+    const wasDemo = demoActiveRef.current;
     setState((current) => ({
       ...current,
       bodyweightEntries: current.bodyweightEntries.filter((item) => item.id !== entry.id),
@@ -32,6 +36,10 @@ export function useProgressActions({ setState }: Pick<ReturnType<typeof useTrain
       action: {
         label: "Undo",
         onClick: () => {
+          if (demoActiveRef.current !== wasDemo) {
+            toast.info("Demo session changed — Undo is no longer available");
+            return;
+          }
           setState((current) => ({
             ...current,
             bodyweightEntries: [

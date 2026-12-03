@@ -169,15 +169,23 @@ export const mergeTrainingStates = (
     benchmarks: mergeScheduleItems(local.benchmarks, remote.benchmarks).map((item) => {
       const left = local.benchmarks?.find((entry) => entry.id === item.id);
       const right = remote.benchmarks?.find((entry) => entry.id === item.id);
+      const deletedAttempts = new Set([...(left?.deletedAttemptIds ?? []), ...(right?.deletedAttemptIds ?? [])]);
       const legacy = [left, right].flatMap((entry) => entry?.result && entry.testedOn && !(entry.attempts ?? []).some((attempt) => attempt.date === entry.testedOn && attempt.result === entry.result) ? [{ id: `legacy-${entry.id}-${entry.testedOn}`, date: entry.testedOn, result: entry.result, protocol: entry.protocol, updatedAt: entry.updatedAt }] : []);
       const attempts = new Map<string, NonNullable<typeof item.attempts>[number]>();
       for (const attempt of [...legacy, ...(left?.attempts ?? []), ...(right?.attempts ?? [])]) {
+        if (deletedAttempts.has(attempt.id)) continue;
         const prior = attempts.get(attempt.id);
         if (!prior || timestampValue(attempt.updatedAt) >= timestampValue(prior.updatedAt)) attempts.set(attempt.id, attempt);
       }
       const ordered = [...attempts.values()].sort((a, b) => a.date.localeCompare(b.date) || timestampValue(a.updatedAt) - timestampValue(b.updatedAt) || a.id.localeCompare(b.id));
       const latest = ordered.at(-1);
-      return { ...item, result: latest?.result ?? item.result, testedOn: latest?.date ?? item.testedOn, attempts: ordered };
+      return {
+        ...item,
+        result: latest?.result ?? item.result,
+        testedOn: latest?.date ?? item.testedOn,
+        attempts: ordered,
+        ...(deletedAttempts.size ? { deletedAttemptIds: [...deletedAttempts] } : {}),
+      };
     }),
     activeWorkoutId: deduped.some((workout) => workout.id === activeWorkoutId && workout.status === "active")
       ? activeWorkoutId
