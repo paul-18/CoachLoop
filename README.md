@@ -315,8 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v142**. GitHub Pages publishes from `main` after the release workflow passes. See the [v142 release notes](docs/releases/V142-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v143**. GitHub Pages publishes from `main` after the release workflow passes. See the [v143 release notes](docs/releases/V143-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
 
+- **v143**: Buffered `EffortInput` in `WorkoutEditor` so editing RPE/RIR on a completed set keeps the set complete through transient keystrokes and normalizes/reverts on blur. See [v143 update notes](docs/releases/V143-UPDATE-NOTES.md).
 - **v142**: 5-track `v141` audit fixes across persistence/backups/locks/PWA, domain/FITLOG interchange, Demo Undo isolation, editor Undo/effort guards, Today bodyweight nudge, sticky modal footers on `402×874`, `useLocalDay()` freshness, and mobile CSS. See [v142 update notes](docs/releases/V142-UPDATE-NOTES.md).
 - **v141**: Pass 2 code audit & live `402×874` PWA QA polish: unstacked Finish → `"Save as template"` and Settings → `"Edit training goals"` (`P-5`) modals, mixed-block `GroupedActivityStepper` Move up/down + ungrouped Duplicate 100-cap/Undo, `CoachDialog` Demo/reset draft isolation & template prompt cleanup, Calendar pink event labels & `minmax(0, 1fr)` wrapping, `SavedPlanPreview` title `×` clearance, and Settings/Swap text polish. See [v141 update notes](docs/releases/V141-UPDATE-NOTES.md).
 

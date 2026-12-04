@@ -1,5 +1,10 @@
 # Changelog
 
+## v143 — release
+
+- **Workout Editor**: Buffered `EffortInput` for `Effort · optional` (RPE/RIR) so editing or clearing RPE/RIR on a completed set never marks the set incomplete during transient keystrokes (`"8."`, `"89"`, etc.); normalizes trailing dots and reverts invalid values on blur.
+- **Tests & verification**: Added `tests/v143-rpe-edit.test.ts`, extended `e2e/v142-audit-fixes.spec.ts`, and added `docs/releases/V143-UPDATE-NOTES.md`.
+
 ## v142 — release
 
 - **Persistence, Backups & PWA**: Fixed `writeSnapshotOnce` error propagation & quota pruning, `deletedAttemptIds` benchmark/cloud-sync filtering, `field-conflicts` undefined deletion, `portable-backup` URI decoding, `recoverDeleted` expansion, and PWA lease/chime/wake-lock/offline-status/manifest hardening.

@@ -339,6 +339,61 @@ function PlateVisualizer({
   );
 }
 
+function EffortInput({
+  id,
+  value,
+  isRir,
+  placeholder = "—",
+  onCommit,
+}: {
+  id: string;
+  value: string;
+  isRir: boolean;
+  placeholder?: string;
+  onCommit: (next: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setDraft(value);
+  }, [value]);
+  const isValidEffort = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return true;
+    const min = isRir ? 0 : 1;
+    return /^\d+(?:\.\d+)?$/.test(trimmed) && Number(trimmed) >= min && Number(trimmed) <= 10;
+  };
+  return (
+    <Input
+      id={id}
+      inputMode="decimal"
+      value={draft}
+      placeholder={placeholder}
+      aria-invalid={!isValidEffort(draft) || undefined}
+      onFocus={() => { focused.current = true; }}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setDraft(raw);
+        if (isValidEffort(raw)) {
+          onCommit(raw.trim());
+        }
+      }}
+      onBlur={() => {
+        focused.current = false;
+        let normalized = draft.trim();
+        if (/^\d+\.$/.test(normalized)) normalized = normalized.slice(0, -1);
+        if (isValidEffort(normalized)) {
+          setDraft(normalized);
+          if (normalized !== value) onCommit(normalized);
+        } else {
+          setDraft(value);
+          toast.error(isRir ? "Actual RIR must be a number from 0 to 10" : "Actual RPE must be a number from 1 to 10");
+        }
+      }}
+    />
+  );
+}
+
 function SetRow({
   exerciseName,
   isNext,
@@ -889,7 +944,7 @@ function ExerciseEditor({
             })()}
           </div>
         </div>
-        <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<Input id={rir ? `rir-${set.id}` : `rpe-${set.id}`} inputMode="decimal" value={rir ? set.rir : set.rpe} placeholder="—" onChange={(event) => updateSet(set.id, rir ? { rir: event.target.value, rpe: "" } : { rpe: event.target.value, rir: "" })} /></label>; })}</div></details>
+        <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
         <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
           value={exercise.notes}
           onChange={(event) => onChange({ ...exercise, notes: event.target.value, updatedAt: new Date().toISOString() })}

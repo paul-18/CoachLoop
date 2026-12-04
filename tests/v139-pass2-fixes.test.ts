@@ -17,8 +17,8 @@ import { defaultState, makeCardio, makeExercise, makeSet, makeWorkout } from "..
 import { substituteExercise } from "../app/domain/training-workflow";
 import { repeatWorkoutDraft, templateWorkoutDraft } from "../app/domain/workout-copy";
 
-test("v142: APP_RELEASE is v142", () => {
-  assert.equal(APP_RELEASE, "v142");
+test("v143: APP_RELEASE is v143", () => {
+  assert.equal(APP_RELEASE, "v143");
 });
 
 test("v139 Pass 2 #1: activityLoggingStyle allows switching back from blank Efforts to Single, while preserving Efforts when effort data exists", () => {

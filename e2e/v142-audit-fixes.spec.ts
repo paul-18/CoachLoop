@@ -42,4 +42,36 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.getByText("Preview copied text").click();
     await expect(page.getByText(/your workout notes — omits coach cues/i)).toBeVisible();
   });
+
+  test("v143: editing RPE on a completed set keeps the set complete", async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Start blank", exact: true }).click();
+    await page.getByRole("button", { name: /blank workout/i }).click();
+
+    const firstCompleteBtn = page.getByRole("button", { name: /complete .* set 1/i }).first();
+    await firstCompleteBtn.click();
+    const uncompleteBtn = page.getByRole("button", { name: /mark .* set 1 incomplete/i }).first();
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByText(/effort · optional/i).first().click();
+    const rpeInput = page.locator("input[id^='rpe-']").first();
+    await rpeInput.fill("8");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+
+    await rpeInput.fill("8.");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await rpeInput.fill("8.5");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+
+    await rpeInput.fill("89");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await rpeInput.fill("9");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+
+    await rpeInput.fill("");
+    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/this set is now incomplete/i)).toHaveCount(0);
+  });
 });
