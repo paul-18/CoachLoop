@@ -64,7 +64,7 @@ export function PlateKeypadSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
+      <DialogContent className="min-w-0 overflow-x-hidden border-white/10 bg-[#151713] text-white sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Plate keypad · {exerciseName}</DialogTitle>
           <DialogDescription className="text-white/60">
@@ -72,22 +72,22 @@ export function PlateKeypadSheet({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 text-center">
+        <div className="min-w-0 rounded-xl border border-white/10 bg-black/30 p-3.5 text-center">
           <div className="text-3xl font-black tabular-nums text-[var(--lime)]">
             {total} <span className="text-base font-bold text-white/70">{unit}</span>
           </div>
-          <div className="plate-visualizer mt-2 justify-center" aria-label={`Barbell loading per side for ${total} ${unit}`}>
-            <span className="plate-bar" />
+          <div className="plate-visualizer mt-2 max-w-full flex-nowrap overflow-x-auto pb-1" aria-label={`Barbell loading per side for ${total} ${unit}`}>
+            <span className="plate-bar shrink-0" />
             {plates.map((plate, index) => (
               <span
                 key={`${plate}-${index}`}
-                className="plate-disc"
+                className="plate-disc shrink-0"
                 style={{ backgroundColor: plateColors[String(plate)] ?? "#888f82" }}
               >
                 {plate}
               </span>
             ))}
-            <span className="plate-copy">
+            <span className="plate-copy shrink-0 whitespace-nowrap">
               {plates.length
                 ? `${grouped} each side${remaining > 0.01 ? ` · +${remaining.toFixed(2).replace(/\.00$/, "")}` : ""}`
                 : `Bar only (${barWeight} ${unit})`}
@@ -102,7 +102,7 @@ export function PlateKeypadSheet({
               type="button"
               variant="outline"
               onClick={() => setTotal((prev) => Math.min(5000, Number((prev + plate * 2).toFixed(2))))}
-              className="min-h-12 flex-col gap-0 border-white/15 bg-white/[0.04] text-white hover:bg-white/10"
+              className="min-h-12 min-w-0 flex-col gap-0 border-white/15 bg-white/[0.04] px-1 text-white hover:bg-white/10"
             >
               <span className="text-sm font-black tabular-nums">+{plate * 2}</span>
               <span className="text-[10px] text-white/55">{plate}/side</span>
@@ -115,7 +115,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="outline"
             onClick={() => setTotal((prev) => Math.max(0, Number((prev - fineStep).toFixed(2))))}
-            className="min-h-11 border-white/10 bg-transparent text-white"
+            className="min-h-11 min-w-0 border-white/10 bg-transparent px-1 text-xs text-white"
           >
             −{fineStep} {unit}
           </Button>
@@ -123,7 +123,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="outline"
             onClick={() => setTotal((prev) => Math.min(5000, Number((prev + fineStep).toFixed(2))))}
-            className="min-h-11 border-white/10 bg-transparent text-white"
+            className="min-h-11 min-w-0 border-white/10 bg-transparent px-1 text-xs text-white"
           >
             +{fineStep} {unit}
           </Button>
@@ -131,7 +131,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="ghost"
             onClick={() => setTotal(barWeight)}
-            className="min-h-11 text-white/70"
+            className="min-h-11 min-w-0 px-1 text-xs text-white/70"
           >
             <RotateCcw className="size-3.5" /> Bar
           </Button>

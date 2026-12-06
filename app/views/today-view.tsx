@@ -5,7 +5,8 @@ import { useLocalDay } from "../pwa/use-local-day";
 import { QuickLogButtons } from "./quick-log-buttons";
 import { APP_RELEASE } from "../app-release";
 
-import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
+import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
+import { workoutDisplayTitle } from "../domain/progress-trends";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -1279,6 +1280,16 @@ export function TodayView({
   const backupReminder = useMemo(() => backupReminderState(state, today), [state, today]);
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
   const streak = trainingWeekStreak(state, today);
+  const weekStartDate = (() => {
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return localDate(d);
+  })();
+  const completedSorted = [...state.workouts]
+    .filter((w) => w.status === "completed" && w.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.updatedAt ?? "").localeCompare(a.completedAt ?? a.updatedAt ?? ""));
+  const weekCompletedCount = completedSorted.filter((w) => w.date >= weekStartDate).length;
+  const latestCompleted = completedSorted[0] ?? null;
   const upcomingEvents = state.scheduleContext.events.filter((event) => !event.deletedAt && event.date >= today && event.label.trim()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const upcomingRetests = pendingRetests(state.benchmarks ?? [], today).slice(0, 1);
   const visibleEvents = upcomingEvents.slice(0, upcomingRetests.length ? 2 : 3);
@@ -1303,9 +1314,13 @@ export function TodayView({
               aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week. Open training calendar.`}
               title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."
             >
-              <span aria-hidden="true">🔥</span>
-              <span className="font-bold text-[var(--lime)] tabular-nums">{streak.weeks}w</span>
-              <span className="text-white/45">·</span>
+              {streak.weeks >= 1 && (
+                <>
+                  <Flame className="size-3.5 text-amber-400" aria-hidden="true" />
+                  <span className="font-bold text-[var(--lime)] tabular-nums">{streak.weeks}w</span>
+                  <span className="text-white/45">·</span>
+                </>
+              )}
               <span className="tabular-nums text-white/80">{streak.daysThisWeek}/{streak.targetDays}d</span>
             </button>
           )}
@@ -1337,6 +1352,21 @@ export function TodayView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
+
+      {!active && state.workouts.length > 0 && (
+        <button
+          type="button"
+          onClick={onTrainingCalendar}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
+        >
+          <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
+            {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} this week
+          </span>
+          <span className="min-w-0 truncate text-xs text-white/55">
+            {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
+          </span>
+        </button>
+      )}
 
       {!active && nextSplit && (
         <section className="split-next-card" aria-label="Next workout in split rotation">

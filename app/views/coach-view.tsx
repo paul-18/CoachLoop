@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clipboard, Copy } from "lucide-react";
+import { CalendarRange, Clipboard, Copy, Layers, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -46,17 +46,17 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
             className="mt-2.5 h-10 border-white/10 bg-black/25 text-sm text-white placeholder:text-white/40"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick energy">
+            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick energy">
               <span className="px-2 text-[11px] font-bold text-white/55">Energy</span>
               {(["7", "8", "9"] as const).map((e) => (
-                <button key={e} type="button" aria-pressed={quickEnergy === e} onClick={() => setQuickEnergy(e)} className={`min-h-8 min-w-8 rounded-full px-2 text-xs font-bold tabular-nums ${quickEnergy === e ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
+                <button key={e} type="button" aria-pressed={quickEnergy === e} onClick={() => setQuickEnergy(e)} className={`min-h-8 min-w-8 w-auto shrink-0 rounded-full px-2 text-xs font-bold tabular-nums ${quickEnergy === e ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
                   {e}
                 </button>
               ))}
             </div>
-            <div className="inline-flex items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
+            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
               {([7, 14] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-8 rounded-full px-2.5 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
+                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-8 w-auto shrink-0 rounded-full px-2.5 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
                   {d}d
                 </button>
               ))}
@@ -70,9 +70,21 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
               <Copy /> Copy brief
             </Button>
             <div className="grid grid-cols-3 gap-2">
-              <Button type="button" variant="outline" onClick={() => onBuild("single")} aria-label="Detailed brief & notes…" className="min-h-11 border-white/12 px-2 text-xs font-bold text-white">Detailed…</Button>
-              <Button type="button" variant="outline" onClick={() => onBuild("multi_day")} aria-label="Plan 2–5 workouts" className="min-h-11 border-white/12 px-2 text-xs font-bold text-white">2–5 days</Button>
-              <Button type="button" variant="outline" onClick={() => onBuild("templates")} aria-label="Design templates" className="min-h-11 border-white/12 px-2 text-xs font-bold text-white">Templates</Button>
+              <Button type="button" variant="outline" onClick={() => onBuild("single")} aria-label="Detailed brief & notes…" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
+                <SlidersHorizontal className="size-4 text-[var(--lime)]" aria-hidden="true" />
+                <span className="text-xs font-bold leading-tight">Full brief</span>
+                <span className="text-[10px] font-normal text-white/55 leading-tight">Custom notes</span>
+              </Button>
+              <Button type="button" variant="outline" onClick={() => onBuild("multi_day")} aria-label="Plan 2–5 workouts" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
+                <CalendarRange className="size-4 text-[var(--lime)]" aria-hidden="true" />
+                <span className="text-xs font-bold leading-tight">Multi-day</span>
+                <span className="text-[10px] font-normal text-white/55 leading-tight">2–5 workouts</span>
+              </Button>
+              <Button type="button" variant="outline" onClick={() => onBuild("templates")} aria-label="Design templates" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
+                <Layers className="size-4 text-[var(--lime)]" aria-hidden="true" />
+                <span className="text-xs font-bold leading-tight">Templates</span>
+                <span className="text-[10px] font-normal text-white/55 leading-tight">Reusable split</span>
+              </Button>
             </div>
             {(!hasGoals || !hasProfile) && (
               <div className="flex flex-wrap gap-2">

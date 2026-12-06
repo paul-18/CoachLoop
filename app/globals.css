@@ -144,7 +144,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .coach-action-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; background: rgba(255,255,255,.025); padding: 20px; }
 .coach-action-row h2 { font-size: 1.12rem; font-weight: 850; letter-spacing: -.035em; }
 .coach-action-row p { margin-top: 4px; color: rgba(255,255,255,.5); font-size: .82rem; }
-.coach-action-row button { min-height: 44px; flex: 0 0 auto; }
+.coach-action-row > button { min-height: 44px; flex: 0 0 auto; }
 .coach-quick-copy { min-width: 0; max-width: 100%; overflow: hidden; display: grid; gap: 2px; border: 1px solid #ffffff12; border-radius: 16px; padding: 14px 16px; }
 .coach-quick-copy > h2 { padding-bottom: 3px; color: #dce8d1; font-size: .92rem; font-weight: 800; }
 .coach-quick-row { min-width: 0; max-width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #ffffff10; }
@@ -495,7 +495,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .today-stack { padding-top: calc(28px + var(--app-safe-top)); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .today-stack { gap: 20px; }
   .coach-action-row { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
-  .coach-action-row button { width: 100%; }
+  .coach-action-row > button { width: 100%; }
   .plan-card > div:last-child button[data-size="icon-sm"] { flex: 0 0 44px; min-height: 44px; }
   .topline h1 { font-size: 2rem; line-height: 1.1; }
   .compact-stat-grid .stat-tile > p:first-child { min-height: 28px; }

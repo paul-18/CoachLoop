@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v146**. GitHub Pages publishes from `main` after the release workflow passes. See the [v146 release notes](docs/releases/V146-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v147**. GitHub Pages publishes from `main` after the release workflow passes. See the [v147 release notes](docs/releases/V147-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v147**: Fixed Coach tab Energy `7/8/9` & `7d/14d` pill overlap (scoped `.coach-action-row > button`), upgraded Coach brief actions to a 3-tile icon strip (`Full brief`, `Multi-day`, `Templates`), replaced the raw streak emoji with a vector `<Flame />` icon shown only at `>=1` week + added a `"This week"` glance strip on Today, and fixed `PlateKeypadSheet` horizontal overflow/scrollability on `390–402px` mobile. See [v147 update notes](docs/releases/V147-UPDATE-NOTES.md).
 
 - **v146**: Mobile UX polish from live `v145` testing — uniform Quick Log pills, compact `🔥 Xw · Y/5d` streak pill in Today’s header, floating 4-corner-rounded mobile dialogs, cleaner Rest Timer (removed `−15s`/`+30s`), removed Gym Focus Mode, live per-side plate breakdown inside Plate Keypad, auto-open & top-placed Calendar under the Calendar sub-tab, prominent 7-day smoothed Bodyweight number, and a compact Coach tab with a quick note input, single-row Energy/Window pills, and 3-column brief actions. See [v146 update notes](docs/releases/V146-UPDATE-NOTES.md).
 

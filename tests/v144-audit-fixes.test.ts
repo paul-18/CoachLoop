@@ -12,11 +12,11 @@ import { mergeConcurrentState } from "../app/persistence/field-conflicts";
 import { localScopeSuffix } from "../app/persistence/local-scope";
 import { validateSyncedState } from "../app/persistence/training-validation";
 
-test("v146: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v146");
+test("v147: APP_RELEASE is v144", () => {
+  assert.equal(APP_RELEASE, "v147");
 });
 
-test("v146: mergeConcurrentState preserves merged nested benchmark attempts instead of overwriting with remote", () => {
+test("v147: mergeConcurrentState preserves merged nested benchmark attempts instead of overwriting with remote", () => {
   const base = defaultState();
   base.benchmarks = [{
     id: "bm-1",
@@ -43,7 +43,7 @@ test("v146: mergeConcurrentState preserves merged nested benchmark attempts inst
   assert.equal(ids.includes("att-remote"), true);
 });
 
-test("v146: mergeTrainingStates uses LWW for exerciseAliases and clears benchmark result when all attempts deleted", () => {
+test("v147: mergeTrainingStates uses LWW for exerciseAliases and clears benchmark result when all attempts deleted", () => {
   const local = defaultState();
   local.exerciseAliases = { "Bench": "Barbell Bench Press" };
   local.exerciseAliasesUpdatedAt = "2026-12-05T10:00:00.000Z";
@@ -81,7 +81,7 @@ test("v146: mergeTrainingStates uses LWW for exerciseAliases and clears benchmar
   assert.equal(merged.benchmarks?.[0]?.testedOn, null);
 });
 
-test("v146: recoverDeleted restores deleted benchmark attempts with fresh IDs", () => {
+test("v147: recoverDeleted restores deleted benchmark attempts with fresh IDs", () => {
   const current = defaultState();
   current.benchmarks = [{
     id: "bm-1",
@@ -114,7 +114,7 @@ test("v146: recoverDeleted restores deleted benchmark attempts with fresh IDs", 
   assert.ok(recAttempt.id.startsWith("recovered-"));
 });
 
-test("v146: validateSyncedState rejects overlapping benchmark attempts and deletedAttemptIds and oversized coachProfile", () => {
+test("v147: validateSyncedState rejects overlapping benchmark attempts and deletedAttemptIds and oversized coachProfile", () => {
   const overlapState = defaultState();
   overlapState.benchmarks = [{
     id: "bm-1",
@@ -134,7 +134,7 @@ test("v146: validateSyncedState rejects overlapping benchmark attempts and delet
   assert.throws(() => validateSyncedState(hugeProfileState));
 });
 
-test("v146: weeklyCards respects explicit user selection without force-appending hyrox", () => {
+test("v147: weeklyCards respects explicit user selection without force-appending hyrox", () => {
   const state = defaultState();
   const hyrox = makeHyroxWorkout("men_open", hyroxPreset("men_open").slice(0, 2));
   hyrox.status = "completed";
@@ -147,7 +147,7 @@ test("v146: weeklyCards respects explicit user selection without force-appending
   assert.deepEqual(cards.map(c => c.id), ["strength", "run"]);
 });
 
-test("v146: localScopeSuffix avoids splitting IndexedDB on /CoachLoop/* and root / subpaths", () => {
+test("v147: localScopeSuffix avoids splitting IndexedDB on /CoachLoop/* and root / subpaths", () => {
   assert.equal(localScopeSuffix("/CoachLoop/"), "");
   assert.equal(localScopeSuffix("/CoachLoop/test-subpath"), "");
   assert.equal(localScopeSuffix("/test-subpath", "/"), "");
@@ -155,7 +155,7 @@ test("v146: localScopeSuffix avoids splitting IndexedDB on /CoachLoop/* and root
   assert.equal(localScopeSuffix("/other-fork", "/CoachLoop/"), ":/other-fork");
 });
 
-test("v146: sanitizeActivityForTypeChange preserves loggingStyle 'efforts' when switching to 'other' with retained efforts", () => {
+test("v147: sanitizeActivityForTypeChange preserves loggingStyle 'efforts' when switching to 'other' with retained efforts", () => {
   const force = makeCardio("force");
   force.loggingStyle = "efforts";
   force.efforts = [{ id: "e1", plannedDistanceM: 20, actualDistanceM: 20, plannedDurationSec: null, actualDurationSec: null, plannedLoad: 180, actualLoad: 180, completed: true }];
