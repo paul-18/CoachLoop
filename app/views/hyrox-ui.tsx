@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
-import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
+import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
 import { useLocalDay } from "../pwa/use-local-day";
 import { useWakeLock } from "../pwa/use-wake-lock";
 
@@ -75,7 +75,11 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
   const headerRef = useRef<HTMLElement>(null);
   const lastTap = useRef(0);
   const lastAction = useRef<string | null>(null);
-  useEffect(() => { const handle = window.setInterval(() => setNow(Date.now()), 250); return () => clearInterval(handle); }, []);
+  useEffect(() => {
+    if (editing || session.runningSince === null || !current) return;
+    const handle = window.setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(handle);
+  }, [editing, session.runningSince, current]);
   useEffect(() => {
     const header = headerRef.current;
     if (!header) return;
@@ -110,7 +114,20 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
       toast.error("Choose a valid workout date up to today");
     }
   };
-  const priorMatch = comparableHyrox(workout, history)[0];
+  const priorMatch = (() => {
+    if (!current || session.endedEarly) return undefined;
+    return history
+      .filter((w) =>
+        w.id !== workout.id &&
+        w.status === "completed" &&
+        w.hyrox &&
+        !w.hyrox.endedEarly &&
+        w.hyrox.division === session.division &&
+        hyroxComparisonKey(w.hyrox) === hyroxComparisonKey(session) &&
+        w.hyrox.segments.every((s) => s.splitMs !== null)
+      )
+      .sort((a, b) => hyroxTotal(a.hyrox!) - hyroxTotal(b.hyrox!))[0];
+  })();
   const priorSplitMs = current && priorMatch?.hyrox ? priorMatch.hyrox.segments[index]?.splitMs ?? null : null;
   const liveElapsedMs = current ? hyroxSegmentElapsed(session, now) : 0;
   const liveDeltaMs = priorSplitMs !== null && session.started ? liveElapsedMs - priorSplitMs : null;

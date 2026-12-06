@@ -338,7 +338,7 @@ export function useWorkoutController(
           : finishedState;
       });
       saveRecoveryCopy(next, "workout-complete");
-      if (!allSkipped && !finishingWorkout.completedAt) {
+      if (!demoActiveRef.current && !allSkipped && !finishingWorkout.completedAt) {
         const saved = next.workouts.find((w) => w.id === finishingWorkout.id) ?? finishingWorkout;
         const prs = workoutPersonalRecords(next, saved);
         const streak = trainingWeekStreak(next);
@@ -513,6 +513,7 @@ export function useWorkoutController(
           ...(nextSettings !== current.settings ? { settings: nextSettings, settingsUpdatedAt: now } : {}),
         };
       });
+      setLastSessionReceipt((prev) => (prev?.workout.id === id ? null : prev));
       if (options?.showUndo !== false && deleted) {
         const wasDemo = demoActiveRef.current;
         toast(`Deleted “${deleted.name}”`, {

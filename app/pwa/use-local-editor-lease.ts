@@ -77,8 +77,11 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
   useEffect(() => {
     const onResume = () => {
       if (document.visibilityState !== "visible") return;
-      if (lease === "interrupted" || lease === "busy" || needsReacquireRef.current) {
+      if (lease === "interrupted" || lease === "busy") {
         retry();
+      } else if (needsReacquireRef.current) {
+        needsReacquireRef.current = false;
+        setAttempt((value) => value + 1);
       }
     };
     document.addEventListener("visibilitychange", onResume);

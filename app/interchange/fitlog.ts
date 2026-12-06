@@ -953,9 +953,8 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     if (kinds.has("run") && kinds.has("walk") && !spec.explicitType) throw new Error(`Line ${spec.line}: mixed run/walk sessions require an explicit TYPE line, normally TYPE|run.`);
   }
 
-  const bodyEnd = bodyStart + block[1].length;
   const v1Body = rawLines.map(line => /^(?:(?:MODE|SEGMENT|REPEAT|SUPERSET)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
-  const v1Source = `${cleaned.slice(0, tagStart)}[FITLOG:1]${v1Body}${cleaned.slice(bodyEnd)}`;
+  const v1Source = `${cleaned.slice(0, tagStart)}[FITLOG:1]${v1Body}[/FITLOG]`;
   const workout = parseFitlogV1(v1Source, defaultUnit, aliases);
   workout.importFingerprint = fitlogFingerprint(cleaned);
   if (segmentWarnings.length) workout.importWarnings = [...(workout.importWarnings ?? []), ...segmentWarnings];

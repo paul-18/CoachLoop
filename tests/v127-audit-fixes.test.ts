@@ -160,8 +160,8 @@ test("v127: cloud-sync filters full tombstone set before compaction, merges meas
 
 test("v127: backup-tools compares dotted releases numerically and tracks loadIncrements changes", () => {
   const base = defaultState();
-  const reviewFutureDotted = parseBackupReview(JSON.stringify({ ...base, writtenByRelease: "v147.10" }));
-  assert.ok(reviewFutureDotted.newerReleaseWarning?.includes("v147.10"));
+  const reviewFutureDotted = parseBackupReview(JSON.stringify({ ...base, writtenByRelease: "v148.10" }));
+  assert.ok(reviewFutureDotted.newerReleaseWarning?.includes("v148.10"));
 
   const withIncrement = structuredClone(base);
   withIncrement.loadIncrements = { "bench::lb::total": { value: 5, updatedAt: "2026-11-28T00:00:00.000Z" } };

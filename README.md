@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v147**. GitHub Pages publishes from `main` after the release workflow passes. See the [v147 release notes](docs/releases/V147-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v148**. GitHub Pages publishes from `main` after the release workflow passes. See the [v148 release notes](docs/releases/V148-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v148**: Deep bug-hunt release fixing HYROX live PB pacing delta + 250ms timer gating + opaque footer, `RestTimer` progress reset on shorter timers, `SessionReceiptCard` Demo/delete/reset isolation, `PlateKeypadSheet` Settings bar-weight & below-bar handling, `useLocalEditorLease` silent foreground reacquire on `pagehide` return, Calendar sub-tab jump/Modify Progress sync, `CoachView` `emphasis` note & Demo isolation, FITLOG v2/v3 trailing `[FITLOG:3]` prose handling, calendar-accurate `bodyweightTrendSeries` 7-day delta, consistent Waist `cm`/`in` units, wall-clock `IntervalCountdownButton`, Demo bodyweight nudge isolation, `resetAll` rest-key cleanup, and memoized History PR badges. See [v148 update notes](docs/releases/V148-UPDATE-NOTES.md).
 
 - **v147**: Fixed Coach tab Energy `7/8/9` & `7d/14d` pill overlap (scoped `.coach-action-row > button`), upgraded Coach brief actions to a 3-tile icon strip (`Full brief`, `Multi-day`, `Templates`), replaced the raw streak emoji with a vector `<Flame />` icon shown only at `>=1` week + added a `"This week"` glance strip on Today, and fixed `PlateKeypadSheet` horizontal overflow/scrollability on `390–402px` mobile. See [v147 update notes](docs/releases/V147-UPDATE-NOTES.md).
 

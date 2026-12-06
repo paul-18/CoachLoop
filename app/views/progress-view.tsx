@@ -175,6 +175,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
     return true;
   };
   const showSection = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => show(section) && tabAllows(section);
+  const tabHasVisibleSections = progressTab === "all" || DEFAULT_PROGRESS_SECTIONS.some((s) => show(s) && tabAllows(s));
   const bwTrend = useMemo(
     () => bodyweightTrendSeries(state.bodyweightEntries.filter((entry) => entry.date <= today), state.settings.defaultUnit),
     [state.bodyweightEntries, state.settings.defaultUnit, today],
@@ -313,6 +314,9 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
+    setCalendarForced(false);
+  }, [state.settings.progressSections]);
+  useEffect(() => {
     if (progressTab === "calendar" && calendarRef.current) {
       calendarRef.current.open = true;
     }
@@ -330,7 +334,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       onCalendarOpened?.();
     });
     return () => cancelAnimationFrame(frame);
-  }, [calendarRequest, onCalendarOpened, calendarForced]);
+  }, [calendarRequest, onCalendarOpened, calendarForced, progressTab]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const firstOffset = (calendarMonth.getDay() + 6) % 7;
   const calendarStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1 - firstOffset);
@@ -576,6 +580,12 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       })()}
 
       {showSection("activities") && progressTab === "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
+
+      {!tabHasVisibleSections && !(calendarForced && progressTab === "calendar") && (
+        <section className="progress-panel text-sm text-white/65">
+          No sections are currently enabled for this tab. Use <strong>Modify Progress</strong> below to turn sections on.
+        </section>
+      )}
 
       <div className="progress-modify"><Button variant="outline" onClick={() => setCustomizeOpen(true)}>Modify Progress</Button><p className="mt-2 text-xs text-white/50">Choose the cards and sections you want to see.</p></div>
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} showColors={false} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>

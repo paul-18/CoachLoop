@@ -88,9 +88,11 @@ export function PlateKeypadSheet({
               </span>
             ))}
             <span className="plate-copy shrink-0 whitespace-nowrap">
-              {plates.length
-                ? `${grouped} each side${remaining > 0.01 ? ` · +${remaining.toFixed(2).replace(/\.00$/, "")}` : ""}`
-                : `Bar only (${barWeight} ${unit})`}
+              {total < barWeight
+                ? `Below bar weight (${barWeight} ${unit})`
+                : plates.length
+                  ? `${grouped} each side${remaining > 0.01 ? ` · +${remaining.toFixed(2).replace(/\.00$/, "")}` : ""}`
+                  : `Bar only (${barWeight} ${unit})`}
             </span>
           </div>
         </div>

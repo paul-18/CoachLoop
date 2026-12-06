@@ -176,6 +176,9 @@ export function useTrainingPersistence() {
         localStorage.removeItem("coach-loop-backup-nudge-until");
         localStorage.removeItem("coach-loop-bodyweight-nudge");
         localStorage.removeItem("coach-loop-progress");
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith("coach-loop-rest-")) localStorage.removeItem(key);
+        }
         sessionStorage.removeItem("coach-loop-history-view");
       } catch { /* Optional browser preferences. */ }
       lastPersistedStateRef.current = cleared;

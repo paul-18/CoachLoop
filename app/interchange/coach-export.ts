@@ -277,7 +277,7 @@ const coachRequestText = (options: CoachOptions): string => {
     const duration = options.templateDuration?.trim() ? `\n- Target length per template: ${options.templateDuration.trim()}` : "";
     return `${base}${style}${duration}`;
   }
-  return options.request || "Recommend my next workout based on my recent training, recovery, and goals.";
+  return options.request?.trim() || "Recommend my next workout based on my recent training, recovery, and goals.";
 };
 
 const coachOutputDirective = (options: CoachOptions): string => {

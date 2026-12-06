@@ -64,7 +64,7 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
           </div>
           <div className="mt-2.5 space-y-2">
             <Button
-              onClick={() => copy(buildCoachPrompt(state, { mode: "continue", planKind: "single", days: quickDays, energy: quickEnergy, sleep: "", soreness: "", restrictions: "", schedule: "", equipment: "", timeAvailable: "", emphasis: "", request: quickNote.trim() }, localDate()), "Coach brief copied")}
+              onClick={() => copy(buildCoachPrompt(state, { mode: state.settings.lastCoachBriefAt ? "continue" : "new", planKind: "single", days: quickDays, energy: quickEnergy, sleep: "", soreness: "", restrictions: "", schedule: "", equipment: "", timeAvailable: "", emphasis: quickNote.trim(), request: "" }, localDate()), "Coach brief copied")}
               className="w-full bg-[var(--lime)] font-black text-[#11140d]"
             >
               <Copy /> Copy brief

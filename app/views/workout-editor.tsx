@@ -87,30 +87,45 @@ export function CoachCue({ text, label = "Coach cue" }: { text: string; label?: 
   </div>;
 }
 
-function IntervalCountdownButton({ segmentId, durationSec }: { segmentId: string; durationSec: number }) {
+function IntervalCountdownButton({ segmentId, durationSec, soundEnabled = true }: { segmentId: string; durationSec: number; soundEnabled?: boolean }) {
   const resetKey = `${segmentId}:${durationSec}`;
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   const [remaining, setRemaining] = useState(durationSec);
   const [running, setRunning] = useState(false);
+  const deadlineRef = useRef<number | null>(null);
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
     setRemaining(durationSec);
     setRunning(false);
+    deadlineRef.current = null;
   }
   useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          playRestChime();
-          toast.success("Interval complete");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (!running) {
+      deadlineRef.current = null;
+      return;
+    }
+    if (deadlineRef.current === null) {
+      deadlineRef.current = Date.now() + Math.max(1, remaining) * 1000;
+    }
+    const tick = () => {
+      const deadline = deadlineRef.current;
+      if (deadline === null) return;
+      const secsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemaining(secsLeft);
+      if (secsLeft <= 0) {
+        deadlineRef.current = null;
+        setRunning(false);
+        if (soundEnabledRef.current) playRestChime();
+        toast.success("Interval complete");
+      }
+    };
+    const id = window.setInterval(tick, 250);
     return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
   return (
     <Button
@@ -119,9 +134,16 @@ function IntervalCountdownButton({ segmentId, durationSec }: { segmentId: string
       size="sm"
       aria-label={running ? `Pause interval timer (${formatDuration(remaining)})` : `Start interval timer (${formatDuration(remaining)})`}
       onClick={() => {
-        unlockRestAudio();
+        if (soundEnabled) unlockRestAudio();
+        if (running) {
+          deadlineRef.current = null;
+          setRunning(false);
+          return;
+        }
+        const startFrom = remaining <= 0 ? durationSec : remaining;
         if (remaining <= 0) setRemaining(durationSec);
-        setRunning((r) => !r);
+        deadlineRef.current = Date.now() + Math.max(1, startFrom) * 1000;
+        setRunning(true);
       }}
       className="min-h-10 shrink-0 gap-1.5 border-white/15 bg-black/25 px-2.5 text-xs font-bold tabular-nums text-white"
     >
@@ -160,10 +182,11 @@ function RestTimer({
       return;
     }
     const rem = Math.max(1, Math.ceil((restUntil - Date.now()) / 1000));
-    if (lastRestDeadlineRef.current === null || restUntil > lastRestDeadlineRef.current) {
-      setRestTotalSec((prev) => (lastRestDeadlineRef.current === null ? rem : Math.max(prev, rem)));
-    }
+    const isNewDeadline = lastRestDeadlineRef.current !== restUntil;
     lastRestDeadlineRef.current = restUntil;
+    if (isNewDeadline) {
+      setRestTotalSec(rem);
+    }
   }, [restUntil]);
   useEffect(() => () => {
     if (flashTimerRef.current !== null) clearTimeout(flashTimerRef.current);
@@ -460,6 +483,8 @@ function SetRow({
   numberShort,
   set,
   pr,
+  barWeightLb,
+  barWeightKg,
   onChange,
   onToggle,
   onMatchPrevious,
@@ -475,6 +500,8 @@ function SetRow({
   numberShort: string;
   set: TrainingSet;
   pr?: SetPersonalRecord;
+  barWeightLb: number;
+  barWeightKg: number;
   onChange: (changes: Partial<TrainingSet>) => void;
   onToggle: () => void;
   onMatchPrevious?: () => void;
@@ -501,7 +528,7 @@ function SetRow({
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
           {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
-          {set.loadType !== "bodyweight" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
+          {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
@@ -559,7 +586,7 @@ function SetRow({
       exerciseName={exerciseName || "Barbell"}
       initialWeight={set.actualWeight ?? set.plannedWeight}
       unit={set.unit}
-      barWeight={set.unit === "lb" ? 45 : 20}
+      barWeight={set.unit === "lb" ? barWeightLb : barWeightKg}
       onApply={(weight) => onChange({ actualWeight: weight, loadType: "weighted" })}
     />
     {evidenceError && <p id={errorId} className="px-3 text-xs text-amber-100" role="status" aria-live="polite">{context}: {set.completed ? "Older result needs review; its original text is preserved. " : "Incomplete draft: "}{evidenceError}</p>}
@@ -855,6 +882,8 @@ function ExerciseEditor({
               numberShort={setNumbers[index].short}
               set={set}
               pr={personalRecords?.get(set.id)}
+              barWeightLb={barWeightLb}
+              barWeightKg={barWeightKg}
               increment={set.unit === (refSet?.unit ?? defaultUnit) && set.weightMode === (refSet?.weightMode ?? "total") ? increment : 0}
               onSkip={() => updateSet(set.id, {skipped:!set.skipped,completed:false,completedAsPlanned:false})}
               onChange={(changes) => updateSet(set.id, changes)}
@@ -1029,7 +1058,7 @@ function ExerciseEditor({
 
 /** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. It mirrors ActivityStepper (tap-to-expand editing, Add/Repeat, group footers, Undo toasts). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */
 /** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. v111: circuit stations are always visible (no Show-all hiding), one "Done round" action per current round, a rounds-done counter, unlimited rounds via "Add another round", and reaching the prescribed round count completes a circuit activity. Swim keeps its set-card flow; only its row spacing changed (v111). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */
-function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry; onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void }) {
+function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { activity: CardioEntry; onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void; soundEnabled?: boolean }) {
   const isCircuit = activity.activityType === "circuit";
   const unitWord = isCircuit ? "Round" : "Set";
   const unitWordPlural = isCircuit ? "rounds" : "sets";
@@ -1419,7 +1448,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
         {expandedId === currentUnit.segments[0]!.id && expandedPart(currentUnit.segments[0]!, segments.indexOf(currentUnit.segments[0]!), isCircuit ? "Station" : "Interval")}
       </>}
       {!currentUnit.groupId && currentUnit.segments[0]?.plannedDurationSec ? (
-        <IntervalCountdownButton segmentId={currentUnit.segments[0].id} durationSec={currentUnit.segments[0].plannedDurationSec} />
+        <IntervalCountdownButton segmentId={currentUnit.segments[0].id} durationSec={currentUnit.segments[0].plannedDurationSec} soundEnabled={soundEnabled} />
       ) : null}
       <Button type="button" className="stepper-done-current bg-[var(--lime)] text-[#11140d]" onClick={() => doneUnit(currentUnit)}>{doneLabel(currentUnit)}</Button>
     </div>}
@@ -1528,9 +1557,11 @@ function IntervalTimeInput({
 function ActivityStepper({
   activity,
   onChange,
+  soundEnabled = true,
 }: {
   activity: CardioEntry;
   onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void;
+  soundEnabled?: boolean;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
@@ -1988,7 +2019,7 @@ function ActivityStepper({
                 {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
               </button>
               {current.plannedDurationSec ? (
-                <IntervalCountdownButton segmentId={current.id} durationSec={current.plannedDurationSec} />
+                <IntervalCountdownButton segmentId={current.id} durationSec={current.plannedDurationSec} soundEnabled={soundEnabled} />
               ) : null}
               <Button type="button" className="stepper-done-current bg-[var(--lime)] text-[#11140d]" onClick={() => doneOne(current)}>Done: {segmentPlanText(current)}</Button>
             </div>
@@ -2177,6 +2208,7 @@ function CardioEditor({
   openOverride,
   onOpenChange,
   onCollapseOthers,
+  soundEnabled = true,
   activity,
   onChange,
   onCompleteEffort,
@@ -2204,6 +2236,7 @@ function CardioEditor({
   canMoveDown: boolean;
   onRemove: () => void;
   demoMode?: boolean;
+  soundEnabled?: boolean;
 }) {
   const [showCompleted, setShowCompleted] = useState(false);
   const [open, setOpen] = useState(initiallyOpen);
@@ -2413,8 +2446,8 @@ function CardioEditor({
             }
           };
           return (activity.activityType === "circuit" || activity.activityType === "swim")
-            ? <GroupedActivityStepper activity={activity} onChange={handleStepperChange} />
-            : <ActivityStepper activity={activity} onChange={handleStepperChange} />;
+            ? <GroupedActivityStepper activity={activity} onChange={handleStepperChange} soundEnabled={soundEnabled} />
+            : <ActivityStepper activity={activity} onChange={handleStepperChange} soundEnabled={soundEnabled} />;
         })() : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {style === "efforts" && <div className="activity-efforts">
@@ -3045,6 +3078,7 @@ export function WorkoutEditor({
             <CardioEditor
               key={block.activity.id}
               demoMode={demoMode}
+              soundEnabled={soundEnabled}
               activity={block.activity}
               isQuickLog={quickLogActivityId === block.activity.id}
               initiallyOpen={quickLogActivityId === block.activity.id}

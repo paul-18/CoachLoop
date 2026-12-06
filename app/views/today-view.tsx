@@ -40,7 +40,7 @@ import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotatio
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
 import { localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { isWorkoutFullySkipped, nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 
@@ -1286,7 +1286,7 @@ export function TodayView({
     return localDate(d);
   })();
   const completedSorted = [...state.workouts]
-    .filter((w) => w.status === "completed" && w.date <= today)
+    .filter((w) => w.status === "completed" && !isWorkoutFullySkipped(w) && w.date <= today)
     .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.updatedAt ?? "").localeCompare(a.completedAt ?? a.updatedAt ?? ""));
   const weekCompletedCount = completedSorted.filter((w) => w.date >= weekStartDate).length;
   const latestCompleted = completedSorted[0] ?? null;
@@ -1511,7 +1511,7 @@ export function TodayView({
             <X size={16} />
           </button>
         </div>
-      ) : !active && latestWeightDate && weightAge >= 7 && dismissedNudge !== nudgeKey ? (
+      ) : !active && !demoActive && latestWeightDate && weightAge >= 7 && dismissedNudge !== nudgeKey ? (
         <div className="today-bodyweight-nudge">
           <button type="button" onClick={onBodyweightLog}>Haven’t logged bodyweight in a while — log now?</button>
           <button type="button" aria-label="Dismiss bodyweight reminder" onClick={() => { try { localStorage.setItem("coach-loop-bodyweight-nudge", nudgeKey); } catch { /* Optional preference. */ } setDismissedNudge(nudgeKey); }}><X size={16} /></button>

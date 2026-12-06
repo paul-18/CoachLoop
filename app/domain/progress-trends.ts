@@ -1,4 +1,5 @@
 import { convertWeight } from "./training-metrics";
+import { localDateDaysEarlier } from "./training-insights";
 import type { BodyweightEntry, Unit, WorkoutSession } from "./training-types";
 
 export interface BodyweightTrendPoint {
@@ -10,7 +11,14 @@ export interface BodyweightTrendPoint {
 
 /** Computes a 7-day exponential moving average (alpha = 0.25) over bodyweight entries. */
 export function bodyweightTrendSeries(entries: BodyweightEntry[], unit: Unit) {
-  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const byDate = new Map<string, BodyweightEntry>();
+  for (const entry of entries) {
+    const existing = byDate.get(entry.date);
+    if (!existing || (entry.updatedAt ?? "").localeCompare(existing.updatedAt ?? "") >= 0) {
+      byDate.set(entry.date, entry);
+    }
+  }
+  const sorted = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const alpha = 0.25;
   const points: BodyweightTrendPoint[] = [];
   let ema = 0;
@@ -20,8 +28,14 @@ export function bodyweightTrendSeries(entries: BodyweightEntry[], unit: Unit) {
     points.push({ id: sorted[i].id, date: sorted[i].date, raw, ema });
   }
   const latest = points.at(-1) ?? null;
-  const weekAgo = points.length >= 2 ? points[Math.max(0, points.length - 8)] : null;
-  const delta7d = latest && weekAgo ? Number((latest.ema - weekAgo.ema).toFixed(1)) : null;
+  let delta7d: number | null = null;
+  if (latest && points.length >= 2) {
+    const targetDate = localDateDaysEarlier(7, latest.date);
+    const baseline = [...points].reverse().find((p) => p.date <= targetDate) ?? points[0]!;
+    if (baseline.id !== latest.id) {
+      delta7d = Number((latest.ema - baseline.ema).toFixed(1));
+    }
+  }
   return { points, latestEma: latest ? Number(latest.ema.toFixed(1)) : null, delta7d };
 }
 

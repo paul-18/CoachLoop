@@ -287,6 +287,15 @@ export function HistoryView({
     try { sessionStorage.setItem(historyUiKey, JSON.stringify({ search, filter: statusFilter, expanded, page })); } catch { /* Optional view memory. */ }
   }, [search, statusFilter, expanded, page, demoActive]);
   const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => setPage(page + 1)}>Next 50</Button></nav> : null;
+  const prWorkoutIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const workout of visibleWorkouts) {
+      if (workout.status === "completed" && !isWorkoutFullySkipped(workout) && workoutPersonalRecords(state, workout).size > 0) {
+        ids.add(workout.id);
+      }
+    }
+    return ids;
+  }, [visibleWorkouts, state]);
 
   return (
     <div className="page-stack">
@@ -314,7 +323,7 @@ export function HistoryView({
         <div className="space-y-3">
           {visibleWorkouts.map((workout) => {
             const isOpen = expanded === workout.id;
-            const hasPr = workout.status === "completed" && !isWorkoutFullySkipped(workout) && workoutPersonalRecords(state, workout).size > 0;
+            const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
             return (
               <article key={workout.id} id={`history-${workout.id}`} className="history-card">
