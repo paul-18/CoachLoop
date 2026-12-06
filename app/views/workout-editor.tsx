@@ -1,7 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Maximize2, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
-import { GymFocusView } from "./focus-mode";
+import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -234,8 +233,6 @@ function RestTimer({
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onToggleSound && <Button type="button" variant="ghost" size="icon-sm" className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={soundEnabled ? "Mute rest timer chime" : "Unmute rest timer chime"} onClick={() => { if (soundEnabled) suspendRestChime(); else unlockRestAudio(); onToggleSound(); }}>{soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</Button>}
-              <Button type="button" variant="outline" size="sm" onClick={() => { const next = Math.max(Date.now(), restUntil ?? Date.now()) - 15_000; onChange(next <= Date.now() ? null : next); }} className="min-h-11 border-white/15 bg-white/[0.04] px-2 text-xs font-bold text-white">−15s</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => onChange(Math.max(Date.now(), restUntil ?? Date.now()) + 30_000)} className="min-h-11 border-white/15 bg-white/[0.04] px-2 text-xs font-bold text-white">+30s</Button>
               <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Skip</Button>
             </div>
           </div>
@@ -2618,8 +2615,6 @@ export function WorkoutEditor({
   const [collapsedBlockIds, setCollapsedBlockIds] = useState<string[]>([]);
   const [openActivityIds, setOpenActivityIds] = useState<string[]>(() => quickLogActivityId ? [quickLogActivityId] : []);
   const [focusMode, setFocusMode] = useState(false);
-  const [gymFocusMode, setGymFocusMode] = useState(false);
-  const [gymFocusIndex, setGymFocusIndex] = useState(0);
   const workoutOptionsRef = useRef<HTMLButtonElement>(null);
   const isEditingHistory = Boolean(workout.completedAt);
   const finishLabel = isEditingHistory ? "Finish editing" : "Finish workout";
@@ -2976,7 +2971,7 @@ export function WorkoutEditor({
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...workout, name: event.target.value })} onBlur={() => { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); }} onKeyDown={(event) => { if (event.key === "Escape") { commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current }); setRenaming(false); } else if (event.key === "Enter") { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); } }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"}{(demoMode || saveStatus === "error" || saveStatus === "saving") ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></> : null}</p>
         </div>
-        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{workout.exercises.length > 0 && <DropdownMenuItem onSelect={() => { setGymFocusMode((v) => !v); setGymFocusIndex(0); }}><Maximize2 /> {gymFocusMode ? "Exit focus mode" : "Gym focus mode"}</DropdownMenuItem>}{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 bg-[var(--lime)] px-3 text-[#11140d]">Done</Button></div>
+        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 bg-[var(--lime)] px-3 text-[#11140d]">Done</Button></div>
         <div className="workout-header-progress-bar" style={{ width: `${headerCompletionPct}%` }} aria-hidden="true" />
       </header>
 
@@ -2995,47 +2990,7 @@ export function WorkoutEditor({
             className="border-white/7 bg-black/15 text-sm"
           />
         </details>
-        {gymFocusMode ? (
-          <GymFocusView
-            workout={workout}
-            exercises={orderedWorkoutBlocks(workout).flatMap((b) => (b.type === "exercise" ? [b.exercise] : []))}
-            exerciseIndex={Math.min(gymFocusIndex, Math.max(0, workout.exercises.length - 1))}
-            onSelectExercise={setGymFocusIndex}
-            onUpdateExercise={(exerciseId, changes) => {
-              const found = workout.exercises.find((e) => e.id === exerciseId);
-              if (found) updateExercise({ ...found, ...changes });
-            }}
-            onCompleteSet={(exercise, setId) => {
-              const target = exercise.sets.find((s) => s.id === setId);
-              if (!target) return;
-              const now = new Date().toISOString();
-              const nextExercise = {
-                ...exercise,
-                updatedAt: now,
-                sets: exercise.sets.map((s) => {
-                  if (s.id !== setId) return s;
-                  if (target.completed) return { ...s, completed: false, completedAsPlanned: false, updatedAt: now };
-                  return editedSet(
-                    s,
-                    {
-                      completed: true,
-                      skipped: false,
-                      actualReps: s.actualReps || s.plannedReps,
-                      actualWeight: s.actualWeight ?? s.plannedWeight,
-                    },
-                    now,
-                  );
-                }),
-              };
-              updateExercise(nextExercise);
-              if (!target.completed && shouldAutoStartRestForSet(nextExercise, setId)) {
-                if (soundEnabled) unlockRestAudio();
-                setRestUntil(Date.now() + exercise.restSec * 1000, { blockId: exercise.id, setId });
-              }
-            }}
-            onExit={() => setGymFocusMode(false)}
-          />
-        ) : (() => {
+        {(() => {
           const orderedBlocks = orderedWorkoutBlocks(workout);
           const orderedExercises = orderedBlocks.flatMap(b => b.type === "exercise" ? [b.exercise] : []);
           return orderedBlocks.map((block) => {

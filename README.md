@@ -315,7 +315,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v145**. GitHub Pages publishes from `main` after the release workflow passes. See the [v145 release notes](docs/releases/V145-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v146**. GitHub Pages publishes from `main` after the release workflow passes. See the [v146 release notes](docs/releases/V146-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v146**: Mobile UX polish from live `v145` testing — uniform Quick Log pills, compact `🔥 Xw · Y/5d` streak pill in Today’s header, floating 4-corner-rounded mobile dialogs, cleaner Rest Timer (removed `−15s`/`+30s`), removed Gym Focus Mode, live per-side plate breakdown inside Plate Keypad, auto-open & top-placed Calendar under the Calendar sub-tab, prominent 7-day smoothed Bodyweight number, and a compact Coach tab with a quick note input, single-row Energy/Window pills, and 3-column brief actions. See [v146 update notes](docs/releases/V146-UPDATE-NOTES.md).
 
 - **v145**: UX & UI redesign across Today, Strength Editor, Bottom Sheets, Progress (`All | Weekly | Strength | Body | Calendar` sub-tabs + 7-day EMA bodyweight trend), Intervals/HYROX (single footer, 250ms tick, PB split delta, interval countdowns), History (auto-titles, PR badges, direct Export), Settings (segmented pills), plus modular wildcards (`GymFocusView`, quick Coach brief, `PlateKeypadSheet`, `SessionReceiptCard`). See [v145 update notes](docs/releases/V145-UPDATE-NOTES.md).
 - **v144**: Full audit hardening across concurrent benchmark/alias merges, deleted attempt recovery, subpath IndexedDB scoping, weekly card preferences, and `efforts` sanitization. See [v144 update notes](docs/releases/V144-UPDATE-NOTES.md).

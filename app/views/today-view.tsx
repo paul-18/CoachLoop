@@ -1291,23 +1291,39 @@ export function TodayView({
       <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
       <section className="topline">
-        <div>
+        <div className="min-w-0">
           <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>
         </div>
-        {updateReady ? (
-          <button
-            type="button"
-            onClick={onOpenUpdate}
-            className="today-version-update"
-            aria-label={`Published app version ${APP_RELEASE} — update available`}
-            title="New update available — open Settings"
-          >
-            <span className="today-version-dot" aria-hidden="true" />
-            <span>{APP_RELEASE}</span>
-            <span className="today-version-tag">Update</span>
-          </button>
-        ) : null}
-        {(syncStatus === "offline" || syncStatus === "error") && <span className="data-pill sync-exception"><CloudOff />{syncCopy[syncStatus]}</span>}
+        <div className="flex shrink-0 items-center gap-2">
+          {!active && state.workouts.length > 0 && (
+            <button
+              type="button"
+              className="today-streak-link"
+              onClick={onTrainingCalendar}
+              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week. Open training calendar.`}
+              title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."
+            >
+              <span aria-hidden="true">🔥</span>
+              <span className="font-bold text-[var(--lime)] tabular-nums">{streak.weeks}w</span>
+              <span className="text-white/45">·</span>
+              <span className="tabular-nums text-white/80">{streak.daysThisWeek}/{streak.targetDays}d</span>
+            </button>
+          )}
+          {updateReady ? (
+            <button
+              type="button"
+              onClick={onOpenUpdate}
+              className="today-version-update"
+              aria-label={`Published app version ${APP_RELEASE} — update available`}
+              title="New update available — open Settings"
+            >
+              <span className="today-version-dot" aria-hidden="true" />
+              <span>{APP_RELEASE}</span>
+              <span className="today-version-tag">Update</span>
+            </button>
+          ) : null}
+          {(syncStatus === "offline" || syncStatus === "error") && <span className="data-pill sync-exception"><CloudOff />{syncCopy[syncStatus]}</span>}
+        </div>
       </section>
 
       {blankStartReversible(state) && <section className="starter-guide"><p>Nothing is filled in yet.</p><Button type="button" variant="outline" onClick={onUndoBlank}>Back</Button></section>}
@@ -1321,7 +1337,6 @@ export function TodayView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
-      {!active && state.workouts.length > 0 && <button type="button" className="today-context-line today-streak-link" onClick={onTrainingCalendar} title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."><span className="font-semibold text-[var(--lime)]">{streak.weeks > 0 ? `${streak.weeks}-week training streak` : "Build a training streak"}</span> · {streak.daysThisWeek}/{streak.targetDays} days this week <ChevronRight aria-hidden="true" size={15} /></button>}
 
       {!active && nextSplit && (
         <section className="split-next-card" aria-label="Next workout in split rotation">

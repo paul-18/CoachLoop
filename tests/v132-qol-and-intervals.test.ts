@@ -23,8 +23,8 @@ import { DEFAULT_PROGRESS_SECTIONS } from "../app/domain/display-preferences";
 import { workoutToText } from "../app/interchange/coach-export";
 import { prepareLoadedState } from "../app/persistence/migrations";
 
-test("v145: APP_RELEASE is v145 and Progress defaults match QoL #11", () => {
-  assert.equal(APP_RELEASE, "v145");
+test("v146: APP_RELEASE is v146 and Progress defaults match QoL #11", () => {
+  assert.equal(APP_RELEASE, "v146");
   assert.deepEqual(DEFAULT_PROGRESS_SECTIONS, ["weekly", "coverage", "bodyweight", "trends"]);
 });
 

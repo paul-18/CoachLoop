@@ -37,7 +37,30 @@ export function PlateKeypadSheet({
 
   const pairSteps = unit === "lb" ? [5, 10, 25, 45] : [2.5, 5, 10, 20];
   const fineStep = unit === "lb" ? 5 : 2.5;
-  const perSide = Math.max(0, Number(((total - barWeight) / 2).toFixed(2)));
+  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5, 1.25] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  const plateColors: Record<string, string> = {
+    "45": "#4f83ff",
+    "35": "#ffcf4a",
+    "25": "#5bd58b",
+    "20": "#4f83ff",
+    "15": "#ffcf4a",
+    "10": "#5bd58b",
+    "5": "#f3f3ef",
+    "2.5": "#ef5d63",
+    "1.25": "#a9b0a3",
+  };
+  let remaining = Math.max(0, (total - barWeight) / 2);
+  const plates: number[] = [];
+  for (const plate of available) {
+    const count = Math.min(24 - plates.length, Math.floor((remaining + 0.001) / plate));
+    for (let i = 0; i < count; i += 1) plates.push(plate);
+    remaining -= count * plate;
+  }
+  const grouped = Array.from(
+    plates.reduce((acc, p) => acc.set(p, (acc.get(p) ?? 0) + 1), new Map<number, number>()),
+  )
+    .map(([p, count]) => (count > 1 ? `${p}×${count}` : String(p)))
+    .join(" + ");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -49,13 +72,27 @@ export function PlateKeypadSheet({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-xl border border-white/10 bg-black/30 p-4 text-center">
+        <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 text-center">
           <div className="text-3xl font-black tabular-nums text-[var(--lime)]">
             {total} <span className="text-base font-bold text-white/70">{unit}</span>
           </div>
-          <p className="mt-1 text-xs tabular-nums text-white/60">
-            Bar {barWeight} {unit} · {perSide} {unit} per side
-          </p>
+          <div className="plate-visualizer mt-2 justify-center" aria-label={`Barbell loading per side for ${total} ${unit}`}>
+            <span className="plate-bar" />
+            {plates.map((plate, index) => (
+              <span
+                key={`${plate}-${index}`}
+                className="plate-disc"
+                style={{ backgroundColor: plateColors[String(plate)] ?? "#888f82" }}
+              >
+                {plate}
+              </span>
+            ))}
+            <span className="plate-copy">
+              {plates.length
+                ? `${grouped} each side${remaining > 0.01 ? ` · +${remaining.toFixed(2).replace(/\.00$/, "")}` : ""}`
+                : `Bar only (${barWeight} ${unit})`}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-2">

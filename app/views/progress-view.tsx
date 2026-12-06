@@ -313,6 +313,11 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
+    if (progressTab === "calendar" && calendarRef.current) {
+      calendarRef.current.open = true;
+    }
+  }, [progressTab]);
+  useEffect(() => {
     if (calendarRequest) {
       setCalendarForced(true);
       setProgressTab((prev) => (prev === "all" || prev === "calendar" ? prev : "calendar"));
@@ -375,11 +380,23 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
           const emaPath = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(p.ema).toFixed(1)}`).join(" ");
           return (
             <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/8 bg-black/20 px-3 py-2">
-              <svg viewBox={`0 0 ${w} ${h}`} className="h-11 w-40 shrink-0" aria-label="Bodyweight 7-day EMA trend">
+              <svg viewBox={`0 0 ${w} ${h}`} className="h-11 w-36 shrink-0" aria-label="Bodyweight 7-day EMA trend">
                 <path d={rawPath} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" strokeLinejoin="round" />
                 <path d={emaPath} fill="none" stroke="var(--lime)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span className="text-xs text-white/55">Lime line: 7-day smoothed trend</span>
+              <div className="min-w-0">
+                {bwTrend.latestEma !== null && (
+                  <p className="text-sm font-black tabular-nums text-[var(--lime)]">
+                    {bwTrend.latestEma} {state.settings.defaultUnit}
+                    {bwTrend.delta7d !== null && bwTrend.delta7d !== 0 && (
+                      <span className="ml-1.5 text-xs font-bold text-white/65">
+                        ({bwTrend.delta7d > 0 ? "+" : ""}{bwTrend.delta7d})
+                      </span>
+                    )}
+                  </p>
+                )}
+                <span className="text-[11px] text-white/55">7-day smoothed trend</span>
+              </div>
             </div>
           );
         })()}
@@ -458,7 +475,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
 
       {showSection("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
 
-      {showSection("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
+      {showSection("activities") && progressTab !== "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
       {showSection("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}
       {showSection("monthly") && <MonthlyReview state={state} />}
       {(showSection("calendar") || ((calendarForced || calendarRequest > 0) && (progressTab === "all" || progressTab === "calendar"))) && (() => {
@@ -557,6 +574,8 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
         )}</div>}
       </section></details>;
       })()}
+
+      {showSection("activities") && progressTab === "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
 
       <div className="progress-modify"><Button variant="outline" onClick={() => setCustomizeOpen(true)}>Modify Progress</Button><p className="mt-2 text-xs text-white/50">Choose the cards and sections you want to see.</p></div>
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} showColors={false} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>

@@ -4,15 +4,14 @@ import test from "node:test";
 import { APP_RELEASE } from "../app/app-release";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../app/domain/progress-trends";
 import type { BodyweightEntry, WorkoutSession } from "../app/domain/training-types";
-import { GymFocusView } from "../app/views/focus-mode";
 import { PlateKeypadSheet } from "../app/views/plate-keypad-sheet";
 import { SessionReceiptCard } from "../app/views/session-receipt";
 
-test("v145: APP_RELEASE is v145", () => {
-  assert.equal(APP_RELEASE, "v145");
+test("v146: APP_RELEASE is v145", () => {
+  assert.equal(APP_RELEASE, "v146");
 });
 
-test("v145: bodyweightTrendSeries computes 7-day EMA and 7d delta in target unit", () => {
+test("v146: bodyweightTrendSeries computes 7-day EMA and 7d delta in target unit", () => {
   const entries: BodyweightEntry[] = [
     { id: "bw1", date: "2026-11-28", weight: 180, unit: "lb", updatedAt: "2026-11-28T10:00:00Z" },
     { id: "bw2", date: "2026-11-30", weight: 179, unit: "lb", updatedAt: "2026-11-30T10:00:00Z" },
@@ -26,7 +25,7 @@ test("v145: bodyweightTrendSeries computes 7-day EMA and 7d delta in target unit
   assert.equal(trend.delta7d, -0.7);
 });
 
-test("v145: workoutDisplayTitle auto-titles generic Training session without mutating custom names", () => {
+test("v146: workoutDisplayTitle auto-titles generic Training session without mutating custom names", () => {
   const generic: WorkoutSession = {
     id: "w1",
     date: "2026-12-05",
@@ -55,8 +54,7 @@ test("v145: workoutDisplayTitle auto-titles generic Training session without mut
   assert.equal(workoutDisplayTitle(named), "Upper Power");
 });
 
-test("v145: wildcard UI modules export expected components", () => {
-  assert.equal(typeof GymFocusView, "function");
+test("v146: wildcard UI modules export expected components", () => {
   assert.equal(typeof PlateKeypadSheet, "function");
   assert.equal(typeof SessionReceiptCard, "function");
 });
