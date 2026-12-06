@@ -19,7 +19,30 @@ Plan it. Log it. Review it. Hand it to your AI. Bring the next workout back.
 
 ---
 
+## Screenshots
+
+Captured on iPhone 17 (`402×874`) from Coach Loop **`v148`** (Peach accent theme).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-today.png" width="210" alt="Today screen with streak pill, weekly glance, split rotation, and Quick Log" /><br /><sub><b>Today</b> — Streak pill, weekly glance &amp; split rotation</sub></td>
+    <td align="center"><img src="docs/screenshots/02-strength-editor.png" width="210" alt="Strength Editor showing 145 lb with per-side plate breakdown and active rest timer" /><br /><sub><b>Strength Editor</b> — 145 lb per-side plates &amp; rest timer</sub></td>
+    <td align="center"><img src="docs/screenshots/03-progress-weekly.png" width="210" alt="Progress Weekly view with Strength, Runs, Circuits, and HYROX cards" /><br /><sub><b>Progress (Weekly)</b> — Strength, Runs, Circuits &amp; HYROX</sub></td>
+    <td align="center"><img src="docs/screenshots/04-progress-coverage.png" width="210" alt="Progress Strength Coverage muscle heatmap from charcoal to pale gold" /><br /><sub><b>Progress (Strength)</b> — Multi-tier muscle coverage map</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05-coach.png" width="210" alt="Coach tab with quick note, Energy and Window pills, Copy brief, and 3-tile actions" /><br /><sub><b>Coach</b> — Quick note, Energy/Window &amp; brief actions</sub></td>
+    <td align="center"><img src="docs/screenshots/06-hyrox.png" width="210" alt="HYROX live simulation timer with ahead-of-PB badge and bottom controls" /><br /><sub><b>HYROX</b> — Live segment timer &amp; PB split delta</sub></td>
+    <td align="center"><img src="docs/screenshots/07-history.png" width="210" alt="History tab with completed workouts, PR badges, and Export button" /><br /><sub><b>History</b> — PR badges &amp; direct export</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+---
+
 ## Table of contents
+
+- [Screenshots](#screenshots)
 
 - [What is Coach Loop?](#what-is-coach-loop)
 - [Quick start](#quick-start)
