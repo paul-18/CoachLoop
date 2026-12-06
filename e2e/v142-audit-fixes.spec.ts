@@ -38,7 +38,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
 
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: /build coach brief/i }).click();
+    await page.getByRole("button", { name: /detailed brief & notes/i }).click();
     await page.getByText("Preview copied text").click();
     await expect(page.getByText(/your workout notes — omits coach cues/i)).toBeVisible();
   });

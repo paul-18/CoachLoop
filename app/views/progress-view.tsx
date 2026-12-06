@@ -30,6 +30,7 @@ import { exerciseHistoryFor } from "../domain/exercise-history";
 
 import { DEFAULT_PROGRESS_SECTIONS } from "../domain/display-preferences";
 import { weeklyCards } from "../domain/weekly-cards";
+import { bodyweightTrendSeries } from "../domain/progress-trends";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
 import { localDate, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
 
@@ -164,6 +165,20 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
   const show = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => visible.includes(section);
   const today = useLocalDay();
+  const [progressTab, setProgressTab] = useState<"all" | "weekly" | "strength" | "body" | "calendar">("all");
+  const tabAllows = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => {
+    if (progressTab === "all") return true;
+    if (progressTab === "weekly") return section === "weekly" || section === "monthly";
+    if (progressTab === "strength") return section === "coverage" || section === "balance" || section === "trends" || section === "benchmarks";
+    if (progressTab === "body") return section === "bodyweight" || section === "waist";
+    if (progressTab === "calendar") return section === "calendar" || section === "activities";
+    return true;
+  };
+  const showSection = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => show(section) && tabAllows(section);
+  const bwTrend = useMemo(
+    () => bodyweightTrendSeries(state.bodyweightEntries.filter((entry) => entry.date <= today), state.settings.defaultUnit),
+    [state.bodyweightEntries, state.settings.defaultUnit, today],
+  );
 
   const trendSeries = useMemo(() => buildExerciseTrends(state, today), [state, today]);
 
@@ -298,7 +313,10 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (calendarRequest) setCalendarForced(true);
+    if (calendarRequest) {
+      setCalendarForced(true);
+      setProgressTab((prev) => (prev === "all" || prev === "calendar" ? prev : "calendar"));
+    }
     if (!calendarRequest || !calendarRef.current) return;
     setCalendarMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
     calendarRef.current.open = true;
@@ -324,12 +342,47 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   return (
     <div className="page-stack">
       <section className="topline"><h1>Progress</h1></section>
-      {show("weekly") && <ActivityBreakdown state={state} />}
-      {show("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
-      {show("balance") && <StrengthProfileCard state={state} today={today} currentBodyweight={currentBodyweight} />}
-      {show("bodyweight") && <section className="progress-panel">
+      <div className="progress-subtabs" role="tablist" aria-label="Progress sections">
+        {([["all", "All"], ["weekly", "Weekly"], ["strength", "Strength"], ["body", "Body"], ["calendar", "Calendar"]] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={progressTab === key} className={progressTab === key ? "active" : ""} onClick={() => setProgressTab(key)}>{label}</button>
+        ))}
+      </div>
+      {showSection("weekly") && <ActivityBreakdown state={state} />}
+      {showSection("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
+      {showSection("balance") && <StrengthProfileCard state={state} today={today} currentBodyweight={currentBodyweight} />}
+      {showSection("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={() => openBodyweightDialog()} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
-        {(monthWeightDelta !== null || latestWaist) && <p className="body-composition-line">{monthWeightDelta !== null ? `${monthWeightDelta > 0 ? "+" : ""}${Number(monthWeightDelta.toFixed(1))} ${state.settings.defaultUnit} across logged dates (last 30d)` : ""}{monthWeightDelta !== null && latestWaist ? " · " : ""}{latestWaist ? `Waist ${Number(latestWaist.cm.toFixed(1))} cm (${dateLabel(latestWaist.date)})` : ""}</p>}
+        {(monthWeightDelta !== null || latestWaist || bwTrend.latestEma !== null) && (
+          <p className="body-composition-line">
+            {bwTrend.latestEma !== null ? `7d trend ${bwTrend.latestEma} ${state.settings.defaultUnit}${bwTrend.delta7d !== null && bwTrend.delta7d !== 0 ? ` (${bwTrend.delta7d > 0 ? "+" : ""}${bwTrend.delta7d})` : ""}` : ""}
+            {bwTrend.latestEma !== null && (monthWeightDelta !== null || latestWaist) ? " · " : ""}
+            {monthWeightDelta !== null ? `${monthWeightDelta > 0 ? "+" : ""}${Number(monthWeightDelta.toFixed(1))} ${state.settings.defaultUnit} across logged dates (last 30d)` : ""}
+            {monthWeightDelta !== null && latestWaist ? " · " : ""}
+            {latestWaist ? `Waist ${Number(latestWaist.cm.toFixed(1))} cm (${dateLabel(latestWaist.date)})` : ""}
+          </p>
+        )}
+        {bwTrend.points.length >= 2 && (() => {
+          const pts = bwTrend.points.slice(-14);
+          const vals = pts.flatMap((p) => [p.raw, p.ema]);
+          const min = Math.min(...vals);
+          const max = Math.max(...vals);
+          const span = Math.max(0.5, max - min);
+          const w = 240;
+          const h = 44;
+          const px = (i: number) => 6 + (i / Math.max(1, pts.length - 1)) * (w - 12);
+          const py = (v: number) => h - 6 - ((v - min) / span) * (h - 12);
+          const rawPath = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(p.raw).toFixed(1)}`).join(" ");
+          const emaPath = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(p.ema).toFixed(1)}`).join(" ");
+          return (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/8 bg-black/20 px-3 py-2">
+              <svg viewBox={`0 0 ${w} ${h}`} className="h-11 w-40 shrink-0" aria-label="Bodyweight 7-day EMA trend">
+                <path d={rawPath} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d={emaPath} fill="none" stroke="var(--lime)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="text-xs text-white/55">Lime line: 7-day smoothed trend</span>
+            </div>
+          );
+        })()}
         {sortedBodyweights.length > 0 && (
           <details className="bodyweight-history">
             <summary>
@@ -364,7 +417,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
           </details>
         )}
       </section>}
-      {show("trends") && <section className="progress-panel exercise-trend-panel">
+      {showSection("trends") && <section className="progress-panel exercise-trend-panel">
         <div className="progress-heading"><div><p className="eyebrow">Exercise trend</p><h2>{metric === "e1rm" ? `Recent estimated strength (${state.settings.defaultUnit})` : metric === "load" ? `Best load (${state.settings.defaultUnit})` : "Best completed reps"}</h2>{metric === "e1rm" && <p className="mt-1 text-xs text-white/60">Best valid top set in the last {RECENT_STRENGTH_WINDOW_DAYS} days—easy work cannot lower it.</p>}</div><div className="range-switch" role="group" aria-label="Date range">{(["30", "90", "180", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={range === value} className={range === value ? "active" : ""} onClick={() => setRange(value)}>{value === "180" ? "6M" : value === "all" ? "All" : `${value}D`}</button>)}</div></div>
         {trendSeries.length ? (
           <>
@@ -403,12 +456,12 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
         <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>{editingBodyweightId ? "Edit bodyweight" : "Log bodyweight"}</DialogTitle><DialogDescription className="text-white/65">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="e.g. 180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate, editingBodyweightId ?? undefined); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
       </Dialog>
 
-      {show("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
+      {showSection("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
 
-      {show("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
-      {show("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}
-      {show("monthly") && <MonthlyReview state={state} />}
-      {(show("calendar") || calendarForced || calendarRequest > 0) && (() => {
+      {showSection("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
+      {showSection("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}
+      {showSection("monthly") && <MonthlyReview state={state} />}
+      {(showSection("calendar") || ((calendarForced || calendarRequest > 0) && (progressTab === "all" || progressTab === "calendar"))) && (() => {
         const activeEvents = (state.scheduleContext?.events ?? []).filter((entry) => !entry.deletedAt);
         const activePhases = (state.scheduleContext?.phases ?? []).filter((phase) => !phase.deletedAt);
         const selectedDayEvents = selectedDate ? activeEvents.filter((entry) => entry.date === selectedDate) : [];

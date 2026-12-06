@@ -315,7 +315,10 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v143**. GitHub Pages publishes from `main` after the release workflow passes. See the [v143 release notes](docs/releases/V143-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v145**. GitHub Pages publishes from `main` after the release workflow passes. See the [v145 release notes](docs/releases/V145-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v145**: UX & UI redesign across Today, Strength Editor, Bottom Sheets, Progress (`All | Weekly | Strength | Body | Calendar` sub-tabs + 7-day EMA bodyweight trend), Intervals/HYROX (single footer, 250ms tick, PB split delta, interval countdowns), History (auto-titles, PR badges, direct Export), Settings (segmented pills), plus modular wildcards (`GymFocusView`, quick Coach brief, `PlateKeypadSheet`, `SessionReceiptCard`). See [v145 update notes](docs/releases/V145-UPDATE-NOTES.md).
+- **v144**: Full audit hardening across concurrent benchmark/alias merges, deleted attempt recovery, subpath IndexedDB scoping, weekly card preferences, and `efforts` sanitization. See [v144 update notes](docs/releases/V144-UPDATE-NOTES.md).
 
 - **v143**: Buffered `EffortInput` in `WorkoutEditor` so editing RPE/RIR on a completed set keeps the set complete through transient keystrokes and normalizes/reverts on blur. See [v143 update notes](docs/releases/V143-UPDATE-NOTES.md).
 - **v142**: 5-track `v141` audit fixes across persistence/backups/locks/PWA, domain/FITLOG interchange, Demo Undo isolation, editor Undo/effort guards, Today bodyweight nudge, sticky modal footers on `402×874`, `useLocalDay()` freshness, and mobile CSS. See [v142 update notes](docs/releases/V142-UPDATE-NOTES.md).

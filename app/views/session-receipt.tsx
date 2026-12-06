@@ -1,0 +1,78 @@
+"use client";
+
+import { Flame, Trophy, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { workoutLiftingVolume } from "../domain/training-metrics";
+import { formatDate } from "./shared";
+import type { Unit, WorkoutSession } from "../domain/training-types";
+
+export interface SessionReceiptSummary {
+  workout: WorkoutSession;
+  unit: Unit;
+  prCount: number;
+  streakWeeks: number;
+}
+
+/**
+ * Inline dismissible post-workout receipt card shown at the top of Today
+ * right after finishing a live workout (Wildcard 4). Never blocks navigation.
+ */
+export function SessionReceiptCard({
+  receipt,
+  onDismiss,
+}: {
+  receipt: SessionReceiptSummary;
+  onDismiss: () => void;
+}) {
+  const { workout, unit, prCount, streakWeeks } = receipt;
+  const volume = workoutLiftingVolume(workout, unit);
+  const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed).length, 0);
+
+  return (
+    <section
+      className="relative rounded-2xl border border-[var(--lime)]/30 bg-gradient-to-b from-[var(--lime)]/10 to-[#171916] p-4"
+      aria-label="Session complete summary"
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Dismiss session summary"
+        onClick={onDismiss}
+        className="absolute top-2 right-2 min-h-11 min-w-11 text-white/60 hover:text-white"
+      >
+        <X className="size-4" />
+      </Button>
+      <div className="pr-10">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--lime)]">Session saved</p>
+        <h2 className="mt-0.5 text-lg font-black text-white">{workout.name}</h2>
+        <p className="text-xs text-white/60">
+          {formatDate(workout.date)}
+          {workout.sessionRpe ? ` · Effort ${workout.sessionRpe}/10` : ""}
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
+        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
+          <span className="block text-[10px] font-bold uppercase text-white/55">Volume</span>
+          <strong className="text-sm font-black text-white">{Math.round(volume.volume).toLocaleString()} {unit}</strong>
+        </div>
+        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
+          <span className="block text-[10px] font-bold uppercase text-white/55">Sets</span>
+          <strong className="text-sm font-black text-white">{completedSets} done</strong>
+        </div>
+        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
+          <span className="block text-[10px] font-bold uppercase text-white/55">Streak</span>
+          <strong className="inline-flex items-center gap-1 text-sm font-black text-[var(--lime)]">
+            <Flame className="size-3.5" /> {streakWeeks}w
+          </strong>
+        </div>
+      </div>
+      {prCount > 0 && (
+        <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-xs font-bold text-amber-100">
+          <Trophy className="size-4 shrink-0 text-amber-300" />
+          <span>{prCount} new personal {prCount === 1 ? "record" : "records"} logged!</span>
+        </div>
+      )}
+    </section>
+  );
+}

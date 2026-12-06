@@ -278,6 +278,14 @@ export function ImportWorkoutDialog({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" inert={saving}>
+          <div className="import-mode-tabs w-full" role="group" aria-label="Save destination">
+            <button type="button" aria-pressed={destination === "workout"} className={destination === "workout" ? "active" : ""} onClick={() => setDestination("workout")}>
+              Workout / Schedule
+            </button>
+            <button type="button" aria-pressed={destination === "template"} className={destination === "template" ? "active" : ""} onClick={() => setDestination("template")}>
+              Save as template
+            </button>
+          </div>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -502,14 +510,6 @@ export function ImportWorkoutDialog({
         </div>
 
         <DialogFooter className="shrink-0 flex-col gap-3 border-t border-white/8 p-5 sm:flex-col">
-          <div className="import-mode-tabs w-full" role="group" aria-label="Save destination">
-            <button type="button" aria-pressed={destination === "workout"} className={destination === "workout" ? "active" : ""} onClick={() => setDestination("workout")}>
-              Workout / Schedule
-            </button>
-            <button type="button" aria-pressed={destination === "template"} className={destination === "template" ? "active" : ""} onClick={() => setDestination("template")}>
-              Save as template
-            </button>
-          </div>
           {preview ? (
             <div className="flex w-full flex-wrap justify-end gap-2">
               <Button
@@ -726,8 +726,8 @@ export function CoachDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
-        <DialogHeader className="border-b border-white/8 p-4 pr-12 pb-3 text-left">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
+        <DialogHeader className="shrink-0 border-b border-white/8 p-4 pr-12 pb-3 text-left">
           <DialogTitle className="text-lg font-black tracking-[-0.035em]">Build your coach brief</DialogTitle>
           <DialogDescription className="text-xs leading-5 text-white/75">
             {isTemplates
@@ -735,7 +735,7 @@ export function CoachDialog({
               : "Choose whether your AI already knows your background. Recorded history and FITLOG instructions are added automatically."}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid min-w-0 grid-cols-2 gap-3 p-4">
+        <div className="grid min-h-0 flex-1 min-w-0 grid-cols-2 gap-3 overflow-y-auto p-4">
           <div className="col-span-2 space-y-2.5">
             <span className="field-label">What to request</span>
             <div className="import-mode-tabs" role="group" aria-label="Coach brief request type">
@@ -1004,7 +1004,7 @@ export function CoachDialog({
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>
-        <DialogFooter className="border-t border-white/8 p-5">
+        <DialogFooter className="shrink-0 border-t border-white/8 p-4 sm:p-5">
           <Button
             onClick={async () => {
               onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });

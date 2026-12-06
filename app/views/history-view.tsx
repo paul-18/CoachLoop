@@ -28,6 +28,7 @@ import { type TrainingState, type Unit, type WorkoutSession } from "../domain/tr
 import { useLocalDay } from "../pwa/use-local-day";
 
 import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
+import { workoutDisplayTitle } from "../domain/progress-trends";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
@@ -290,7 +291,7 @@ export function HistoryView({
   return (
     <div className="page-stack">
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
-      <section className="topline"><h1>History</h1><DropdownMenu><DropdownMenuTrigger asChild><Button ref={historyOptionsRef} size="icon" variant="ghost" aria-label="History options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white"><DropdownMenuItem disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onSelect={() => setExportOpen(true)}><Download /> Export history</DropdownMenuItem></DropdownMenuContent></DropdownMenu></section>
+      <section className="topline"><h1>History</h1><Button ref={historyOptionsRef} type="button" size="sm" variant="outline" aria-label="Export history" disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onClick={() => setExportOpen(true)} className="border-white/10 bg-transparent text-white"><Download /> Export</Button></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
         <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="flex max-h-[85dvh] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-lg">
           <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
@@ -313,12 +314,15 @@ export function HistoryView({
         <div className="space-y-3">
           {visibleWorkouts.map((workout) => {
             const isOpen = expanded === workout.id;
+            const hasPr = workout.status === "completed" && !isWorkoutFullySkipped(workout) && workoutPersonalRecords(state, workout).size > 0;
+            const displayTitle = workoutDisplayTitle(workout);
             return (
               <article key={workout.id} id={`history-${workout.id}`} className="history-card">
                 <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : workout.id)} className="flex w-full items-center justify-between gap-4 text-left">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-extrabold tracking-[-0.02em] text-white">{workout.name}</p>
+                      <p className="font-extrabold tracking-[-0.02em] text-white">{displayTitle}</p>
+                      {hasPr && <Badge variant="outline" className="border-[var(--lime)]/35 bg-[var(--lime)]/10 text-[var(--lime)]">PR</Badge>}
                       {(workout.status === "skipped" || isWorkoutFullySkipped(workout)) && <Badge variant="outline" className="border-amber-300/20 text-amber-200/70">Skipped</Badge>}
                     </div>
                     <p className="mt-1 text-sm text-white/60">{formatDate(workout.date)} · {workout.status === "skipped" ? workout.skipReason || "No reason recorded" : summarizeWorkout(workout)}</p>
@@ -351,7 +355,7 @@ export function HistoryView({
                           {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}
-                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{onSaveTemplate && <DropdownMenuItem disabled={committing} onSelect={() => setPendingTemplateId(workout.id)}><Save /> Save as template</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
                         <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); const btn = deleteButtons.current.get(workout.id); if (btn?.isConnected) btn.focus(); else historyOptionsRef.current?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>

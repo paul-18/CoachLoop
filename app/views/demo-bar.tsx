@@ -25,7 +25,7 @@ export function DemoBar({ onExit }: { onExit: () => void }) {
   }, []);
   return <div ref={bannerRef} className="demo-bar" role="status">
     <strong>Demo mode</strong>
-    <span>Sample data only. Changes are discarded when you exit or refresh.</span>
-    <Button type="button" onClick={onExit}>Exit demo</Button>
+    <span>Sample data only · not saved</span>
+    <Button type="button" size="sm" onClick={onExit}>Exit demo</Button>
   </div>;
 }

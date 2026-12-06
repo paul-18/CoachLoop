@@ -213,12 +213,11 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     const openHyroxBtn = [...document.querySelectorAll('.hyrox-setup button')].find(b => b.textContent.includes('Open session'));
     openHyroxBtn.click();
     await until(() => document.querySelector('.hyrox-workout'), 'Focused HYROX session opens');
-    const liveStartBtn = document.querySelector('.hyrox-live-actions button');
     const footerStartBtn = document.querySelector('.hyrox-controls button');
-    assert.ok(liveStartBtn && liveStartBtn.textContent.includes('Start timer'), 'Inline Start timer button visible inside .hyrox-live card');
+    assert.ok(!document.querySelector('.hyrox-live-actions'), 'Duplicate .hyrox-live-actions removed in v145');
     assert.ok(footerStartBtn && footerStartBtn.textContent.includes('Start timer'), 'Footer Start timer button present in .hyrox-controls');
-    liveStartBtn.click();
-    await until(() => document.querySelector('.hyrox-live-actions')?.textContent.includes('Complete segment'), 'Clicking Start timer starts segment clock and reveals Pause + Complete segment');
+    footerStartBtn.click();
+    await until(() => document.querySelector('.hyrox-controls')?.textContent.includes('Complete segment'), 'Clicking Start timer starts segment clock and reveals Pause + Complete segment');
     // Discard the focused HYROX test session so we can continue testing Templates & Supersets
     const discardTrigger = [...document.querySelectorAll('.hyrox-main button')].find(b => b.textContent.includes('Discard session'));
     discardTrigger.click();
@@ -232,12 +231,8 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     const cardBtn = [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Push Baseline'));
     assert.ok(cardBtn, 'history card found');
     cardBtn.click();
-    await until(() => document.querySelector('[aria-label="More options for Push Baseline"]'), 'history details open');
-    const moreBtn = document.querySelector('[aria-label="More options for Push Baseline"]');
-    moreBtn.focus();
-    moreBtn.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: false }));
-    await until(() => [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Save as template')), 'Save as template menu item opens');
-    [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Save as template')).click();
+    await until(() => [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Save as template')), 'history details open with Save as template button');
+    [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Save as template')).click();
     await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template'), 'Save template confirmation dialog opens');
     [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template').click();
 

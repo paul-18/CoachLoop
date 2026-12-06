@@ -7,8 +7,8 @@ import { APP_RELEASE } from "../app/app-release";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-test("v144: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v144");
+test("v145: APP_RELEASE is v144", () => {
+  assert.equal(APP_RELEASE, "v145");
 });
 
 test("v116: dialog styling enforces screen margin gutters", () => {
@@ -27,7 +27,7 @@ test("v116: exercise-setup options row is contained within the card header", () 
 test("v116: coach brief dialog has header right padding and clear button in body", () => {
   const todayView = fs.readFileSync(path.join(root, "app/views/today-view.tsx"), "utf8");
   // DialogHeader pr-12 prevents X button overlap
-  assert.ok(todayView.includes('DialogHeader className="border-b border-white/8 p-4 pr-12 pb-3 text-left"'));
+  assert.ok(todayView.includes('DialogHeader className="shrink-0 border-b border-white/8 p-4 pr-12 pb-3 text-left"'));
   // Clear today's fields is placed above today's readiness, not inside DialogHeader
   assert.ok(todayView.includes("Today’s readiness & context"));
   assert.ok(todayView.includes("Clear today’s fields"));

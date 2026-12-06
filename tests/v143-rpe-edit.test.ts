@@ -4,11 +4,11 @@ import { APP_RELEASE } from "../app/app-release";
 import { editedSet } from "../app/domain/completion";
 import { makeSet } from "../app/domain/training-types";
 
-test("v144: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v144");
+test("v145: APP_RELEASE is v144", () => {
+  assert.equal(APP_RELEASE, "v145");
 });
 
-test("v144: editedSet keeps completed set complete across valid RPE and RIR edits", () => {
+test("v145: editedSet keeps completed set complete across valid RPE and RIR edits", () => {
   const stamp = "2026-12-03T20:00:00.000Z";
   const initial = makeSet("lb", {
     completed: true,

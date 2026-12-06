@@ -145,7 +145,7 @@ test("the first-workout note is on History when it is due, and absent after Got 
 test("demo wording, sample preview, and Not now stay distinct", () => {
   const demo = renderToStaticMarkup(createElement(DemoBar, { onExit: () => {} }));
   assert.match(demo, /Demo mode/);
-  assert.match(demo, /Changes are discarded when you exit or refresh/);
+  assert.match(demo, /Sample data only · not saved/);
   assert.match(demo, /Exit demo/);
   assert.doesNotMatch(demo, /Preview one workout|See a sample workout/);
   const sample = renderToStaticMarkup(createElement(SampleWorkoutPreview, { unit: "lb", onClose: () => {} }));

@@ -9,7 +9,7 @@ test("Modal close button meets 44x44 touch target and Coach tab shows Build coac
   await page.getByRole("button", { name: "Start blank", exact: true }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
 
-  const buildBtn = page.getByRole("button", { name: "Build coach brief" });
+  const buildBtn = page.getByRole("button", { name: /detailed brief & notes/i });
   await expect(buildBtn).toBeVisible();
   await buildBtn.click();
 

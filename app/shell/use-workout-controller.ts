@@ -8,6 +8,9 @@ import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } f
 import { localDate, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
+import { workoutPersonalRecords } from "../domain/personal-records";
+import { trainingWeekStreak } from "../domain/training-streak";
+import type { SessionReceiptSummary } from "../views/session-receipt";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 import type { LeaveTodayInfo } from "./use-shell-navigation";
 
@@ -44,6 +47,7 @@ export function useWorkoutController(
     setCoachOpen(true);
   };
   const [lastImportId, setLastImportId] = useState<string | null>(null);
+  const [lastSessionReceipt, setLastSessionReceipt] = useState<SessionReceiptSummary | null>(null);
   const finishingRef = useRef(false);
   const [skipWorkoutId, setSkipWorkoutId] = useState<string | null>(null);
   const [quickLogActivityId, setQuickLogActivityId] = useState<string | null>(null);
@@ -334,6 +338,12 @@ export function useWorkoutController(
           : finishedState;
       });
       saveRecoveryCopy(next, "workout-complete");
+      if (!allSkipped && !finishingWorkout.completedAt) {
+        const saved = next.workouts.find((w) => w.id === finishingWorkout.id) ?? finishingWorkout;
+        const prs = workoutPersonalRecords(next, saved);
+        const streak = trainingWeekStreak(next);
+        setLastSessionReceipt({ workout: saved, unit: next.settings.defaultUnit, prCount: prs.size, streakWeeks: streak.weeks });
+      }
       closeEditor({ skipHistoryRestore: true });
       navigateTab("history");
       toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
@@ -572,5 +582,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

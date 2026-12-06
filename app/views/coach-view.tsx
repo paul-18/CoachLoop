@@ -7,14 +7,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
+import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
-import type { TrainingState } from "../domain/training-types";
+import { localDate, type TrainingState } from "../domain/training-types";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
 
 export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile }: { state: TrainingState; onBuild: (kind?: "single" | "multi_day" | "templates") => void; onImport: () => void; onEditGoals?: () => void; onEditProfile?: () => void }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
+  const [quickEnergy, setQuickEnergy] = useState("8");
+  const [quickDays, setQuickDays] = useState<7 | 14>(7);
   const [manualCopy, setManualCopy] = useState<{ title: string; text: string } | null>(null);
   const copy = async (content: string, success: string) => {
     if (await copyText(content)) {
@@ -30,7 +32,37 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
     <div className="page-stack">
       <section className="topline"><h1>Coach</h1></section>
       <details className="coach-goals"><summary><h2>Your priorities</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary><div className="flex items-center justify-end gap-3">{onEditGoals && <Button variant="ghost" onClick={onEditGoals}>Edit goals</Button>}</div>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals in Settings, with the most important first.</p>}<p className="coach-goals-note">Edit in Settings → Training goals. Copy briefs manually into your AI chat.</p></details>
-      <section className="coach-action-row"><div><h2>Ask for your next workout</h2><p>{hasGoals && hasProfile ? "Build a brief to paste into your AI chat for your next session, multiple workouts, or templates." : "Build a brief from your goals and equipment to paste into your AI chat."}</p></div><div className="flex flex-wrap gap-2"><Button onClick={() => onBuild("single")} className="bg-[var(--lime)] font-black text-[#11140d]"><Copy /> Build coach brief</Button><Button type="button" variant="outline" onClick={() => onBuild("multi_day")} className="border-white/12 text-white">Plan 2–5 workouts</Button><Button type="button" variant="outline" onClick={() => onBuild("templates")} className="border-white/12 text-white">Design templates</Button>{!hasGoals && onEditGoals && <Button variant="outline" onClick={onEditGoals}>Add goals</Button>}{!hasProfile && onEditProfile && <Button variant="outline" onClick={onEditProfile}>Add coach profile</Button>}</div></section>
+      <section className="coach-action-row">
+        <div>
+          <h2>Ask for your next workout</h2>
+          <p>{hasGoals && hasProfile ? "Quick-copy your brief with 1 tap, or open the detailed form to add readiness notes." : "Build a brief from your goals and equipment to paste into your AI chat."}</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {(["7", "8", "9"] as const).map((e) => (
+              <button key={e} type="button" aria-pressed={quickEnergy === e} onClick={() => setQuickEnergy(e)} className={`min-h-9 rounded-full border px-2.5 text-xs font-bold ${quickEnergy === e ? "border-[var(--lime)]/40 bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/10 bg-black/20 text-white/70"}`}>
+                Energy {e}
+              </button>
+            ))}
+            {([7, 14] as const).map((d) => (
+              <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-9 rounded-full border px-2.5 text-xs font-bold ${quickDays === d ? "border-[var(--lime)]/40 bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/10 bg-black/20 text-white/70"}`}>
+                Last {d}d
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => copy(buildCoachPrompt(state, { mode: "continue", planKind: "single", days: quickDays, energy: quickEnergy, sleep: "", soreness: "", restrictions: "", schedule: "", equipment: "", timeAvailable: "", emphasis: "", request: "" }, localDate()), "Coach brief copied")}
+            className="bg-[var(--lime)] font-black text-[#11140d]"
+          >
+            <Copy /> Copy brief
+          </Button>
+          <Button type="button" variant="outline" onClick={() => onBuild("single")} className="border-white/12 text-white">Detailed brief &amp; notes…</Button>
+          <Button type="button" variant="outline" onClick={() => onBuild("multi_day")} className="border-white/12 text-white">Plan 2–5 workouts</Button>
+          <Button type="button" variant="outline" onClick={() => onBuild("templates")} className="border-white/12 text-white">Design templates</Button>
+          {!hasGoals && onEditGoals && <Button variant="outline" onClick={onEditGoals}>Add goals</Button>}
+          {!hasProfile && onEditProfile && <Button variant="outline" onClick={onEditProfile}>Add coach profile</Button>}
+        </div>
+      </section>
       <section className="coach-action-row"><div><h2>Bring the workout back</h2><p>Review the FITLOG plan, then start or save it.</p></div><Button onClick={onImport} variant="outline" className="border-white/12 text-white"><Clipboard /> Paste or save workout</Button></section>
       <section className="coach-quick-copy" aria-label="Quick copy for an existing chat">
         <h2>Quick update for an existing chat</h2>
