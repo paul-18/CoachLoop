@@ -1071,13 +1071,17 @@ function SplitRotationDialog({
   templates,
   state,
   onSave,
+  demoActive = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   templates: WorkoutSession[];
   state: TrainingState;
   onSave: (templateIds: string[], lastCompletedTemplateId?: string | null) => void;
+  demoActive?: boolean;
 }) {
+  const demoActiveRef = useRef(demoActive);
+  useEffect(() => { demoActiveRef.current = demoActive; }, [demoActive]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const wasOpenRef = useRef(false);
   useEffect(() => {
@@ -1151,12 +1155,13 @@ function SplitRotationDialog({
         <DialogFooter className="gap-2">
           {selectedIds.length > 0 && (
             <Button type="button" variant="ghost" onClick={() => {
+              const wasDemo = demoActiveRef.current;
               const prevIds = state.settings.splitRotation?.templateIds ?? [];
               const prevLast = state.settings.splitRotation?.lastCompletedTemplateId ?? null;
               onSave([], null);
               onOpenChange(false);
               if (prevIds.length > 0) {
-                toast("Split rotation cleared", { action: { label: "Undo", onClick: () => onSave(prevIds, prevLast) } });
+                toast("Split rotation cleared", { action: { label: "Undo", onClick: () => { if (demoActiveRef.current !== wasDemo) return; onSave(prevIds, prevLast); } } });
               }
             }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
               Clear rotation
@@ -1284,7 +1289,7 @@ export function TodayView({
   return (
     <div className="page-stack today-stack">
       <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
-      {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} />}
+      {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
       <section className="topline">
         <div>
           <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>

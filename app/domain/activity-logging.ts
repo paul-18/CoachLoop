@@ -28,7 +28,9 @@ export function sanitizeActivityForTypeChange(
   return {
     ...activity,
     activityType: nextType,
-    loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" || nextType === "circuit" ? "routine" : "single",
+    loggingStyle: SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force" || nextType === "circuit"
+      ? "routine"
+      : (nextType === "other" && keepEfforts && (activity.efforts?.length ?? 0) > 0 ? "efforts" : "single"),
     ...(shouldRename ? { name: makeCardio(nextType).name } : {}),
     ...(clearIntervals ? { intervals: "" } : {}),
     ...(clearingStructuredWork || clearIntervals ? { completedAsPlanned: false } : {}),

@@ -16,17 +16,17 @@ import { mergeTrainingStates } from "../app/persistence/cloud-sync";
 import { resolveFieldConflict, writeConflictValue } from "../app/persistence/field-conflicts";
 import { validatedState, validateStateEdit } from "../app/persistence/training-validation";
 
-test("v143: APP_RELEASE is v143", () => {
-  assert.equal(APP_RELEASE, "v143");
+test("v144: APP_RELEASE matches release format", () => {
+  assert.match(APP_RELEASE, /^v\d+$/);
 });
 
-test("v143 Domain: validRepTarget rejects reversed or equal ranges like 8-8", () => {
+test("v144 Domain: validRepTarget rejects reversed or equal ranges like 8-8", () => {
   assert.equal(validRepTarget("8-8"), false);
   assert.equal(validRepTarget("8-10"), true);
   assert.equal(validRepTarget("8"), true);
 });
 
-test("v143 Domain: substituteExercise blocks self-swap and repeat/replan clear originBlockIds", () => {
+test("v144 Domain: substituteExercise blocks self-swap and repeat/replan clear originBlockIds", () => {
   const workout = makeWorkout("lb", 90, "Upper");
   const ex = makeExercise("lb", 90, "Bench Press");
   workout.exercises = [ex];
@@ -43,7 +43,7 @@ test("v143 Domain: substituteExercise blocks self-swap and repeat/replan clear o
   assert.equal(replanned.originBlockIds, undefined);
 });
 
-test("v143 Domain: templateWorkoutDraft collapses multi-hop swap chains and transfers live supersetId", () => {
+test("v144 Domain: templateWorkoutDraft collapses multi-hop swap chains and transfers live supersetId", () => {
   const exA = makeExercise("lb", 90, "Barbell Row");
   exA.sets = [makeSet("lb", { skipped: true })];
   const exB = makeExercise("lb", 90, "Cable Row");
@@ -72,7 +72,7 @@ test("v143 Domain: templateWorkoutDraft collapses multi-hop swap chains and tran
   assert.ok(tpl.exercises[0]!.supersetId);
 });
 
-test("v143 Domain: startWorkoutState rejects templates; discardOrRestore restores gym_busy supersetId", () => {
+test("v144 Domain: startWorkoutState rejects templates; discardOrRestore restores gym_busy supersetId", () => {
   const tpl = makeWorkout("lb", 90, "Template");
   tpl.isTemplate = true;
   assert.throws(() => startWorkoutState(defaultState(), tpl), /Templates cannot be started/);
@@ -101,7 +101,7 @@ test("v143 Domain: startWorkoutState rejects templates; discardOrRestore restore
   assert.equal(restored.exercises[0]!.supersetId, "ss-live");
 });
 
-test("v143 Domain: isWorkoutFullySkipped, supersetLabels >26, and skipped sets excluded from coverage/volume", () => {
+test("v144 Domain: isWorkoutFullySkipped, supersetLabels >26, and skipped sets excluded from coverage/volume", () => {
   const partial = makeWorkout("lb", 90, "Partial");
   const ex = makeExercise("lb", 90, "Bench Press");
   ex.sets = [
@@ -137,7 +137,7 @@ test("v143 Domain: isWorkoutFullySkipped, supersetLabels >26, and skipped sets e
   assert.equal(chest?.effectiveSets, 0);
 });
 
-test("v143 Interchange: FITLOG v3 supports bw +, line-start tags, TYPE after EFFORT, and rejects rest distance / blank other / v3 force segments", () => {
+test("v144 Interchange: FITLOG v3 supports bw +, line-start tags, TYPE after EFFORT, and rejects rest distance / blank other / v3 force segments", () => {
   const bwPlus = parseFitlog(`[FITLOG:3]
 WORKOUT|Pull|2026-12-01
 EXERCISE|Pull-ups
@@ -180,7 +180,7 @@ SEGMENT|other|30s||Push
 [/FITLOG]`), /Force is recorded after the session/i);
 });
 
-test("v143 Persistence: field-conflicts deletes undefined, deletedAttemptIds filters benchmarks/cloud-sync, recoverDeleted restores soft-deleted items", () => {
+test("v144 Persistence: field-conflicts deletes undefined, deletedAttemptIds filters benchmarks/cloud-sync, recoverDeleted restores soft-deleted items", () => {
   const base = defaultState();
   const w = makeWorkout("lb", 90, "W");
   w.templateId = "tpl-1";

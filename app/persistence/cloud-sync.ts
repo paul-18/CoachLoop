@@ -140,7 +140,8 @@ export const mergeTrainingStates = (
   const goals = pickNewestSection(local.goals, remote.goals, local.goalsUpdatedAt, remote.goalsUpdatedAt);
   const coachProfile = pickNewestSection(local.coachProfile, remote.coachProfile, local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt);
   const settings = pickNewestSection(local.settings, remote.settings, local.settingsUpdatedAt, remote.settingsUpdatedAt);
-  const remoteNewerAliases = timestampValue(remote.exerciseAliasesUpdatedAt) > timestampValue(local.exerciseAliasesUpdatedAt);
+  const localAliasTime = timestampValue(local.exerciseAliasesUpdatedAt);
+  const remoteAliasTime = timestampValue(remote.exerciseAliasesUpdatedAt);
   const exerciseAliases: Record<string, string> = {};
   const copyAliases = (source?: Record<string, string>) => {
     if (!source) return;
@@ -148,9 +149,10 @@ export const mergeTrainingStates = (
       if (!UNSAFE_KEYS.has(key) && Object.hasOwn(source, key)) exerciseAliases[key] = source[key];
     }
   };
-  if (remoteNewerAliases) {
-    copyAliases(local.exerciseAliases);
+  if (remoteAliasTime > localAliasTime) {
     copyAliases(remote.exerciseAliases);
+  } else if (localAliasTime > remoteAliasTime) {
+    copyAliases(local.exerciseAliases);
   } else {
     copyAliases(remote.exerciseAliases);
     copyAliases(local.exerciseAliases);
@@ -179,12 +181,13 @@ export const mergeTrainingStates = (
       }
       const ordered = [...attempts.values()].sort((a, b) => a.date.localeCompare(b.date) || timestampValue(a.updatedAt) - timestampValue(b.updatedAt) || a.id.localeCompare(b.id));
       const latest = ordered.at(-1);
+      const compactedDeletedAttempts = compactTombstones([...deletedAttempts]);
       return {
         ...item,
-        result: latest?.result ?? item.result,
-        testedOn: latest?.date ?? item.testedOn,
+        result: latest ? latest.result : (compactedDeletedAttempts.length > 0 ? "" : item.result),
+        testedOn: latest ? latest.date : (compactedDeletedAttempts.length > 0 ? null : item.testedOn),
         attempts: ordered,
-        ...(deletedAttempts.size ? { deletedAttemptIds: [...deletedAttempts] } : {}),
+        ...(compactedDeletedAttempts.length ? { deletedAttemptIds: compactedDeletedAttempts } : {}),
       };
     }),
     activeWorkoutId: deduped.some((workout) => workout.id === activeWorkoutId && workout.status === "active")

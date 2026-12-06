@@ -142,7 +142,12 @@ export function useTrainingPersistence() {
             setLocalSaveStatus("saved");
           }
         },
-        (error) => { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); },
+        (error) => {
+          if (target === latestStateRef.current && !operation.current) {
+            setLocalSaveError(error instanceof Error ? error.message : null);
+            setLocalSaveStatus("error");
+          }
+        },
       );
     };
     const whenHidden = () => { if (document.visibilityState === "hidden") flush(); };
@@ -216,7 +221,11 @@ export function useTrainingPersistence() {
         dirtyRef.current = resolved !== next;
         latestStateRef.current = resolved;
         setReactState(resolved);
-        if (!dirtyRef.current) { setLocalSaveError(null); setLocalSaveStatus("saved"); }
+        if (!dirtyRef.current) {
+          lastPersistedStateRef.current = resolved;
+          setLocalSaveError(null);
+          setLocalSaveStatus("saved");
+        }
         else setLocalSaveStatus("saving");
       } else {
         lastPersistedStateRef.current = resolved;

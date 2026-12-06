@@ -289,7 +289,7 @@ export const saveSnapshot = async (state: TrainingState, reason: string) => {
   } catch (error) {
     const isCritical = reason === "before-restore" || reason === "before-evidence-migration";
     const isQuota = error instanceof DOMException && error.name === "QuotaExceededError";
-    if (isCritical && isQuota && routineSnapshotsPresent) {
+    if (isCritical && isQuota && routineSnapshotsPresent !== false) {
       const database = await openDatabase();
       try {
         await pruneRoutineSnapshotsOnDatabase(database);

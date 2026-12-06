@@ -47,6 +47,7 @@ export function writeConflictValue(state: TrainingState, path: string, value: un
 const skip = new Set([
   "id", "createdAt", "updatedAt", "completedAt", "startedAt", "skippedAt",
   "sets", "exercises", "cardio", "events", "phases", "benchmarks", "blockOrder",
+  "attempts", "deletedAttemptIds", "efforts", "segments", "mobilityMoves", "hyrox",
   "deletedSetIds", "deletedActivityIds", "deletedExerciseIds",
   "pendingConflicts", "resolvedConflictIds",
 ]);

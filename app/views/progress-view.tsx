@@ -406,7 +406,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       {show("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
 
       {show("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
-      {show("waist") && <WaistTracking state={state} onSave={onSaveWaist} />}
+      {show("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}
       {show("monthly") && <MonthlyReview state={state} />}
       {(show("calendar") || calendarForced || calendarRequest > 0) && (() => {
         const activeEvents = (state.scheduleContext?.events ?? []).filter((entry) => !entry.deletedAt);

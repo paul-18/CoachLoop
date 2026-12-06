@@ -497,9 +497,14 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 
 /* Give compact actions a real thumb-sized target without enlarging the icons. */
 @media (pointer: coarse) {
+  input:not([type="checkbox"]), textarea, select { font-size: 16px !important; }
   button[data-slot="button"][data-size="icon-sm"],
   button[data-slot="button"][data-size="icon"] { min-width: 44px; min-height: 44px; flex-shrink: 0; }
   .rest-timer button { min-width: 44px; min-height: 44px; }
+  .goal-edit > button { min-width: 44px; min-height: 44px; }
+  .workout-header input { min-height: 44px; }
+  .mobility-editor-list .mobility-move-row input,
+  .workout-shell .mobility-editor-list .mobility-move-row input { min-height: 44px; height: auto; }
 }
 @media (max-width: 640px) {
   /* v111: mobility stays two-column on phones too — stacking doubled every move's height. */

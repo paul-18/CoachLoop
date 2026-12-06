@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppMark, navItems, type MainView } from "../views/shared";
@@ -24,7 +24,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
   const { view, navigateTab, returnTabToTop, openSettingsSection, openTrainingCalendar, calendarRequest, consumeCalendarRequest, bodyweightPromptOpen, setBodyweightPromptOpen, settingsSection, consumeSettingsSection } = navigation;
   const { lastImportId, setLastImportId, deleteWorkout, openCoach, openImport, setImportDraft, activeChoices, resumeWorkout, openActiveWorkout, closeEditor, workoutOpen, editingWorkoutId, displayedWorkout, activeWorkout, committing, setHyroxOpen, startBlank, quickCardio, startPlannedWorkout, saveAsTemplate, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, reschedulePlan, setSkipWorkoutId, editWorkout, repeatWorkout, replanWorkout } = workouts;
   const [sampleOpen, setSampleOpen] = useState(false);
-  useEffect(() => {
+  const consumeShareParams = useCallback(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
     const hasShareParams = url.searchParams.has("title") || url.searchParams.has("text") || url.searchParams.has("url");
@@ -33,13 +33,53 @@ export function AppScreens({ model }: { model: ShellModel }) {
     if (sharedText && /\[FITLOG:/i.test(sharedText)) {
       setImportDraft(sharedText);
       openImport("single");
+    } else if (sharedText?.trim() || url.searchParams.get("title")?.trim()) {
+      toast.info("Shared item didn't contain a FITLOG workout plan");
     }
     url.searchParams.delete("title");
     url.searchParams.delete("text");
     url.searchParams.delete("url");
     window.history.replaceState(window.history.state, "", url.toString());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [openImport, setImportDraft]);
+
+  useEffect(() => {
+    consumeShareParams();
+    if (typeof window === "undefined") return;
+    const onResume = () => consumeShareParams();
+    window.addEventListener("focus", onResume);
+    window.addEventListener("popstate", onResume);
+    document.addEventListener("visibilitychange", onResume);
+    return () => {
+      window.removeEventListener("focus", onResume);
+      window.removeEventListener("popstate", onResume);
+      document.removeEventListener("visibilitychange", onResume);
+    };
+  }, [consumeShareParams]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const queue = (window as Window & { launchQueue?: { setConsumer: (cb: (params: { files?: Array<{ getFile: () => Promise<File> }> }) => void) => void } }).launchQueue;
+    if (!queue?.setConsumer) return;
+    queue.setConsumer((launchParams) => {
+      const handle = launchParams?.files?.[0];
+      if (!handle) return;
+      void handle.getFile().then(async (file) => {
+        if (file.size > 2 * 1024 * 1024) {
+          toast.error("Opened file is too large to import as a FITLOG plan");
+          return;
+        }
+        const text = (await file.text()).trim();
+        if (!text) {
+          toast.error("Opened file was empty");
+          return;
+        }
+        setImportDraft(text);
+        openImport("single");
+      }).catch(() => {
+        toast.error("Could not read the opened file");
+      });
+    });
+  }, [openImport, setImportDraft]);
   const startDemo = () => {
     toast.dismiss();
     closeEditor({ skipHistoryRestore: true });

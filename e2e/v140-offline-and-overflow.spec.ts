@@ -60,8 +60,24 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
   await expect(page.getByRole("tab", { name: "Today" })).toBeVisible();
 
   await page.getByRole("button", { name: /Blank workout/i }).click();
-  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Add exercise/i }).click();
+  await page.getByLabel(/actual weight/i).first().fill("95");
+  await page.getByLabel(/actual reps/i).first().fill("6");
+  await page.locator("button.set-check").first().click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: /Finish workout/i }).click();
+
+  await page.reload();
+  await page.getByRole("tab", { name: "History" }).click();
+  await page.getByRole("button", { name: /Training session/i }).first().click();
+  await expect(page.getByText(/95/)).toBeVisible();
+
   await context.setOffline(false);
+  await page.reload();
+  await page.getByRole("tab", { name: "History" }).click();
+  const card = page.getByRole("button", { name: /Training session/i }).first();
+  if ((await card.getAttribute("aria-expanded")) !== "true") await card.click();
+  await expect(page.getByText(/95/)).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });

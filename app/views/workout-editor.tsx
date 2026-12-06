@@ -372,10 +372,11 @@ function EffortInput({
       aria-invalid={!isValidEffort(draft) || undefined}
       onFocus={() => { focused.current = true; }}
       onChange={(event) => {
-        const raw = event.target.value;
-        setDraft(raw);
-        if (isValidEffort(raw)) {
-          onCommit(raw.trim());
+        setDraft(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.currentTarget.blur();
         }
       }}
       onBlur={() => {
@@ -1062,7 +1063,7 @@ function GroupedActivityStepper({ activity, onChange }: { activity: CardioEntry;
         label: "Undo",
         onClick: () => {
           const next = segmentsRef.current.filter(item => item.id !== addedId);
-          update(next, { completed: wasCompleted && next.length > 0 && next.every(item => item.status !== "unknown"), restoreSummary: prevSummary });
+          update(next, { completed: wasCompleted && (next.length === 0 || next.every(item => item.status !== "unknown")), restoreSummary: prevSummary });
         },
       },
     });
@@ -1595,7 +1596,7 @@ function ActivityStepper({
         label: "Undo",
         onClick: () => {
           const next = segmentsRef.current.filter(item => item.id !== addedId);
-          update(next, { completed: wasCompleted && next.length > 0 && next.every(item => item.status !== "unknown"), restoreSummary: prevSummary });
+          update(next, { completed: wasCompleted && (next.length === 0 || next.every(item => item.status !== "unknown")), restoreSummary: prevSummary });
         },
       },
     });
@@ -2373,7 +2374,7 @@ function CardioEditor({
             </div>;
           })}
           <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => { const currentEfforts = activityRef.current.efforts ?? []; const nextEfforts = [...currentEfforts, makeActivityEffort()]; update({ efforts: nextEfforts, completed: false, completedAsPlanned: false }, true); }}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => update({ efforts: prevEfforts, completed: previous.completed, completedAsPlanned: previous.completedAsPlanned }, true) } }); }}><X /></Button></div>)}</div></details>}
+          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); toast(`Effort ${index + 1} removed`, removedEffort ? { action: { label: "Undo", onClick: () => { const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } } : undefined); }}><X /></Button></div>)}</div></details>}
         </div>}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {activity.activityType === "circuit" && !activity.segments?.length && <div className="routine-rounds-bar space-y-1">
@@ -2427,8 +2428,20 @@ function CardioEditor({
                       aria-label={`Remove move ${index + 1}`}
                       onClick={() => {
                         const prevMoves = activityRef.current.mobilityMoves;
+                        const removedMove = prevMoves.find((m) => m.id === move.id);
                         update({ mobilityMoves: prevMoves.filter((m) => m.id !== move.id) });
-                        toast(`Move ${index + 1} removed`, { action: { label: "Undo", onClick: () => update({ mobilityMoves: prevMoves }) } });
+                        toast(`Move ${index + 1} removed`, removedMove ? {
+                          action: {
+                            label: "Undo",
+                            onClick: () => {
+                              const currentMoves = activityRef.current.mobilityMoves;
+                              if (currentMoves.some((m) => m.id === removedMove.id)) return;
+                              const restored = [...currentMoves];
+                              restored.splice(Math.min(index, restored.length), 0, removedMove);
+                              update({ mobilityMoves: restored });
+                            },
+                          },
+                        } : undefined);
                       }}
                       className="h-8 w-8 text-white/55 hover:text-red-300"
                     >

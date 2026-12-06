@@ -99,7 +99,10 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   const [restoring, setRestoring] = useState(false);
   const [readingBackup, setReadingBackup] = useState(false);
   const restoreReadRequest = useRef(0);
-  useEffect(() => () => { restoreReadRequest.current++; }, []);
+  const restoreAbortRef = useRef<AbortController | null>(null);
+  const demoActiveRef = useRef(demoActive);
+  useEffect(() => { demoActiveRef.current = demoActive; }, [demoActive]);
+  useEffect(() => () => { restoreReadRequest.current++; restoreAbortRef.current?.abort(); }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const [snapshots, setSnapshots] = useState<SnapshotMetadata[]>([]);
   const [installed, setInstalled] = useState(false);
@@ -172,14 +175,18 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   const restore = async (file: File) => {
     if (demoActive) { toast.error("Exit demo before restoring a backup"); return; }
     const id = ++restoreReadRequest.current;
+    restoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    restoreAbortRef.current = controller;
     setReadingBackup(true);
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup exceeds the 50 MB limit; keep the file and your existing log");
       if (file.size > LARGE_BACKUP_BYTES) toast("Reading large backup…");
-      const review = file.size > LARGE_BACKUP_BYTES ? await parseBackupReviewLarge(file) : parseBackupReview(await file.text());
+      const review = file.size > LARGE_BACKUP_BYTES ? await parseBackupReviewLarge(file, { signal: controller.signal }) : parseBackupReview(await file.text());
       if (id !== restoreReadRequest.current) return;
       setRestoreMode("merge"); setRecover(false); setRestoreNotices(review.notices); setRestoreWarning(review.newerReleaseWarning); setRestoreWarningAcknowledged(!review.newerReleaseWarning); setRestoreCandidate(review.state);
     } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
       if (id === restoreReadRequest.current) toast.error(error instanceof Error ? error.message : "That file is not a valid Coach Loop backup");
     } finally {
       if (id === restoreReadRequest.current) setReadingBackup(false);
@@ -278,7 +285,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <div className="mt-5 space-y-5">
           <div className="min-w-0">
             <p className="mb-2 text-sm font-bold text-white/75">Upcoming events</p>
-            <div className="space-y-2">{upcomingEvents.map((entry) => <div key={entry.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{formatDate(entry.date)}</strong> · {entry.label}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${entry.label}`} onClick={() => { const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${entry.label}"`, { action: { label: "Undo", onClick: () => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })) } }); }}><X /></Button></div>)}
+            <div className="space-y-2">{upcomingEvents.map((entry) => <div key={entry.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{formatDate(entry.date)}</strong> · {entry.label}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${entry.label}`} onClick={() => { const wasDemo = demoActiveRef.current; const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${entry.label}"`, { action: { label: "Undo", onClick: () => { if (demoActiveRef.current !== wasDemo) return; setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, events: current.scheduleContext.events.map((item) => item.id === entry.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })); } } }); }}><X /></Button></div>)}
               {upcomingEvents.length === 0 && <p className="text-sm text-white/50">No upcoming events.</p>}
             </div>
             {archivedEvents.length > 0 && <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-3">
@@ -289,7 +296,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           </div>
           <div className="min-w-0">
             <p className="mb-2 text-sm font-bold text-white/75">Periods</p>
-            <div className="space-y-2">{currentAndUpcomingPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => { const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${phase.label}"`, { action: { label: "Undo", onClick: () => setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })) } }); }}><X /></Button></div>)}
+            <div className="space-y-2">{currentAndUpcomingPhases.map((phase) => <div key={phase.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/8 bg-black/15 px-3 py-2"><p className="min-w-0 break-words text-sm text-white/75"><strong>{phase.label}</strong> · {formatDate(phase.start)} to {formatDate(phase.end)}</p><Button variant="ghost" size="icon-sm" aria-label={`Remove ${phase.label}`} onClick={() => { const wasDemo = demoActiveRef.current; const deletedAt = new Date().toISOString(); setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, updatedAt: deletedAt, deletedAt } : item) } })); toast(`Removed "${phase.label}"`, { action: { label: "Undo", onClick: () => { if (demoActiveRef.current !== wasDemo) return; setState((current) => ({ ...current, scheduleContext: { ...current.scheduleContext, phases: current.scheduleContext.phases.map((item) => item.id === phase.id ? { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() } : item) } })); } } }); }}><X /></Button></div>)}
               {currentAndUpcomingPhases.length === 0 && <p className="text-sm text-white/50">No active or upcoming periods.</p>}
             </div>
             {archivedPhases.length > 0 && <details className="mt-3 rounded-xl border border-white/8 bg-black/10 p-3">
@@ -301,7 +308,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           <p className="text-xs leading-5 text-white/60">Events and active or upcoming periods appear on your Training calendar and in coach context through their end date.</p>
         </div>
       </details>
-      <BenchmarkSettings state={state} setState={setState} />
+      <BenchmarkSettings state={state} setState={setState} demoActive={demoActive} />
       <MuscleMappingSettings state={state} setState={setState} />
       {!installed && <details className="settings-panel profile-editor">
         <summary><span><strong>Install on iPhone</strong><small>Home Screen and offline use</small></span><ChevronDown /></summary>

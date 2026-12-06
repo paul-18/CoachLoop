@@ -125,6 +125,10 @@ self.addEventListener("fetch", event => {
   const relativePath = url.pathname.slice(ROOT.pathname.length);
   const isStaticAsset = /\\.[a-z0-9]{1,12}$/i.test(relativePath) && relativePath !== "index.html";
   if (request.mode === "navigate" && url.pathname.startsWith(ROOT.pathname) && !isStaticAsset) {
+    if (relativePath.includes("/")) {
+      event.respondWith(Promise.resolve(Response.redirect(ROOT.href + url.search + url.hash, 302)));
+      return;
+    }
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const cached = await cache.match(ROOT);

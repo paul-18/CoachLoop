@@ -6,11 +6,11 @@ import { defaultState } from "../app/domain/training-types";
 import { moveSegmentBlock } from "../app/domain/activity-segments";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 
-test("v143: APP_RELEASE is v143", () => {
-  assert.equal(APP_RELEASE, "v143");
+test("v144: APP_RELEASE is v144", () => {
+  assert.equal(APP_RELEASE, "v144");
 });
 
-test("v143 Pass 2: buildCoachPrompt template mode avoids contradicting single-workout rule below", () => {
+test("v144 Pass 2: buildCoachPrompt template mode avoids contradicting single-workout rule below", () => {
   const state = defaultState();
   const prompt = buildCoachPrompt(state, {
     mode: "new",
@@ -30,7 +30,7 @@ test("v143 Pass 2: buildCoachPrompt template mode avoids contradicting single-wo
   assert.match(prompt, /ignore any single-workout rule in the profile/);
 });
 
-test("v143 Pass 2: moveSegmentBlock reorders repeat group past standalone loose segment", () => {
+test("v144 Pass 2: moveSegmentBlock reorders repeat group past standalone loose segment", () => {
   const segs = [
     { id: "g1-1", kind: "run" as const, plannedDurationSec: 120, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" as const, groupId: "g1", iteration: 1 },
     { id: "loose-1", kind: "walk" as const, plannedDurationSec: 60, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" as const },

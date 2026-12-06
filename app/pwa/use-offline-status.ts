@@ -4,7 +4,9 @@ import { createUpdateCoordinator } from "./update-coordinator";
 export type UpdateCheckResult = "up-to-date" | "update-ready";
 
 export function useOfflineStatus() {
-  const [offlineReady, setOfflineReady] = useState<"checking" | "ready" | "failed">("checking");
+  const [offlineReady, setOfflineReady] = useState<"checking" | "ready" | "failed">(() =>
+    !import.meta.env?.PROD || typeof navigator === "undefined" || !("serviceWorker" in navigator) ? "failed" : "checking",
+  );
   const [updateReady, setUpdateReady] = useState(false);
   const [release, setRelease] = useState<string | null>(null);
   const [updateStatus, setUpdateStatus] = useState("");

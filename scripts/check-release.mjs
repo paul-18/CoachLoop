@@ -16,13 +16,16 @@ const stages = [
   ["Production build", ["node_modules/vite/bin/vite.js", "build"]],
   ["PWA generation", ["scripts/build-pwa.mjs"]],
   ["PWA behavior", ["scripts/check-pwa.mjs"]],
+  ["Prod audit", ["pnpm", "audit", "--prod"]],
   ["WebKit smoke", ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.config.ts", "--project=webkit", "--project=webkit-iphone17"]],
 ];
 const results = [];
 for (const [name, args] of stages) {
   console.log(`\nChecking ${name}…`);
   const started = Date.now();
-  const result = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  const cmd = args[0] === "pnpm" ? "pnpm" : process.execPath;
+  const cmdArgs = args[0] === "pnpm" ? args.slice(1) : args;
+  const result = spawnSync(cmd, cmdArgs, { cwd: root, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
   const output = (result.stdout ?? "") + (result.stderr ?? "") + (result.error ? `\n${result.error.message}` : "");
   process.stdout.write(output);
   writeFileSync(path.join(reportDir, `${name.toLowerCase().replaceAll(" ", "-")}.log`), output);

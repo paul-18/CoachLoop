@@ -179,7 +179,22 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
   const now = new Date().toISOString();
   if (copy.benchmarks && current.benchmarks) {
     const localDeleted = new Set(current.benchmarks.filter(b => b.deletedAt).map(b => b.id));
-    copy.benchmarks = copy.benchmarks.map(b => (!b.deletedAt && localDeleted.has(b.id)) ? { ...b, id: uid("recovered"), updatedAt: now } : b);
+    copy.benchmarks = copy.benchmarks.map(b => {
+      const localBenchmark = current.benchmarks?.find(entry => entry.id === b.id);
+      const localDeletedAttempts = new Set(localBenchmark?.deletedAttemptIds ?? []);
+      const attempts = localDeletedAttempts.size > 0 && b.attempts
+        ? b.attempts.map(attempt => localDeletedAttempts.has(attempt.id) ? { ...attempt, id: uid("recovered"), updatedAt: now } : attempt)
+        : b.attempts;
+      const deletedAttemptIds = b.deletedAttemptIds?.filter(id => !localDeletedAttempts.has(id));
+      const next = {
+        ...b,
+        ...(attempts ? { attempts } : {}),
+        ...(deletedAttemptIds?.length ? { deletedAttemptIds } : { deletedAttemptIds: undefined }),
+      };
+      return (!next.deletedAt && localDeleted.has(next.id))
+        ? { ...next, id: uid("recovered"), updatedAt: now }
+        : next;
+    });
   }
   if (copy.waistEntries && current.waistEntries) {
     const localDeleted = new Set(current.waistEntries.filter(w => w.deletedAt).map(w => w.id));

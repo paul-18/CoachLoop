@@ -114,7 +114,7 @@ export const storedStateBoundary = z.object({
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
-  goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: z.string(), coachProfileUpdatedAt: timestamp,
+  goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: z.string().max(52 * 1024 * 1024), coachProfileUpdatedAt: timestamp,
   exerciseAliases: z.record(shortText, shortText).refine(boundedKeys),
   exerciseAliasesUpdatedAt: timestamp.optional(),
   exerciseMuscleOverrides: z.record(shortText, z.object({
@@ -199,7 +199,10 @@ function validateStateIntegrity(state: TrainingState) {
   unique(state.bodyweightEntries.map(e => e.date), "bodyweight date");
   unique((state.waistEntries ?? []).map(e => e.id), "waist");
   unique((state.benchmarks ?? []).map(e => e.id), "benchmark");
-  for (const b of state.benchmarks ?? []) unique((b.attempts ?? []).map(a => a.id), "benchmark attempt");
+  for (const b of state.benchmarks ?? []) {
+    unique((b.attempts ?? []).map(a => a.id), "benchmark attempt");
+    disjoint((b.attempts ?? []).map(a => a.id), b.deletedAttemptIds, "Benchmark attempt");
+  }
   if (state.activeWorkoutId && !state.workouts.some(w => w.id === state.activeWorkoutId && w.status === "active")) throw new Error("Active workout reference is invalid");
 }
 export const validateSyncedState = (raw: unknown): TrainingState => {
