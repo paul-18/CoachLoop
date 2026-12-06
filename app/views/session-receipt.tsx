@@ -2,6 +2,9 @@
 
 import { Flame, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatMeasure, performedDistance, performedDuration } from "../domain/completion";
+import { hyroxTime, hyroxTotal } from "../domain/hyrox";
+import { workoutDisplayTitle } from "../domain/progress-trends";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import { formatDate } from "./shared";
 import type { Unit, WorkoutSession } from "../domain/training-types";
@@ -26,7 +29,26 @@ export function SessionReceiptCard({
 }) {
   const { workout, unit, prCount, streakWeeks } = receipt;
   const volume = workoutLiftingVolume(workout, unit);
-  const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed).length, 0);
+  const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
+  const isHyrox = Boolean(workout.hyrox);
+  const isCardioOnly = !isHyrox && workout.exercises.length === 0 && workout.cardio.length > 0;
+  const completedCardio = workout.cardio.filter((c) => c.completed && !c.skipped);
+  const cardioMin = completedCardio.reduce((sum, c) => sum + (performedDuration(c) ?? 0), 0);
+  const cardioKm = completedCardio.reduce((sum, c) => sum + (performedDistance(c) ?? 0), 0);
+  const hyroxDone = workout.hyrox ? workout.hyrox.segments.filter((s) => s.splitMs !== null).length : 0;
+
+  const tile1 = isHyrox
+    ? { label: "Total", value: hyroxTime(hyroxTotal(workout.hyrox!)) }
+    : isCardioOnly
+      ? { label: "Duration", value: cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : "Logged" }
+      : { label: "Volume", value: `${Math.round(volume.volume).toLocaleString()} ${unit}` };
+  const tile2 = isHyrox
+    ? { label: "Segments", value: `${hyroxDone}/${workout.hyrox!.segments.length} done` }
+    : isCardioOnly
+      ? cardioKm > 0
+        ? { label: "Distance", value: `${formatMeasure(cardioKm)} km` }
+        : { label: "Activities", value: `${completedCardio.length} done` }
+      : { label: "Sets", value: `${completedSets} done` };
 
   return (
     <section
@@ -45,7 +67,7 @@ export function SessionReceiptCard({
       </Button>
       <div className="pr-10">
         <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--lime)]">Session saved</p>
-        <h2 className="mt-0.5 text-lg font-black text-white">{workout.name}</h2>
+        <h2 className="mt-0.5 text-lg font-black text-white">{workoutDisplayTitle(workout)}</h2>
         <p className="text-xs text-white/60">
           {formatDate(workout.date)}
           {workout.sessionRpe ? ` · Effort ${workout.sessionRpe}/10` : ""}
@@ -53,12 +75,12 @@ export function SessionReceiptCard({
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
         <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
-          <span className="block text-[10px] font-bold uppercase text-white/55">Volume</span>
-          <strong className="text-sm font-black text-white">{Math.round(volume.volume).toLocaleString()} {unit}</strong>
+          <span className="block text-[10px] font-bold uppercase text-white/55">{tile1.label}</span>
+          <strong className="text-sm font-black text-white">{tile1.value}</strong>
         </div>
         <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
-          <span className="block text-[10px] font-bold uppercase text-white/55">Sets</span>
-          <strong className="text-sm font-black text-white">{completedSets} done</strong>
+          <span className="block text-[10px] font-bold uppercase text-white/55">{tile2.label}</span>
+          <strong className="text-sm font-black text-white">{tile2.value}</strong>
         </div>
         <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
           <span className="block text-[10px] font-bold uppercase text-white/55">Streak</span>

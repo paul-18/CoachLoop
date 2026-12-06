@@ -340,7 +340,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v148**. GitHub Pages publishes from `main` after the release workflow passes. See the [v148 release notes](docs/releases/V148-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v149**. GitHub Pages publishes from `main` after the release workflow passes. See the [v149 release notes](docs/releases/V149-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v149**: Combined `v148` audit fixes — `SessionReceiptCard` working-set filter, cardio-only/HYROX tiles, auto-title & top scroll on finish; timezone-safe `bodyweightTrendSeries` epoch tie-breaking; `public/404.html` SPA redirect, `pageshow` share-target resume & `[FITLOG]` pre-check in `launchQueue`; compact `402px` Coach note placeholder; backfilled `CHANGELOG.md` and `V144-UPDATE-NOTES.md`. See [v149 update notes](docs/releases/V149-UPDATE-NOTES.md).
 
 - **v148**: Deep bug-hunt release fixing HYROX live PB pacing delta + 250ms timer gating + opaque footer, `RestTimer` progress reset on shorter timers, `SessionReceiptCard` Demo/delete/reset isolation, `PlateKeypadSheet` Settings bar-weight & below-bar handling, `useLocalEditorLease` silent foreground reacquire on `pagehide` return, Calendar sub-tab jump/Modify Progress sync, `CoachView` `emphasis` note & Demo isolation, FITLOG v2/v3 trailing `[FITLOG:3]` prose handling, calendar-accurate `bodyweightTrendSeries` 7-day delta, consistent Waist `cm`/`in` units, wall-clock `IntervalCountdownButton`, Demo bodyweight nudge isolation, `resetAll` rest-key cleanup, and memoized History PR badges. See [v148 update notes](docs/releases/V148-UPDATE-NOTES.md).
 

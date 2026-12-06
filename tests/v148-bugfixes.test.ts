@@ -7,11 +7,11 @@ import { defaultState, type BodyweightEntry } from "../app/domain/training-types
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { parseFitlog } from "../app/interchange/fitlog";
 
-test("v148: APP_RELEASE is v148", () => {
-  assert.equal(APP_RELEASE, "v148");
+test("v149: APP_RELEASE is v148", () => {
+  assert.equal(APP_RELEASE, "v149");
 });
 
-test("v148: bodyweightTrendSeries uses 7 calendar days for delta7d and deduplicates same-day entries", () => {
+test("v149: bodyweightTrendSeries uses 7 calendar days for delta7d and deduplicates same-day entries", () => {
   const entries: BodyweightEntry[] = [
     { id: "bw1", date: "2026-11-01", weight: 185, unit: "lb", updatedAt: "2026-11-01T08:00:00Z" },
     { id: "bw2", date: "2026-11-29", weight: 181, unit: "lb", updatedAt: "2026-11-29T08:00:00Z" },
@@ -27,7 +27,7 @@ test("v148: bodyweightTrendSeries uses 7 calendar days for delta7d and deduplica
   assert.equal(trend.delta7d, expectedDelta);
 });
 
-test("v148: parseFitlog v3 ignores [FITLOG:3] mentions in trailing prose after [/FITLOG]", () => {
+test("v149: parseFitlog v3 ignores [FITLOG:3] mentions in trailing prose after [/FITLOG]", () => {
   const source = [
     "[FITLOG:3]",
     "WORKOUT|Easy Run|2026-12-06",
@@ -44,7 +44,7 @@ test("v148: parseFitlog v3 ignores [FITLOG:3] mentions in trailing prose after [
   assert.equal(parsed.cardio[0].activityType, "run");
 });
 
-test("v148: buildCoachPrompt routes emphasis note to ATHLETE NOTE without replacing REQUEST", () => {
+test("v149: buildCoachPrompt routes emphasis note to ATHLETE NOTE without replacing REQUEST", () => {
   const state = defaultState();
   const prompt = buildCoachPrompt(
     state,

@@ -1,5 +1,31 @@
 # Changelog
 
+## v149 — release
+
+- **Combined v148 Audit Fixes**: Fixed `SessionReceiptCard` working-set count (excluding warm-ups/skipped sets), added cardio-only (`Duration` / `Distance`) and HYROX (`Total` / `Segments`) tiles, used `workoutDisplayTitle`, and scrolled History to top on finish (`G-NEW-2`, `L-NEW-1`); switched `bodyweightTrendSeries` same-date tie-breaking to `timestampMs` epochs (`G-NEW-3`); added `public/404.html` GitHub Pages SPA redirect (`E-NEW-1`), `pageshow` share-param resumption (`E-NEW-3`), and `[FITLOG]` pre-check in `launchQueue` (`E-NEW-2`); shortened Coach quick-note placeholder for `402px` viewports (`BUG-05`); backfilled `CHANGELOG.md` & `docs/releases/V144-UPDATE-NOTES.md` (`BUG-03`).
+- **Tests**: Added `tests/v149-combined-audit-fixes.test.ts` and `docs/releases/V149-UPDATE-NOTES.md`.
+
+## v148 — release
+
+- **Deep Bug Hunt**: Fixed HYROX live PB pacing delta, 250ms timer gating & opaque `.hyrox-controls` footer; fixed `RestTimer` progress reset on shorter timers; wired Settings `barWeightLb`/`barWeightKg` into `PlateKeypadSheet` and handled `< barWeight`; silently reacquired Web Lock in `useLocalEditorLease` on `pagehide` return; isolated `SessionReceiptCard` & bodyweight nudge from Demo/delete/reset; routed Coach quick note to `emphasis`; ignored `[FITLOG:2]`/`[FITLOG:3]` in trailing AI prose; fixed calendar-day `delta7d` and `WaistTracking` `cm`/`in` summary/delta; switched `IntervalCountdownButton` to wall-clock deadlines; memoized History PR badges.
+- **Docs & Gallery**: Added `tests/v148-bugfixes.test.ts`, `docs/releases/V148-UPDATE-NOTES.md`, and mobile-friendly `v148` Peach-theme screenshots in `docs/screenshots/`.
+
+## v147 — release
+
+- **Mobile Polish**: Scoped `.coach-action-row > button` to fix Energy `7/8/9` & `7d/14d` pill overlap, upgraded Coach brief actions to a 3-tile icon strip, replaced the raw streak emoji with `<Flame />` shown only at `>=1` week + `"This week"` glance strip on Today, and fixed `PlateKeypadSheet` mobile horizontal scrolling.
+
+## v146 — release
+
+- **v145 Follow-up Polish**: Balanced Quick Log horizontal pills, moved streak pill into Today's header, switched mobile dialogs to floating 4-corner-rounded sheets, removed `−15s`/`+30s` from `RestTimer`, removed `GymFocusView`, added live per-side plate breakdown inside `PlateKeypadSheet`, auto-opened Calendar at top of Calendar sub-tab, and added 7-day EMA weight readout beside the Bodyweight sparkline.
+
+## v145 — release
+
+- **UX & UI Redesign**: Compacted Today action strip & Demo bar, added `2px` Workout Editor header/rest progress bars & `<Sun /> Awake` toggle, anchored mobile dialogs as sheets, added Progress sub-tabs (`All | Weekly | Strength | Body | Calendar`) + 7-day EMA Bodyweight sparkline, removed duplicate HYROX live actions, added History auto-titles/PR badges/direct Export, segmented pills in Settings, and modular wildcards (`PlateKeypadSheet`, `SessionReceiptCard`, quick Coach brief).
+
+## v144 — release
+
+- **Audit Hardening**: Fixed concurrent benchmark attempt merges, LWW `exerciseAliases`, `deletedAttemptIds` filtering, `recoverDeleted` attempt restoration, subpath IndexedDB scoping, `efforts` type-change sanitization, and explicit `weeklyCards` preservation. Added `tests/v144-audit-fixes.test.ts` and `docs/releases/V144-UPDATE-NOTES.md`.
+
 ## v143 — release
 
 - **Workout Editor**: Buffered `EffortInput` for `Effort · optional` (RPE/RIR) so editing or clearing RPE/RIR on a completed set never marks the set incomplete during transient keystrokes (`"8."`, `"89"`, etc.); normalizes trailing dots and reverts invalid values on blur.

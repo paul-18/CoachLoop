@@ -10,7 +10,7 @@ const walk = async folder => (await Promise.all((await readdir(folder, { withFil
 }))).flat().sort((a, b) => a.replaceAll("\\", "/").localeCompare(b.replaceAll("\\", "/")));
 const files = (await walk(dist)).filter(path => {
   const rel = relative(dist, path).replaceAll("\\", "/");
-  return rel !== "sw.js" && rel !== "robots.txt";
+  return rel !== "sw.js" && rel !== "robots.txt" && rel !== "404.html";
 });
 const assets = files.map(path => relative(dist, path).replaceAll("\\", "/")).filter(path => path !== "index.html");
 const html = await readFile(join(dist, "index.html"), "utf8");

@@ -48,10 +48,12 @@ export function AppScreens({ model }: { model: ShellModel }) {
     if (typeof window === "undefined") return;
     const onResume = () => consumeShareParams();
     window.addEventListener("focus", onResume);
+    window.addEventListener("pageshow", onResume);
     window.addEventListener("popstate", onResume);
     document.addEventListener("visibilitychange", onResume);
     return () => {
       window.removeEventListener("focus", onResume);
+      window.removeEventListener("pageshow", onResume);
       window.removeEventListener("popstate", onResume);
       document.removeEventListener("visibilitychange", onResume);
     };
@@ -72,6 +74,10 @@ export function AppScreens({ model }: { model: ShellModel }) {
         const text = (await file.text()).trim();
         if (!text) {
           toast.error("Opened file was empty");
+          return;
+        }
+        if (!/\[FITLOG(?::\d+)?\]/i.test(text)) {
+          toast.error("Opened file does not contain a [FITLOG] workout block");
           return;
         }
         setImportDraft(text);

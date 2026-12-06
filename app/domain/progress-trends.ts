@@ -1,6 +1,6 @@
 import { convertWeight } from "./training-metrics";
 import { localDateDaysEarlier } from "./training-insights";
-import type { BodyweightEntry, Unit, WorkoutSession } from "./training-types";
+import { timestampMs, type BodyweightEntry, type Unit, type WorkoutSession } from "./training-types";
 
 export interface BodyweightTrendPoint {
   id: string;
@@ -14,7 +14,7 @@ export function bodyweightTrendSeries(entries: BodyweightEntry[], unit: Unit) {
   const byDate = new Map<string, BodyweightEntry>();
   for (const entry of entries) {
     const existing = byDate.get(entry.date);
-    if (!existing || (entry.updatedAt ?? "").localeCompare(existing.updatedAt ?? "") >= 0) {
+    if (!existing || timestampMs(entry.updatedAt) >= timestampMs(existing.updatedAt)) {
       byDate.set(entry.date, entry);
     }
   }

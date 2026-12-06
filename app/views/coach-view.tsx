@@ -41,7 +41,7 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
           <Input
             value={quickNote}
             onChange={(event) => setQuickNote(event.target.value)}
-            placeholder="Optional note for today (e.g. tight hamstrings, 45 min)…"
+            placeholder="Today’s note (e.g. tight hamstrings, 45m)"
             aria-label="Optional note for quick brief"
             className="mt-2.5 h-10 border-white/10 bg-black/25 text-sm text-white placeholder:text-white/40"
           />

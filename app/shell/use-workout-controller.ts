@@ -346,6 +346,9 @@ export function useWorkoutController(
       }
       closeEditor({ skipHistoryRestore: true });
       navigateTab("history");
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      }
       toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
       return true;
     } finally {
