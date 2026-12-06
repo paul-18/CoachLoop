@@ -19,32 +19,10 @@ Plan it. Log it. Review it. Hand it to your AI. Bring the next workout back.
 
 ---
 
-## Screenshots
-
-Captured on iPhone 17 (`402×874`) from Coach Loop **`v148`** (Peach accent theme).
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/01-today.png" width="210" alt="Today screen with streak pill, weekly glance, split rotation, and Quick Log" /><br /><sub><b>Today</b> — Streak pill, weekly glance &amp; split rotation</sub></td>
-    <td align="center"><img src="docs/screenshots/02-strength-editor.png" width="210" alt="Strength Editor showing 145 lb with per-side plate breakdown and active rest timer" /><br /><sub><b>Strength Editor</b> — 145 lb per-side plates &amp; rest timer</sub></td>
-    <td align="center"><img src="docs/screenshots/03-progress-weekly.png" width="210" alt="Progress Weekly view with Strength, Runs, Circuits, and HYROX cards" /><br /><sub><b>Progress (Weekly)</b> — Strength, Runs, Circuits &amp; HYROX</sub></td>
-    <td align="center"><img src="docs/screenshots/04-progress-coverage.png" width="210" alt="Progress Strength Coverage muscle heatmap from charcoal to pale gold" /><br /><sub><b>Progress (Strength)</b> — Multi-tier muscle coverage map</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/05-coach.png" width="210" alt="Coach tab with quick note, Energy and Window pills, Copy brief, and 3-tile actions" /><br /><sub><b>Coach</b> — Quick note, Energy/Window &amp; brief actions</sub></td>
-    <td align="center"><img src="docs/screenshots/06-hyrox.png" width="210" alt="HYROX live simulation timer with ahead-of-PB badge and bottom controls" /><br /><sub><b>HYROX</b> — Live segment timer &amp; PB split delta</sub></td>
-    <td align="center"><img src="docs/screenshots/07-history.png" width="210" alt="History tab with completed workouts, PR badges, and Export button" /><br /><sub><b>History</b> — PR badges &amp; direct export</sub></td>
-    <td></td>
-  </tr>
-</table>
-
----
-
 ## Table of contents
 
-- [Screenshots](#screenshots)
-
 - [What is Coach Loop?](#what-is-coach-loop)
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Install on iPhone](#install-on-iphone)
 - [First-time setup](#first-time-setup)
@@ -81,6 +59,30 @@ It covers strength workouts, cardio, sports, conditioning, and mobility.
 | 🔌 **Offline** | Yes, once offline files are ready |
 | 🤖 **AI** | Your choice, via copy and paste |
 | 💸 **Cost** | Free (your AI service may charge) |
+
+---
+
+## Screenshots
+
+Captured on iPhone 17 (`402×874`) from Coach Loop **`v148`** (Peach accent theme).
+
+<p align="center">
+  <img src="docs/screenshots/01-today.png" width="165" alt="Today — Streak pill, weekly glance, and split rotation" />
+  <img src="docs/screenshots/02-strength-editor.png" width="165" alt="Strength Editor — 145 lb per-side plates and rest timer" />
+  <img src="docs/screenshots/03-progress-weekly.png" width="165" alt="Progress Weekly — Strength, Runs, Circuits, and HYROX" />
+  <img src="docs/screenshots/04-progress-coverage.png" width="165" alt="Progress Strength — Multi-tier muscle coverage map" />
+  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, Energy and Window pills, and brief actions" />
+  <img src="docs/screenshots/06-hyrox.png" width="165" alt="HYROX — Live segment timer and PB split delta" />
+  <img src="docs/screenshots/07-history.png" width="165" alt="History — PR badges and direct export" />
+</p>
+
+1. **Today** — Streak pill, weekly glance &amp; split rotation
+2. **Strength Editor** — `145 lb` per-side plate breakdown &amp; active rest timer
+3. **Progress (Weekly)** — Strength, Runs, Circuits &amp; HYROX cards
+4. **Progress (Strength)** — Multi-tier muscle coverage heat map
+5. **Coach** — Quick note, single-row `Energy` / `Window` pills &amp; 3-tile brief actions
+6. **HYROX** — Live segment timer &amp; PB split delta
+7. **History** — PR badges &amp; direct export
 
 ---
 
