@@ -156,8 +156,11 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
                   <strong className="truncate text-sm text-white">{item.name}</strong>
                   <span className="shrink-0 rounded-full border border-white/12 px-2 py-0.5 text-[10px] font-bold text-white/70">{item.familyLabel}</span>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <div><span className="block text-white/50">Previous ({formatDate(item.previous.date)})</span><strong className="text-white">{item.previous.display}</strong></div>
+                <div className={`mt-2 grid gap-2 text-xs ${item.previous ? "grid-cols-3" : "grid-cols-2"}`}>
+                  {item.previous && (
+                    <div><span className="block text-white/50">Previous ({formatDate(item.previous.date)})</span><strong className="text-white/85">{item.previous.display}</strong></div>
+                  )}
+                  <div><span className="block text-white/50">Latest ({formatDate(item.latest.date)})</span><strong className="text-white">{item.latest.display}</strong></div>
                   <div><span className="block text-white/50">Best ({formatDate(item.best.date)})</span><strong className="text-[var(--lime)]">{item.best.display}</strong></div>
                 </div>
                 {item.trendLabel && <p className="mt-1.5 text-[11px] font-semibold text-white/65">{item.trendLabel}</p>}

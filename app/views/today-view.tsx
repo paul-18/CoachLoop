@@ -1088,15 +1088,13 @@ export function CoachDialog({
                   </label>
                 );
               })}
-              {options.mode === "continue" && (
-                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
-                  <Checkbox
-                    checked={options.includeFitlogRules !== false}
-                    onCheckedChange={(checked) => field("includeFitlogRules", Boolean(checked))}
-                  />
-                  <span>Include FITLOG format rules</span>
-                </label>
-              )}
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
+                <Checkbox
+                  checked={options.includeFitlogRules !== false}
+                  onCheckedChange={(checked) => field("includeFitlogRules", Boolean(checked))}
+                />
+                <span>Include FITLOG format rules</span>
+              </label>
             </div>
           </details>
           <details className="col-span-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 p-3">
@@ -1440,7 +1438,6 @@ export function TodayView({
   })();
   const completedSorted = sortCompletedWorkoutsNewestFirst(state.workouts, today);
   const weekCompletedCount = completedSorted.filter((w) => w.date >= weekStartDate).length;
-  const latestCompleted = latestCompletedWorkout(completedSorted, today);
   const upcomingEvents = state.scheduleContext.events.filter((event) => !event.deletedAt && event.date >= today && event.label.trim()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const upcomingRetests = pendingRetests(state.benchmarks ?? [], today).slice(0, 1);
   const visibleEvents = upcomingEvents.slice(0, upcomingRetests.length ? 2 : 3);
@@ -1502,44 +1499,6 @@ export function TodayView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
-
-      {!active && state.workouts.length > 0 && (() => {
-        const completedDates = new Set(completedSorted.map((w) => w.date));
-        const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
-        const weekDots = weekLetters.map((label, offset) => {
-          const d = new Date(`${weekStartDate}T12:00:00`);
-          d.setDate(d.getDate() + offset);
-          const dateKey = localDate(d);
-          return { label, dateKey, done: completedDates.has(dateKey) };
-        });
-        return (
-          <button
-            type="button"
-            onClick={onTrainingCalendar}
-            className="flex min-h-11 w-full flex-col gap-2 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
-          >
-            <div className="flex w-full items-center justify-between gap-3">
-              <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
-                {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · This week (Mon–Sun)
-              </span>
-              <span className="min-w-0 truncate text-xs text-white/55">
-                {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5" role="group" aria-label="Training days this week">
-              {weekDots.map((dot) => (
-                <span
-                  key={dot.dateKey}
-                  aria-label={`${dot.dateKey}${dot.done ? " trained" : ""}`}
-                  className={`inline-flex size-6 items-center justify-center rounded-full border text-[10px] font-extrabold ${dot.done ? "border-[var(--lime)] bg-[var(--lime)] text-[#11140d]" : "border-white/12 text-white/45"}`}
-                >
-                  {dot.label}
-                </span>
-              ))}
-            </div>
-          </button>
-        );
-      })()}
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
       {!active && todayScheduled && (() => {
@@ -1831,6 +1790,53 @@ export function TodayView({
         <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} />
         {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in All sports or Settings.</p>}
       </section>}
+
+      {!active && state.workouts.length > 0 && (() => {
+        const completedDates = new Set(completedSorted.map((w) => w.date));
+        const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
+        const weekDots = weekLetters.map((label, offset) => {
+          const d = new Date(`${weekStartDate}T12:00:00`);
+          d.setDate(d.getDate() + offset);
+          const dateKey = localDate(d);
+          return { label, dateKey, done: completedDates.has(dateKey), isToday: dateKey === today };
+        });
+        const daysThisWeek = weekDots.filter((dot) => dot.done).length;
+        return (
+          <button
+            type="button"
+            data-v157="weekly-summary-card"
+            onClick={onTrainingCalendar}
+            className="flex min-h-11 w-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#171916] px-4 py-3.5 text-left transition hover:border-white/20"
+          >
+            <div className="flex w-full items-center justify-between gap-3">
+              <div>
+                <span className="text-sm font-black tracking-[-0.02em] text-white">This week</span>
+                <span className="ml-2 text-xs font-semibold text-white/55">Mon–Sun</span>
+              </div>
+              <span className="shrink-0 text-xs font-bold text-[var(--lime)] tabular-nums">
+                {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · {daysThisWeek}/7 days
+              </span>
+            </div>
+            <div className="grid w-full grid-cols-7 gap-2" role="group" aria-label="Training days this week">
+              {weekDots.map((dot) => (
+                <span
+                  key={dot.dateKey}
+                  aria-label={`${dot.dateKey}${dot.done ? " trained" : ""}`}
+                  className={`inline-flex h-9 items-center justify-center rounded-xl border text-xs font-extrabold transition ${
+                    dot.done
+                      ? "border-[var(--lime)] bg-[var(--lime)] text-[#11140d]"
+                      : dot.isToday
+                        ? "border-[var(--lime)]/45 bg-white/[0.04] text-white"
+                        : "border-white/10 bg-black/20 text-white/45"
+                  }`}
+                >
+                  {dot.label}
+                </span>
+              ))}
+            </div>
+          </button>
+        );
+      })()}
 
       {!active && state.settings.showHyroxOnToday !== false && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 

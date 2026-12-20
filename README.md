@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v156**. GitHub Pages publishes from `main` after the release workflow passes. See the [v156 release notes](docs/releases/V156-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v157**. GitHub Pages publishes from `main` after the release workflow passes. See the [v157 release notes](docs/releases/V157-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v157**: `QuickActivityReview` `.workout-main`/`.in-demo` header clearance + `1–10` effort & empty-save validation + direct `onFinish`; Today `This week (Mon–Sun)` 7-day pill card moved below Quick log without `Last: <activity>`; `"Include FITLOG format rules"` toggle exposed across `new`/`continue`/`templates` modes; `exerciseComparisons` separating `Previous` from `Latest` and `Best`. See [v157 update notes](docs/releases/V157-UPDATE-NOTES.md).
 
 - **v156**: Phase 3 UX & Build Verification — dedicated 1-tap `QuickActivityReview` for simple quick-log sports (`Save run`/`Save soccer` + `"Open full editor"`), `WeeklyComparisonCard` (Mon–Sun vs. prior week), `Exercise comparison` (Previous / Best / Trend with strict load-family separation), neutral History compliance & two-a-day badges, toggleable compact `Continue` Coach briefs (`Include FITLOG format rules`), automated `dist/assets/` code-split assertions in `scripts/check-pwa.mjs`, and Today's Mon–Sun 7-dot strip. See [v156 update notes](docs/releases/V156-UPDATE-NOTES.md).
 

@@ -89,10 +89,12 @@ test("v156 Phase 3: weeklyProgressSummary, exerciseComparisons, workoutComplianc
   const totalBench = comps.find((c) => /bench press/i.test(c.name) && c.family === "weighted:total");
   const dbBench = comps.find((c) => /bench press/i.test(c.name) && c.family === "weighted:per_hand");
   assert.ok(totalBench && dbBench);
-  assert.equal(totalBench.previous.display, "195 lb × 5");
+  assert.equal(totalBench.previous?.display, "185 lb × 5");
+  assert.equal(totalBench.latest.display, "195 lb × 5");
   assert.equal(totalBench.best.display, "195 lb × 5");
   assert.match(totalBench.trendLabel ?? "", /↑ \+18 lb est\. since 2026-12-10/);
-  assert.equal(dbBench.previous.display, "60 lb each × 10");
+  assert.equal(dbBench.previous, null);
+  assert.equal(dbBench.latest.display, "60 lb each × 10");
 
   // Item 4: Compliance summary & two-a-day ordinals
   const plannedAsRx = {
@@ -141,8 +143,10 @@ test("v156 Phase 3: weeklyProgressSummary, exerciseComparisons, workoutComplianc
   const fullContinue = buildCoachPrompt(state, resolveCoachOptionsFromDraft({ ...draft, includeFitlogRules: true }, state, today), today);
   assert.ok(compact.length < fullContinue.length - 500);
   assert.doesNotMatch(compact, /OUTPUT FORMAT — mandatory/);
-  // New chat mode always keeps full instructions
-  const newChat = buildCoachPrompt(state, resolveCoachOptionsFromDraft({ ...draft, mode: "new" }, state, today), today);
+  // New chat mode respects includeFitlogRules too, and defaults to full instructions
+  const newChatCompact = buildCoachPrompt(state, resolveCoachOptionsFromDraft({ ...draft, mode: "new", includeFitlogRules: false }, state, today), today);
+  assert.doesNotMatch(newChatCompact, /OUTPUT FORMAT — mandatory/);
+  const newChat = buildCoachPrompt(state, resolveCoachOptionsFromDraft({ ...draft, mode: "new", includeFitlogRules: true }, state, today), today);
   assert.match(newChat, /OUTPUT FORMAT — mandatory/);
 });
 
@@ -156,7 +160,7 @@ test("v156 Phase 3 UI: QuickActivityReview saves in 1 tap and Today renders Mon-
     const { defaultState, localDate, makeCardio, makeWorkout } = await import("../app/domain/training-types");
 
     const today = localDate();
-    const soccer = makeCardio("soccer", "Soccer");
+    const soccer = { ...makeCardio("soccer", "Soccer"), actualDurationMin: 45 };
     const quickWorkout = {
       ...makeWorkout("lb", 90, "Soccer"),
       id: "w-quick-soccer",

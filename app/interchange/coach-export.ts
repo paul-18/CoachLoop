@@ -456,7 +456,7 @@ ${coachRequestText(options)}
 
 ${coachOutputDirective(options)}
 
-${fitlogV3Instructions(count)}`;
+${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FITLOG] blocks in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : fitlogV3Instructions(count)}`;
   }
 
   const scheduleSection = sections.futureSchedule
@@ -496,5 +496,5 @@ ${options.emphasis?.trim() ? `ATHLETE NOTE — FOR THIS BRIEF ONLY\n${options.em
 
 ${coachOutputDirective(options)}
 
-${options.mode === "new" ? fitlogV3Instructions(blockCount) : options.includeFitlogRules === false ? `Return ${blockCount === 1 ? "one" : `all ${blockCount}`} [FITLOG:3]...[/FITLOG] block${blockCount === 1 ? "" : "s"} in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : fitlogV3Reminder(blockCount)}`;
+${options.includeFitlogRules === false ? `Return ${blockCount === 1 ? "one" : `all ${blockCount}`} [FITLOG:3]...[/FITLOG] block${blockCount === 1 ? "" : "s"} in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}`;
 };

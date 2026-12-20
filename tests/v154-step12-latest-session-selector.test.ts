@@ -152,8 +152,8 @@ test("Step 12: TodayView deterministically selects newest non-skipped completed 
     const stripText = strip.textContent ?? "";
     const fullText = container.textContent ?? "";
 
-    // Weekly summary Last: must show Afternoon Ride
-    assert.match(fullText, /Last:\s*Afternoon Ride/i);
+    // Weekly summary card no longer leaks Last: activity name
+    assert.doesNotMatch(fullText, /Last:\s*Afternoon Ride/i);
     // Logged today strip must headline Afternoon Ride (not Morning Run!)
     assert.match(stripText, /Afternoon Ride/i);
     // Footer must NOT include Skipped Stretch

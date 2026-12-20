@@ -14,7 +14,8 @@ export interface ExerciseComparisonEntry {
   name: string;
   family: string;
   familyLabel: string;
-  previous: ExerciseComparisonPoint;
+  previous: ExerciseComparisonPoint | null;
+  latest: ExerciseComparisonPoint;
   best: ExerciseComparisonPoint;
   trendLabel: string | null;
 }
@@ -141,7 +142,8 @@ export function exerciseComparisons(
   const out: ExerciseComparisonEntry[] = [];
   for (const [key, bucket] of buckets.entries()) {
     if (bucket.sessions.length === 0) continue;
-    const previous = bucket.sessions[bucket.sessions.length - 1]!;
+    const latest = bucket.sessions[bucket.sessions.length - 1]!;
+    const previous = bucket.sessions.length >= 2 ? bucket.sessions[bucket.sessions.length - 2]! : null;
     let best = bucket.sessions[0]!;
     for (const s of bucket.sessions) {
       if (s.e1rm > best.e1rm || (s.e1rm === best.e1rm && s.date > best.date)) best = s;
@@ -170,11 +172,12 @@ export function exerciseComparisons(
       name: bucket.name,
       family: bucket.family,
       familyLabel: bucket.familyLabel,
-      previous: { display: previous.display, date: previous.date, e1rm: previous.e1rm },
+      previous: previous ? { display: previous.display, date: previous.date, e1rm: previous.e1rm } : null,
+      latest: { display: latest.display, date: latest.date, e1rm: latest.e1rm },
       best: { display: best.display, date: best.date, e1rm: best.e1rm },
       trendLabel,
     });
   }
 
-  return out.sort((a, b) => b.previous.date.localeCompare(a.previous.date) || a.name.localeCompare(b.name));
+  return out.sort((a, b) => b.latest.date.localeCompare(a.latest.date) || a.name.localeCompare(b.name));
 }

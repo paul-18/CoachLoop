@@ -1,5 +1,13 @@
 # Changelog
 
+## v157 — release
+
+- **Quick-Activity Review & Today/Coach/Progress Fixes**:
+  - **QuickActivityReview Header & Validation**: Wrapped content in `.workout-main` and wired `demoMode` (`.in-demo`) so fixed headers no longer overlap the title; added `1–10` Effort validation, empty-save blocking with inline `role="alert"`, and direct `onFinish` saving without a premature `onUpdate` (`app/views/quick-activity-review.tsx`, `app/shell/workout-screen.tsx`).
+  - **Today Weekly Summary Card**: Moved below Quick log and above Templates, removed `Last: <activity name>`, and upgraded to a full-width `This week (Mon–Sun)` card with 7 `M T W T F S S` day pills (`app/views/today-view.tsx`).
+  - **FITLOG Format Rules Toggle**: Exposed `"Include FITLOG format rules"` inside `Included in brief` across all brief modes (`new`, `continue`, `templates`) in `CoachView` and `CoachDialog` (`app/views/coach-view.tsx`, `app/views/today-view.tsx`, `app/interchange/coach-export.ts`).
+  - **Per-Exercise Comparison (`Previous` vs `Latest`)**: Separated `Previous` (`sessions[sessions.length - 2]`) from `Latest` (`sessions[sessions.length - 1]`) and `Best` in `exerciseComparisons` and `StrengthProfileCard` (`app/domain/exercise-comparison.ts`, `app/views/progress-view.tsx`).
+
 ## v156 — release
 
 - **Phase 3 & Today Polish**:

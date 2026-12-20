@@ -39,6 +39,7 @@ export function QuickActivityReview({
   workout,
   unit,
   backLabel = "Back to today",
+  demoMode = false,
   onUpdate,
   onFinish,
   onDiscard,
@@ -48,6 +49,7 @@ export function QuickActivityReview({
   workout: WorkoutSession;
   unit: Unit;
   backLabel?: string;
+  demoMode?: boolean;
   onUpdate: (workout: WorkoutSession) => void;
   onFinish: (workout: WorkoutSession) => Promise<boolean | void>;
   onDiscard?: () => void;
@@ -56,6 +58,7 @@ export function QuickActivityReview({
 }) {
   const [saving, setSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const activity = workout.cardio[0];
   if (!activity) return null;
 
@@ -66,6 +69,7 @@ export function QuickActivityReview({
     : null;
 
   const patchActivity = (changes: Partial<CardioEntry>) => {
+    setError(null);
     const now = new Date().toISOString();
     onUpdate({
       ...workout,
@@ -78,6 +82,22 @@ export function QuickActivityReview({
 
   const handleSave = async () => {
     if (saving) return;
+    const effortTrimmed = activity.effort.trim();
+    if (effortTrimmed && !/^(?:10(?:\.0)?|[1-9](?:\.[0-9])?)$/.test(effortTrimmed)) {
+      setError("Effort must be between 1 and 10.");
+      return;
+    }
+    const hasAnyInput =
+      activity.actualDurationMin !== null
+      || activity.actualDistanceKm !== null
+      || activity.ruckLoad !== null
+      || Boolean(activity.notes.trim())
+      || Boolean(effortTrimmed);
+    if (!hasAnyInput) {
+      setError("Enter a duration, distance, or note before saving.");
+      return;
+    }
+    setError(null);
     setSaving(true);
     try {
       const now = new Date().toISOString();
@@ -85,10 +105,9 @@ export function QuickActivityReview({
         ...workout,
         updatedAt: now,
         cardio: workout.cardio.map((c, idx) =>
-          idx === 0 ? { ...c, completed: true, skipped: false, completedAsPlanned: false, updatedAt: now } : c,
+          idx === 0 ? { ...c, effort: effortTrimmed, completed: true, skipped: false, completedAsPlanned: false, updatedAt: now } : c,
         ),
       };
-      onUpdate(finished);
       await onFinish(finished);
     } finally {
       setSaving(false);
@@ -96,7 +115,7 @@ export function QuickActivityReview({
   };
 
   return (
-    <div className="workout-shell" data-v156="quick-activity-review">
+    <div className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
       <header className="workout-header">
         <Button type="button" variant="ghost" size="sm" onClick={onBack} className="min-h-11 gap-1.5 px-2 text-white/80 hover:text-white">
           <ArrowLeft className="size-4" />
@@ -133,7 +152,7 @@ export function QuickActivityReview({
         </div>
       </header>
 
-      <div className="page-stack">
+      <div className="workout-main page-stack">
         <section className="rounded-2xl border border-white/10 bg-[#171916] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-black tracking-[-0.02em] text-white">Log {activity.name}</h2>
@@ -206,6 +225,12 @@ export function QuickActivityReview({
               className="mt-1.5 min-h-20 border-white/10 bg-black/25 text-base"
             />
           </label>
+
+          {error && (
+            <p role="alert" className="mt-3 rounded-xl border border-red-400/35 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200">
+              {error}
+            </p>
+          )}
 
           <div className="mt-5 space-y-2.5">
             <Button

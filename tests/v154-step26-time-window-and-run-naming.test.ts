@@ -10,6 +10,7 @@ test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days, hides streak ru
   assert.equal(makeCardio("run").name, "Run");
 
   const dom = environment();
+  let root: { unmount: () => void; render: (node: any) => void } | null = null;
   try {
     const React = await import("react");
     const { createRoot } = await import("react-dom/client");
@@ -21,7 +22,7 @@ test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days, hides streak ru
     state.workouts = [w];
 
     const container = document.getElementById("root")!;
-    const root = createRoot(container);
+    root = createRoot(container);
     root.render(
       React.createElement(TodayView, {
         state,
@@ -40,8 +41,8 @@ test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days, hides streak ru
         syncStatus: "idle",
       } as any),
     );
-    await until(() => container.textContent?.includes("This week (Mon–Sun)"));
-    assert.match(container.textContent ?? "", /This week \(Mon–Sun\)/);
+    await until(() => /This week.*Mon–Sun/.test(container.textContent ?? ""));
+    assert.match(container.textContent ?? "", /This week.*Mon–Sun/);
     assert.doesNotMatch(container.textContent ?? "", /Streak rule:/);
     assert.equal(container.querySelector(".today-streak-link")?.getAttribute("title"), null);
 
@@ -50,8 +51,8 @@ test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days, hides streak ru
     assert.match(container.textContent ?? "", /Last 7 days/);
     assert.doesNotMatch(container.textContent ?? "", /Last 7 days \(rolling\)/);
 
-    root.unmount();
   } finally {
+    root?.unmount();
     dom.window.close();
   }
 });

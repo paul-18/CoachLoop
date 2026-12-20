@@ -173,18 +173,16 @@ export function CoachView({
                   <span>{label}</span>
                 </label>
               ))}
-              {resolvedQuick.mode === "continue" && (
-                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
-                  <Checkbox
-                    checked={activeDraft.includeFitlogRules !== false}
-                    onCheckedChange={(checked) => setDraft((current) => ({
-                      ...current,
-                      includeFitlogRules: Boolean(checked),
-                    }))}
-                  />
-                  <span>Include FITLOG format rules</span>
-                </label>
-              )}
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
+                <Checkbox
+                  checked={activeDraft.includeFitlogRules !== false}
+                  onCheckedChange={(checked) => setDraft((current) => ({
+                    ...current,
+                    includeFitlogRules: Boolean(checked),
+                  }))}
+                />
+                <span>Include FITLOG format rules</span>
+              </label>
             </div>
           </details>
           <details className="mt-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 px-3 py-2">

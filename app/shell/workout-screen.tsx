@@ -25,6 +25,7 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           workout={displayedWorkout}
           unit={displayedState.settings.defaultUnit}
           backLabel="Back to today"
+          demoMode={demoActive}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
           onDiscard={discardWorkout}

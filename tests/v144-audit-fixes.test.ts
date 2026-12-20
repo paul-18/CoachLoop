@@ -13,7 +13,7 @@ import { localScopeSuffix } from "../app/persistence/local-scope";
 import { validateSyncedState } from "../app/persistence/training-validation";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v156");
+  assert.equal(APP_RELEASE, "v157");
 });
 
 test("v149: mergeConcurrentState preserves merged nested benchmark attempts instead of overwriting with remote", () => {
