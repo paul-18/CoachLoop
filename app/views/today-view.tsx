@@ -48,7 +48,7 @@ import { blankStartReversible, coachingPromptVisible, starterRemovable, starterR
 import { copyText, countLabel, formatDate, orderedWorkoutBlocks, syncCopy } from "./shared";
 import { FirstWorkoutNote } from "./first-workout-note";
 
-import { CoachCue } from "./workout-editor";
+import { CoachCue } from "./workout-badges";
 import { RunPlan } from "./run-plan";
 
 

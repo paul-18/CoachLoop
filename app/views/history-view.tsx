@@ -37,7 +37,7 @@ import { activityStillOpen, performedDuration, performedDistance, formatMeasure,
 import { workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
-import { WorkoutVolume } from "./workout-editor";
+import { WorkoutVolume } from "./workout-badges";
 
 const historyUiKey = "coach-loop-history-view";
 function savedHistoryUi(): { search: string; filter: "all" | "completed" | "skipped"; expanded: string | null; page: number | null } {

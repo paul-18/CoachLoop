@@ -79,13 +79,8 @@ export function UnconfirmedActualsPrompt({ activities, onMarkAndFinish, onFinish
   </div>;
 }
 
-export function CoachCue({ text, label = "Coach cue" }: { text: string; label?: string }) {
-  const [expanded, setExpanded] = useState(false);
-  return <div className={`coach-cue compact-coach-cue ${expanded ? "expanded" : ""}`}>
-    <strong>{label}</strong><span>{text}</span>
-    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "More"}</button>
-  </div>;
-}
+import { CoachCue, WorkoutVolume } from "./workout-badges";
+export { CoachCue, WorkoutVolume } from "./workout-badges";
 
 function IntervalCountdownButton({ segmentId, durationSec, soundEnabled = true }: { segmentId: string; durationSec: number; soundEnabled?: boolean }) {
   const resetKey = `${segmentId}:${durationSec}`;
@@ -2595,11 +2590,7 @@ function CardioEditor({
   );
 }
 
-export function WorkoutVolume({ workout, unit }: { workout: WorkoutSession; unit: Unit }) {
-  const totals = workoutLiftingVolume(workout, unit);
-  if (!workout.exercises.length) return null;
-  return <details className="workout-volume"><summary><span>Lifting volume </span><strong>{totals.volume.toLocaleString(undefined, { maximumFractionDigits: 1 })} {unit} × reps</strong><ChevronDown size={16} /></summary><p>Completed working sets: load × reps. Per-hand loads count both hands; weighted bodyweight exercises count added load only. Warm-ups and bodyweight-only sets are excluded. {totals.countedSets} sets counted{totals.excludedSets ? `; ${totals.excludedSets} other completed working sets excluded (bodyweight, missing load, or unclear reps)` : ""}. Compare similar workouts, rather than treating this as an overall effort score.</p></details>;
-}
+
 
 export function WorkoutEditor({
   saveStatus,

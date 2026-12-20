@@ -16,6 +16,8 @@ export default defineConfig({
           if (id.includes("@musclemap/")) return "musclemap";
           if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) return "vendor-react";
           if (id.includes("node_modules/")) return "vendor-ui";
+          if (id.includes("/app/views/workout-editor")) return "workout-editor";
+          if (id.includes("/app/views/hyrox-ui")) return "hyrox-ui";
           if (id.includes("/app/interchange/") || id.includes("/app/persistence/")) return "data-layer";
           return undefined;
         },
