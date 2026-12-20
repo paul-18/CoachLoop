@@ -39,8 +39,8 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: /detailed brief & notes/i }).click();
-    await page.getByText("Preview copied text").click();
-    await expect(page.getByText(/your workout notes — omits coach cues/i)).toBeVisible();
+    await page.getByText("Preview exact text").click();
+    await expect(page.getByText(/saved workout notes — omits coach cues/i)).toBeVisible();
   });
 
   test("v143: editing RPE on a completed set keeps the set complete", async ({ page }) => {
@@ -50,6 +50,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.getByRole("button", { name: "Start blank", exact: true }).click();
     await page.getByRole("button", { name: /blank workout/i }).click();
 
+    await page.getByLabel(/actual reps/i).first().fill("8");
     const firstCompleteBtn = page.getByRole("button", { name: /complete .* set 1/i }).first();
     await firstCompleteBtn.click();
     const uncompleteBtn = page.getByRole("button", { name: /mark .* set 1 incomplete/i }).first();
