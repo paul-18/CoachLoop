@@ -18,11 +18,20 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
   const slider = page.locator('input[type="range"][aria-label="Quick energy (1 to 10)"]');
   await expect(slider).toBeVisible();
+  const sliderBox = await slider.boundingBox();
   const unspecifiedBox = await page.getByRole("button", { name: /Energy unspecified/i }).boundingBox();
   const sevenDaysBox = await page.getByRole("button", { name: "7d", exact: true }).boundingBox();
+  expect(sliderBox).not.toBeNull();
   expect(unspecifiedBox).not.toBeNull();
   expect(sevenDaysBox).not.toBeNull();
-  expect(unspecifiedBox!.x + unspecifiedBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
+  expect(sliderBox!.width).toBeGreaterThanOrEqual(100);
+  expect(unspecifiedBox!.x + unspecifiedBox!.width).toBeLessThanOrEqual(402);
+  const overlaps2d =
+    unspecifiedBox!.x < sevenDaysBox!.x + sevenDaysBox!.width &&
+    unspecifiedBox!.x + unspecifiedBox!.width > sevenDaysBox!.x &&
+    unspecifiedBox!.y < sevenDaysBox!.y + sevenDaysBox!.height &&
+    unspecifiedBox!.y + unspecifiedBox!.height > sevenDaysBox!.y;
+  expect(overlaps2d).toBe(false);
 
   // 3. Quick-log Run clears fixed header
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();

@@ -120,7 +120,7 @@ export function CoachView({
             aria-label="Optional note for quick brief"
             className="mt-2.5 min-h-11 border-white/10 bg-black/25 text-base text-white placeholder:text-white/40"
           />
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-col gap-2">
             {(() => {
               const trimmedEnergy = quickEnergy.trim();
               const numericEnergy = /^(?:10|[1-9])$/.test(trimmedEnergy) ? Number(trimmedEnergy) : null;
@@ -131,7 +131,7 @@ export function CoachView({
                   ? `${trimmedEnergy} ×`
                   : "Unspecified";
               return (
-                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-xl border border-white/10 bg-black/25 px-2.5">
+                <div className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3">
                   <span className="shrink-0 text-[11px] font-bold text-white/65">Energy</span>
                   <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">1</span>
                   <input
@@ -150,7 +150,7 @@ export function CoachView({
                         setQuickEnergy(event.currentTarget.value);
                       }
                     }}
-                    className="min-h-11 w-full min-w-[44px] flex-1 cursor-pointer accent-[var(--lime)]"
+                    className="min-h-11 w-full min-w-[88px] flex-1 cursor-pointer accent-[var(--lime)]"
                   />
                   <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">10</span>
                   <button
@@ -165,12 +165,15 @@ export function CoachView({
                 </div>
               );
             })()}
-            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
-              {([7, 14] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
-                  {d}d
-                </button>
-              ))}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-white/65">History window</span>
+              <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
+                {([7, 14] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
+                    {d}d
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <details className="mt-2.5 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
