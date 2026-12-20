@@ -374,8 +374,9 @@ function formatSetCountPiece(sets: Array<{ completed: boolean; skipped?: boolean
   const working = countable.filter(set => !set.warmup);
   if (hasWarmup && working.length > 0) {
     const workingDone = working.filter(set => set.completed && !set.skipped).length;
-    const warmups = countable.length - working.length;
-    return `${workingDone}/${working.length} working · ${warmups} warm-up${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
+    const warmups = countable.filter(set => Boolean(set.warmup));
+    const warmupsDone = warmups.filter(set => set.completed && !set.skipped).length;
+    return `${workingDone}/${working.length} working · ${warmupsDone}/${warmups.length} warm-up done${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;
   }
   const done = countable.filter(set => set.completed && !set.skipped).length;
   return `${done}/${countable.length} ${countable.length === 1 ? "set" : "sets"}${skippedSets > 0 ? ` · ${skippedSets} skipped` : ""}`;

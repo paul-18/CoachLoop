@@ -91,13 +91,13 @@ test("F-6: progress copy distinguishes warm-up and working sets clearly", () => 
     makeSet("lb"),
     makeSet("lb"),
   ];
-  assert.equal(exerciseProgressCopy(ex.sets), "0/2 working · 1 warm-up");
+  assert.equal(exerciseProgressCopy(ex.sets), "0/2 working · 0/1 warm-up done");
   ex.sets[1]!.completed = true;
-  assert.equal(exerciseProgressCopy(ex.sets), "1/2 working · 1 warm-up");
+  assert.equal(exerciseProgressCopy(ex.sets), "1/2 working · 0/1 warm-up done");
 
   const wo = makeWorkout("lb", 90, "Leg Day");
   wo.exercises = [ex];
-  assert.equal(workoutProgressCopy(wo), "1/2 working · 1 warm-up");
+  assert.equal(workoutProgressCopy(wo), "1/2 working · 0/1 warm-up done");
 
   // Without warm-ups preserves concise wording
   const exNoWarm = makeExercise("lb", 90, "Row");
