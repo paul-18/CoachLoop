@@ -64,23 +64,23 @@ It covers strength workouts, cardio, sports, conditioning, and mobility.
 
 ## Screenshots
 
-Captured on iPhone 17 (`402×874`) from Coach Loop **`v148`** (Peach accent theme).
+Captured on iPhone 17 (`402×874`) from Coach Loop **`v153`** (Peach accent theme).
 
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="165" alt="Today — Streak pill, weekly glance, and split rotation" />
-  <img src="docs/screenshots/02-strength-editor.png" width="165" alt="Strength Editor — 145 lb per-side plates and rest timer" />
+  <img src="docs/screenshots/02-strength-editor.png" width="165" alt="Strength Editor — 145 lb per-side plates, set cards, and rest timer" />
   <img src="docs/screenshots/03-progress-weekly.png" width="165" alt="Progress Weekly — Strength, Runs, Circuits, and HYROX" />
   <img src="docs/screenshots/04-progress-coverage.png" width="165" alt="Progress Strength — Multi-tier muscle coverage map" />
-  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, Energy and Window pills, and brief actions" />
+  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, 1–10 + Unspecified energy grid, section toggles & Preview exact text" />
   <img src="docs/screenshots/06-hyrox.png" width="165" alt="HYROX — Live segment timer and PB split delta" />
   <img src="docs/screenshots/07-history.png" width="165" alt="History — PR badges and direct export" />
 </p>
 
 1. **Today** — Streak pill, weekly glance &amp; split rotation
-2. **Strength Editor** — `145 lb` per-side plate breakdown &amp; active rest timer
+2. **Strength Editor** — `145 lb` per-side plate breakdown, breathable set cards &amp; active rest timer
 3. **Progress (Weekly)** — Strength, Runs, Circuits &amp; HYROX cards
 4. **Progress (Strength)** — Multi-tier muscle coverage heat map
-5. **Coach** — Quick note, single-row `Energy` / `Window` pills &amp; 3-tile brief actions
+5. **Coach** — Quick note, `1–10` + `Unspecified` energy grid, `Included in brief` toggles &amp; `Preview exact text`
 6. **HYROX** — Live segment timer &amp; PB split delta
 7. **History** — PR badges &amp; direct export
 
@@ -181,7 +181,7 @@ Ask your AI → import the plan → log what you actually do → review → send
 - **Mark sent** records that you shared a brief (it doesn't send anything). Choose the “since last brief” option to include newer sessions and later corrections.
 - For a shorter update, copy your **last workout**, **today's training**, or **last 2, 7, 14, 30, or 60 days**.
 - **Copy format** shares only the FITLOG instructions.
-- **Anything to emphasize?** adds a note to this brief only, for any AI you choose. It is not remembered after closing or added to your profile. **Clear today’s fields** clears readiness, PT, restrictions and optional request details, including the remembered same-day check-in; your profile, goals and history stay intact.
+- **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs and brief modes. Use **Included in brief** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
 
 ### FITLOG at a glance
 
@@ -236,7 +236,8 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 ### Data
 
 - **JSON backup**: full, restorable copy of your data.
-- **CSV export**: for spreadsheets and analysis, including warm-up labels and actual activity results (view only, not restorable).
+- **CSV export**: for spreadsheets and analysis, including warm-up labels, `coach_cues`, and actual activity results (view only, not restorable).
+- **FITLOG v3 export**: **Copy FITLOG** from Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
 - **Import safeguards**: FITLOG preview, readable validation errors and duplicate warnings with **Open existing** for matching plans or history. **Undo import** is available for the most recent saved import while it remains unstarted.
 
 ---
