@@ -9,7 +9,7 @@ test("Demo mode keeps zero horizontal overflow across all tabs at 390px phone vi
   await page.goto("/");
 
   // Enter demo mode from FirstSteps (or Settings if already configured)
-  const sampleBtn = page.getByRole("button", { name: "Explore a sample log", exact: true });
+  const sampleBtn = page.getByRole("button", { name: "Explore sample log", exact: true });
   await sampleBtn.click();
   await expect(page.locator(".demo-bar")).toBeVisible();
 

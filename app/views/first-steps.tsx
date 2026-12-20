@@ -13,7 +13,7 @@ function freshLog(state: TrainingState) {
   return welcomePending(state);
 }
 
-export function FirstSteps({ state, view, onStarter, onBlank, onRestore, onDemo, onSample }: {
+export function FirstSteps({ state, view, onBlank, onRestore, onDemo }: {
   state: TrainingState;
   view: MainView;
   onSetup?: (section: "coach-profile" | "training-goals" | "backup") => void;
@@ -36,19 +36,11 @@ export function FirstSteps({ state, view, onStarter, onBlank, onRestore, onDemo,
   if (view !== "today") return <p className="first-steps-elsewhere">Choose how to start on Today.</p>;
   return <section className="first-steps" aria-label="Welcome">
     <h2>Welcome to Coach Loop.</h2>
-    <p>Coach Loop is a private workout log. What you finish stays on this phone. There is no account, and no AI inside the app.</p>
-    <p>Log a session on Today. When you want a plan, ask your own AI chat, then paste its FITLOG reply here.</p>
+    <p>Coach Loop is a private workout log stored on this device — no AI inside the app, no account. Log sessions on Today, or copy a brief into your AI chat and paste its FITLOG reply here. Nothing is saved until you finish.</p>
     <div className="first-steps-actions">
-      <Button onClick={onDemo}>Explore a sample log</Button>
-      <Button variant="outline" onClick={onSample}>Preview one workout</Button>
+      <Button className="min-h-11" onClick={onBlank}>Start blank</Button>
+      <Button variant="outline" className="min-h-11" onClick={onDemo}>Explore sample log</Button>
     </div>
-    <p className="first-steps-choice">Explore a sample log opens a recent sample log in this window. Preview one workout shows one example plan. Neither is added to your History. Changes in the sample log are discarded when you exit or refresh.</p>
-    <h3>Set up my log</h3>
-    <div className="first-steps-actions">
-      <Button variant="outline" onClick={onStarter}>Use example goals</Button>
-      <Button variant="outline" onClick={onBlank}>Start blank</Button>
-    </div>
-    <p className="first-steps-choice">Use example goals adds two goals and a coach profile. It does not create a workout. Start blank leaves those empty, and you can come back. Nothing is logged until you train.</p>
-    <Button variant="ghost" className="first-steps-restore" onClick={onRestore}>Restore backup</Button>
+    <Button variant="ghost" className="first-steps-restore min-h-11" onClick={onRestore}>Restore backup</Button>
   </section>;
 }
