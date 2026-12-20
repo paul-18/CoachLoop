@@ -131,7 +131,7 @@ export function CoachView({
                   ? `${trimmedEnergy} ×`
                   : "Unspecified";
               return (
-                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3">
+                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-xl border border-white/10 bg-black/25 px-2.5">
                   <span className="shrink-0 text-[11px] font-bold text-white/65">Energy</span>
                   <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">1</span>
                   <input
@@ -150,7 +150,7 @@ export function CoachView({
                         setQuickEnergy(event.currentTarget.value);
                       }
                     }}
-                    className="min-h-11 min-w-[72px] flex-1 cursor-pointer accent-[var(--lime)]"
+                    className="min-h-11 w-full min-w-[44px] flex-1 cursor-pointer accent-[var(--lime)]"
                   />
                   <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">10</span>
                   <button
@@ -158,7 +158,7 @@ export function CoachView({
                     aria-pressed={trimmedEnergy === ""}
                     aria-label={trimmedEnergy ? `Energy ${trimmedEnergy}. Tap to clear to unspecified.` : "Energy unspecified"}
                     onClick={() => setQuickEnergy(null)}
-                    className={`min-h-11 shrink-0 rounded-full border px-3 text-[11px] font-bold tabular-nums ${trimmedEnergy ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/12 bg-white/[0.04] text-white/75"}`}
+                    className={`min-h-11 shrink-0 rounded-full border px-2.5 text-[11px] font-bold tabular-nums ${trimmedEnergy ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/12 bg-white/[0.04] text-white/75"}`}
                   >
                     {clearLabel}
                   </button>

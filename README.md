@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v159**. GitHub Pages publishes from `main` after the release workflow passes. See the [v159 release notes](docs/releases/V159-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v160**. GitHub Pages publishes from `main` after the release workflow passes. See the [v160 release notes](docs/releases/V160-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v160**: Coach quick-energy slider mobile spacing fix so `Unspecified` never overlaps `7d | 14d` at `402px` (`app/views/coach-view.tsx`). See [v160 update notes](docs/releases/V160-UPDATE-NOTES.md).
 
 - **v159**: Regression fixes & cleanup — `Review` header title clearance, `z-index: 100` bottom toasts with modal clearance, synchronous `quickLogActivityId` handoff, `QuickActivityReview` `catch` UI & mobile `Back`, quick-pick chip touch/filter fixes, Circuit `"Station"` & `hasIntervalsVisible` parity, `CoachView` free-text energy safety & `44px` slider targets, `cloud-sync` legacy benchmark preservation, `exerciseComparisons` per-workout deduplication, and dead-code/docs cleanup. See [v159 update notes](docs/releases/V159-UPDATE-NOTES.md).
 

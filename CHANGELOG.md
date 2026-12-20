@@ -1,5 +1,9 @@
 # Changelog
 
+## v160 — release
+
+- **Coach Energy Slider Mobile Width**: Adjusted quick-energy row spacing (`gap-1.5`, `px-2.5`, `min-w-[44px]`, `overflow-hidden`) so `Unspecified` never overlaps the `7d | 14d` toggle on `402px` mobile viewports (`app/views/coach-view.tsx`).
+
 ## v159 — release
 
 - **Regression Fixes & Repository Cleanup**:

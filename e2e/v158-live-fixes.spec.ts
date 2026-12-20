@@ -14,10 +14,15 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
     expect(width).toBeLessThanOrEqual(402);
   }
 
-  // 2. Coach tab single-row energy slider
+  // 2. Coach tab single-row energy slider & no overlap with 7d/14d
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
   const slider = page.locator('input[type="range"][aria-label="Quick energy (1 to 10)"]');
   await expect(slider).toBeVisible();
+  const unspecifiedBox = await page.getByRole("button", { name: /Energy unspecified/i }).boundingBox();
+  const sevenDaysBox = await page.getByRole("button", { name: "7d", exact: true }).boundingBox();
+  expect(unspecifiedBox).not.toBeNull();
+  expect(sevenDaysBox).not.toBeNull();
+  expect(unspecifiedBox!.x + unspecifiedBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
 
   // 3. Quick-log Run clears fixed header
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
