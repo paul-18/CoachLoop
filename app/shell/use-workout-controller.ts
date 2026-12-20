@@ -5,7 +5,7 @@ import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
-import { localDate, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
+import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
@@ -298,7 +298,7 @@ export function useWorkoutController(
   const startBlank = (date?: string) => {
     setQuickLogActivityId(null);
     const current = liveStateRef.current;
-    const draft = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec);
+    const draft = makeBlankWorkout(current.settings.defaultUnit, current.settings.defaultRestSec);
     const useDate = Boolean(date && validMeasurementDate(date) && date <= localDate());
     if (useDate && date) {
       draft.date = date;

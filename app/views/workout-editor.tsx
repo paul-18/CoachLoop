@@ -23,7 +23,7 @@ import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, ef
 
 import { completedSetValues, convertWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance, workoutLiftingVolume } from "../domain/training-metrics";
 
-import { makeCardio, makeExercise, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
+import { makeBlankExercise, makeCardio, makeExercise, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 
 import { DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
@@ -992,7 +992,7 @@ function ExerciseEditor({
                     plannedWeight: last.plannedWeight,
                     loadType: last.loadType,
                     weightMode: last.weightMode,
-                  } : {})],
+                  } : { plannedReps: "" })],
                   updatedAt: new Date().toISOString(),
                 });
               }}
@@ -3113,7 +3113,9 @@ export function WorkoutEditor({
           <Button
             variant="outline"
             onClick={() => {
-              const exercise = makeExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
+              const exercise = workout.source === "manual" && !workout.templateId
+                ? makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec)
+                : makeExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
               commitUpdate({ ...workout, exercises: [...workout.exercises, exercise], blockOrder: [...workout.blockOrder, { type: "exercise", id: exercise.id }] });
             }}
             className="h-12 border-white/10 bg-white/[0.025] text-white hover:bg-white/6"

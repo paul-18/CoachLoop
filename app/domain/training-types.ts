@@ -373,15 +373,22 @@ export const makeExercise = (
   unit: Unit,
   restSec = 120,
   name = "New exercise",
+  setOverrides: Partial<TrainingSet> = {},
 ): ExerciseBlock => ({
   id: uid("exercise"),
   name,
   restSec,
   notes: "",
   coachNotes: "",
-  sets: [makeSet(unit), makeSet(unit), makeSet(unit)],
+  sets: [makeSet(unit, setOverrides), makeSet(unit, setOverrides), makeSet(unit, setOverrides)],
   updatedAt: new Date().toISOString(),
 });
+
+export const makeBlankExercise = (
+  unit: Unit,
+  restSec = 120,
+  name = "New exercise",
+): ExerciseBlock => makeExercise(unit, restSec, name, { plannedReps: "" });
 
 export const makeCardio = (
   activityType: CardioEntry["activityType"] = "run",
@@ -457,6 +464,20 @@ export const makeWorkout = (
     sessionRpe: "",
     source: "manual",
     updatedAt: now,
+  };
+};
+
+export const makeBlankWorkout = (
+  unit: Unit,
+  restSec: number,
+  name = "Training session",
+): WorkoutSession => {
+  const workout = makeWorkout(unit, restSec, name);
+  const exercise = makeBlankExercise(unit, restSec);
+  return {
+    ...workout,
+    exercises: [exercise],
+    blockOrder: [{ type: "exercise", id: exercise.id }],
   };
 };
 
