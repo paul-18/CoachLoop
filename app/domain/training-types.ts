@@ -427,7 +427,7 @@ export const makeCardio = (
   name:
     name ??
     ({
-      run: "Running",
+      run: "Run",
       swim: "Swimming",
       water_polo: "Water polo",
       bike: "Cycling",

@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { environment, until } = require("./helpers/dom-environment.cjs");
+
+test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days (rolling), surfaces visible streak rule, and unifies Run naming", async () => {
+  const { makeCardio, defaultState, makeWorkout, localDate } = await import("../app/domain/training-types");
+  assert.equal(makeCardio("run").name, "Run");
+
+  const dom = environment();
+  try {
+    const React = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { TodayView } = await import("../app/views/today-view");
+    const { ActivityBreakdown } = await import("../app/views/progress-view");
+
+    const state = defaultState();
+    const w = { ...makeWorkout("lb", 90, "Upper"), date: localDate(), status: "completed" as const, completedAt: new Date().toISOString() };
+    state.workouts = [w];
+
+    const container = document.getElementById("root")!;
+    const root = createRoot(container);
+    root.render(
+      React.createElement(TodayView, {
+        state,
+        onHyrox: () => {},
+        onStartBlank: () => {},
+        onQuickCardio: () => {},
+        onImport: () => {},
+        onCoach: () => {},
+        onResume: () => {},
+        onStartPlan: () => {},
+        onReschedulePlan: () => {},
+        onSkipPlan: () => {},
+        onHistory: () => {},
+        onBodyweightLog: () => {},
+        onTrainingCalendar: () => {},
+        syncStatus: "idle",
+      } as any),
+    );
+    await until(() => container.textContent?.includes("This week (Mon–Sun)"));
+    assert.match(container.textContent ?? "", /This week \(Mon–Sun\)/);
+    assert.match(container.textContent ?? "", /5\+ training days Mon–Sun = 1w streak/);
+    assert.equal(container.querySelector(".today-streak-link")?.getAttribute("title"), null);
+
+    root.render(React.createElement(ActivityBreakdown, { state }));
+    await until(() => container.textContent?.includes("Last 7 days (rolling)"));
+    assert.match(container.textContent ?? "", /Last 7 days \(rolling\)/);
+
+    root.unmount();
+  } finally {
+    dom.window.close();
+  }
+});

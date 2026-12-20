@@ -1452,8 +1452,7 @@ export function TodayView({
               type="button"
               className="today-streak-link min-h-11 min-w-11"
               onClick={onTrainingCalendar}
-              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week. Open training calendar.`}
-              title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."
+              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week (Mon–Sun). 5+ days Mon–Sun counts a week; rest days keep it. Open training calendar.`}
             >
               {streak.weeks >= 1 && (
                 <>
@@ -1495,18 +1494,23 @@ export function TodayView({
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
 
       {!active && state.workouts.length > 0 && (
-        <button
-          type="button"
-          onClick={onTrainingCalendar}
-          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
-        >
-          <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
-            {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} this week
-          </span>
-          <span className="min-w-0 truncate text-xs text-white/55">
-            {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
-          </span>
-        </button>
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={onTrainingCalendar}
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
+          >
+            <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
+              {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · This week (Mon–Sun)
+            </span>
+            <span className="min-w-0 truncate text-xs text-white/55">
+              {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
+            </span>
+          </button>
+          <p className="px-1 text-[11px] text-white/50">
+            Streak rule: 5+ training days Mon–Sun = 1w streak · rest days do not break it
+          </p>
+        </div>
       )}
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
