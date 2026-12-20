@@ -3185,9 +3185,7 @@ export function WorkoutEditor({
           <Button
             variant="outline"
             onClick={() => {
-              const exercise = workout.source === "manual" && !workout.templateId
-                ? makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec)
-                : makeExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
+              const exercise = makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
               commitUpdate({ ...workout, exercises: [...workout.exercises, exercise], blockOrder: [...workout.blockOrder, { type: "exercise", id: exercise.id }] });
             }}
             className="h-12 border-white/10 bg-white/[0.025] text-white hover:bg-white/6"
