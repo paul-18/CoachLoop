@@ -520,7 +520,8 @@ function SetRow({
   const targetEffort = set.plannedRpe ? `RPE ${set.plannedRpe}` : set.plannedRir ? `RIR ${set.plannedRir}` : "";
   return (
     <>
-    <div className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
+    {/* [V152-2: SET-CARD-GRID] */}
+    <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.notes ? ", note recorded" : ""}`}><span className="set-number-top"><span>{numberShort}{set.notes ? "•" : ""}</span><MoreHorizontal className="size-3 text-white/60" aria-hidden="true" /></span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
@@ -870,9 +871,10 @@ function ExerciseEditor({
           </Dialog>
         </div>
       </CardHeader>
-      <CardContent className="space-y-2 px-3 py-3 sm:px-4">
+      <CardContent className="space-y-2.5 px-3 py-3 sm:px-4">
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
-        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight</span><span>Reps</span><span>Done</span></div>
+        {/* [V152-2: SET-CARD-GRID] */}
+        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight ({refSet?.unit ?? defaultUnit})</span><span>Reps</span><span>Done</span></div>
         {exercise.sets.map((set, index) => (
           <div key={set.id}>
             <SetRow

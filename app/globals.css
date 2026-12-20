@@ -1839,3 +1839,40 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   background: var(--lime);
   transition: width .2s ease;
 }
+
+/* [V152-2: SET-CARD-GRID] */
+.set-row.compact-set-row[data-v152="set-card"] {
+  border: 1px solid rgba(255, 255, 255, .075);
+  background: rgba(255, 255, 255, .022);
+  border-radius: 14px;
+  padding: 6px 7px;
+  gap: 7px;
+}
+.set-row.compact-set-row[data-v152="set-card"].is-warmup:not(.is-complete) {
+  border-color: rgba(255, 191, 90, .24);
+  background: rgba(255, 191, 90, .055);
+}
+.set-row.compact-set-row[data-v152="set-card"].is-warmup:not(.is-complete) .set-number {
+  color: #ffd089;
+}
+.set-row.compact-set-row[data-v152="set-card"].is-next {
+  border-color: rgba(var(--theme-accent-rgb), .42);
+  background: rgba(var(--theme-accent-rgb), .045);
+  box-shadow: 0 0 0 1px rgba(var(--theme-accent-rgb), .12);
+}
+.set-row.compact-set-row[data-v152="set-card"].is-complete {
+  border-color: rgba(var(--theme-accent-rgb), .22);
+  background: rgba(var(--theme-accent-rgb), .06);
+}
+.compact-set-row[data-v152="set-card"] .set-input input {
+  border-radius: 11px;
+  background: rgba(0, 0, 0, .32);
+  border-color: rgba(255, 255, 255, .16);
+  font-weight: 700;
+}
+.compact-set-row[data-v152="set-card"] .set-input input:focus-visible {
+  border-color: rgba(var(--theme-accent-rgb), .65);
+}
+.compact-set-row[data-v152="set-card"] .set-check {
+  border-radius: 11px;
+}

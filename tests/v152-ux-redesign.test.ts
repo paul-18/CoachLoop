@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -60,4 +62,13 @@ test("V152-1: Today state machine renders Scheduled Today hero above split, Acti
   const activeHtml = renderToday(state);
   assert.match(activeHtml, /active-progress-track/);
   assert.match(activeHtml, /1\/3 done/);
+});
+
+test("V152-2: Workout Editor uses set-card grid markers and unit-aware heading", () => {
+  const editor = fs.readFileSync(path.join(process.cwd(), "app/views/workout-editor.tsx"), "utf8");
+  const css = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
+  assert.match(editor, /data-v152="set-card"/);
+  assert.match(editor, /Weight \(\{refSet\?\.unit \?\? defaultUnit\}\)/);
+  assert.match(css, /\[V152-2: SET-CARD-GRID\]/);
+  assert.match(css, /\.set-row\.compact-set-row\[data-v152="set-card"\]/);
 });
