@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
+import { Checkbox } from "@/components/ui/checkbox";
+import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
 import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
@@ -108,6 +109,16 @@ export function CoachView({
   };
   const hasGoals = state.goals.some(goal => goal.trim());
   const hasProfile = Boolean(state.coachProfile.trim());
+  const quickPrompt = buildCoachPrompt(
+    state,
+    resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
+      planKind: "single",
+      days: quickDays,
+      emphasis: quickNote.trim(),
+    }),
+    localDate(),
+  );
+  const includedCount = COACH_BRIEF_SECTION_ITEMS.filter((item) => activeDraft.includeSections[item.key]).length;
   return (
     <div className="page-stack">
       <section className="topline"><h1>Coach</h1></section>
@@ -158,17 +169,36 @@ export function CoachView({
               ))}
             </div>
           </div>
+          <details className="mt-2.5 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
+              <span>Included in brief</span>
+              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length} · omits coach cues</span>
+            </summary>
+            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {COACH_BRIEF_SECTION_ITEMS.map(({ key, label }) => (
+                <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85">
+                  <Checkbox
+                    checked={activeDraft.includeSections[key]}
+                    onCheckedChange={(checked) => setDraft((current) => ({
+                      ...current,
+                      includeSections: { ...current.includeSections, [key]: Boolean(checked) },
+                    }))}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </details>
+          <details className="mt-2 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
+              <span>Preview exact text</span>
+              <span className="tabular-nums text-white/55">{quickPrompt.length.toLocaleString()} chars</span>
+            </summary>
+            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{quickPrompt}</pre>
+          </details>
           <div className="mt-2.5 flex gap-2">
             <Button
-              onClick={() => {
-                const today = localDate();
-                const resolved = resolveCoachOptionsFromDraft(activeDraft, state, today, {
-                  planKind: "single",
-                  days: quickDays,
-                  emphasis: quickNote.trim(),
-                });
-                copy(buildCoachPrompt(state, resolved, today), "Coach brief copied");
-              }}
+              onClick={() => copy(quickPrompt, "Coach brief copied")}
               className="flex-1 bg-[var(--lime)] font-black text-[#11140d]"
             >
               <Copy /> Copy brief

@@ -1,4 +1,15 @@
-import { currentCoachCheckIn, localDate, type CoachOptions, type TrainingState } from "./training-types";
+import { currentCoachCheckIn, DEFAULT_COACH_BRIEF_SECTIONS, localDate, type CoachBriefSections, type CoachOptions, type TrainingState } from "./training-types";
+
+export const COACH_BRIEF_SECTION_ITEMS: ReadonlyArray<{ key: keyof CoachBriefSections; label: string }> = [
+  { key: "goals", label: "Goals" },
+  { key: "recentTraining", label: "Recent training" },
+  { key: "restrictions", label: "Current restrictions" },
+  { key: "bodyweight", label: "Bodyweight" },
+  { key: "waist", label: "Waist / measurements" },
+  { key: "workoutNotes", label: "Saved workout notes" },
+  { key: "profileAndPrs", label: "Long-term profile & PRs" },
+  { key: "futureSchedule", label: "Future schedule" },
+];
 
 export const COACH_DRAFT_STORAGE_KEY = "coach-loop-coach-draft";
 
@@ -25,6 +36,7 @@ export interface CoachDraft {
   templateStyle: string;
   templateDuration: string;
   includeRecentHistory: boolean;
+  includeSections: CoachBriefSections;
 }
 
 export function defaultCoachDraft(today = localDate()): CoachDraft {
@@ -46,6 +58,7 @@ export function defaultCoachDraft(today = localDate()): CoachDraft {
     templateStyle: "",
     templateDuration: "",
     includeRecentHistory: false,
+    includeSections: { ...DEFAULT_COACH_BRIEF_SECTIONS },
   };
 }
 
@@ -95,6 +108,16 @@ export function loadCoachDraft(today = localDate(), storage: StorageLike | null 
       templateStyle: typeof parsed.templateStyle === "string" ? parsed.templateStyle : "",
       templateDuration: typeof parsed.templateDuration === "string" ? parsed.templateDuration : "",
       includeRecentHistory: Boolean(parsed.includeRecentHistory),
+      includeSections: {
+        ...DEFAULT_COACH_BRIEF_SECTIONS,
+        ...(parsed.includeSections && typeof parsed.includeSections === "object"
+          ? Object.fromEntries(
+              (Object.keys(DEFAULT_COACH_BRIEF_SECTIONS) as Array<keyof CoachBriefSections>)
+                .filter((k) => typeof (parsed.includeSections as unknown as Record<string, unknown>)[k] === "boolean")
+                .map((k) => [k, Boolean((parsed.includeSections as unknown as Record<string, unknown>)[k])]),
+            )
+          : {}),
+      },
     };
   } catch {
     return base;
@@ -158,5 +181,6 @@ export function resolveCoachOptionsFromDraft(
     templateStyle: overrides.templateStyle !== undefined ? overrides.templateStyle : draft.templateStyle,
     templateDuration: overrides.templateDuration !== undefined ? overrides.templateDuration : draft.templateDuration,
     includeRecentHistory: overrides.includeRecentHistory ?? draft.includeRecentHistory,
+    includeSections: { ...DEFAULT_COACH_BRIEF_SECTIONS, ...draft.includeSections, ...overrides.includeSections },
   };
 }

@@ -22,7 +22,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { resolveCoachOptionsFromDraft, type CoachDraft } from "../domain/coach-draft";
+import { COACH_BRIEF_SECTION_ITEMS, resolveCoachOptionsFromDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
@@ -40,7 +40,7 @@ import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
-import { localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { isWorkoutFullySkipped, nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
@@ -1063,8 +1063,33 @@ export function CoachDialog({
             </>
           )}
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
-            <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold text-white/85">Preview copied text</summary>
-            <p className="mt-2 text-xs text-white/60">Includes training profile, goals, recent logs &amp; your workout notes — omits coach cues.</p>
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
+              <span>Included in brief</span>
+              <span className="text-white/55">
+                {COACH_BRIEF_SECTION_ITEMS.filter(({ key }) => (options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS)[key]).length}/{COACH_BRIEF_SECTION_ITEMS.length} · omits coach cues
+              </span>
+            </summary>
+            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {COACH_BRIEF_SECTION_ITEMS.map(({ key, label }) => {
+                const sections = { ...DEFAULT_COACH_BRIEF_SECTIONS, ...options.includeSections };
+                return (
+                  <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85">
+                    <Checkbox
+                      checked={sections[key]}
+                      onCheckedChange={(checked) => field("includeSections", { ...sections, [key]: Boolean(checked) })}
+                    />
+                    <span>{label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </details>
+          <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
+              <span>Preview exact text</span>
+              <span className="tabular-nums text-white/55">{prompt.length.toLocaleString()} chars</span>
+            </summary>
+            <p className="mt-2 text-xs text-white/60">Includes selected context &amp; saved workout notes — omits coach cues.</p>
             <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>

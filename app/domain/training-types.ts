@@ -302,6 +302,28 @@ export interface TrainingState {
   settingsUpdatedAt: string;
 }
 
+export interface CoachBriefSections {
+  goals: boolean;
+  recentTraining: boolean;
+  restrictions: boolean;
+  bodyweight: boolean;
+  waist: boolean;
+  workoutNotes: boolean;
+  profileAndPrs: boolean;
+  futureSchedule: boolean;
+}
+
+export const DEFAULT_COACH_BRIEF_SECTIONS: CoachBriefSections = {
+  goals: true,
+  recentTraining: true,
+  restrictions: true,
+  bodyweight: true,
+  waist: false,
+  workoutNotes: true,
+  profileAndPrs: true,
+  futureSchedule: true,
+};
+
 export interface CoachOptions {
   mode: "new" | "continue";
   days: 0 | 1 | 2 | 7 | 14 | 30 | 60;
@@ -324,6 +346,7 @@ export interface CoachOptions {
   templateStyle?: string;
   templateDuration?: string;
   includeRecentHistory?: boolean;
+  includeSections?: Partial<CoachBriefSections>;
 }
 
 export const uid = (prefix = "id") => {

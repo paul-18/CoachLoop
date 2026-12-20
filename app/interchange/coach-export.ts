@@ -6,7 +6,7 @@ import { hyroxExport } from "../domain/hyrox";
 import { fitlogV3Instructions, fitlogV3Reminder } from "./fitlog";
 import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
-import { localDate, timestampMs } from "../domain/training-types";
+import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, timestampMs } from "../domain/training-types";
 import { localDateDaysEarlier } from "../domain/training-insights";
 import type {
   CoachOptions,
@@ -35,7 +35,7 @@ const plannedSetLine = (set: TrainingSet) => {
   return `${load} × ${set.plannedReps || "reps not set"}${effort}${set.warmup ? " (warm-up)" : ""}`;
 };
 
-const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean) => {
+const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean, includeNotes = true) => {
   const numbers = setDisplayNumbers(sets);
   const entries = sets.map((set, index) => {
     let text: string;
@@ -54,9 +54,9 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
       );
       text = includePlanned && !actualMatchesPlan ? `actual ${performed}; planned ${planned}` : performed;
     }
-    if (set.notes) text += `; note: ${set.notes}`;
+    if (includeNotes && set.notes) text += `; note: ${set.notes}`;
     const displayNum = numbers[index]?.short ?? String(index + 1);
-    return { index: displayNum, warmup: Boolean(set.warmup), text, groupable: !set.notes };
+    return { index: displayNum, warmup: Boolean(set.warmup), text, groupable: !(includeNotes && set.notes) };
   });
   const lines: string[] = [];
   for (let index = 0; index < entries.length;) {
@@ -74,14 +74,14 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
   return lines;
 };
 
-export const workoutToText = (workout: WorkoutSession, includePlanned = true) => {
+export const workoutToText = (workout: WorkoutSession, includePlanned = true, { includeNotes = true }: { includeNotes?: boolean } = {}) => {
   const lines = [`${workout.date} — ${workout.name}`];
   if (workout.status === "completed" && !hasTrainingEvidence(workout)) lines.push("Saved session · no completed working training evidence recorded (excluded from training-day counts).");
   if (workout.hyrox) return [
     ...lines,
     ...hyroxExport(workout, true),
     ...(workout.sessionRpe ? [`Session effort: ${workout.sessionRpe}/10`] : []),
-    ...(workout.notes ? [`Your notes: ${workout.notes}`] : []),
+    ...(includeNotes && workout.notes ? [`Your notes: ${workout.notes}`] : []),
   ].join("\n");
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
@@ -98,8 +98,8 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
           : ` (substituted for ${exercise.substitutedFor})`
         : "";
       lines.push(`\n${supersetLabel ? `[${supersetLabel}] ` : ""}${exercise.name}${subSuffix}:`);
-      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned"));
-      if (exercise.notes) lines.push(`  Your notes: ${exercise.notes}`);
+      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes));
+      if (includeNotes && exercise.notes) lines.push(`  Your notes: ${exercise.notes}`);
       return;
     }
     const activity = activityById.get(block.id);
@@ -187,7 +187,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
         if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
         if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
         if (activity.activityType !== "run" && activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
-        if (activity.notes) lines.push(`- Notes: ${activity.notes}`);
+        if (includeNotes && activity.notes) lines.push(`- Notes: ${activity.notes}`);
       }
     }
     if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
@@ -220,11 +220,11 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true) =>
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
       if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
       if (activity.effort) lines.push(`- Effort: ${activity.effort}/10`);
-      if (activity.notes) lines.push(`- Your notes: ${activity.notes}`);
+      if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
     }
   });
   if (workout.sessionRpe) lines.push(`\nSession effort: ${workout.sessionRpe}/10`);
-  if (workout.notes) lines.push(`Session notes: ${workout.notes}`);
+  if (includeNotes && workout.notes) lines.push(`Session notes: ${workout.notes}`);
   return lines.join("\n");
 };
 
@@ -368,12 +368,28 @@ export const buildCoachPrompt = (
     if (!(due && due <= nearHorizonStr) && !(asOfAttempt.date >= recentCutoffStr && asOfAttempt.date <= today)) return [];
     return [`- ${item.name}${asOfAttempt.protocol ? ` (${asOfAttempt.protocol})` : ""}: ${asOfAttempt.result ? `${asOfAttempt.result} on ${asOfAttempt.date}` : "no result"}${due ? `; re-test ${due}` : ""}`];
   });
+  const sections = { ...DEFAULT_COACH_BRIEF_SECTIONS, ...options.includeSections };
   const blockCount = requestedBlockCount(options);
   const opening = options.mode === "new"
-    ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.
+    ? (sections.profileAndPrs
+      ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.
 
 ${profileForBlockCount(state.coachProfile, blockCount)}`
+      : "This is a new coaching chat. Use the selected context and training log below.")
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
+
+  const goalsSection = sections.goals
+    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}`
+    : "";
+  const recordsSection = sections.profileAndPrs
+    ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No recorded strength PRs yet"}`
+    : "";
+  const bodyweightSection = sections.bodyweight
+    ? `\n\nLATEST BODYWEIGHT\n${bodyweight ? `- ${bodyweight.date}: ${bodyweight.weight} ${bodyweight.unit} (use this dated measurement over older profile estimates)` : "- Not logged"}`
+    : "";
+  const waistSection = sections.waist && waist
+    ? `\n\nLATEST WAIST\n- ${waist.date}: ${Number(waist.cm.toFixed(2))} cm`
+    : "";
 
   if (options.planKind === "templates") {
     const count = blockCount;
@@ -381,34 +397,26 @@ ${profileForBlockCount(state.coachProfile, blockCount)}`
       .filter((workout) => workout.status === "planned" && workout.isTemplate === true)
       .map((workout) => `- ${workout.name}`);
     const templateOpening = options.mode === "new" || Boolean(state.coachProfile.trim())
-      ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count)}`
+      ? (sections.profileAndPrs
+        ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count)}`
+        : `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.`)
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
-    const historyBlock = options.includeRecentHistory
-      ? `\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}`
+    const historyBlock = sections.recentTraining && options.includeRecentHistory
+      ? `\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes })).join("\n\n") : "No completed workouts recorded in this period."}`
       : "";
     return `${templateOpening}
 
 CURRENT DATE
-${today}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}
 
-GOALS — RANKED IN PRIORITY ORDER
-${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}
-
-RECORDED STRENGTH BENCHMARKS — ALL TIME
-${records.length ? records.join("\n") : "- No recorded strength PRs yet"}
-
-LATEST BODYWEIGHT
-${bodyweight ? `- ${bodyweight.date}: ${bodyweight.weight} ${bodyweight.unit} (use this dated measurement over older profile estimates)` : "- Not logged"}
-
-${waist ? `LATEST WAIST\n- ${waist.date}: ${Number(waist.cm.toFixed(2))} cm\n\n` : ""}EXISTING SAVED TEMPLATES
+EXISTING SAVED TEMPLATES
 ${existingTemplates.length ? existingTemplates.join("\n") : "- None saved"}
 
 TEMPLATE REQUIREMENTS
 - Number of templates: ${count}
 - Split / routine style: ${options.templateStyle?.trim() || "Not specified — choose the cleanest split for my goals"}
 - Target session length: ${options.templateDuration?.trim() || options.timeAvailable || "Not specified"}
-- Equipment available: ${options.equipment || "See athlete profile"}
-- Injuries, avoidances, or constraints: ${options.restrictions || "None provided"}${options.emphasis?.trim() ? `\n- Focus & priorities: ${options.emphasis.trim()}` : ""}${historyBlock}
+- Equipment available: ${options.equipment || "See athlete profile"}${sections.restrictions ? `\n- Injuries, avoidances, or constraints: ${options.restrictions || "None provided"}` : ""}${options.emphasis?.trim() ? `\n- Focus & priorities: ${options.emphasis.trim()}` : ""}${historyBlock}
 
 REQUEST
 ${coachRequestText(options)}
@@ -418,45 +426,38 @@ ${coachOutputDirective(options)}
 ${fitlogV3Instructions(count)}`;
   }
 
+  const scheduleSection = sections.futureSchedule
+    ? `\n\nSAVED UPCOMING SCHEDULE — PLANNED, NOT COMPLETED\n${schedule.length ? schedule.join("\n") : "- None saved"}`
+    : "";
+  const benchmarksSection = sections.profileAndPrs && benchmarks.length
+    ? `\n\nPINNED BENCHMARKS — RECENT OR DUE (not prescribed training)\n${benchmarks.join("\n")}`
+    : "";
+  const recentTrainingSection = sections.recentTraining
+    ? `\n\n${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes })).join("\n\n") : "No completed workouts recorded in this period."}\n\n${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : "- None recorded"}`
+    : "";
+  const todayLines = [
+    `- Energy: ${options.energy ? `${options.energy}/10` : "Not provided"}`,
+    `- Sleep: ${options.sleep || "Not provided"}`,
+    `- Soreness: ${options.soreness || "Not provided"}`,
+    `- Time available: ${options.timeAvailable || "Not provided"}`,
+    `- Equipment: ${options.equipment || "Not provided"}`,
+    ...(sections.restrictions ? [`- Restrictions: ${options.restrictions || "None provided"}`] : []),
+    ...(sections.futureSchedule ? [`- Other PT / schedule in the next 48 hours: ${options.schedule || "Not provided"}`] : []),
+  ].join("\n");
+
   return `${opening}
 
 CURRENT DATE
-${today}
-
-GOALS — RANKED IN PRIORITY ORDER
-${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}
-
-RECORDED STRENGTH BENCHMARKS — ALL TIME
-${records.length ? records.join("\n") : "- No recorded strength PRs yet"}
-
-LATEST BODYWEIGHT
-${bodyweight ? `- ${bodyweight.date}: ${bodyweight.weight} ${bodyweight.unit} (use this dated measurement over older profile estimates)` : "- Not logged"}
-
-${waist ? `LATEST WAIST\n- ${waist.date}: ${Number(waist.cm.toFixed(2))} cm\n\n` : ""}SAVED UPCOMING SCHEDULE — PLANNED, NOT COMPLETED
-${schedule.length ? schedule.join("\n") : "- None saved"}
-
-${benchmarks.length ? `PINNED BENCHMARKS — RECENT OR DUE (not prescribed training)\n${benchmarks.join("\n")}\n` : ""}
-
-${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}
-${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}
-
-${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}
-${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : "- None recorded"}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}
 
 SAVED PLANS — NOT YET COMPLETED
-${planned.length ? planned.map((workout) => workoutToText(workout)).join("\n\n") : "- None saved"}
+${planned.length ? planned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes })).join("\n\n") : "- None saved"}
 
 ACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED
-${active ? workoutToText(active) : "- None"}
+${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes }) : "- None"}
 
 TODAY
-- Energy: ${options.energy ? `${options.energy}/10` : "Not provided"}
-- Sleep: ${options.sleep || "Not provided"}
-- Soreness: ${options.soreness || "Not provided"}
-- Time available: ${options.timeAvailable || "Not provided"}
-- Equipment: ${options.equipment || "Not provided"}
-- Restrictions: ${options.restrictions || "None provided"}
-- Other PT / schedule in the next 48 hours: ${options.schedule || "Not provided"}
+${todayLines}
 
 REQUEST
 ${coachRequestText(options)}
