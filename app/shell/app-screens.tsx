@@ -220,7 +220,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
         <main id="main-content" tabIndex={-1} className={`app-main${showingWorkoutScreen ? " workout-open" : ""}`}>
           {demoActive && <DemoBar onExit={leaveDemo} />}
           {offline.isOffline && !workoutOpen && <OfflineStatusPill />}
-          {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
+          {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onDismiss={() => setLastImportId(null)} onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
 
 
           {!sampleOpen && !workoutOpen && !displayedState.activeWorkoutId && <FirstSteps state={displayedState} view={view} onStarter={() => applyProjectedUpdate(exampleSetupState)} onBlank={() => applyProjectedUpdate(blankStartState)} onRestore={() => openSettingsSection("backup")} onDemo={startDemo} onSample={() => { navigateTab("today"); setSampleOpen(true); }} />}

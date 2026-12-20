@@ -10,15 +10,15 @@ import { QuickActivityReview } from "../app/views/quick-activity-review";
 import { WorkoutEditor } from "../app/views/workout-editor";
 import { Toaster } from "../components/ui/sonner";
 
-test("v161: release is v161 and Toaster is configured as top-center single-pill without expand", () => {
-  assert.equal(APP_RELEASE, "v161");
+test("v162: release is v162 and Toaster is configured as top-center single-pill without expand", () => {
+  assert.equal(APP_RELEASE, "v162");
   const element = Toaster({ position: "top-center" });
   assert.equal(element.props.visibleToasts, 1);
   assert.equal(element.props.duration, 3500);
   assert.equal("expand" in element.props, false);
 });
 
-test("v161 Option C + P3: Today renders snapshot tiles, Recent session, unified goal copy, and collapses empty Templates", () => {
+test("v162 Option C + P3: Today renders snapshot tiles, Recent session, unified goal copy, and collapses empty Templates", () => {
   const today = localDate();
   const yesterday = (() => {
     const d = new Date(`${today}T12:00:00`);
@@ -78,7 +78,7 @@ test("v161 Option C + P3: Today renders snapshot tiles, Recent session, unified 
   assert.doesNotMatch(html, /Save reusable workouts from History/);
 });
 
-test("v161 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col grid, and shows Offline status", () => {
+test("v162 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col grid, and shows Offline status", () => {
   const workout = makeWorkout("lb", 90);
   workout.exercises = [];
   workout.cardio = [makeCardio("run")];
@@ -100,7 +100,7 @@ test("v161 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col g
   assert.match(html, /Offline · saved locally/);
 });
 
-test("v161 D1/D3/P1/P2: WorkoutEditor shows Offline status, abbreviated progress, inline Last pill, and Circuit Back to simple", () => {
+test("v162 D1/D3/P1/P2: WorkoutEditor shows Offline status, abbreviated progress, inline Last pill, and Circuit Back to simple", () => {
   const state = defaultState();
   const prior = makeWorkout("lb", 90);
   prior.status = "completed";

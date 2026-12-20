@@ -41,7 +41,7 @@ test("Step 27: Today highlights scheduled-today Start <name> with split override
         syncStatus: "idle",
       } as any),
     );
-    await until(() => container.textContent?.includes("Start Speed Session"));
+    await until(() => container.querySelector('[aria-label="Start Speed Session"]')?.textContent?.includes("Start workout"));
     assert.match(container.textContent ?? "", /takes priority over your next split day \(Lower Split\)/);
     const heroStart = container.querySelector('.today-hero-card [data-primary-start="true"]');
     assert.ok(heroStart?.className.includes("w-full"));

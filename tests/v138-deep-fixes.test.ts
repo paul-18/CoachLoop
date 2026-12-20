@@ -17,7 +17,7 @@ import { parseFitlogWithRecovery } from "../app/interchange/fitlog";
 import { exportCompletedHistory } from "../app/interchange/history-export";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v161");
+  assert.equal(APP_RELEASE, "v162");
 });
 
 test("v138 High #3 & Med #17: unplanned HYROX/FITLOG Discard removes workout, while planned Discard restores clean plan", () => {

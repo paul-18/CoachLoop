@@ -1,5 +1,13 @@
 # Changelog
 
+## v162 — release
+
+- **iPhone 17 Walkthrough Polish**:
+  - Centered top toast pill (`left: 50%; transform: translateX(-50%)`) under the Dynamic Island (`app/globals.css`).
+  - Fixed `Strength coverage` accent color (`var(--lime)` instead of `#b7d987`), collapsed `View all muscle totals` + `How exercises are matched` into one `All muscles & how sets count` drawer, and omitted empty `"Where ... credit came from"` rows (`app/views/progress-view.tsx`, `app/globals.css`).
+  - Compacted `SavedPlanPreview` footer (`Start workout` + side-by-side `Copy`, `Template`, `Delete`), shortened Today's scheduled button to `Start workout`, omitted year on near-term event targets (`Jan 18 target`), and added dismiss `×` to `Last imported plan` (`app/views/today-view.tsx`, `app/views/reliability-bar.tsx`, `app/shell/app-screens.tsx`).
+  - Widened Mobility drill names + stopped iOS Contact AutoFill, abbreviated `efforts` → `eff` + exercise card badges (`0/3 sets · 0/1 WU`), and put `Effort · optional` + `Add your note` side-by-side (`app/views/workout-editor.tsx`).
+
 ## v161 — release
 
 - **Today Snapshot (Option C + P3)**: Added compact Bodyweight + Upcoming Event glance tiles and a `Recent session` card on Today, unified `This week` copy with the `{daysThisWeek}/{targetDays} goal` badge, and collapsed the empty Templates box into a quiet `+ Import template` link (`app/views/today-view.tsx`).

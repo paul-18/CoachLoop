@@ -1162,21 +1162,27 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
     </section>)}{workout?.notes && <p className="text-sm text-white/65">{workout.notes}</p>}</div>
     <div className="plan-preview-actions">
-      <Button variant="outline" onClick={onClose}>{isFuture && workout ? `Keep scheduled for ${formatDate(workout.date)}` : "Close"}</Button>
-      {isFuture && workout && <Button type="button" variant="outline" onClick={() => { if (date !== workout.date && date) onReschedule(workout.id, date); else dateInputRef.current?.focus(); }}>Reschedule</Button>}
-      {workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}
-      {workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => setConfirmTemplateOpen(true)}><Save /> Save as template</Button>}
-      {workout && canSerializeFitlogV3(workout) && <Button variant="outline" onClick={async () => { if (await copyText(workoutToFitlogV3(workout))) toast.success("FITLOG copied"); else toast.error("Could not copy FITLOG."); }}><Copy /> Copy FITLOG</Button>}
-      {workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}
       {isFuture && workout ? (
-        <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Start today</Button>
+        <Button disabled={active} className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Start today</Button>
       ) : isOverdue && workout ? (
         <>
+          <Button disabled={active} className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Perform today</Button>
           <Button variant="outline" disabled={active} onClick={() => { onClose(); onStart(workout.id, { preserveDate: true }); }}><Play /> Log for {formatDate(workout.date)}</Button>
-          <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Perform today</Button>
         </>
       ) : (
-        <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button>
+        <Button disabled={active} className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button>
+      )}
+      <div className="plan-preview-secondary-row">
+        {workout && canSerializeFitlogV3(workout) && <Button variant="outline" aria-label="Copy FITLOG" onClick={async () => { if (await copyText(workoutToFitlogV3(workout))) toast.success("FITLOG copied"); else toast.error("Could not copy FITLOG."); }}><Copy className="size-4" /> Copy</Button>}
+        {workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" aria-label="Save as template" onClick={() => setConfirmTemplateOpen(true)}><Save className="size-4" /> Template</Button>}
+        {workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" aria-label="Queue for Today" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus className="size-4" /> Today</Button>}
+        {workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" aria-label="Delete" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 className="size-4" /> Delete</Button>}
+      </div>
+      {isFuture && workout && (
+        <div className="plan-preview-secondary-row">
+          <Button type="button" variant="outline" onClick={() => { if (date !== workout.date && date) onReschedule(workout.id, date); else dateInputRef.current?.focus(); }}>Reschedule</Button>
+          <Button variant="outline" onClick={onClose}>Keep {formatDate(workout.date)}</Button>
+        </div>
       )}
     </div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
   </DialogContent></Dialog>
@@ -1535,9 +1541,10 @@ export function TodayView({
                 variant="default"
                 data-primary-start="true"
                 disabled={committing}
+                aria-label={`Start ${todayScheduled.name}`}
                 onClick={() => onStartPlan(todayScheduled.id)}
                 className="plan-card-start min-h-11 w-full bg-[var(--lime)] px-4 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-              ><Play /> Start {todayScheduled.name}</Button>
+              ><Play /> Start workout</Button>
               <Button size="sm" variant="outline" onClick={() => setPreviewId(todayScheduled.id)} className="plan-card-preview min-h-11 border-white/12 bg-black/25 px-3 text-white hover:bg-white/8">Preview</Button>
               <Button size="sm" variant="ghost" aria-label={`Skip ${todayScheduled.name}`} onClick={() => onSkipPlan(todayScheduled.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
               {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${todayScheduled.name}`} onClick={() => setPendingPlanDelete({ id: todayScheduled.id, name: todayScheduled.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
@@ -1869,6 +1876,9 @@ export function TodayView({
           )}
           {primaryEvent && (() => {
             const days = Math.round((Date.parse(`${primaryEvent.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000);
+            const targetLabel = days <= 180
+              ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(`${primaryEvent.date}T12:00:00`))
+              : formatDate(primaryEvent.date);
             return (
               <button
                 type="button"
@@ -1880,7 +1890,7 @@ export function TodayView({
                   {days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`}
                 </strong>
                 <span className="mt-0.5 text-xs font-semibold text-[var(--lime)]">
-                  {formatDate(primaryEvent.date)} target
+                  {targetLabel} target
                 </span>
               </button>
             );

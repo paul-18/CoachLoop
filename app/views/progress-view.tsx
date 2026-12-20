@@ -62,8 +62,28 @@ function StrengthCoverageCard({
   return <section className="progress-panel coverage-panel">
     <div className="coverage-heading"><div><p className="eyebrow">Last 7 days</p><h2>Strength coverage</h2></div><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; bronze through pale gold means more completed set credit"><span>Less</span><div className="coverage-swatches">{COVERAGE_LEVELS.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} effective sets`} />)}</div><span>More</span></div></div>
     <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><Suspense fallback={<div className="coverage-body-map-skeleton flex items-center justify-center" role="status" aria-label="Loading muscle map"><svg viewBox="0 0 120 120" className="h-24 w-24 opacity-25" aria-hidden="true"><circle cx="60" cy="22" r="10" fill="currentColor" /><rect x="42" y="36" width="36" height="40" rx="10" fill="currentColor" /><rect x="44" y="79" width="13" height="32" rx="6" fill="currentColor" /><rect x="63" y="79" width="13" height="32" rx="6" fill="currentColor" /></svg></div>}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
-    {active ? <><div className="coverage-detail"><div><span className="coverage-selected-label">Selected muscle</span><h3>{active.muscle}</h3><p>{active.days} training day{active.days === 1 ? "" : "s"}</p></div><strong>{active.effectiveSets % 1 ? active.effectiveSets.toFixed(1) : active.effectiveSets}<small> effective sets</small></strong></div>
-    <details className="coverage-method"><summary>Where {active.muscle.toLowerCase()} credit came from</summary>{sources.length ? <div className="mt-2 space-y-1">{sources.map((item) => <p key={item.id} className="text-xs text-white/50">{formatDate(item.date)} · {item.exercise} · {item.sets} {item.sets === 1 ? "set" : "sets"} = {item.effective} credited</p>)}</div> : <p>No completed working sets were counted this week.</p>}</details></> : <p className="coverage-scale-note">Tap a muscle to see its effective sets and contributing exercises.</p>}
+    {active ? (
+      <>
+        <div className="coverage-detail">
+          <div>
+            <span className="coverage-selected-label">Selected muscle</span>
+            <h3>{active.muscle}</h3>
+            <p>{active.days} training day{active.days === 1 ? "" : "s"}</p>
+          </div>
+          <strong>{active.effectiveSets % 1 ? active.effectiveSets.toFixed(1) : active.effectiveSets}<small> effective sets</small></strong>
+        </div>
+        {sources.length > 0 && (
+          <details className="coverage-method">
+            <summary>Sources ({sources.length})</summary>
+            <div className="mt-2 space-y-1">
+              {sources.map((item) => (
+                <p key={item.id} className="text-xs text-white/50">{formatDate(item.date)} · {item.exercise} · {item.sets} {item.sets === 1 ? "set" : "sets"} = {item.effective} credited</p>
+              ))}
+            </div>
+          </details>
+        )}
+      </>
+    ) : <p className="coverage-scale-note">Tap a muscle to see its effective sets and contributing exercises.</p>}
     {unmappedExercises.length > 0 && onSaveMuscleMapping && (
       <div className="coverage-unmapped" aria-label="Unmapped exercises">
         <p className="coverage-unmapped-title">Unmapped exercises ({unmappedExercises.length}) · tap to assign muscles</p>
@@ -77,8 +97,24 @@ function StrengthCoverageCard({
         </div>
       </div>
     )}
-    <details className="coverage-list-disclosure"><summary>View all muscle totals</summary><div className="coverage-list">{coverage.map((entry) => <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}><i style={{ background: coverageColor(entry) }} /><span>{entry.muscle}</span><em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em></button>)}</div></details>
-    <details className="coverage-method"><summary>How exercises are matched</summary><p>Uses built-in movement rules and your custom mappings (Progress or Settings). Completed working sets add 1 set to primary muscles and 0.5 to secondary; warm-ups and cardio are excluded.{unmappedExercises.length ? ` Unmapped: ${unmappedExercises.join(", ")}.` : ""}</p></details>
+    <details className="coverage-details-drawer" data-v162="coverage-details-drawer">
+      <summary>
+        <span>All muscles &amp; how sets count</span>
+        <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
+      </summary>
+      <div className="coverage-list">
+        {coverage.map((entry) => (
+          <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}>
+            <i style={{ background: coverageColor(entry) }} />
+            <span>{entry.muscle}</span>
+            <em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em>
+          </button>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-white/55">
+        Uses built-in movement rules and your custom mappings (Progress or Settings). Completed working sets add 1 set to primary muscles and 0.5 to secondary; warm-ups and cardio are excluded.{unmappedExercises.length ? ` Unmapped: ${unmappedExercises.join(", ")}.` : ""}
+      </p>
+    </details>
     {onSaveMuscleMapping && (
       <MuscleMappingDialog
         exerciseName={mappingExercise}

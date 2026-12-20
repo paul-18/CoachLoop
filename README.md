@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v161**. GitHub Pages publishes from `main` after the release workflow passes. See the [v161 release notes](docs/releases/V161-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v162**. GitHub Pages publishes from `main` after the release workflow passes. See the [v162 release notes](docs/releases/V162-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v162**: iPhone 17 live-walkthrough polish — centered top toast pill, Strength Coverage `var(--lime)` accent + single `All muscles & how sets count` drawer, compact `SavedPlanPreview` action row, `Start workout` hero CTA + near-term event short dates + dismissible `Last imported plan` bar, wider Mobility drill column (without Contact AutoFill), 1-line exercise progress + `Last:` pill, `eff` abbreviation, and side-by-side `Effort` / `Note` footer (`app/views/progress-view.tsx`, `app/views/today-view.tsx`, `app/views/workout-editor.tsx`, `app/globals.css`). See [v162 update notes](docs/releases/V162-UPDATE-NOTES.md).
 
 - **v161**: Today Snapshot (Option C: Bodyweight + Event glance tiles, `Recent session` card, unified `1/5 goal` copy, quiet empty Templates button), top-center single-pill toasts (`visibleToasts={1}`) + remaining `toast.dismiss` cleanup (`D4`), mid-workout offline indicator (`D1`), 2-col deduplicated `QuickActivityReview` (`D2`, `P4`), and `WorkoutEditor` compact header / inline `Last: … ▸` pill / Circuit `Back to simple` toggle (`D3`, `P1`, `P2`). See [v161 update notes](docs/releases/V161-UPDATE-NOTES.md).
 

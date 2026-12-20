@@ -54,6 +54,8 @@ function compactHeaderProgress(text: string): string {
   return text
     .replace(/\bworking\b/g, "sets")
     .replace(/\bwarm-up done\b/g, "WU")
+    .replace(/\befforts\b/g, "eff")
+    .replace(/\beffort\b/g, "eff")
     .replace(/\bactivities\b/g, "act")
     .replace(/\bactivity\b/g, "act");
 }
@@ -821,15 +823,15 @@ function ExerciseEditor({
               ))}
             </div>
           )}
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80">{exerciseProgressCopy(exercise.sets)}</span>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
             {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
             {recentHistory.length > 0 ? (
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
                 aria-label={recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
               >
                 <span>{previous ? `Last: ${previous}` : recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</span>
                 <span aria-hidden="true">▸</span>
@@ -1137,18 +1139,20 @@ function ExerciseEditor({
             )}
           </div>
         </div>
-        <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
-        <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
-          value={exercise.notes}
-          onChange={(event) => {
-            const next = { ...latestExercise.current, notes: event.target.value, updatedAt: new Date().toISOString() };
-            latestExercise.current = next;
-            onChange(next);
-          }}
-          placeholder="Your personal note — what you changed or how it felt…"
-          aria-label="Your exercise notes"
-          className="border-white/7 bg-black/15 text-sm"
-        /></details>
+        <div className="exercise-footer-disclosures">
+          <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
+          <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
+            value={exercise.notes}
+            onChange={(event) => {
+              const next = { ...latestExercise.current, notes: event.target.value, updatedAt: new Date().toISOString() };
+              latestExercise.current = next;
+              onChange(next);
+            }}
+            placeholder="Your personal note — what you changed or how it felt…"
+            aria-label="Your exercise notes"
+            className="border-white/7 bg-black/15 text-sm"
+          /></details>
+        </div>
       </CardContent>
     </Card>
   );
@@ -2674,15 +2678,19 @@ function CardioEditor({
             {activity.mobilityMoves.length ? (
               <div className="mobility-editor-list divide-y divide-white/8 overflow-hidden rounded-lg border border-white/8 bg-black/15">
                 {activity.mobilityMoves.map((move, index) => (
-                  <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_auto] items-center gap-1 px-2 py-0.5">
+                  <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1.75fr)_minmax(76px,0.75fr)_auto] items-center gap-1 px-2 py-0.5">
                     <Input
-                      aria-label={`Move ${index + 1} name`}
+                      name={`mobility-drill-${index}`}
+                      autoComplete="off"
+                      aria-label={`Mobility drill ${index + 1}`}
                       value={move.name}
                       placeholder="Stretch / drill"
                       onChange={(e) => update({ mobilityMoves: activityRef.current.mobilityMoves.map((m) => m.id === move.id ? { ...m, name: e.target.value } : m) })}
                       className="h-8 border-0 bg-transparent px-1 py-0.5 text-xs shadow-none sm:text-xs"
                     />
                     <Input
+                      name={`mobility-dose-${index}`}
+                      autoComplete="off"
                       aria-label={`Move ${index + 1} prescription`}
                       value={move.prescription}
                       placeholder="2 × 30s"
@@ -3186,7 +3194,7 @@ export function WorkoutEditor({
                 : null}
           </p>
         </div>
-        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
+        <div className="workout-header-actions flex shrink-0 items-center gap-0.5"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-1.5 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-1.5 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
         <div className="workout-header-progress-bar" style={{ width: `${headerCompletionPct}%` }} aria-hidden="true" />
       </header>
 

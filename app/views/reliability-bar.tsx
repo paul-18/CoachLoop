@@ -1,4 +1,4 @@
-import { WifiOff } from "lucide-react";
+import { WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function OfflineStatusPill() {
@@ -17,6 +17,16 @@ export function OfflineStatusPill() {
 }
 
 /** "Last imported plan" bar with an Undo action. */
-export function ReliabilityBar({ disabled, onUndo }: { disabled?: boolean; onUndo: () => void }) {
-  return <div className="reliability-bar"><span>Last imported plan</span><Button size="sm" variant="outline" disabled={disabled} onClick={onUndo}>Undo import</Button></div>;
+export function ReliabilityBar({ disabled, onUndo, onDismiss }: { disabled?: boolean; onUndo: () => void; onDismiss?: () => void }) {
+  return (
+    <div className="reliability-bar">
+      <span>Last imported plan</span>
+      <Button size="sm" variant="outline" disabled={disabled} onClick={onUndo}>Undo import</Button>
+      {onDismiss && (
+        <Button type="button" size="icon-sm" variant="ghost" aria-label="Dismiss last imported plan bar" onClick={onDismiss} className="ml-auto min-h-10 min-w-10 text-white/60 hover:text-white">
+          <X className="size-4" />
+        </Button>
+      )}
+    </div>
+  );
 }
