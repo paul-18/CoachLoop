@@ -7,6 +7,20 @@ import { localDate, uid, type BodyweightEntry, type Unit, type TrainingState, ty
 import { formatDate } from "../views/shared";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 
+export function restoreDeletedBodyweight(
+  entries: readonly BodyweightEntry[],
+  deletedEntry: BodyweightEntry,
+  now = new Date().toISOString(),
+): { entries: BodyweightEntry[]; restored: boolean } {
+  if (entries.some((item) => item.date === deletedEntry.date || item.id === deletedEntry.id)) {
+    return { entries: [...entries], restored: false };
+  }
+  return {
+    entries: [...entries, { ...deletedEntry, updatedAt: now }],
+    restored: true,
+  };
+}
+
 export function useProgressActions({ setState, demoActive = false }: Pick<ReturnType<typeof useTrainingPersistence>, "setState"> & { demoActive?: boolean }) {
   const demoActiveRef = useRef(demoActive);
   demoActiveRef.current = demoActive;
@@ -40,13 +54,17 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
             toast.info("Demo session changed — Undo is no longer available");
             return;
           }
-          setState((current) => ({
-            ...current,
-            bodyweightEntries: [
-              ...current.bodyweightEntries.filter((item) => item.id !== entry.id && item.date !== entry.date),
-              { ...entry, updatedAt: new Date().toISOString() },
-            ],
-          }));
+          let keptNewer = false;
+          setState((current) => {
+            const result = restoreDeletedBodyweight(current.bodyweightEntries, entry);
+            keptNewer = !result.restored;
+            return result.restored
+              ? { ...current, bodyweightEntries: result.entries }
+              : current;
+          });
+          if (keptNewer) {
+            toast.info(`Kept the newer bodyweight entry for ${formatDate(entry.date)}`);
+          }
         },
       },
     });
