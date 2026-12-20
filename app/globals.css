@@ -123,7 +123,8 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
   .action-grid .action-icon svg { width: 17px; height: 17px; }
   .action-grid .primary-action strong, .action-grid .secondary-action strong { font-size: .78rem; line-height: 1.2; }
   .action-grid .primary-action small, .action-grid .secondary-action small, .action-grid .primary-action > svg:last-child { display: none; }
-  .quick-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .quick-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .quick-grid::-webkit-scrollbar { display: none; }
   .quick-grid button { flex: 0 0 auto; min-width: 82px; min-height: 44px; flex-direction: row; padding: 0 12px; border-radius: 999px; gap: 6px; white-space: nowrap; }
   .quick-grid svg { width: 17px; height: 17px; flex: 0 0 17px; }
 }

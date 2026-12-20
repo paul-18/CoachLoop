@@ -1,5 +1,9 @@
 # Changelog
 
+## v155 — release
+
+- **Today & Progress Polish**: Removed the visible `Streak rule:` text below Today's weekly summary, restored horizontal swipe scrolling on mobile `.quick-grid` quick-log pills, and simplified `Last 7 days` headings on Progress by dropping `(rolling)`.
+
 ## v154 — release
 
 - **Phase 1 — Correctness & Data-Trust Hardening (Steps 1–19)**:

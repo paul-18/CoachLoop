@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v154**. GitHub Pages publishes from `main` after the release workflow passes. See the [v154 release notes](docs/releases/V154-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v155**. GitHub Pages publishes from `main` after the release workflow passes. See the [v155 release notes](docs/releases/V155-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v155**: Today & Progress polish — removed visible streak-rule caption from Today, restored horizontal swipe scrolling on mobile Quick-log pills, and simplified `Last 7 days` labels. See [v155 update notes](docs/releases/V155-UPDATE-NOTES.md).
 
 - **v154**: 3-Audit Master Hardening & Gym Ergonomics — **Phase 1 (Steps 1–19)** fixes Progress Calendar default, CoachDialog section toggles, `futureSchedule` gating, 3-state Coach readiness/draft expiry/cleanup, quick-copy `lastCoachBriefAt` + `since` sync, multi-day profile copy, hybrid `SessionReceiptCard`, deterministic `latestCompletedWorkout`, local-day backup reminder, item-level cardio restore-merge, warm-up done/total counts, honest FITLOG v3 actuals, 3 Weekly empty states + no-distance runs, and live `OfflineStatusPill`; **Phase 2 (Steps 20–29)** adds superset auto-rest deferral + next-set weight/reps preview, compact active superset layout, reachable `>=44px` Bodyweight Undo toast, blank add-exercise everywhere, `All sports` quick-log + `Show HYROX simulation on Today` toggle, `>=44px` touch targets + landscape compaction, `This week (Mon–Sun)` vs `Last 7 days (rolling)` + `Run` naming, Today hierarchy, `Training constraints` Settings home, and trimmed `FirstSteps` onboarding. See [v154 update notes](docs/releases/V154-UPDATE-NOTES.md).
 

@@ -10,7 +10,7 @@ import { canSerializeFitlogV3, parseFitlog, workoutToFitlogV3 } from "../app/int
 import { trainingCsvRows } from "../app/interchange/training-csv";
 
 test("v151: APP_RELEASE is v151", () => {
-  assert.equal(APP_RELEASE, "v154");
+  assert.equal(APP_RELEASE, "v155");
 });
 
 test("v151 M22: workoutToFitlogV3 round-trips strength, supersets, segmented run, mobility, force, and coachNotes", () => {
@@ -151,7 +151,7 @@ test("v151: Coach preview pre blocks enforce vertical-only scroll and wrapping",
   assert.match(todayView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{prompt\}/);
 });
 
-test("v155 Step 16: workoutToFitlogV3 prefers actuals on completed workouts, never fabricates reps or load, and preserves cardio metadata", () => {
+test("v156 Step 16: workoutToFitlogV3 prefers actuals on completed workouts, never fabricates reps or load, and preserves cardio metadata", () => {
   const completed = makeWorkout("lb", 90, "Completed Probe");
   completed.status = "completed";
   completed.date = "2026-12-10";

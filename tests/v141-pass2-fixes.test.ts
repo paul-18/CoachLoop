@@ -7,7 +7,7 @@ import { moveSegmentBlock } from "../app/domain/activity-segments";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v154");
+  assert.equal(APP_RELEASE, "v155");
 });
 
 test("v149 Pass 2: buildCoachPrompt template mode avoids contradicting single-workout rule below", () => {
