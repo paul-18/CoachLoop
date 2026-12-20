@@ -28,7 +28,7 @@ import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { strengthComparisons, strengthProfile } from "../domain/strength-profile";
 import { exerciseHistoryFor } from "../domain/exercise-history";
 
-import { DEFAULT_PROGRESS_SECTIONS } from "../domain/display-preferences";
+import { DEFAULT_PROGRESS_SECTIONS, PROGRESS_SECTION_OPTIONS, type ProgressSection } from "../domain/display-preferences";
 import { weeklyCards } from "../domain/weekly-cards";
 import { bodyweightTrendSeries } from "../domain/progress-trends";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
@@ -159,23 +159,34 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
+export type ProgressTabId = "all" | "weekly" | "strength" | "body" | "calendar";
+
+export function progressTabAllowsSection(tab: ProgressTabId, section: ProgressSection): boolean {
+  if (tab === "all") return true;
+  if (tab === "weekly") return section === "weekly" || section === "monthly";
+  if (tab === "strength") return section === "coverage" || section === "balance" || section === "trends" || section === "benchmarks";
+  if (tab === "body") return section === "bodyweight" || section === "waist";
+  if (tab === "calendar") return section === "calendar" || section === "activities";
+  return true;
+}
+
+export function hasVisibleSectionsForProgressTab(
+  visibleSections: readonly ProgressSection[],
+  tab: ProgressTabId,
+): boolean {
+  return PROGRESS_SECTION_OPTIONS.some((option) => visibleSections.includes(option.id) && progressTabAllowsSection(tab, option.id));
+}
+
 export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
-  const show = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => visible.includes(section);
+  const show = (section: ProgressSection) => visible.includes(section);
   const today = useLocalDay();
-  const [progressTab, setProgressTab] = useState<"all" | "weekly" | "strength" | "body" | "calendar">("all");
-  const tabAllows = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => {
-    if (progressTab === "all") return true;
-    if (progressTab === "weekly") return section === "weekly" || section === "monthly";
-    if (progressTab === "strength") return section === "coverage" || section === "balance" || section === "trends" || section === "benchmarks";
-    if (progressTab === "body") return section === "bodyweight" || section === "waist";
-    if (progressTab === "calendar") return section === "calendar" || section === "activities";
-    return true;
-  };
-  const showSection = (section: (typeof DEFAULT_PROGRESS_SECTIONS)[number]) => show(section) && tabAllows(section);
-  const tabHasVisibleSections = progressTab === "all" || DEFAULT_PROGRESS_SECTIONS.some((s) => show(s) && tabAllows(s));
+  const [progressTab, setProgressTab] = useState<ProgressTabId>("all");
+  const tabAllows = (section: ProgressSection) => progressTabAllowsSection(progressTab, section);
+  const showSection = (section: ProgressSection) => show(section) && tabAllows(section);
+  const tabHasVisibleSections = hasVisibleSectionsForProgressTab(visible, progressTab);
   const bwTrend = useMemo(
     () => bodyweightTrendSeries(state.bodyweightEntries.filter((entry) => entry.date <= today), state.settings.defaultUnit),
     [state.bodyweightEntries, state.settings.defaultUnit, today],
