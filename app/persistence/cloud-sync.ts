@@ -40,8 +40,38 @@ const mergeExercise = (left: ExerciseBlock, right: ExerciseBlock): ExerciseBlock
   return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: mergeById<TrainingSet>(left.sets, right.sets).filter((set) => !deletedSets.has(set.id)) };
 };
 
-const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry =>
-  timestampValue(right.updatedAt) >= timestampValue(left.updatedAt) ? right : left;
+const mergeOptionalById = <T extends { id: string; updatedAt?: string }>(
+  left: T[] | undefined,
+  right: T[] | undefined,
+  leftParentUpdatedAt?: string,
+  rightParentUpdatedAt?: string,
+): T[] | undefined => {
+  if (left === undefined && right === undefined) return undefined;
+  const items = new Map<string, { item: T; ts: number }>();
+  const ingest = (list: T[] | undefined, parentUpdatedAt?: string) => {
+    for (const item of list ?? []) {
+      const ts = timestampValue(item.updatedAt ?? parentUpdatedAt);
+      const current = items.get(item.id);
+      if (!current || ts >= current.ts) items.set(item.id, { item, ts });
+    }
+  };
+  ingest(left, leftParentUpdatedAt);
+  ingest(right, rightParentUpdatedAt);
+  return [...items.values()].map((entry) => entry.item);
+};
+
+const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry => {
+  const newer = timestampValue(right.updatedAt) >= timestampValue(left.updatedAt) ? right : left;
+  const segments = mergeOptionalById(left.segments, right.segments, left.updatedAt, right.updatedAt);
+  const efforts = mergeOptionalById(left.efforts, right.efforts, left.updatedAt, right.updatedAt);
+  const mobilityMoves = mergeOptionalById(left.mobilityMoves, right.mobilityMoves, left.updatedAt, right.updatedAt) ?? [];
+  return {
+    ...newer,
+    ...(segments !== undefined ? { segments } : {}),
+    ...(efforts !== undefined ? { efforts } : {}),
+    mobilityMoves,
+  };
+};
 
 const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSession => {
   const newer = timestampValue(workoutTime(right)) >= timestampValue(workoutTime(left)) ? right : left;

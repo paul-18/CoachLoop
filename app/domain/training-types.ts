@@ -9,6 +9,7 @@ export interface MobilityMove {
   id: string;
   name: string;
   prescription: string;
+  updatedAt?: string;
 }
 
 export type WorkoutStatus = "planned" | "active" | "completed" | "skipped";
@@ -76,6 +77,7 @@ export interface ActivityEffort {
   plannedLoad: number | null;
   actualLoad: number | null;
   completed: boolean;
+  updatedAt?: string;
 }
 
 export type PartStatus = "completed" | "modified" | "skipped" | "unknown";
@@ -91,6 +93,7 @@ export interface ActivitySegment {
   status: PartStatus;
   groupId?: string;
   iteration?: number;
+  updatedAt?: string;
 }
 
 export interface CardioEntry {

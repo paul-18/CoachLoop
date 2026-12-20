@@ -2250,12 +2250,41 @@ function CardioEditor({
   const showPerformanceDetails = ["run", "ruck", "hike", "walk", "bike", "swim", "row"].includes(activity.activityType);
   const activityRef = useRef(activity);
   activityRef.current = activity;
-  const update = (changes: Partial<CardioEntry>, changesActual = false) => onChange({
-    ...activityRef.current,
-    ...changes,
-    completedAsPlanned: "completedAsPlanned" in changes ? Boolean(changes.completedAsPlanned) : changesActual ? false : activityRef.current.completedAsPlanned,
-    updatedAt: new Date().toISOString(),
-  });
+  const stampNestedList = <T extends { id: string; updatedAt?: string }>(
+    prev: T[] | undefined,
+    next: T[] | undefined,
+    now: string,
+  ): T[] | undefined => {
+    if (next === undefined) return undefined;
+    const prevById = new Map((prev ?? []).map((item) => [item.id, item]));
+    return next.map((item) => {
+      const before = prevById.get(item.id);
+      if (!before) return { ...item, updatedAt: item.updatedAt ?? now };
+      const keys = new Set([...Object.keys(before), ...Object.keys(item)]);
+      let changed = false;
+      for (const k of keys) {
+        if (k === "updatedAt") continue;
+        if ((before as Record<string, unknown>)[k] !== (item as Record<string, unknown>)[k]) {
+          changed = true;
+          break;
+        }
+      }
+      return changed ? { ...item, updatedAt: now } : item;
+    });
+  };
+  const update = (changes: Partial<CardioEntry>, changesActual = false) => {
+    const now = new Date().toISOString();
+    const stamped: Partial<CardioEntry> = { ...changes };
+    if ("segments" in changes) stamped.segments = stampNestedList(activityRef.current.segments, changes.segments, now);
+    if ("efforts" in changes) stamped.efforts = stampNestedList(activityRef.current.efforts, changes.efforts, now);
+    if ("mobilityMoves" in changes) stamped.mobilityMoves = stampNestedList(activityRef.current.mobilityMoves, changes.mobilityMoves, now) ?? [];
+    return onChange({
+      ...activityRef.current,
+      ...stamped,
+      completedAsPlanned: "completedAsPlanned" in changes ? Boolean(changes.completedAsPlanned) : changesActual ? false : activityRef.current.completedAsPlanned,
+      updatedAt: now,
+    });
+  };
   const postSessionNoSegments = ["yoga", "grappling", "soccer", "water_polo"].includes(activity.activityType) && !activity.segments?.length;
   const mobilitySessionCard = activity.activityType === "mobility" && style === "routine";
   const canAddIntervals = ["run", "walk", "hike", "ruck", "bike", "row", "swim", "circuit", "other"].includes(activity.activityType) && style !== "efforts";

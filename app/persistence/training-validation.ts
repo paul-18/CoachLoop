@@ -43,11 +43,11 @@ const exerciseSchema = z.object({
   coachNotes: noteText, sets: z.array(setSchema).max(500), deletedSetIds: stringArray.optional(),
   updatedAt: timestamp, substitutedFor: shortText.optional(), substitutedForId: identifier.optional(), substitutionReason: z.enum(["gym_busy", "plan_change"]).optional(), supersetId: identifier.optional(),
 }).passthrough();
-const moveSchema = z.object({ id: identifier, name: shortText, prescription: shortText }).passthrough();
+const moveSchema = z.object({ id: identifier, name: shortText, prescription: shortText, updatedAt: timestamp.optional() }).passthrough();
 const effortSchema = z.object({
   id: identifier, plannedDistanceM: distanceMNumber, actualDistanceM: distanceMNumber,
   plannedDurationSec: durationSecNumber, actualDurationSec: durationSecNumber,
-  plannedLoad: loadNumber, actualLoad: loadNumber, completed: z.boolean(),
+  plannedLoad: loadNumber, actualLoad: loadNumber, completed: z.boolean(), updatedAt: timestamp.optional(),
 }).passthrough();
 const activitySegmentSchema = z.object({
   id: identifier,
@@ -57,6 +57,7 @@ const activitySegmentSchema = z.object({
   label: shortText.optional(),
   status: z.enum(["completed", "modified", "skipped", "unknown"]),
   groupId: identifier.optional(), iteration: z.number().int().min(1).max(50).optional(),
+  updatedAt: timestamp.optional(),
 }).passthrough().refine(segment => (segment.groupId === undefined) === (segment.iteration === undefined), "Repeated segments must include both groupId and iteration");
 const activitySchema = z.object({
   id: identifier, name: shortText,
