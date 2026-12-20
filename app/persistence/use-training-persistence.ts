@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ZodError } from "zod";
 import { toast } from "sonner";
+import { COACH_DRAFT_STORAGE_KEY } from "../domain/coach-draft";
 import { defaultState, type TrainingState } from "../domain/training-types";
 import { buildDemoState, projectDemoUpdate } from "../domain/demo-session";
 import { restoredState, type RestoreMode } from "./backup-tools";
@@ -10,6 +11,27 @@ import { prepareLoadedState } from "./migrations";
 import { resolveFieldConflict } from "./field-conflicts";
 import { validateLocalState, validateSyncedState, validatedState, validateStateEdit, type ValidatedState } from "./training-validation";
 import { loadTrainingState, resetTrainingData, saveSnapshot, saveValidatedState, clearQueuedState } from "./training-storage";
+
+export function clearDeviceSessionStorage(
+  storage: Pick<Storage, "removeItem"> & { key?: (i: number) => string | null; length?: number },
+  { includeRest = false }: { includeRest?: boolean } = {},
+) {
+  try {
+    storage.removeItem(COACH_DRAFT_STORAGE_KEY);
+    const keys = typeof Object.keys === "function" ? Object.keys(storage) : [];
+    for (const key of keys) {
+      if (key.startsWith("coach-loop-position-")) storage.removeItem(key);
+      if (includeRest && key.startsWith("coach-loop-rest-")) storage.removeItem(key);
+    }
+    if (includeRest) {
+      storage.removeItem("coach-loop-backup-nudge-until");
+      storage.removeItem("coach-loop-bodyweight-nudge");
+      storage.removeItem("coach-loop-progress");
+    }
+  } catch {
+    /* Optional browser preferences. */
+  }
+}
 
 /** GitHub Pages edition: local IndexedDB only. Backups are exported in Settings. */
 export function useTrainingPersistence() {
@@ -165,27 +187,23 @@ export function useTrainingPersistence() {
   }, [ready, localSaveStatus]);
 
   const resetAll = async () => {
-    if (demoRef.current) { toast.error("Exit demo before erasing the log"); return; }
-    if (operation.current) return;
+    if (demoRef.current) { toast.error("Exit demo before erasing the log"); return false; }
+    if (operation.current) return false;
     pendingUpdatesRef.current = [];
     operation.current = true; exclusiveOperation.current = true; setBusy(true);
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
       try {
-        localStorage.removeItem("coach-loop-backup-nudge-until");
-        localStorage.removeItem("coach-loop-bodyweight-nudge");
-        localStorage.removeItem("coach-loop-progress");
-        for (const key of Object.keys(localStorage)) {
-          if (key.startsWith("coach-loop-rest-")) localStorage.removeItem(key);
-        }
+        clearDeviceSessionStorage(localStorage, { includeRest: true });
         sessionStorage.removeItem("coach-loop-history-view");
       } catch { /* Optional browser preferences. */ }
       lastPersistedStateRef.current = cleared;
       dirtyRef.current = false;
       latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
       toast.success("This device's log was erased. One recovery copy of the previous log was kept");
-    } catch { toast.error("Reset failed; your local log was retained"); }
+      return true;
+    } catch { toast.error("Reset failed; your local log was retained"); return false; }
     finally { operation.current = false; exclusiveOperation.current = false; setBusy(false); }
   };
   const flushLatest = async () => {
@@ -281,6 +299,9 @@ export function useTrainingPersistence() {
       await saveSnapshot(latestStateRef.current, "before-restore");
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
       await saveValidatedState(next);
+      if (mode === "replace") {
+        try { clearDeviceSessionStorage(localStorage, { includeRest: false }); } catch { /* Optional browser preferences. */ }
+      }
       lastPersistedStateRef.current = next;
       dirtyRef.current = false;
       latestStateRef.current = next;

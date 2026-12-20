@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
+import { clearCoachDraft, COACH_DRAFT_STORAGE_KEY, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { localDate } from "../domain/training-types";
 import { useTrainingPersistence } from "../persistence/use-training-persistence";
 import { useOfflineStatus } from "../pwa/use-offline-status";
@@ -63,6 +63,11 @@ export function useShellModel() {
       ? { ...defaultCoachDraft(today), energy: null, sleep: null, soreness: null, restrictions: null, schedule: null }
       : clearCoachDraft(today, undefined, current));
   }, [demoActive]);
+  const purgeCoachDraft = useCallback(() => {
+    const today = localDate();
+    try { localStorage.removeItem(COACH_DRAFT_STORAGE_KEY); } catch { /* Ignore storage errors. */ }
+    setCoachDraft(defaultCoachDraft(today));
+  }, []);
   const canRestart = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     canRestart.current = () => !persistence.busy && !persistence.committing && !workouts.workoutOpen && !persistence.latestStateRef.current.workouts.some(w => w.status === "active") && !workouts.importOpen && !workouts.hyroxOpen && !workouts.coachOpen && !workouts.skipWorkout && !document.querySelector('[role="dialog"], [role="alertdialog"]') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
@@ -88,6 +93,6 @@ export function useShellModel() {
     try { await offline.applyUpdate(flushLatest, () => canRestart.current()); }
     catch (error) { setUpdating(false); throw error; }
   };
-  return { persistence, navigation, workouts, progress, offline, updating, restart, onApplyUpdate, coachDraft, updateCoachDraft, resetCoachDraft };
+  return { persistence, navigation, workouts, progress, offline, updating, restart, onApplyUpdate, coachDraft, updateCoachDraft, resetCoachDraft, purgeCoachDraft };
 }
 export type ShellModel = ReturnType<typeof useShellModel>;
