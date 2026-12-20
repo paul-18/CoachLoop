@@ -62,24 +62,31 @@ export function SessionReceiptCard({
   const volume = workoutLiftingVolume(workout, unit);
   const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
   const isHyrox = Boolean(workout.hyrox);
-  const isCardioOnly = !isHyrox && workout.exercises.length === 0 && workout.cardio.length > 0;
   const completedCardio = workout.cardio.filter((c) => c.completed && !c.skipped);
+  const showCardioSummary = !isHyrox && completedSets === 0 && completedCardio.length > 0;
+  const hasMixedCardio = !isHyrox && completedSets > 0 && completedCardio.length > 0;
   const cardioMin = completedCardio.reduce((sum, c) => sum + (performedDuration(c) ?? 0), 0);
   const cardioKm = completedCardio.reduce((sum, c) => sum + (performedDistance(c) ?? 0), 0);
   const hyroxDone = workout.hyrox ? workout.hyrox.segments.filter((s) => s.splitMs !== null).length : 0;
 
   const tile1 = isHyrox
     ? { label: "Total", value: hyroxTime(hyroxTotal(workout.hyrox!)) }
-    : isCardioOnly
+    : showCardioSummary
       ? { label: "Duration", value: cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : "Logged" }
       : { label: "Volume", value: `${Math.round(volume.volume).toLocaleString()} ${unit}` };
   const tile2 = isHyrox
     ? { label: "Segments", value: `${hyroxDone}/${workout.hyrox!.segments.length} done` }
-    : isCardioOnly
+    : showCardioSummary
       ? cardioKm > 0
         ? { label: "Distance", value: `${formatMeasure(cardioKm)} km` }
         : { label: "Activities", value: `${completedCardio.length} done` }
       : { label: "Sets", value: `${completedSets} done` };
+  const mixedCardioSummary = [
+    cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : null,
+    cardioKm > 0 ? `${formatMeasure(cardioKm)} km` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ") || `${completedCardio.length} ${completedCardio.length === 1 ? "activity" : "activities"}`;
 
   return (
     <section
@@ -124,6 +131,12 @@ export function SessionReceiptCard({
             <Flame className="size-3.5" /> {streakWeeks}w
           </strong>
         </div>
+        {hasMixedCardio && (
+          <div className="col-span-2 rounded-xl border border-white/10 bg-black/25 px-3 py-2">
+            <span className="block text-[10px] font-bold uppercase text-white/55">Cardio</span>
+            <strong className="text-sm font-black text-white">{mixedCardioSummary}</strong>
+          </div>
+        )}
       </div>
       {prLabels.length > 0 ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
