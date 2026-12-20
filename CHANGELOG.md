@@ -1,5 +1,11 @@
 # Changelog
 
+## v151 — release
+
+- **Coach Preview Scroll Fix**: Locked Coach `Preview exact text`, manual-copy dialogs, and `.fitlog-example` `<pre>` blocks to vertical-only scrolling (`overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] touch-pan-y`) so long unbroken FITLOG/prompt lines wrap cleanly without horizontal scrolling on iPhone.
+- **M22 — Coach-Cue Export & FITLOG v3 Serializer**: Added `workoutToFitlogV3` and `canSerializeFitlogV3` in `app/interchange/fitlog.ts` (round-tripping strength, supersets, warm-ups, `bodyweight`/added/each/total loads, segmented `REPEAT` blocks, mobility `MOVE`, force `EFFORT`, and session/exercise/activity `coachNotes`); added opt-in `Coach cues` toggle (`coachCues: false` by default) in Coach brief `Included in brief`; added `coach_cues` column to CSV exports; added **Copy FITLOG** in Today's `SavedPlanPreview` and **Copy as FITLOG** in History's `⋯` menu.
+- **Tests & Docs**: Added `tests/v151-m22-and-preview-scroll.test.ts`, Playwright `390×844` Coach preview vertical-scroll check in `e2e/v150-touch-and-landscape.spec.ts`, and `docs/releases/V151-UPDATE-NOTES.md`.
+
 ## v150 — release
 
 - **Data Integrity & High-Severity Fixes**: Guarded `restoreDeletedBodyweight` against clobbering newer same-day readings (`FIX-01`); added per-activity `mergeCardio` with `updatedAt` timestamps so local cardio edits survive `mergeRestoredState` (`A-CAR-1`); removed the HYROX weekly card force-append when the toggle is off (`A-S-1`); updated `backup-reminder.ts` and Settings backup status copy to track edits to previously completed workouts (`UX-06`); added `resolveSessionReceipt` so History edits and deletions update or clear the Session Saved receipt (`FIX-05`).

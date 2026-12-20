@@ -340,7 +340,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v150**. GitHub Pages publishes from `main` after the release workflow passes. See the [v150 release notes](docs/releases/V150-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v151**. GitHub Pages publishes from `main` after the release workflow passes. See the [v151 release notes](docs/releases/V151-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v151**: Coach `Preview exact text` vertical-only scroll fix (wrapped unbroken lines with `overflow-x-hidden` & `touch-pan-y`) + **`M22` Coach-cue export & FITLOG v3 serializer** (`workoutToFitlogV3`, opt-in `Coach cues` toggle in Coach brief, `coach_cues` CSV column, **Copy FITLOG** in Plan Preview, and **Copy as FITLOG** in History). See [v151 update notes](docs/releases/V151-UPDATE-NOTES.md).
 
 - **v150**: Bug-and-trust hardening release — `FIX-01` bodyweight Undo guard, `A-CAR-1` per-activity cardio restore-merge, `A-S-1` HYROX weekly card toggle, `UX-06` backup freshness on edited sessions, `FIX-05` History-synced Session Receipt, `FIX-03`/`FIX-04`/`FIX-08`/`FIX-09`, `UX-04` Demo weighted loadType, `UX-05` blank & rep-range explicit-reps rules, warm-up/label clarity, Coach tab (`FIX-02`, `UX-01` Unspecified 1–10 energy, `UX-02` shared draft, `UX-03` section toggles & exact preview), single primary Today `Start` CTA, future/overdue date transitions, iOS input scroll-jump fix, and `44px` touch / `874×402` landscape clearance (`M22` deferred). See [v150 update notes](docs/releases/V150-UPDATE-NOTES.md).
 
