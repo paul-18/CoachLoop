@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultState, makeWorkout,makeCardio,makeExercise,makeSet} from '../app/training-types';
-import {moveBlockLater,substituteExercise,activityRows,activityTotals,incrementKey,validMeasurementDate} from '../app/training-workflow';
+import {defaultState, makeWorkout,makeCardio,makeExercise,makeSet} from '../app/domain/training-types';
+import {moveBlockLater,substituteExercise,activityRows,activityTotals,incrementKey,validMeasurementDate} from '../app/domain/training-workflow';
 import {mergeTrainingStates} from '../app/persistence/cloud-sync';
-import {workoutToText} from '../app/coach-export';
-import {workoutLiftingVolume} from '../app/training-metrics';
-import {makeHyroxWorkout,hyroxPreset,updateHyrox,comparableHyrox,hyroxTotal} from '../app/hyrox';
+import {workoutToText} from '../app/interchange/coach-export';
+import {workoutLiftingVolume} from '../app/domain/training-metrics';
+import {makeHyroxWorkout,hyroxPreset,updateHyrox,comparableHyrox,hyroxTotal} from '../app/domain/hyrox';
 
 test('reorder preserves logged work and substitution never assigns completed bench sets to a replacement',()=>{
  const w=makeWorkout('lb',120);const e=w.exercises[0];e.name='Bench';e.sets=[makeSet('lb',{actualWeight:175,actualReps:'6',loadType:'weighted',completed:true}),makeSet('lb',{plannedWeight:175,plannedReps:'6',loadType:'weighted'})];

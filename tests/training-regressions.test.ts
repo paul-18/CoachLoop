@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { currentCoachCheckIn, defaultState, makeWorkout, makeSet, makeCardio, localDate, type CoachOptions } from "../app/training-types";
-import { canonicalExerciseName, completedSetValues, completedActivityValues, performedReps, performedWeight, performedDuration, estimatedOneRepMax, formatPerformedSet, strengthRecords, workoutLiftingVolume } from "../app/training-metrics";
-import { buildExerciseTrends, dateInWindow, localDateDaysEarlier } from "../app/training-insights";
+import { currentCoachCheckIn, defaultState, makeWorkout, makeSet, makeCardio, localDate, type CoachOptions } from "../app/domain/training-types";
+import { canonicalExerciseName, completedSetValues, completedActivityValues, performedReps, performedWeight, performedDuration, estimatedOneRepMax, formatPerformedSet, strengthRecords, workoutLiftingVolume } from "../app/domain/training-metrics";
+import { buildExerciseTrends, dateInWindow, localDateDaysEarlier } from "../app/domain/training-insights";
 import { mergeRestoredState, mergeTrainingStates } from "../app/persistence/cloud-sync";
-import { parseFitlog } from "../app/fitlog";
-import { coverageForLastDays, targetForCoverage, activityBreakdownForLastDays, exerciseMappingEntries, normalizeExerciseMuscleOverrides } from "../app/training-coverage";
-import { coverageColor } from "../app/body-coverage-map";
-import { exportCompletedHistory } from "../app/history-export";
-import { buildCoachPrompt, buildQuickTrainingExtract, DEFAULT_COACH_PROFILE } from "../app/coach-export";
-import { FITLOG_V3_INSTRUCTIONS } from "../app/fitlog";
-import { csvCell, neutralizeCsvCell } from "../app/csv-export";
-import { activityRows } from "../app/training-workflow";
+import { parseFitlog } from "../app/interchange/fitlog";
+import { coverageForLastDays, targetForCoverage, activityBreakdownForLastDays, exerciseMappingEntries, normalizeExerciseMuscleOverrides } from "../app/domain/training-coverage";
+import { coverageColor } from "../app/views/body-coverage-map";
+import { exportCompletedHistory } from "../app/interchange/history-export";
+import { buildCoachPrompt, buildQuickTrainingExtract, DEFAULT_COACH_PROFILE } from "../app/interchange/coach-export";
+import { FITLOG_V3_INSTRUCTIONS } from "../app/interchange/fitlog";
+import { csvCell, neutralizeCsvCell } from "../app/interchange/csv-export";
+import { activityRows } from "../app/domain/training-workflow";
 
 test("CSV export neutralizes spreadsheet formulas while preserving normal text", () => {
   assert.equal(neutralizeCsvCell("=HYPERLINK(\"https://example.test\")"), "'=HYPERLINK(\"https://example.test\")");

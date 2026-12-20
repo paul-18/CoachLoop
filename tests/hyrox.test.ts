@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HYROX_DIVISIONS, hyroxPreset, makeHyroxWorkout, hyroxTotal, hyroxCurrentIndex, updateHyrox, correctHyroxSplit, hyroxExport } from "../app/hyrox";
-import { defaultState } from "../app/training-types";
+import { HYROX_DIVISIONS, hyroxPreset, makeHyroxWorkout, hyroxTotal, hyroxCurrentIndex, updateHyrox, correctHyroxSplit, hyroxExport } from "../app/domain/hyrox";
+import { defaultState } from "../app/domain/training-types";
 import { mergeTrainingStates } from "../app/persistence/cloud-sync";
-import { exportCompletedHistory } from "../app/history-export";
-import { workoutToText } from "../app/coach-export";
+import { exportCompletedHistory } from "../app/interchange/history-export";
+import { workoutToText } from "../app/interchange/coach-export";
 
 test("all four singles divisions have the official order, distances, loads and target heights", () => {
   for (const division of Object.keys(HYROX_DIVISIONS) as Array<keyof typeof HYROX_DIVISIONS>) {
