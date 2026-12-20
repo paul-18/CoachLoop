@@ -166,21 +166,21 @@ export function buildDemoState(today = localDate()): TrainingState {
   todayPlan.coachNotes = "Keep 1–2 reps in reserve on pressing before tomorrow's tempo.";
   const planBench = makeExercise("lb", 120, "Barbell Bench Press");
   planBench.sets = [
-    makeSet("lb", { plannedReps: "8", plannedWeight: 95, warmup: true }),
-    makeSet("lb", { plannedReps: "5", plannedWeight: 185, plannedRpe: "8" }),
-    makeSet("lb", { plannedReps: "5", plannedWeight: 185, plannedRpe: "8.5" }),
+    makeSet("lb", { plannedReps: "8", plannedWeight: 95, loadType: "weighted", warmup: true }),
+    makeSet("lb", { plannedReps: "5", plannedWeight: 185, loadType: "weighted", plannedRpe: "8" }),
+    makeSet("lb", { plannedReps: "5", plannedWeight: 185, loadType: "weighted", plannedRpe: "8.5" }),
   ];
   const planRow = makeExercise("lb", 90, "Dumbbell Row");
   planRow.supersetId = todaySupersetId;
   planRow.sets = [
-    makeSet("lb", { plannedReps: "10", plannedWeight: 65, weightMode: "per_hand" }),
-    makeSet("lb", { plannedReps: "10", plannedWeight: 65, weightMode: "per_hand" }),
+    makeSet("lb", { plannedReps: "10", plannedWeight: 65, loadType: "weighted", weightMode: "per_hand" }),
+    makeSet("lb", { plannedReps: "10", plannedWeight: 65, loadType: "weighted", weightMode: "per_hand" }),
   ];
   const planFly = makeExercise("lb", 90, "Rear Delt Fly");
   planFly.supersetId = todaySupersetId;
   planFly.sets = [
-    makeSet("lb", { plannedReps: "15", plannedWeight: 20, weightMode: "per_hand" }),
-    makeSet("lb", { plannedReps: "15", plannedWeight: 20, weightMode: "per_hand" }),
+    makeSet("lb", { plannedReps: "15", plannedWeight: 20, loadType: "weighted", weightMode: "per_hand" }),
+    makeSet("lb", { plannedReps: "15", plannedWeight: 20, loadType: "weighted", weightMode: "per_hand" }),
   ];
   todayPlan.exercises = [planBench, planRow, planFly];
   todayPlan.blockOrder = todayPlan.exercises.map((e) => ({ type: "exercise", id: e.id }));
@@ -191,8 +191,8 @@ export function buildDemoState(today = localDate()): TrainingState {
   upcomingPlan.templateId = tmplLower.id;
   const upcomingSquat = makeExercise("lb", 120, "Back Squat");
   upcomingSquat.sets = [
-    makeSet("lb", { plannedReps: "6", plannedWeight: 205 }),
-    makeSet("lb", { plannedReps: "6", plannedWeight: 205 }),
+    makeSet("lb", { plannedReps: "6", plannedWeight: 205, loadType: "weighted" }),
+    makeSet("lb", { plannedReps: "6", plannedWeight: 205, loadType: "weighted" }),
   ];
   const upcomingCarry = makeCardio("ruck", "Zone 2 Carry");
   upcomingCarry.plannedDurationMin = 30;
@@ -229,8 +229,8 @@ export function buildDemoState(today = localDate()): TrainingState {
     {
       name: "Barbell Row",
       sets: [
-        makeSet("lb", { plannedReps: "8", plannedWeight: 135, skipped: true }),
-        makeSet("lb", { plannedReps: "8", plannedWeight: 135, skipped: true }),
+        makeSet("lb", { plannedReps: "8", plannedWeight: 135, loadType: "weighted", skipped: true }),
+        makeSet("lb", { plannedReps: "8", plannedWeight: 135, loadType: "weighted", skipped: true }),
       ],
     },
     {
