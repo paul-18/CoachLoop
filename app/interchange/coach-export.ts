@@ -372,6 +372,7 @@ export const buildCoachPrompt = (
     return [`- ${item.name}${asOfAttempt.protocol ? ` (${asOfAttempt.protocol})` : ""}: ${asOfAttempt.result ? `${asOfAttempt.result} on ${asOfAttempt.date}` : "no result"}${due ? `; re-test ${due}` : ""}`];
   });
   const sections = { ...DEFAULT_COACH_BRIEF_SECTIONS, ...options.includeSections };
+  const visiblePlanned = sections.futureSchedule ? planned : planned.filter((workout) => workout.date <= today);
   const blockCount = requestedBlockCount(options);
   const opening = options.mode === "new"
     ? (sections.profileAndPrs
@@ -451,10 +452,7 @@ ${fitlogV3Instructions(count)}`;
   return `${opening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}
-
-SAVED PLANS — NOT YET COMPLETED
-${planned.length ? planned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || visiblePlanned.length ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}
 
 ACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED
 ${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}
