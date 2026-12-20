@@ -6,7 +6,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.goto("/");
 
     // Start in Demo mode
-    await page.getByRole("button", { name: /explore a sample log/i }).first().click();
+    await page.getByRole("button", { name: /explore sample log/i }).first().click();
     await expect(page.getByText(/demo mode/i).first()).toBeVisible();
 
     // Navigate to Progress via Calendar or Today bodyweight nudge if visible, and verify Progress bodyweight delete + Exit demo isolation
@@ -25,7 +25,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.setViewportSize({ width: 402, height: 874 });
     await page.goto("/");
 
-    await page.getByRole("button", { name: /explore a sample log/i }).first().click();
+    await page.getByRole("button", { name: /explore sample log/i }).first().click();
     await page.getByRole("tab", { name: "Coach" }).click();
     await page.getByRole("button", { name: /paste or save workout/i }).click();
     await page.getByRole("button", { name: /load a safe example/i }).click();

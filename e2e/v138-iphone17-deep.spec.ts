@@ -93,6 +93,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "false");
 
   // Trigger Rest Timer and check timer controls fit cleanly without horizontal overflow.
+  await page.getByRole("button", { name: "Add exercise" }).click();
   await page.getByLabel(/actual reps/).first().fill("8");
   await page.locator("button.set-check").first().click();
   await expect(page.locator(".rest-timer")).toBeVisible();
