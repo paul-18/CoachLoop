@@ -1537,7 +1537,10 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   }
   .exercise-card [data-slot="card-header"] {
     gap: 0;
-    padding: 8px 4px 8px 8px;
+    padding: 8px 0 8px 8px;
+  }
+  .exercise-title-line .exercise-setup > summary {
+    padding: 0 4px;
   }
   .exercise-card [data-slot="card-header"] .exercise-header-actions button {
     min-width: 44px;
