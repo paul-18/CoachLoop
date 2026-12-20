@@ -341,9 +341,11 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v160**. GitHub Pages publishes from `main` after the release workflow passes. See the [v160 release notes](docs/releases/V160-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v161**. GitHub Pages publishes from `main` after the release workflow passes. See the [v161 release notes](docs/releases/V161-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
 
-- **v160**: Coach quick-energy slider mobile spacing fix so `Unspecified` never overlaps `7d | 14d` at `402px` (`app/views/coach-view.tsx`). See [v160 update notes](docs/releases/V160-UPDATE-NOTES.md).
+- **v161**: Today Snapshot (Option C: Bodyweight + Event glance tiles, `Recent session` card, unified `1/5 goal` copy, quiet empty Templates button), top-center single-pill toasts (`visibleToasts={1}`) + remaining `toast.dismiss` cleanup (`D4`), mid-workout offline indicator (`D1`), 2-col deduplicated `QuickActivityReview` (`D2`, `P4`), and `WorkoutEditor` compact header / inline `Last: … ▸` pill / Circuit `Back to simple` toggle (`D3`, `P1`, `P2`). See [v161 update notes](docs/releases/V161-UPDATE-NOTES.md).
+
+- **v160**: Sleek single-row Coach quick-energy slider (no `Unspecified` clutter) and iPhone 17 standalone workout header safe-area gap fix. See [v160 update notes](docs/releases/V160-UPDATE-NOTES.md).
 
 - **v159**: Regression fixes & cleanup — `Review` header title clearance, `z-index: 100` bottom toasts with modal clearance, synchronous `quickLogActivityId` handoff, `QuickActivityReview` `catch` UI & mobile `Back`, quick-pick chip touch/filter fixes, Circuit `"Station"` & `hasIntervalsVisible` parity, `CoachView` free-text energy safety & `44px` slider targets, `cloud-sync` legacy benchmark preservation, `exerciseComparisons` per-workout deduplication, and dead-code/docs cleanup. See [v159 update notes](docs/releases/V159-UPDATE-NOTES.md).
 

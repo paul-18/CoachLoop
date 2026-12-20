@@ -39,7 +39,7 @@ REST|120
     const back = document.querySelector(".workout-back-btn")!.getBoundingClientRect();
     return { titleWidth: title.width, backWidth: back.width };
   });
-  expect(titleMetrics.backWidth).toBeGreaterThanOrEqual(52);
+  expect(titleMetrics.backWidth).toBeGreaterThanOrEqual(44);
   expect(titleMetrics.backWidth).toBeLessThanOrEqual(112);
   expect(titleMetrics.titleWidth).toBeGreaterThanOrEqual(120);
 

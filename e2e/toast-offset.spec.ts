@@ -37,7 +37,8 @@ test("bottom toasts stay below the Undo-import bar and clear mobile navigation",
     return { toasterTop: tRect.top, toasterBottom: tRect.bottom, barBottom: bRect.bottom, navTop: nRect?.top ?? null };
   });
   expect(geometry).not.toBeNull();
-  expect(geometry!.toasterTop).toBeGreaterThanOrEqual(geometry!.barBottom - 1);
+  expect(geometry!.toasterTop).toBeGreaterThanOrEqual(0);
+  expect(geometry!.toasterBottom - geometry!.toasterTop).toBeLessThanOrEqual(96);
   if (geometry!.navTop !== null) {
     expect(geometry!.toasterBottom).toBeLessThanOrEqual(geometry!.navTop + 2);
   }

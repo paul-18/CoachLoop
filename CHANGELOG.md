@@ -1,5 +1,12 @@
 # Changelog
 
+## v161 — release
+
+- **Today Snapshot (Option C + P3)**: Added compact Bodyweight + Upcoming Event glance tiles and a `Recent session` card on Today, unified `This week` copy with the `{daysThisWeek}/{targetDays} goal` badge, and collapsed the empty Templates box into a quiet `+ Import template` link (`app/views/today-view.tsx`).
+- **Top Compact Single-Pill Toasts & Undo Cleanup (D4)**: Switched `<Toaster>` to `position="top-center"`, `visibleToasts={1}`, `duration={3500}`, and added `toast.dismiss(toastId)` across all remaining Undo actions (`components/ui/sonner.tsx`, `app/globals.css`, `app/views/workout-editor.tsx`, `app/views/settings-view.tsx`, `app/views/today-view.tsx`).
+- **Mid-Workout Offline Indicator (D1)**: Added inline `Offline · saved locally` status inside `.workout-header` (`WorkoutEditor`, `QuickActivityReview`, `HyroxWorkout`).
+- **QuickActivityReview & WorkoutEditor Polish (D2, D3, P1, P2, P4)**: Deduplicated `QuickActivityReview` card header with a 2-column Duration/Distance grid; made mobile Back icon-only and abbreviated header progress (`sets`, `WU`, `act`, `skip`); collapsed exercise `Last … sessions` into an inline `Last: … ▸` pill; added a `Back to simple` toggle on unlogged Circuit station steppers.
+
 ## v160 — release
 
 - **Coach Energy Slider Mobile Width**: Adjusted quick-energy row spacing (`gap-1.5`, `px-2.5`, `min-w-[44px]`, `overflow-hidden`) so `Unspecified` never overlaps the `7d | 14d` toggle on `402px` mobile viewports (`app/views/coach-view.tsx`).

@@ -10,6 +10,7 @@ const WorkoutEditor = lazy(() => import("../views/workout-editor").then((m) => (
 export function WorkoutScreen({ model }: { model: ShellModel }) {
   const { displayedState, localSaveStatus, localSaveError, setLocalSaveRetry, committing, demoActive } = model.persistence;
   const { displayedWorkout, editingWorkoutId, quickLogActivityId, putWorkout, finishEditor, discardWorkout, leaveEditor } = model.workouts;
+  const { isOffline } = model.offline;
   const [fullEditorWorkoutId, setFullEditorWorkoutId] = useState<string | null>(null);
 
   if (!displayedWorkout) return null;
@@ -26,6 +27,7 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           unit={displayedState.settings.defaultUnit}
           backLabel="Back to today"
           demoMode={demoActive}
+          isOffline={isOffline}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
           onDiscard={discardWorkout}
@@ -35,8 +37,8 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
       ) : (
         <Suspense fallback={<div className="page-stack" role="status" aria-label="Opening workout"><p className="text-sm text-white/60">Opening workout…</p></div>}>
           {displayedWorkout.hyrox
-            ? <HyroxWorkout saveStatus={localSaveStatus} history={displayedState.workouts} key={displayedWorkout.id} workout={displayedWorkout} unit={displayedState.settings.defaultUnit} onUpdate={putWorkout} onFinish={finishEditor} onDiscard={editingWorkoutId ? undefined : discardWorkout} onBack={() => leaveEditor()} backLabel={editingWorkoutId ? "Back to History" : "Back to today"} demoMode={demoActive} />
-            : <WorkoutEditor key={displayedWorkout.id} demoMode={demoActive} quickLogActivityId={quickLogActivityId} saveStatus={localSaveStatus} workout={displayedWorkout} state={displayedState} onIncrement={model.progress.updateLoadIncrement} onUpdateSettings={model.progress.updateSettings} onUpdate={putWorkout} onSaveTemplate={model.workouts.saveAsTemplate} onFinish={(workout) => finishEditor(workout)} onDiscard={editingWorkoutId ? undefined : discardWorkout} onBack={() => leaveEditor()} backLabel={editingWorkoutId ? "Back to History" : "Back to today"} />}
+            ? <HyroxWorkout saveStatus={localSaveStatus} isOffline={isOffline} history={displayedState.workouts} key={displayedWorkout.id} workout={displayedWorkout} unit={displayedState.settings.defaultUnit} onUpdate={putWorkout} onFinish={finishEditor} onDiscard={editingWorkoutId ? undefined : discardWorkout} onBack={() => leaveEditor()} backLabel={editingWorkoutId ? "Back to History" : "Back to today"} demoMode={demoActive} />
+            : <WorkoutEditor key={displayedWorkout.id} demoMode={demoActive} isOffline={isOffline} quickLogActivityId={quickLogActivityId} saveStatus={localSaveStatus} workout={displayedWorkout} state={displayedState} onIncrement={model.progress.updateLoadIncrement} onUpdateSettings={model.progress.updateSettings} onUpdate={putWorkout} onSaveTemplate={model.workouts.saveAsTemplate} onFinish={(workout) => finishEditor(workout)} onDiscard={editingWorkoutId ? undefined : discardWorkout} onBack={() => leaveEditor()} backLabel={editingWorkoutId ? "Back to History" : "Back to today"} />}
         </Suspense>
       )}
     </ViewErrorBoundary>

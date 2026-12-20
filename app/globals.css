@@ -725,12 +725,10 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .demo-bar span { flex: 1 1 auto; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .demo-bar button { min-height: 44px; min-width: 44px; padding-inline: 12px; flex-shrink: 0; }
 }
-/* Bottom toasts sit above the mobile navigation / HYROX bar (and drop down when a modal is open). */
-[data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; max-width: calc(100vw - 16px); z-index: 100; }
-body:has([data-slot="dialog-content"]) [data-sonner-toaster][data-y-position="bottom"],
-body:has([data-slot="alert-dialog-content"]) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
-[data-sonner-toaster] [data-sonner-toast] { background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
-[data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; padding-inline: 12px; pointer-events: auto; }
+/* Compact single-pill top toasts clear the dynamic island / status bar and never stack over the workout. */
+[data-sonner-toaster][data-y-position="top"] { top: calc(var(--app-safe-top, 0px) + 8px) !important; max-width: min(360px, calc(100vw - 24px)); z-index: 100; }
+[data-sonner-toaster] [data-sonner-toast] { background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 16px !important; padding: 10px 14px !important; font-size: .82rem !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
+[data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; border-radius: 999px !important; background: var(--lime) !important; color: #11140d !important; font-weight: 800 !important; padding-inline: 12px; pointer-events: auto; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }
 .goal-text-dialog { display: flex; flex-direction: column; width: calc(100% - 24px); max-width: 420px; gap: 14px; border-color: rgba(255,255,255,.56); background: #151713; color: white; }
 .goal-text-dialog [data-slot="dialog-description"] { color: rgba(255,255,255,.65); }

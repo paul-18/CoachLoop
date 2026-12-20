@@ -42,8 +42,8 @@ test('all real tab screens open repeatedly with offline network state and unique
   const saved=await require('../app/persistence/training-storage.ts').loadTrainingState();assert.deepEqual(saved.settings.quickLogActivities.slice(-2),['mobility','water_polo']);
   require('sonner').toast('Safe inset QC');await wait(60);
   const toaster=document.querySelector('[data-sonner-toaster]');assert.ok(toaster,'notification is rendered');
-  assert.equal(toaster.style.getPropertyValue('--offset-top'),'calc(var(--app-safe-top, 0px) + 16px)');
-  assert.equal(toaster.style.getPropertyValue('--mobile-offset-top'),'calc(var(--app-safe-top, 0px) + 16px)');
+  assert.equal(toaster.style.getPropertyValue('--offset-top'),'calc(var(--app-safe-top, 0px) + 8px)');
+  assert.equal(toaster.style.getPropertyValue('--mobile-offset-top'),'calc(var(--app-safe-top, 0px) + 8px)');
   const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);assert.equal(new Set(ids).size,ids.length,'no duplicate accessibility IDs');
   const today=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Today');today.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);
   const {IDBObjectStore}=require('fake-indexeddb'),put=IDBObjectStore.prototype.put;

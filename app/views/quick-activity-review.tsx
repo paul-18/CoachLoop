@@ -40,6 +40,7 @@ export function QuickActivityReview({
   unit,
   backLabel = "Back to today",
   demoMode = false,
+  isOffline = false,
   onUpdate,
   onFinish,
   onDiscard,
@@ -50,6 +51,7 @@ export function QuickActivityReview({
   unit: Unit;
   backLabel?: string;
   demoMode?: boolean;
+  isOffline?: boolean;
   onUpdate: (workout: WorkoutSession) => void;
   onFinish: (workout: WorkoutSession) => Promise<boolean | void>;
   onDiscard?: () => void;
@@ -139,14 +141,16 @@ export function QuickActivityReview({
   return (
     <div ref={shellRef} className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
       <header ref={headerRef} className="workout-header">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack} aria-label={backLabel} title={backLabel} className="min-h-11 shrink-0 gap-1.5 px-2 text-white/80 hover:text-white">
+        <Button type="button" variant="ghost" size="sm" onClick={onBack} aria-label={backLabel} title={backLabel} className="min-h-11 min-w-11 shrink-0 gap-1.5 px-2 text-white/80 hover:text-white">
           <ArrowLeft className="size-4 shrink-0" />
-          <span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span>
           <span className="hidden text-xs font-bold sm:inline">{backLabel}</span>
         </Button>
         <div className="workout-header-title flex-1">
           <h1 className="text-base font-black text-white">{activity.name}</h1>
-          <p className="text-xs text-white/55">{formatDate(workout.date)}</p>
+          <p className="text-xs text-white/55">
+            {formatDate(workout.date)}
+            {isOffline && <> · <span role="status" className="font-semibold text-amber-300">Offline · saved locally</span></>}
+          </p>
         </div>
         <div className="workout-header-actions flex items-center gap-1.5">
           {onDiscard && (
@@ -176,15 +180,8 @@ export function QuickActivityReview({
       </header>
 
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
-        <section className="rounded-2xl border border-white/10 bg-[#171916] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-black tracking-[-0.02em] text-white">Log {activity.name}</h2>
-            <span className="rounded-full border border-[var(--lime)]/30 bg-[var(--lime)]/10 px-2.5 py-0.5 text-xs font-bold text-[var(--lime)]">
-              {formatDate(workout.date)}
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <section aria-label={`Log ${activity.name}`} className="rounded-2xl border border-white/10 bg-[#171916] p-4">
+          <div className="grid grid-cols-2 gap-3">
             <label className="field-label">
               Duration (min)
               <DecimalInput
@@ -227,7 +224,7 @@ export function QuickActivityReview({
               </label>
             )}
 
-            <label className="field-label">
+            <label className={`field-label${showDistance && activity.activityType !== "ruck" ? " col-span-2 sm:col-span-1" : ""}`}>
               Effort (1–10)
               <Input
                 value={activity.effort}
@@ -245,7 +242,7 @@ export function QuickActivityReview({
               value={activity.notes}
               onChange={(event) => patchActivity({ notes: event.target.value })}
               placeholder="How it felt, route, weather, or splits…"
-              className="mt-1.5 min-h-20 border-white/10 bg-black/25 text-base"
+              className="mt-1.5 min-h-16 border-white/10 bg-black/25 text-base"
             />
           </label>
 
@@ -255,7 +252,7 @@ export function QuickActivityReview({
             </p>
           )}
 
-          <div className="mt-5 space-y-2.5">
+          <div className="mt-4 space-y-2">
             <Button
               type="button"
               disabled={saving}

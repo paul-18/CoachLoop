@@ -42,20 +42,25 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await expect(slider).toHaveAttribute("data-touched", "false");
   await expect(clearEnergyBtn).toHaveCount(0);
 
-  // 3. Simulate iPhone 17 safe-area top inset (59px) and verify no double-counted header gap
+  // 3. Simulate iPhone 17 safe-area top inset (59px) and verify no double-counted header gap + 2-col Duration/Distance
   await page.addStyleTag({ content: ":root { --app-safe-top: 59px !important; }" });
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
   await page.locator(".quick-grid").getByRole("button", { name: "Run" }).click();
   const header = page.locator(".workout-header");
-  const heading = page.getByRole("heading", { name: "Log Run" });
+  const reviewCard = page.locator('[data-v156="quick-activity-review"] section');
   await expect(header).toBeVisible();
-  await expect(heading).toBeVisible();
+  await expect(reviewCard).toBeVisible();
   const headerBox = await header.boundingBox();
-  const headingBox = await heading.boundingBox();
+  const cardBox = await reviewCard.boundingBox();
   expect(headerBox).not.toBeNull();
-  expect(headingBox).not.toBeNull();
-  expect(headingBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
-  expect(headingBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(36);
+  expect(cardBox).not.toBeNull();
+  expect(cardBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
+  expect(cardBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(36);
+  const durationBox = await page.getByLabel("Duration (min)").boundingBox();
+  const distanceBox = await page.getByLabel("Distance (km)").boundingBox();
+  expect(durationBox).not.toBeNull();
+  expect(distanceBox).not.toBeNull();
+  expect(Math.abs(durationBox!.y - distanceBox!.y)).toBeLessThanOrEqual(2);
 
   // 4. Open full editor shows "Review" button and + Note clears header without 59px void
   await page.getByRole("button", { name: /Open full editor/i }).click();

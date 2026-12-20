@@ -50,6 +50,14 @@ type SegmentStepperUpdateOpts = {
   restoreSummary?: SegmentSummarySnapshot;
 };
 
+function compactHeaderProgress(text: string): string {
+  return text
+    .replace(/\bworking\b/g, "sets")
+    .replace(/\bwarm-up done\b/g, "WU")
+    .replace(/\bactivities\b/g, "act")
+    .replace(/\bactivity\b/g, "act");
+}
+
 function compactSetSummary(sets: TrainingSet[]) {
   const groups: Array<{ load: string; reps: string[] }> = [];
   for (const set of sets.filter((item) => item.completed && !item.warmup)) {
@@ -816,8 +824,21 @@ function ExerciseEditor({
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80">{exerciseProgressCopy(exercise.sets)}</span>
             {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
-            {previous ? <p className="previous-result text-xs text-white/55">Last: {previous}</p> : recentHistory.length === 0 ? <p className="previous-result text-xs text-white/55">No previous result</p> : null}
-            {recentHistory.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setHistoryOpen(true)} className="min-h-11 shrink-0 px-3 text-xs text-[var(--lime)]/80">{recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</Button>}
+            {recentHistory.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                aria-label={recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+              >
+                <span>{previous ? `Last: ${previous}` : recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</span>
+                <span aria-hidden="true">▸</span>
+              </button>
+            ) : previous ? (
+              <p className="previous-result text-xs text-white/55">Last: {previous}</p>
+            ) : (
+              <p className="previous-result text-xs text-white/55">No previous result</p>
+            )}
           </div>
           <Dialog open={historyOpen} onOpenChange={setHistoryOpen}><DialogContent className="max-h-[80dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader><DialogTitle>{exercise.name} history</DialogTitle><DialogDescription className="text-white/60">Recent completed results. Warm-ups are labelled.</DialogDescription></DialogHeader><div className="space-y-3">{recentHistory.map((entry) => <div key={entry.date} className="rounded-xl border border-white/8 bg-black/15 p-3"><p className="mb-1 text-xs font-bold text-white/60">{formatDate(entry.date)}</p>{entry.sets.map((set, index) => <p key={`${index}-${set}`} className="text-sm text-white/78">{set}</p>)}</div>)}</div></DialogContent></Dialog>
 
@@ -1275,7 +1296,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
       const next = addGroupIteration(previous, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
       update(next);
-      toast("Round added", { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary) } });
+      const toastId = toast("Round added", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Round could not be added"); }
   };
   const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: SegmentStepperUpdateOpts) => {
@@ -1311,8 +1332,8 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     const previous = segmentsRef.current;
     const builtUnits = segmentUnits(parsedPlanSegments).length;
     update(parsedPlanSegments);
-    toast(`Built ${builtUnits} ${builtUnits === 1 ? unitWord.toLowerCase() : unitWordPlural} from plan`, {
-      action: { label: "Undo", onClick: () => update(previous) },
+    const toastId = toast(`Built ${builtUnits} ${builtUnits === 1 ? unitWord.toLowerCase() : unitWordPlural} from plan`, {
+      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous); } },
     });
   };
   const expandedPart = (segment: ActivitySegment, index: number, word: string) => {
@@ -1376,7 +1397,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
               const next = duplicateSegmentOrGroup(previous, unitKey);
               if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
               update(next);
-              toast("Interval duplicated", { action: { label: "Undo", onClick: () => update(previous, { completed: wasCompleted, restoreSummary: prevSummary }) } });
+              const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
             }}>Duplicate</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx <= 0} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1)); }}>Move up</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx < 0 || blockIdx >= blockIds.length - 1} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1)); }}>Move down</Button>
@@ -1452,7 +1473,8 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const removedSegs = previous.filter(seg => !res.segments.some(nextSeg => nextSeg.id === seg.id));
           const autoComplete = res.segments.length > 0 && res.segments.every(item => item.status !== "unknown") && res.segments.some(item => item.status === "completed" || item.status === "modified");
           update(res.segments, autoComplete ? { completed: true } : undefined);
-          toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => {
+          const toastId = toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => {
+            toast.dismiss(toastId);
             const current = segmentsRef.current;
             const toRestore = removedSegs.filter(seg => !current.some(existing => existing.id === seg.id));
             if (!toRestore.length) return;
@@ -1471,7 +1493,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
             const next = addGroupIteration(previous, groupId);
             const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
             update(next);
-            toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary) } });
+            const toastId = toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
           } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
         {blockOrder.length > 1 && (
@@ -1487,7 +1509,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const next = duplicateSegmentOrGroup(previous, firstUnitKey);
           if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
           update(next);
-          toast("Copied as loose intervals", { action: { label: "Undo", onClick: () => update(previous, { completed: wasCompleted, restoreSummary: prevSummary }) } });
+          const toastId = toast("Copied as loose intervals", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
         }}>Copy loose</Button>}
         <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segmentsRef.current; const next = preserveUneditedDualMetrics(completeSegmentGroup(previous, groupId)); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
         <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
@@ -1700,10 +1722,10 @@ function ActivityStepper({
     if (allResolved && hasDone && (!activityCompletedRef.current || hadUnknown)) {
       const wasComplete = activityCompletedRef.current && !hadUnknown;
       update(next, { completed: true });
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }) } });
+      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
     } else {
       update(next);
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous)) } });
+      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous)); } } });
     }
   };
 
@@ -1776,10 +1798,11 @@ function ActivityStepper({
     }]);
     setQuickTime("");
     setQuickDistM("");
-    toast("Interval added", {
+    const toastId = toast("Interval added", {
       action: {
         label: "Undo",
         onClick: () => {
+          toast.dismiss(toastId);
           const next = segmentsRef.current.filter(item => item.id !== addedId);
           update(next, { completed: wasCompleted && (next.length === 0 || next.every(item => item.status !== "unknown")), restoreSummary: prevSummary });
         },
@@ -1791,8 +1814,8 @@ function ActivityStepper({
     if (!parsedPlanSegments) return;
     const previous = segmentsRef.current;
     update(parsedPlanSegments);
-    toast(`Built ${parsedPlanSegments.length} intervals from plan`, {
-      action: { label: "Undo", onClick: () => update(previous) },
+    const toastId = toast(`Built ${parsedPlanSegments.length} intervals from plan`, {
+      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous); } },
     });
   };
 
@@ -1806,7 +1829,8 @@ function ActivityStepper({
         const next = addGroupIteration(previous, groupId);
         const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
         update(next);
-        toast("Round added", { action: { label: "Undo", onClick: () => {
+        const toastId = toast("Round added", { action: { label: "Undo", onClick: () => {
+          toast.dismiss(toastId);
           const current = segmentsRef.current.filter(item => !addedIds.has(item.id));
           const canRestoreComplete = wasCompleted && wasAllResolved && current.length > 0 && current.every(item => item.status !== "unknown");
           update(current, { completed: canRestoreComplete, restoreSummary: prevSummary });
@@ -1824,7 +1848,8 @@ function ActivityStepper({
     const removedSegs = previous.filter(seg => !res.segments.some(nextSeg => nextSeg.id === seg.id));
     const autoComplete = res.segments.length > 0 && res.segments.every(item => item.status !== "unknown") && res.segments.some(item => item.status === "completed" || item.status === "modified");
     update(res.segments, autoComplete ? { completed: true } : undefined);
-    toast("Trailing round removed", { action: { label: "Undo", onClick: () => {
+    const toastId = toast("Trailing round removed", { action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
       const current = segmentsRef.current;
       const lastGroupIdx = current.map((s, idx) => s.groupId === groupId ? idx : -1).filter(i => i >= 0).at(-1);
       const restored = [...current];
@@ -1984,7 +2009,7 @@ function ActivityStepper({
                         const next = duplicateSegmentOrGroup(previous, unitKey);
                         if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
                         update(next);
-                        toast("Interval duplicated", { action: { label: "Undo", onClick: () => update(previous, { completed: wasCompleted, restoreSummary: prevSummary }) } });
+                        const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
                       }}>Duplicate interval</DropdownMenuItem>
                       <DropdownMenuItem className="min-h-11" disabled={blockIdx <= 0} onSelect={() => {
                         update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1));
@@ -2006,10 +2031,11 @@ function ActivityStepper({
                   const autoComplete = next.length > 0 && next.every(item => item.status !== "unknown") && next.some(item => item.status === "completed" || item.status === "modified");
                   update(next, autoComplete ? { completed: true } : undefined);
                   if (expandedId === segment.id) setExpandedId(null);
-                  toast(`Interval ${index + 1} removed`, {
+                  const toastId = toast(`Interval ${index + 1} removed`, {
                     action: {
                       label: "Undo",
                       onClick: () => {
+                        toast.dismiss(toastId);
                         const list = [...segmentsRef.current];
                         list.splice(Math.min(at, list.length), 0, removed);
                         update(list, { completed: wasCompleted, restoreSummary: prevSummary });
@@ -2556,9 +2582,29 @@ function CardioEditor({
               update(clearingPlanCopy ? { segments, completedAsPlanned: false, actualDurationMin: null, actualDistanceKm: null } : { segments }, true);
             }
           };
-          return (activity.activityType === "circuit" || activity.activityType === "swim")
+          const canCollapseCircuit = activity.activityType === "circuit" && (!activity.segments?.length || activity.segments.every((s) => s.status === "unknown" && !segmentHasTypedActual(s)));
+          const stepper = (activity.activityType === "circuit" || activity.activityType === "swim")
             ? <GroupedActivityStepper activity={activity} onChange={handleStepperChange} soundEnabled={soundEnabled} />
             : <ActivityStepper activity={activity} onChange={handleStepperChange} soundEnabled={soundEnabled} />;
+          return canCollapseCircuit ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setIntervalsOpen(false);
+                    if (activity.segments?.length) update({ segments: [] }, true);
+                  }}
+                  className="min-h-11 px-2.5 text-xs font-semibold text-white/65 hover:text-white"
+                >
+                  Back to simple
+                </Button>
+              </div>
+              {stepper}
+            </div>
+          ) : stepper;
         })() : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {style === "efforts" && <div className="activity-efforts">
@@ -2726,6 +2772,7 @@ export function WorkoutEditor({
   onBack,
   onIncrement,
   demoMode = false,
+  isOffline = false,
   quickLogActivityId = null,
   backLabel = "Back to today",
 }: {
@@ -2740,6 +2787,7 @@ export function WorkoutEditor({
   onBack: () => void;
   onIncrement: (key: string, value: number) => void;
   demoMode?: boolean;
+  isOffline?: boolean;
   quickLogActivityId?: string | null;
   backLabel?: string;
 }) {
@@ -3126,10 +3174,17 @@ export function WorkoutEditor({
   return (
     <div ref={shellRef} className={`workout-shell ${restUntil ? "has-rest-timer" : ""} ${demoMode ? "in-demo" : ""}`}>
       <header ref={headerRef} className="workout-header">
-        <Button variant="ghost" size="sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white" aria-label={backLabel} title={backLabel}><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button>
+        <Button variant="ghost" size="sm" onClick={() => { if (dirtyRef.current && latestWorkout.current !== openedWorkoutRef.current) onUpdate(latestWorkout.current); onBack(); }} className="workout-back-btn min-h-11 min-w-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white" aria-label={backLabel} title={backLabel}><ArrowLeft className="size-4 shrink-0" /><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button>
         <div className="workout-header-title min-w-0 flex-1 overflow-hidden">
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...latestWorkout.current, name: event.target.value })} onBlur={() => { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); }} onKeyDown={(event) => { if (event.key === "Escape") { commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current }); setRenaming(false); } else if (event.key === "Enter") { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); } }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
-          <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"}{(demoMode || saveStatus === "error" || saveStatus === "saving") ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></> : null}</p>
+          <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>
+            {compactHeaderProgress(progress) || "Nothing to log"}
+            {(demoMode || saveStatus === "error" || saveStatus === "saving")
+              ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></>
+              : isOffline
+                ? <> · <span role="status" aria-live="polite" className="font-semibold text-amber-300">Offline · saved locally</span></>
+                : null}
+          </p>
         </div>
         <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
         <div className="workout-header-progress-bar" style={{ width: `${headerCompletionPct}%` }} aria-hidden="true" />

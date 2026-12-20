@@ -7,7 +7,7 @@ import { APP_RELEASE } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 
 import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
-import { workoutDisplayTitle } from "../domain/progress-trends";
+import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -1290,7 +1290,7 @@ function SplitRotationDialog({
               onSave([], null);
               onOpenChange(false);
               if (prevIds.length > 0) {
-                toast("Split rotation cleared", { action: { label: "Undo", onClick: () => { if (demoActiveRef.current !== wasDemo) return; onSave(prevIds, prevLast); } } });
+                const toastId = toast("Split rotation cleared", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); if (demoActiveRef.current !== wasDemo) return; onSave(prevIds, prevLast); } } });
               }
             }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
               Clear rotation
@@ -1441,6 +1441,14 @@ export function TodayView({
   const upcomingEvents = state.scheduleContext.events.filter((event) => !event.deletedAt && event.date >= today && event.label.trim()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const upcomingRetests = pendingRetests(state.benchmarks ?? [], today).slice(0, 1);
   const visibleEvents = upcomingEvents.slice(0, upcomingRetests.length ? 2 : 3);
+  const primaryEvent = !active && state.workouts.length > 0 ? (visibleEvents[0] ?? null) : null;
+  const contextEvents = primaryEvent ? visibleEvents.slice(1) : visibleEvents;
+  const unit = state.settings.defaultUnit;
+  const bwTrend = useMemo(
+    () => bodyweightTrendSeries(state.bodyweightEntries.filter((entry) => entry.date <= today), unit),
+    [state.bodyweightEntries, today, unit],
+  );
+  const latestBwPoint = bwTrend.points.at(-1) ?? null;
   const latestWeightDate = state.bodyweightEntries.filter((entry) => entry.date <= today).map((entry) => entry.date).sort().at(-1);
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
@@ -1498,7 +1506,7 @@ export function TodayView({
 
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
-      {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
+      {!active && state.workouts.length > 0 && (contextEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{contextEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
       {!active && todayScheduled && (() => {
@@ -1800,7 +1808,6 @@ export function TodayView({
           const dateKey = localDate(d);
           return { label, dateKey, done: completedDates.has(dateKey), isToday: dateKey === today };
         });
-        const daysThisWeek = weekDots.filter((dot) => dot.done).length;
         return (
           <button
             type="button"
@@ -1814,7 +1821,7 @@ export function TodayView({
                 <span className="ml-2 text-xs font-semibold text-white/55">Mon–Sun</span>
               </div>
               <span className="shrink-0 text-xs font-bold text-[var(--lime)] tabular-nums">
-                {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · {daysThisWeek}/7 days
+                {streak.daysThisWeek}/{streak.targetDays} goal · {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"}
               </span>
             </div>
             <div className="grid w-full grid-cols-7 gap-2" role="group" aria-label="Training days this week">
@@ -1838,9 +1845,86 @@ export function TodayView({
         );
       })()}
 
+      {!active && state.workouts.length > 0 && (latestBwPoint || primaryEvent) && (
+        <div
+          data-v161="today-snapshot-grid"
+          className={`grid gap-2.5 ${latestBwPoint && primaryEvent ? "grid-cols-2" : "grid-cols-1"}`}
+        >
+          {latestBwPoint && (
+            <button
+              type="button"
+              onClick={onBodyweightLog}
+              className="flex min-h-11 flex-col items-start rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
+            >
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">Bodyweight</span>
+              <strong className="mt-1 text-base font-black tracking-[-0.02em] text-white tabular-nums">
+                {Number(latestBwPoint.raw.toFixed(1))} {unit}
+              </strong>
+              <span className={`mt-0.5 text-xs font-semibold tabular-nums ${bwTrend.delta7d !== null && bwTrend.delta7d < 0 ? "text-emerald-300" : "text-white/55"}`}>
+                {bwTrend.delta7d !== null
+                  ? `${bwTrend.delta7d > 0 ? "+" : ""}${bwTrend.delta7d} ${unit} · 7d`
+                  : formatDate(latestBwPoint.date)}
+              </span>
+            </button>
+          )}
+          {primaryEvent && (() => {
+            const days = Math.round((Date.parse(`${primaryEvent.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000);
+            return (
+              <button
+                type="button"
+                onClick={onTrainingCalendar}
+                className="flex min-h-11 flex-col items-start rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
+              >
+                <span className="max-w-full truncate text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">{primaryEvent.label}</span>
+                <strong className="mt-1 text-base font-black tracking-[-0.02em] text-white tabular-nums">
+                  {days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`}
+                </strong>
+                <span className="mt-0.5 text-xs font-semibold text-[var(--lime)]">
+                  {formatDate(primaryEvent.date)} target
+                </span>
+              </button>
+            );
+          })()}
+        </div>
+      )}
+
+      {!active && todayCompletedCount === 0 && completedSorted.length > 0 && (() => {
+        const recent = completedSorted[0]!;
+        const workingDone = recent.exercises.reduce(
+          (sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.warmup && !s.skipped).length,
+          0,
+        );
+        const firstCardio = recent.cardio.find((c) => c.completed);
+        const cardioSummary = firstCardio
+          ? [
+              firstCardio.actualDistanceKm !== null ? `${Number(firstCardio.actualDistanceKm.toFixed(1))} km` : "",
+              firstCardio.actualDurationMin !== null ? `${Math.round(firstCardio.actualDurationMin)}m` : "",
+            ].filter(Boolean).join(" · ")
+          : "";
+        const meta = [workingDone > 0 ? countLabel(workingDone, "set") : "", cardioSummary].filter(Boolean).join(" · ");
+        const daysAgo = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${recent.date}T12:00:00Z`)) / 86400000);
+        const ageLabel = daysAgo === 1 ? "Yesterday" : daysAgo > 1 ? `${daysAgo}d ago` : formatDate(recent.date);
+        return (
+          <button
+            type="button"
+            data-v161="today-recent-session"
+            onClick={onHistory}
+            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
+          >
+            <div className="min-w-0 flex-1">
+              <span className="block text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">Recent session</span>
+              <strong className="mt-0.5 block truncate text-sm font-black tracking-[-0.02em] text-white">
+                {workoutDisplayTitle(recent)}{meta ? ` · ${meta}` : ""}
+              </strong>
+            </div>
+            <span className="shrink-0 text-xs font-semibold text-white/55 tabular-nums">{ageLabel}</span>
+          </button>
+        );
+      })()}
+
       {!active && state.settings.showHyroxOnToday !== false && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
-      {!active && (templates.length > 0 || onImportTemplates) && (
+      {!active && templates.length > 0 && (
         <section className="template-library" aria-label="Templates">
           <div className="template-library-head">
             <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Templates</strong></span>
@@ -1945,9 +2029,7 @@ export function TodayView({
               })}
             </div>
             );
-          })() : (
-            <p className="text-xs text-white/55">Save reusable workouts from History or paste FITLOG templates to build a split rotation.</p>
-          )}
+          })() : null}
           <AlertDialog open={Boolean(pendingTemplateDelete)} onOpenChange={(open) => { if (!open) setPendingTemplateDelete(null); }}>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
               <AlertDialogHeader>
@@ -1961,6 +2043,20 @@ export function TodayView({
             </AlertDialogContent>
           </AlertDialog>
         </section>
+      )}
+
+      {!active && templates.length === 0 && onImportTemplates && !demoActive && (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={onImportTemplates}
+            className="min-h-11 gap-1.5 text-xs font-semibold text-white/55 hover:bg-white/6 hover:text-[var(--lime)]"
+          >
+            <Plus className="size-3.5" aria-hidden="true" /> Import template
+          </Button>
+        </div>
       )}
 
       {!active && todayCompleted.length > 0 && <button type="button" className="today-logged" onClick={onHistory}><span className="truncate">Logged today: {todayCompleted.length <= 2 ? todayCompleted.map((workout) => workoutDisplayTitle(workout)).join(" · ") : `${todayCompleted.length} workouts (${workoutDisplayTitle(todayCompleted[0])} + ${todayCompleted.length - 1} more)`}</span><ChevronRight aria-hidden="true" /></button>}

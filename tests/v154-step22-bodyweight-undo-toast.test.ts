@@ -10,7 +10,7 @@ const { environment, until } = require("./helpers/dom-environment.cjs");
 test("Step 22: Bodyweight Undo toast button has >= 44px hit area, Toaster expands stacked toasts, and suppressed Undo announces Kept the newer bodyweight entry", async () => {
   const sonnerSrc = fs.readFileSync(path.join(process.cwd(), "components/ui/sonner.tsx"), "utf8");
   const cssSrc = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
-  assert.match(sonnerSrc, /\bexpand\b/);
+  assert.match(sonnerSrc, /visibleToasts=\{1\}/);
   assert.match(sonnerSrc, /min-h-11/);
   assert.match(cssSrc, /\[data-sonner-toaster\] \[data-button\] \{[^}]*min-height:\s*44px/);
 

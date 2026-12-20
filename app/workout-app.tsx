@@ -21,6 +21,6 @@ function WorkoutApp() {
   return <>
     <AppScreens model={model} />
     <AppDialogs model={model} />
-    <Toaster position="bottom-center" />
+    <Toaster position="top-center" />
   </>;
 }
