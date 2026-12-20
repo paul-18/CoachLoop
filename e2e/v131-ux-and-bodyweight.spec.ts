@@ -85,7 +85,7 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   await expect(templateDialog.getByLabel("Energy (1–10)")).toBeHidden();
   await templateDialog.getByLabel("Split / routine style").fill("Upper / Lower");
   await templateDialog.getByLabel("Equipment available").fill("Barbells and cables");
-  await templateDialog.locator("details", { hasText: "Preview copied text" }).locator("summary").click();
+  await templateDialog.locator("details", { hasText: "Preview exact text" }).locator("summary").click();
   await expect(templateDialog.locator("pre")).toContainText("TEMPLATE REQUIREMENTS");
   await expect(templateDialog.locator("pre")).not.toContainText("Energy:");
   await templateDialog.getByRole("button", { name: "Close", exact: true }).first().click();
