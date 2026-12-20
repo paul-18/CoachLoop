@@ -30,6 +30,7 @@ import { useLocalDay } from "../pwa/use-local-day";
 
 import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { workoutDisplayTitle } from "../domain/progress-trends";
+import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
@@ -326,6 +327,8 @@ export function HistoryView({
             const isOpen = expanded === workout.id;
             const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
+            const sameDay = state.workouts.filter((w) => w.date === workout.date && w.status === "completed");
+            const compliance = workoutComplianceSummary(workout, sameDay);
             return (
               <article key={workout.id} id={`history-${workout.id}`} className="history-card">
                 <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : workout.id)} className="flex w-full items-center justify-between gap-4 text-left">
@@ -333,9 +336,12 @@ export function HistoryView({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-extrabold tracking-[-0.02em] text-white">{displayTitle}</p>
                       {hasPr && <Badge variant="outline" className="border-[var(--lime)]/35 bg-[var(--lime)]/10 text-[var(--lime)]">PR</Badge>}
+                      {compliance.badge && <Badge variant="outline" data-v156="compliance-badge" className="border-sky-300/25 bg-sky-300/10 text-sky-200">{compliance.badge}</Badge>}
+                      {compliance.sessionOrdinal && <Badge variant="outline" className="border-white/15 text-white/70">{compliance.sessionOrdinal}</Badge>}
                       {(workout.status === "skipped" || isWorkoutFullySkipped(workout)) && <Badge variant="outline" className="border-amber-300/20 text-amber-200/70">Skipped</Badge>}
                     </div>
                     <p className="mt-1 text-sm text-white/60">{formatDate(workout.date)} · {workout.status === "skipped" ? workout.skipReason || "No reason recorded" : summarizeWorkout(workout)}</p>
+                    {compliance.detail && <p className="mt-0.5 truncate text-xs text-white/50">{compliance.detail}</p>}
                   </div>
                   {isOpen ? <ChevronUp className="size-4 text-white/60" /> : <ChevronDown className="size-4 text-white/60" />}
                 </button>

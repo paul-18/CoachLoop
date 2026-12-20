@@ -352,6 +352,7 @@ export interface CoachOptions {
   templateStyle?: string;
   templateDuration?: string;
   includeRecentHistory?: boolean;
+  includeFitlogRules?: boolean;
   includeSections?: Partial<CoachBriefSections>;
 }
 

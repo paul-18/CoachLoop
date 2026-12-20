@@ -706,6 +706,7 @@ export function CoachDialog({
           templateStyle: nextResolved.templateStyle ?? currentDraft.templateStyle,
           templateDuration: nextResolved.templateDuration ?? currentDraft.templateDuration,
           includeRecentHistory: nextResolved.includeRecentHistory ?? currentDraft.includeRecentHistory,
+          includeFitlogRules: nextResolved.includeFitlogRules ?? currentDraft.includeFitlogRules ?? true,
           includeSections: { ...DEFAULT_COACH_BRIEF_SECTIONS, ...currentDraft.includeSections, ...nextResolved.includeSections },
         };
       });
@@ -1087,6 +1088,15 @@ export function CoachDialog({
                   </label>
                 );
               })}
+              {options.mode === "continue" && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
+                  <Checkbox
+                    checked={options.includeFitlogRules !== false}
+                    onCheckedChange={(checked) => field("includeFitlogRules", Boolean(checked))}
+                  />
+                  <span>Include FITLOG format rules</span>
+                </label>
+              )}
             </div>
           </details>
           <details className="col-span-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 p-3">
@@ -1493,20 +1503,43 @@ export function TodayView({
 
       {!active && state.workouts.length > 0 && (visibleEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{visibleEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
 
-      {!active && state.workouts.length > 0 && (
-        <button
-          type="button"
-          onClick={onTrainingCalendar}
-          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
-        >
-          <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
-            {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · This week (Mon–Sun)
-          </span>
-          <span className="min-w-0 truncate text-xs text-white/55">
-            {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
-          </span>
-        </button>
-      )}
+      {!active && state.workouts.length > 0 && (() => {
+        const completedDates = new Set(completedSorted.map((w) => w.date));
+        const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
+        const weekDots = weekLetters.map((label, offset) => {
+          const d = new Date(`${weekStartDate}T12:00:00`);
+          d.setDate(d.getDate() + offset);
+          const dateKey = localDate(d);
+          return { label, dateKey, done: completedDates.has(dateKey) };
+        });
+        return (
+          <button
+            type="button"
+            onClick={onTrainingCalendar}
+            className="flex min-h-11 w-full flex-col gap-2 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
+          >
+            <div className="flex w-full items-center justify-between gap-3">
+              <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
+                {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} · This week (Mon–Sun)
+              </span>
+              <span className="min-w-0 truncate text-xs text-white/55">
+                {latestCompleted ? `Last: ${workoutDisplayTitle(latestCompleted)} · ${formatDate(latestCompleted.date)}` : "Ready for your first session"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5" role="group" aria-label="Training days this week">
+              {weekDots.map((dot) => (
+                <span
+                  key={dot.dateKey}
+                  aria-label={`${dot.dateKey}${dot.done ? " trained" : ""}`}
+                  className={`inline-flex size-6 items-center justify-center rounded-full border text-[10px] font-extrabold ${dot.done ? "border-[var(--lime)] bg-[var(--lime)] text-[#11140d]" : "border-white/12 text-white/45"}`}
+                >
+                  {dot.label}
+                </span>
+              ))}
+            </div>
+          </button>
+        );
+      })()}
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
       {!active && todayScheduled && (() => {

@@ -37,6 +37,7 @@ export interface CoachDraft {
   templateStyle: string;
   templateDuration: string;
   includeRecentHistory: boolean;
+  includeFitlogRules?: boolean;
   includeSections: CoachBriefSections;
 }
 
@@ -203,6 +204,7 @@ export function resolveCoachOptionsFromDraft(
     templateStyle: overrides.templateStyle !== undefined ? overrides.templateStyle : draft.templateStyle,
     templateDuration: overrides.templateDuration !== undefined ? overrides.templateDuration : draft.templateDuration,
     includeRecentHistory: overrides.includeRecentHistory ?? draft.includeRecentHistory,
+    includeFitlogRules: overrides.includeFitlogRules ?? draft.includeFitlogRules ?? true,
     includeSections: { ...DEFAULT_COACH_BRIEF_SECTIONS, ...draft.includeSections, ...overrides.includeSections },
   };
 }

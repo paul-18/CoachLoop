@@ -1,0 +1,96 @@
+import { isWorkoutFullySkipped, performedDistance, performedDuration } from "./completion";
+import { localDateDaysEarlier } from "./training-insights";
+import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
+
+export interface WeeklySnapshotMetrics {
+  start: string;
+  end: string;
+  daysTrained: number;
+  sessions: number;
+  runKm: number;
+  strengthSets: number;
+  soccerMin: number;
+}
+
+export interface WeeklyProgressSummary {
+  current: WeeklySnapshotMetrics;
+  previous: WeeklySnapshotMetrics;
+  deltas: {
+    daysTrained: number;
+    sessions: number;
+    runKm: number;
+    strengthSets: number;
+    soccerMin: number;
+  };
+}
+
+function monSunBounds(today: string): { start: string; end: string } {
+  const d = new Date(`${today}T12:00:00`);
+  const mondayOffset = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - mondayOffset);
+  const start = localDate(d);
+  d.setDate(d.getDate() + 6);
+  const end = localDate(d);
+  return { start, end };
+}
+
+function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end: string): WeeklySnapshotMetrics {
+  const days = new Set<string>();
+  let sessions = 0;
+  let runKm = 0;
+  let strengthSets = 0;
+  let soccerMin = 0;
+
+  for (const w of workouts) {
+    if (w.status !== "completed" || isWorkoutFullySkipped(w)) continue;
+    if (w.date < start || w.date > end) continue;
+    sessions += 1;
+    days.add(w.date);
+
+    for (const ex of w.exercises) {
+      for (const s of ex.sets) {
+        if (s.completed && !s.skipped && !s.warmup) strengthSets += 1;
+      }
+    }
+
+    for (const c of w.cardio) {
+      if (!c.completed || c.skipped) continue;
+      if (c.activityType === "run") {
+        const dist = performedDistance(c);
+        if (dist !== null && Number.isFinite(dist)) runKm += dist;
+      } else if (c.activityType === "soccer") {
+        const dur = performedDuration(c);
+        if (dur !== null && Number.isFinite(dur)) soccerMin += dur;
+      }
+    }
+  }
+
+  return {
+    start,
+    end,
+    daysTrained: days.size,
+    sessions,
+    runKm: Number(runKm.toFixed(2)),
+    strengthSets,
+    soccerMin: Math.round(soccerMin),
+  };
+}
+
+export function weeklyProgressSummary(state: TrainingState, today = localDate()): WeeklyProgressSummary {
+  const { start, end } = monSunBounds(today);
+  const prevEnd = localDateDaysEarlier(1, start);
+  const prevStart = localDateDaysEarlier(6, prevEnd);
+  const current = summarizeWindow(state.workouts, start, end);
+  const previous = summarizeWindow(state.workouts, prevStart, prevEnd);
+  return {
+    current,
+    previous,
+    deltas: {
+      daysTrained: current.daysTrained - previous.daysTrained,
+      sessions: current.sessions - previous.sessions,
+      runKm: Number((current.runKm - previous.runKm).toFixed(2)),
+      strengthSets: current.strengthSets - previous.strengthSets,
+      soccerMin: current.soccerMin - previous.soccerMin,
+    },
+  };
+}

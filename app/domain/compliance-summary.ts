@@ -1,0 +1,67 @@
+import { isWorkoutFullySkipped } from "./completion";
+import { planDifferences } from "./plan-review";
+import { timestampMs, type WorkoutSession } from "./training-types";
+
+export interface WorkoutComplianceSummary {
+  badge: string | null;
+  detail: string | null;
+  sessionOrdinal: string | null;
+}
+
+function ordinalLabel(index: number): string {
+  const n = index + 1;
+  if (n === 1) return "1st session";
+  if (n === 2) return "2nd session";
+  if (n === 3) return "3rd session";
+  return `${n}th session`;
+}
+
+export function workoutComplianceSummary(
+  workout: WorkoutSession,
+  sameDayCompleted: readonly WorkoutSession[],
+): WorkoutComplianceSummary {
+  if (workout.status !== "completed" || isWorkoutFullySkipped(workout)) {
+    return { badge: null, detail: null, sessionOrdinal: null };
+  }
+
+  const orderedSameDay = [...sameDayCompleted]
+    .filter((w) => w.status === "completed" && !isWorkoutFullySkipped(w))
+    .sort((a, b) => {
+      const ta = timestampMs(a.completedAt ?? a.updatedAt ?? a.createdAt) || 0;
+      const tb = timestampMs(b.completedAt ?? b.updatedAt ?? b.createdAt) || 0;
+      return ta - tb || a.id.localeCompare(b.id);
+    });
+
+  const dayIdx = orderedSameDay.findIndex((w) => w.id === workout.id);
+  const sessionOrdinal = orderedSameDay.length > 1 && dayIdx >= 0 ? ordinalLabel(dayIdx) : null;
+
+  const isPlannedOrigin = Boolean(workout.startedFromPlan || workout.source === "fitlog" || workout.templateId);
+  if (!isPlannedOrigin) {
+    return { badge: null, detail: null, sessionOrdinal };
+  }
+
+  const workingSets = workout.exercises.flatMap((ex) => ex.sets.filter((s) => !s.warmup));
+  const doneSets = workingSets.filter((s) => s.completed && !s.skipped).length;
+  const skippedSets = workingSets.filter((s) => s.skipped).length;
+  const totalSets = workingSets.length;
+
+  const doneActivities = workout.cardio.filter((c) => c.completed && !c.skipped).length;
+  const skippedActivities = workout.cardio.filter((c) => c.skipped).length;
+  const totalActivities = workout.cardio.length;
+
+  const diffs = planDifferences(workout);
+  const hasSwaps = workout.exercises.some((ex) => Boolean(ex.substitutedFor));
+
+  if (diffs.length === 0 && skippedSets === 0 && skippedActivities === 0 && !hasSwaps && (totalSets > 0 || totalActivities > 0)) {
+    return { badge: "As prescribed", detail: null, sessionOrdinal };
+  }
+
+  const badgeParts: string[] = [];
+  if (totalSets > 0) badgeParts.push(`${doneSets}/${totalSets} sets`);
+  if (totalActivities > 0) badgeParts.push(`${doneActivities}/${totalActivities} ${totalActivities === 1 ? "activity" : "activities"}`);
+  if (skippedSets > 0) badgeParts.push(`${skippedSets} skipped`);
+  const badge = badgeParts.join(" · ") || "Completed";
+
+  const detail = diffs.length > 0 ? diffs.slice(0, 2).join(" · ") : null;
+  return { badge, detail, sessionOrdinal };
+}

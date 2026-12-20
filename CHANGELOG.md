@@ -1,5 +1,16 @@
 # Changelog
 
+## v156 — release
+
+- **Phase 3 & Today Polish**:
+  - **Dedicated Quick-Activity Review**: Tapping a simple quick-log activity (Run, Soccer, Bike, Yoga, Swim, etc.) opens a focused `QuickActivityReview` screen with 1 final `Save <activity>` button plus an `"Open full editor"` escape hatch (`app/views/quick-activity-review.tsx`, `app/shell/workout-screen.tsx`).
+  - **Weekly Progress Opening View**: Added `weeklyProgressSummary` (`app/domain/weekly-summary.ts`) and `WeeklyComparisonCard` at the top of Progress comparing current Mon–Sun vs. prior week (days trained, sessions, run distance, strength sets, soccer minutes).
+  - **Per-Exercise Comparison**: Added `exerciseComparisons` (`app/domain/exercise-comparison.ts`) and collapsible `Exercise comparison` inside `StrengthProfileCard`, keeping Barbell (`Total load`), Dumbbell (`Per hand`), and Bodyweight strictly separate with Previous / Best / 42d Trend.
+  - **Neutral Plan Compliance Summaries**: Added `workoutComplianceSummary` (`app/domain/compliance-summary.ts`) and calm compliance/two-a-day badges (`As prescribed`, `12/13 sets · 1 skipped`, `1st session` / `2nd session`) on History cards.
+  - **Compact Follow-Up Coach Brief**: Added `"Include FITLOG format rules"` toggle in `CoachView` and `CoachDialog` for `Continue` chats to shrink repeated prompts.
+  - **Real Code-Split Verification**: Added built-bundle assertions in `scripts/check-pwa.mjs` verifying `workout-editor` and `hyrox-ui` stay out of the cold-boot entry chunk.
+  - **Today Weekly Dots**: Added a clean Mon–Sun 7-dot row inside Today's `This week (Mon–Sun)` summary bar.
+
 ## v155 — release
 
 - **Today & Progress Polish**: Removed the visible `Streak rule:` text below Today's weekly summary, restored horizontal swipe scrolling on mobile `.quick-grid` quick-log pills, and simplified `Last 7 days` headings on Progress by dropping `(rolling)`.

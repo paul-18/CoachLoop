@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v155**. GitHub Pages publishes from `main` after the release workflow passes. See the [v155 release notes](docs/releases/V155-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v156**. GitHub Pages publishes from `main` after the release workflow passes. See the [v156 release notes](docs/releases/V156-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v156**: Phase 3 UX & Build Verification — dedicated 1-tap `QuickActivityReview` for simple quick-log sports (`Save run`/`Save soccer` + `"Open full editor"`), `WeeklyComparisonCard` (Mon–Sun vs. prior week), `Exercise comparison` (Previous / Best / Trend with strict load-family separation), neutral History compliance & two-a-day badges, toggleable compact `Continue` Coach briefs (`Include FITLOG format rules`), automated `dist/assets/` code-split assertions in `scripts/check-pwa.mjs`, and Today's Mon–Sun 7-dot strip. See [v156 update notes](docs/releases/V156-UPDATE-NOTES.md).
 
 - **v155**: Today & Progress polish — removed visible streak-rule caption from Today, restored horizontal swipe scrolling on mobile Quick-log pills, and simplified `Last 7 days` labels. See [v155 update notes](docs/releases/V155-UPDATE-NOTES.md).
 

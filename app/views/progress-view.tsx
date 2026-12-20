@@ -26,6 +26,8 @@ import { coverageForLastDays, coverageSources, unmappedExerciseNamesLastDays, ty
 import { weeklyTrainingSignals } from "../domain/training-snapshot";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { strengthComparisons, strengthProfile } from "../domain/strength-profile";
+import { exerciseComparisons } from "../domain/exercise-comparison";
+import { weeklyProgressSummary } from "../domain/weekly-summary";
 import { exerciseHistoryFor } from "../domain/exercise-history";
 
 import { DEFAULT_PROGRESS_SECTIONS, PROGRESS_SECTION_OPTIONS, type ProgressSection } from "../domain/display-preferences";
@@ -141,8 +143,78 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
         </div>
       </details>
     )}
+    {(() => {
+      const comps = exerciseComparisons(state, unit, today);
+      if (!comps.length) return null;
+      return (
+        <details className="coverage-method mt-2" data-v156="exercise-comparison">
+          <summary>Exercise comparison ({comps.length})</summary>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {comps.slice(0, 12).map((item) => (
+              <div key={item.key} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="truncate text-sm text-white">{item.name}</strong>
+                  <span className="shrink-0 rounded-full border border-white/12 px-2 py-0.5 text-[10px] font-bold text-white/70">{item.familyLabel}</span>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                  <div><span className="block text-white/50">Previous ({formatDate(item.previous.date)})</span><strong className="text-white">{item.previous.display}</strong></div>
+                  <div><span className="block text-white/50">Best ({formatDate(item.best.date)})</span><strong className="text-[var(--lime)]">{item.best.display}</strong></div>
+                </div>
+                {item.trendLabel && <p className="mt-1.5 text-[11px] font-semibold text-white/65">{item.trendLabel}</p>}
+              </div>
+            ))}
+          </div>
+        </details>
+      );
+    })()}
     <details className="coverage-method mt-2"><summary>How estimates work</summary><p>Epley est. 1RM from completed 1–10 rep barbell sets (warm-ups excluded). Guides: squat ~1.25× bench, deadlift ~1.10× squat, press ~0.55× bench.</p></details>
   </section>;
+}
+
+export function WeeklyComparisonCard({ state, today }: { state: TrainingState; today: string }) {
+  const summary = useMemo(() => weeklyProgressSummary(state, today), [state, today]);
+  const formatDelta = (delta: number, suffix = "") => {
+    if (delta === 0) return "same vs last wk";
+    return `${delta > 0 ? "+" : ""}${delta}${suffix} vs last wk`;
+  };
+  return (
+    <section className="progress-panel" data-v156="weekly-comparison" aria-label="This week summary">
+      <div className="progress-heading">
+        <div>
+          <p className="eyebrow">This week (Mon–Sun)</p>
+          <h2>{formatDate(summary.current.start)} – {formatDate(summary.current.end)}</h2>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 tabular-nums">
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+          <span className="block text-[11px] font-bold uppercase text-white/55">Days trained</span>
+          <strong className="text-base font-black text-white">{summary.current.daysTrained}/7</strong>
+          <small className="block text-[11px] text-white/55">{formatDelta(summary.deltas.daysTrained)}</small>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+          <span className="block text-[11px] font-bold uppercase text-white/55">Sessions</span>
+          <strong className="text-base font-black text-white">{summary.current.sessions}</strong>
+          <small className="block text-[11px] text-white/55">{formatDelta(summary.deltas.sessions)}</small>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+          <span className="block text-[11px] font-bold uppercase text-white/55">Run distance</span>
+          <strong className="text-base font-black text-white">{summary.current.runKm} km</strong>
+          <small className="block text-[11px] text-white/55">{formatDelta(summary.deltas.runKm, " km")}</small>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+          <span className="block text-[11px] font-bold uppercase text-white/55">Strength sets</span>
+          <strong className="text-base font-black text-white">{summary.current.strengthSets}</strong>
+          <small className="block text-[11px] text-white/55">{formatDelta(summary.deltas.strengthSets)}</small>
+        </div>
+      </div>
+      {(summary.current.soccerMin > 0 || summary.previous.soccerMin > 0) && (
+        <div className="mt-2 flex items-center justify-between rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs tabular-nums">
+          <span className="font-bold text-white/70">Soccer</span>
+          <span className="font-bold text-white">{summary.current.soccerMin} min <small className="font-normal text-white/55">({formatDelta(summary.deltas.soccerMin, " min")})</small></span>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function ActivityBreakdown({ state }: { state: TrainingState }) {
@@ -373,7 +445,12 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
           <button key={key} type="button" role="tab" aria-selected={progressTab === key} className={progressTab === key ? "active" : ""} onClick={() => setProgressTab(key)}>{label}</button>
         ))}
       </div>
-      {showSection("weekly") && <ActivityBreakdown state={state} />}
+      {showSection("weekly") && (
+        <>
+          <WeeklyComparisonCard state={state} today={today} />
+          <ActivityBreakdown state={state} />
+        </>
+      )}
       {showSection("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
       {showSection("balance") && <StrengthProfileCard state={state} today={today} currentBodyweight={currentBodyweight} />}
       {showSection("bodyweight") && <section className="progress-panel">

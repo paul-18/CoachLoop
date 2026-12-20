@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile, access } from "node:fs/promises";
+import { readFile, readdir, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
@@ -100,4 +100,19 @@ const builtHtml=await readFile(dist+'index.html','utf8');assert.match(builtHtml,
 const savedEntries = new Map(stores.get(current));corruptPrecache=true;
 await assert.rejects(run('install'), /expected hashes/);assert.equal(stores.has(current),false);
 stores.set(current,savedEntries);corruptPrecache=false;
-console.log(`PWA checks passed: ${stores.get(current).size} cached files, offline cache repair, mixed-release rejection, release retention, subpath and deliberate update safety.`);
+// Verify WorkoutEditor & HyroxWorkout remain genuinely code-split out of the cold-boot entry chunk.
+const assetFiles = await readdir(dist + "assets");
+const entryChunk = assetFiles.find((f) => /^index-.*\.js$/.test(f));
+const editorChunk = assetFiles.find((f) => /^workout-editor-.*\.js$/.test(f));
+const hyroxChunk = assetFiles.find((f) => /^hyrox-ui-.*\.js$/.test(f));
+assert.ok(entryChunk && editorChunk && hyroxChunk, `Expected index, workout-editor, and hyrox-ui chunks in dist/assets (got ${assetFiles.join(", ")})`);
+const [entryCode, editorCode, hyroxCode] = await Promise.all([
+  readFile(dist + "assets/" + entryChunk, "utf8"),
+  readFile(dist + "assets/" + editorChunk, "utf8"),
+  readFile(dist + "assets/" + hyroxChunk, "utf8"),
+]);
+assert.ok(editorCode.length > 50_000, `workout-editor chunk unexpectedly small: ${editorCode.length}`);
+assert.ok(hyroxCode.length > 40_000, `hyrox-ui chunk unexpectedly small: ${hyroxCode.length}`);
+assert.ok(!entryCode.includes("superset-plate-visualizers"), "WorkoutEditor internals must not be inlined into cold-boot index chunk");
+assert.ok(!entryCode.includes("hyrox-timer"), "HyroxWorkout internals must not be inlined into cold-boot index chunk");
+console.log(`PWA checks passed: ${stores.get(current).size} cached files, offline cache repair, mixed-release rejection, release retention, subpath, code-split chunks, and deliberate update safety.`);
