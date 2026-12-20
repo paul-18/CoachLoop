@@ -138,6 +138,7 @@ export const storedStateBoundary = z.object({
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
+    showHyroxOnToday: z.boolean().optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),
     defaultWeightStepLb: finite.nonnegative().max(1000).optional(), defaultWeightStepKg: finite.nonnegative().max(500).optional(),
     lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(),

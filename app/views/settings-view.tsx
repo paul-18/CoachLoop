@@ -223,6 +223,13 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       </section>
       <details className="settings-panel profile-editor"><summary><span><strong>Appearance & quick log</strong><small>Colors, shortcuts, and Progress layout</small></span><ChevronDown /></summary><div className="space-y-5 pt-4">
         <DisplayPreferences settings={state.settings} onUpdate={updateSettings} />
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-white/10 px-3">
+          <Checkbox
+            checked={state.settings.showHyroxOnToday !== false}
+            onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, showHyroxOnToday: checked === true }))}
+          />
+          <span>Show HYROX simulation on Today</span>
+        </label>
         <div className="field-label block"><span>Strength coverage visual</span><div className="import-mode-tabs mt-2" role="group" aria-label="Strength coverage visual">{(["male", "female"] as const).map((sex) => <button key={sex} type="button" aria-pressed={(state.settings.bodyDiagram ?? "male") === sex} className={(state.settings.bodyDiagram ?? "male") === sex ? "active" : ""} onClick={() => updateSettings(settings => ({ ...settings, bodyDiagram: sex }))}>{sex === "male" ? "Male" : "Female"}</button>)}</div><small className="mt-2 block text-white/55">Changes the diagram only. Your logged sets, coverage calculations, profile, and goals stay the same.</small></div>
         <div><h3 className="font-bold">Quick-log activities</h3><p className="mt-1 text-sm text-white/60">Select the buttons you want on Today. Hiding a button keeps its history and import support.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{orderedQuickLogOptions(state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES).map(option => {
           const selected = state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES;

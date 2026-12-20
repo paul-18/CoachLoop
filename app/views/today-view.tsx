@@ -41,7 +41,7 @@ import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
-import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
@@ -1313,6 +1313,7 @@ export function TodayView({
   onImportTemplates,
   onCoach,
   onResume,
+  onToggleQuickLog,
   onStartPlan,
   onSaveTemplate,
   onQueueTemplate,
@@ -1344,6 +1345,7 @@ export function TodayView({
   onHyrox: () => void;
   onStartBlank: () => void;
   onQuickCardio: (type: CardioEntry["activityType"]) => void;
+  onToggleQuickLog?: (type: QuickLogActivityType) => void;
   onImport: () => void;
   onImportTemplates?: () => void;
   onCoach: () => void;
@@ -1775,11 +1777,11 @@ export function TodayView({
             <h2>Quick log</h2>
           </div>
         </div>
-        <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} />
-        {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in Settings.</p>}
+        <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} />
+        {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in All sports or Settings.</p>}
       </section>}
 
-      {!active && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
+      {!active && state.settings.showHyroxOnToday !== false && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
       {!active && (templates.length > 0 || onImportTemplates) && (
         <section className="template-library" aria-label="Templates">

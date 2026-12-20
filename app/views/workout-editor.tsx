@@ -3211,7 +3211,20 @@ export function WorkoutEditor({
                   variant="outline"
                   onClick={() => {
                     const activity = makeCardio(option.type as CardioEntry["activityType"]);
-                    commitUpdate({ ...latestWorkout.current, cardio: [...latestWorkout.current.cardio, activity], blockOrder: [...latestWorkout.current.blockOrder, { type: "activity", id: activity.id }] });
+                    const cur = latestWorkout.current;
+                    const singleEx = cur.cardio.length === 0 && cur.exercises.length === 1 ? cur.exercises[0] : null;
+                    const isUntouchedPlaceholder = Boolean(
+                      singleEx &&
+                      (singleEx.name.trim() === "" || singleEx.name === "New exercise") &&
+                      !singleEx.notes.trim() &&
+                      !singleEx.coachNotes.trim() &&
+                      singleEx.sets.every((s) => !s.completed && !s.skipped && !s.actualReps.trim() && s.actualWeight === null && !s.plannedReps.trim() && s.plannedWeight === null),
+                    );
+                    const nextExercises = isUntouchedPlaceholder ? [] : cur.exercises;
+                    const nextOrder = isUntouchedPlaceholder
+                      ? cur.blockOrder.filter((b) => !(b.type === "exercise" && b.id === singleEx!.id))
+                      : cur.blockOrder;
+                    commitUpdate({ ...cur, exercises: nextExercises, cardio: [...cur.cardio, activity], blockOrder: [...nextOrder, { type: "activity", id: activity.id }] });
                     setOpenActivityIds((ids) => ids.includes(activity.id) ? ids : [...ids, activity.id]);
                     setActivityPickerOpen(false);
                   }}

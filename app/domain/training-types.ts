@@ -234,6 +234,7 @@ export interface AppSettings {
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";
   quickLogActivities?: QuickLogActivityType[];
+  showHyroxOnToday?: boolean;
   defaultUnit: Unit;
   defaultRestSec: number;
   barWeightLb: number;
