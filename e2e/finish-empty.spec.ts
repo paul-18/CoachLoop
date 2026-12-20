@@ -10,11 +10,11 @@ test("empty workout cannot be finished", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start blank", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
-  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Review workout", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Review workout", exact: true }).click();
   await expect(page.getByText(/Nothing is marked complete yet/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Finish workout" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review workout", exact: true })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
@@ -33,8 +33,9 @@ test("duplicate exercise names warn at entry and in the finish dialog", async ({
   await expect(names).toHaveCount(2);
   await names.nth(1).fill("Bench Press");
   await expect(page.getByText(/is already in this workout/)).toBeVisible();
+  await page.getByLabel("Bench Press, Set 1, actual reps").first().fill("8");
   await page.getByRole("button", { name: "Complete Bench Press, Set 1", exact: true }).first().click();
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Review workout", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Finish workout" })).toBeVisible();
   await expect(page.getByRole("alertdialog")).not.toContainText(/appears twice/);
 

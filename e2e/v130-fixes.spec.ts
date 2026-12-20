@@ -67,7 +67,7 @@ REST|120
   await expect(page.locator(".rest-timer")).toBeHidden();
 
   // Finish workout syncs History tab active attribute cleanly
-  await page.locator(".workout-header").getByRole("button", { name: "Done", exact: true }).click();
+  await page.locator(".workout-header").getByRole("button", { name: "Review workout", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout", exact: true }).click();
   await expect(page.locator("#mobile-tab-history")).toHaveAttribute("data-active", "true");
   await expect(page.locator("#desktop-tab-history")).toHaveAttribute("data-active", "true");
@@ -106,7 +106,7 @@ SET|8|135 lb total|RIR 2
   await expect(splitCard).toContainText("Day 1 of 2");
   await splitCard.getByRole("button", { name: "Start", exact: true }).click();
   await page.locator("button.set-check").first().click();
-  await page.locator(".workout-header").getByRole("button", { name: "Done", exact: true }).click();
+  await page.locator(".workout-header").getByRole("button", { name: "Review workout", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout", exact: true }).click();
 
   await page.locator("#mobile-tab-today").click();

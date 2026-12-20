@@ -7,7 +7,7 @@ import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "..
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
 import { formatDate, type MainView } from "../views/shared";
-import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
+import { emptyFinishMessage, hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { resolveSessionReceipt, type SessionReceiptSummary } from "../views/session-receipt";
@@ -322,7 +322,7 @@ export function useWorkoutController(
     if (!finishingWorkout) return false;
     const allSkipped = !hasSessionWork(finishingWorkout) && isWorkoutFullySkipped(finishingWorkout);
     if (!hasSessionWork(finishingWorkout) && !allSkipped) {
-      toast.error("Complete something first, or discard this workout.");
+      toast.error(emptyFinishMessage(finishingWorkout));
       return false;
     }
     if (finishingRef.current) return false;
@@ -457,7 +457,7 @@ export function useWorkoutController(
         return false;
       }
       if (!hasSessionWork(candidate, { allowFullySkipped: true })) {
-        toast.error("Nothing is marked complete yet — this edit would leave an empty session. Complete at least one set or activity, or delete the workout from History.");
+        toast.error(emptyFinishMessage(candidate, { isEditingHistory: true, context: "live" }));
         return false;
       }
       if (finishingRef.current) return false;

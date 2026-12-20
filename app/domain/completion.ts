@@ -154,6 +154,30 @@ export const isWorkoutFullySkipped = (workout: WorkoutSession) => {
   return allSetsSkipped && allActivitiesSkipped;
 };
 
+export const hasCompletedWarmup = (workout: WorkoutSession) =>
+  workout.exercises.some((e) => e.sets.some((s) => s.completed && !s.skipped && s.warmup));
+
+export const emptyFinishMessage = (
+  workout: WorkoutSession,
+  { isEditingHistory = false, context }: { isEditingHistory?: boolean; context?: "live" | "unconfirmed" | "mark_failed" } = {},
+) => {
+  if (hasCompletedWarmup(workout)) {
+    return "Warm-up logged. Complete a working set or activity to finish.";
+  }
+  if (context === "live") {
+    return isEditingHistory
+      ? "Nothing is marked complete yet — this edit would leave an empty session. Complete at least one set or activity, or delete the workout from History."
+      : "Nothing is marked complete yet — complete at least one set or activity, or discard this workout from the menu.";
+  }
+  if (context === "mark_failed") {
+    return "Nothing is marked complete yet — complete at least one working set or non-rest segment to finish this workout.";
+  }
+  if (context === "unconfirmed") {
+    return "Nothing is marked complete yet — mark these results complete to finish this workout.";
+  }
+  return "Nothing is marked complete yet.";
+};
+
 /** Finish-gating check: requires working (non-warmup) completed sets,
  * completed activities (excluding rest-only segments), HYROX splits or early
  * elapsed work, or (when editing a completed session) all-skipped sessions. */
