@@ -37,7 +37,7 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
 import { useLocalDay } from "../pwa/use-local-day";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, uid, type FieldConflict, type TrainingState } from "../domain/training-types";
+import { currentCoachCheckIn, DEFAULT_QUICK_LOG_ACTIVITIES, uid, type FieldConflict, type TrainingState } from "../domain/training-types";
 
 const previewJson = (value: unknown) => {
   const json = JSON.stringify(value) ?? "";
@@ -266,6 +266,56 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
           <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" onClick={() => setTextEdit({ kind: "profile", value: state.coachProfile })}>Edit coach profile</Button><Button type="button" variant="ghost" size="sm" onClick={() => setTextEdit({ kind: "profile", value: DEFAULT_COACH_PROFILE, starter: true })}><RotateCcw /> Use starter guidance</Button></div>
           <p className="mt-3 text-sm leading-5 text-white/60">Edit this whenever you want. Put today’s sleep, soreness, and upcoming PT in the Coach brief form, not here. PT means a scheduled training event, such as pool PT.</p>
         </div>
+      </details>
+      <details id="training-constraints" className="settings-panel profile-editor">
+        <summary>
+          <span><strong>Training constraints</strong><small>Equipment, session time, and restrictions used in Coach briefs</small></span>
+          <ChevronDown />
+        </summary>
+        {(() => {
+          const checkIn = currentCoachCheckIn(state.settings.coachCheckIn, today);
+          const updateConstraint = (field: "equipment" | "timeAvailable" | "restrictions", value: string) => {
+            updateSettings((settings) => ({
+              ...settings,
+              coachCheckIn: {
+                ...currentCoachCheckIn(settings.coachCheckIn, today),
+                date: today,
+                [field]: value,
+              },
+            }));
+          };
+          return (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="field-label">
+                Equipment
+                <Input
+                  value={checkIn.equipment ?? ""}
+                  onChange={(event) => updateConstraint("equipment", event.target.value)}
+                  placeholder="Barbell, dumbbells, pull-up bar…"
+                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                />
+              </label>
+              <label className="field-label">
+                Time available
+                <Input
+                  value={checkIn.timeAvailable ?? ""}
+                  onChange={(event) => updateConstraint("timeAvailable", event.target.value)}
+                  placeholder="45 min"
+                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                />
+              </label>
+              <label className="field-label sm:col-span-2">
+                Restrictions
+                <Input
+                  value={checkIn.restrictions ?? ""}
+                  onChange={(event) => updateConstraint("restrictions", event.target.value)}
+                  placeholder="No overhead press, left knee tweaks…"
+                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                />
+              </label>
+            </div>
+          );
+        })()}
       </details>
       <details className="settings-panel profile-editor">
         <summary><span><strong>Workout defaults</strong><small>Units, rest time and bar weight</small></span><ChevronDown /></summary>
