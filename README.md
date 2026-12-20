@@ -340,7 +340,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v149**. GitHub Pages publishes from `main` after the release workflow passes. See the [v149 release notes](docs/releases/V149-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v150**. GitHub Pages publishes from `main` after the release workflow passes. See the [v150 release notes](docs/releases/V150-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v150**: Bug-and-trust hardening release — `FIX-01` bodyweight Undo guard, `A-CAR-1` per-activity cardio restore-merge, `A-S-1` HYROX weekly card toggle, `UX-06` backup freshness on edited sessions, `FIX-05` History-synced Session Receipt, `FIX-03`/`FIX-04`/`FIX-08`/`FIX-09`, `UX-04` Demo weighted loadType, `UX-05` blank & rep-range explicit-reps rules, warm-up/label clarity, Coach tab (`FIX-02`, `UX-01` Unspecified 1–10 energy, `UX-02` shared draft, `UX-03` section toggles & exact preview), single primary Today `Start` CTA, future/overdue date transitions, iOS input scroll-jump fix, and `44px` touch / `874×402` landscape clearance (`M22` deferred). See [v150 update notes](docs/releases/V150-UPDATE-NOTES.md).
 
 - **v149**: Combined `v148` audit fixes — `SessionReceiptCard` working-set filter, cardio-only/HYROX tiles, auto-title & top scroll on finish; timezone-safe `bodyweightTrendSeries` epoch tie-breaking; `public/404.html` SPA redirect, `pageshow` share-target resume & `[FITLOG]` pre-check in `launchQueue`; compact `402px` Coach note placeholder; backfilled `CHANGELOG.md` and `V144-UPDATE-NOTES.md`. See [v149 update notes](docs/releases/V149-UPDATE-NOTES.md).
 
