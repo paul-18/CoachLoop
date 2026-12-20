@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { defaultState, localDate, makeWorkout } from "../app/domain/training-types";
+import { SessionReceiptCard } from "../app/views/session-receipt";
 import { TodayView } from "../app/views/today-view";
 
 function noop() {}
@@ -71,4 +72,28 @@ test("V152-2: Workout Editor uses set-card grid markers and unit-aware heading",
   assert.match(editor, /Weight \(\{refSet\?\.unit \?\? defaultUnit\}\)/);
   assert.match(css, /\[V152-2: SET-CARD-GRID\]/);
   assert.match(css, /\.set-row\.compact-set-row\[data-v152="set-card"\]/);
+});
+
+test("V152-3: SessionReceiptCard renders hero stat and PR spotlight chips", () => {
+  const workout = makeWorkout("lb", 90, "Upper Power");
+  workout.status = "completed";
+  workout.exercises[0].sets[0].completed = true;
+  workout.exercises[0].sets[0].actualReps = "5";
+  workout.exercises[0].sets[0].actualWeight = 185;
+
+  const html = renderToStaticMarkup(
+    createElement(SessionReceiptCard, {
+      receipt: {
+        workout,
+        unit: "lb",
+        prCount: 2,
+        prLabels: ["Barbell Bench Press · e1RM PR", "Barbell Row · Load PR"],
+        streakWeeks: 3,
+      },
+      onDismiss: () => {},
+    }),
+  );
+  assert.match(html, /data-v152="session-receipt"/);
+  assert.match(html, /Barbell Bench Press · e1RM PR/);
+  assert.match(html, /Barbell Row · Load PR/);
 });

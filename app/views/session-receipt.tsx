@@ -11,10 +11,12 @@ import { workoutLiftingVolume } from "../domain/training-metrics";
 import { formatDate } from "./shared";
 import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
 
+// [V152-3: SESSION-RECEIPT]
 export interface SessionReceiptSummary {
   workout: WorkoutSession;
   unit: Unit;
   prCount: number;
+  prLabels?: string[];
   streakWeeks: number;
 }
 
@@ -26,10 +28,21 @@ export function resolveSessionReceipt(
   if (!receipt) return null;
   const live = state.workouts.find((w) => w.id === receipt.workout.id && w.status === "completed");
   if (!live) return null;
+  const prs = workoutPersonalRecords(state, live);
+  const seenPr = new Set<string>();
+  const prLabels: string[] = [];
+  for (const pr of prs.values()) {
+    const label = `${pr.exerciseName} · ${pr.kind}`;
+    if (!seenPr.has(label)) {
+      seenPr.add(label);
+      prLabels.push(label);
+    }
+  }
   return {
     workout: live,
     unit: state.settings.defaultUnit,
-    prCount: workoutPersonalRecords(state, live).size,
+    prCount: prs.size,
+    prLabels,
     streakWeeks: trainingWeekStreak(state, today).weeks,
   };
 }
@@ -45,7 +58,7 @@ export function SessionReceiptCard({
   receipt: SessionReceiptSummary;
   onDismiss: () => void;
 }) {
-  const { workout, unit, prCount, streakWeeks } = receipt;
+  const { workout, unit, prCount, prLabels = [], streakWeeks } = receipt;
   const volume = workoutLiftingVolume(workout, unit);
   const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
   const isHyrox = Boolean(workout.hyrox);
@@ -70,7 +83,8 @@ export function SessionReceiptCard({
 
   return (
     <section
-      className="relative rounded-2xl border border-[var(--lime)]/30 bg-gradient-to-b from-[var(--lime)]/10 to-[#171916] p-4"
+      data-v152="session-receipt"
+      className="relative rounded-3xl border border-[var(--lime)]/35 bg-[radial-gradient(circle_at_top_right,rgba(var(--theme-accent-rgb),.14),#151713_68%)] p-4"
       aria-label="Session complete summary"
     >
       <Button
@@ -79,40 +93,58 @@ export function SessionReceiptCard({
         size="icon-sm"
         aria-label="Dismiss session summary"
         onClick={onDismiss}
-        className="absolute top-2 right-2 min-h-11 min-w-11 text-white/60 hover:text-white"
+        className="absolute top-2.5 right-2.5 min-h-11 min-w-11 text-white/60 hover:text-white"
       >
         <X className="size-4" />
       </Button>
-      <div className="pr-10">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--lime)]">Session saved</p>
-        <h2 className="mt-0.5 text-lg font-black text-white">{workoutDisplayTitle(workout)}</h2>
-        <p className="text-xs text-white/60">
-          {formatDate(workout.date)}
-          {workout.sessionRpe ? ` · Effort ${workout.sessionRpe}/10` : ""}
-        </p>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
-        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
-          <span className="block text-[10px] font-bold uppercase text-white/55">{tile1.label}</span>
-          <strong className="text-sm font-black text-white">{tile1.value}</strong>
+      <div className="flex items-start justify-between gap-3 pr-11">
+        <div className="min-w-0">
+          <span className="inline-flex items-center rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#11140d]">
+            ✓ Session saved
+          </span>
+          <h2 className="mt-1.5 truncate text-lg font-black tracking-[-0.025em] text-white">{workoutDisplayTitle(workout)}</h2>
+          <p className="text-xs text-white/60">
+            {formatDate(workout.date)}
+            {workout.sessionRpe ? ` · Effort ${workout.sessionRpe}/10` : ""}
+          </p>
         </div>
-        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
+        <div className="shrink-0 text-right tabular-nums">
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-white/55">{tile1.label}</span>
+          <strong className="text-lg font-black text-[var(--lime)]">{tile1.value}</strong>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 tabular-nums">
+        <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2">
           <span className="block text-[10px] font-bold uppercase text-white/55">{tile2.label}</span>
           <strong className="text-sm font-black text-white">{tile2.value}</strong>
         </div>
-        <div className="rounded-xl border border-white/8 bg-black/25 p-2.5">
+        <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2">
           <span className="block text-[10px] font-bold uppercase text-white/55">Streak</span>
           <strong className="inline-flex items-center gap-1 text-sm font-black text-[var(--lime)]">
             <Flame className="size-3.5" /> {streakWeeks}w
           </strong>
         </div>
       </div>
-      {prCount > 0 && (
+      {prLabels.length > 0 ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {prLabels.slice(0, 3).map((label) => (
+            <span key={label} className="inline-flex items-center gap-1 rounded-xl border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-bold text-amber-100">
+              <Trophy className="size-3.5 shrink-0 text-amber-300" />
+              <span>{label}</span>
+            </span>
+          ))}
+          {prLabels.length > 3 && (
+            <span className="rounded-xl border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-xs font-bold text-amber-200">
+              +{prLabels.length - 3} more
+            </span>
+          )}
+        </div>
+      ) : prCount > 0 ? (
         <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-xs font-bold text-amber-100">
           <Trophy className="size-4 shrink-0 text-amber-300" />
           <span>{prCount} new personal {prCount === 1 ? "record" : "records"} logged!</span>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
