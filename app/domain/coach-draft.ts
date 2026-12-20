@@ -1,0 +1,127 @@
+import { localDate, type CoachOptions } from "./training-types";
+
+export const COACH_DRAFT_STORAGE_KEY = "coach-loop-coach-draft";
+
+export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export interface CoachDraft {
+  date: string;
+  energy: string;
+  days: CoachOptions["days"];
+  since: string | null;
+  sinceAt: string | null;
+  emphasis: string;
+  request: string;
+  sleep: string;
+  soreness: string;
+  restrictions: string;
+  schedule: string;
+  equipment?: string;
+  timeAvailable?: string;
+  planKind: "single" | "multi_day" | "templates";
+  planCount: number;
+  planSchedule: string;
+  templateStyle: string;
+  templateDuration: string;
+  includeRecentHistory: boolean;
+}
+
+export function defaultCoachDraft(today = localDate()): CoachDraft {
+  return {
+    date: today,
+    energy: "",
+    days: 7,
+    since: null,
+    sinceAt: null,
+    emphasis: "",
+    request: "",
+    sleep: "",
+    soreness: "",
+    restrictions: "",
+    schedule: "",
+    planKind: "single",
+    planCount: 3,
+    planSchedule: "",
+    templateStyle: "",
+    templateDuration: "",
+    includeRecentHistory: false,
+  };
+}
+
+function safeBrowserStorage(): StorageLike | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function loadCoachDraft(today = localDate(), storage: StorageLike | null = safeBrowserStorage()): CoachDraft {
+  const base = defaultCoachDraft(today);
+  if (!storage) return base;
+  try {
+    const raw = storage.getItem(COACH_DRAFT_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<CoachDraft> | null;
+    if (!parsed || typeof parsed !== "object") return base;
+    const sameDay = parsed.date === today;
+    const validDays = ([0, 1, 2, 7, 14, 30, 60] as const).includes(parsed.days as CoachOptions["days"])
+      ? (parsed.days as CoachOptions["days"])
+      : base.days;
+    const validPlanKind = parsed.planKind === "multi_day" || parsed.planKind === "templates" ? parsed.planKind : "single";
+    return {
+      ...base,
+      date: today,
+      // Daily readiness fields auto-expire when local calendar day changes.
+      energy: sameDay && typeof parsed.energy === "string" ? parsed.energy : "",
+      sleep: sameDay && typeof parsed.sleep === "string" ? parsed.sleep : "",
+      soreness: sameDay && typeof parsed.soreness === "string" ? parsed.soreness : "",
+      restrictions: sameDay && typeof parsed.restrictions === "string" ? parsed.restrictions : "",
+      schedule: sameDay && typeof parsed.schedule === "string" ? parsed.schedule : "",
+      days: validDays,
+      since: typeof parsed.since === "string" ? parsed.since : null,
+      sinceAt: typeof parsed.sinceAt === "string" ? parsed.sinceAt : null,
+      emphasis: typeof parsed.emphasis === "string" ? parsed.emphasis : "",
+      request: typeof parsed.request === "string" ? parsed.request : "",
+      ...(typeof parsed.equipment === "string" ? { equipment: parsed.equipment } : {}),
+      ...(typeof parsed.timeAvailable === "string" ? { timeAvailable: parsed.timeAvailable } : {}),
+      planKind: validPlanKind,
+      planCount: typeof parsed.planCount === "number" && Number.isFinite(parsed.planCount) ? parsed.planCount : base.planCount,
+      planSchedule: typeof parsed.planSchedule === "string" ? parsed.planSchedule : "",
+      templateStyle: typeof parsed.templateStyle === "string" ? parsed.templateStyle : "",
+      templateDuration: typeof parsed.templateDuration === "string" ? parsed.templateDuration : "",
+      includeRecentHistory: Boolean(parsed.includeRecentHistory),
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function saveCoachDraft(
+  draft: CoachDraft,
+  today = localDate(),
+  storage: StorageLike | null = safeBrowserStorage(),
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(COACH_DRAFT_STORAGE_KEY, JSON.stringify({ ...draft, date: today }));
+  } catch {
+    /* Optional draft persistence; ignore quota/storage errors. */
+  }
+}
+
+export function clearCoachDraft(
+  today = localDate(),
+  storage: StorageLike | null = safeBrowserStorage(),
+): CoachDraft {
+  const cleared = defaultCoachDraft(today);
+  if (storage) {
+    try {
+      storage.removeItem(COACH_DRAFT_STORAGE_KEY);
+    } catch {
+      /* Ignore storage errors. */
+    }
+  }
+  return cleared;
+}

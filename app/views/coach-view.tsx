@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarRange, Clipboard, Copy, Layers, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { loadCoachDraft, saveCoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
 import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
@@ -40,11 +41,19 @@ export function buildQuickCoachBrief(
   );
 }
 
-export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile }: { state: TrainingState; onBuild: (kind?: "single" | "multi_day" | "templates") => void; onImport: () => void; onEditGoals?: () => void; onEditProfile?: () => void }) {
+export function CoachView({ state, demoActive = false, onBuild, onImport, onEditGoals, onEditProfile }: { state: TrainingState; demoActive?: boolean; onBuild: (kind?: "single" | "multi_day" | "templates") => void; onImport: () => void; onEditGoals?: () => void; onEditProfile?: () => void }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
-  const [quickEnergy, setQuickEnergy] = useState("8");
+  const [quickEnergy, setQuickEnergy] = useState(() => (demoActive ? "" : loadCoachDraft().energy));
   const [quickDays, setQuickDays] = useState<7 | 14>(7);
   const [quickNote, setQuickNote] = useState("");
+  useEffect(() => {
+    if (demoActive) return;
+    const today = localDate();
+    const current = loadCoachDraft(today);
+    if (current.energy !== quickEnergy) {
+      saveCoachDraft({ ...current, energy: quickEnergy }, today);
+    }
+  }, [quickEnergy, demoActive]);
   const [manualCopy, setManualCopy] = useState<{ title: string; text: string } | null>(null);
   const copy = async (content: string, success: string) => {
     if (await copyText(content)) {
@@ -71,19 +80,37 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
             aria-label="Optional note for quick brief"
             className="mt-2.5 h-10 border-white/10 bg-black/25 text-sm text-white placeholder:text-white/40"
           />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick energy">
-              <span className="px-2 text-[11px] font-bold text-white/55">Energy</span>
-              {(["7", "8", "9"] as const).map((e) => (
-                <button key={e} type="button" aria-pressed={quickEnergy === e} onClick={() => setQuickEnergy(e)} className={`min-h-8 min-w-8 w-auto shrink-0 rounded-full px-2 text-xs font-bold tabular-nums ${quickEnergy === e ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
-                  {e}
+          <div className="mt-2.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-white/65">Energy</span>
+                <button
+                  type="button"
+                  aria-pressed={quickEnergy === ""}
+                  onClick={() => setQuickEnergy("")}
+                  className={`min-h-11 rounded-full border px-3 text-xs font-bold ${quickEnergy === "" ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/10 bg-black/25 text-white/75"}`}
+                >
+                  Unspecified
                 </button>
-              ))}
+              </div>
+              <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
+                {([7, 14] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 w-auto shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
+                    {d}d
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
-              {([7, 14] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-8 w-auto shrink-0 rounded-full px-2.5 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
-                  {d}d
+            <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Quick energy">
+              {(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] as const).map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  aria-pressed={quickEnergy === e}
+                  onClick={() => setQuickEnergy(quickEnergy === e ? "" : e)}
+                  className={`min-h-11 min-w-11 rounded-xl border text-xs font-bold tabular-nums ${quickEnergy === e ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/10 bg-black/25 text-white/80 hover:bg-white/8"}`}
+                >
+                  {e}
                 </button>
               ))}
             </div>
