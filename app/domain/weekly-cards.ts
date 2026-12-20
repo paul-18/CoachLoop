@@ -10,16 +10,12 @@ export function weeklyCards(state: TrainingState) {
   const breakdown = activityBreakdownForLastDays(state, state.settings.defaultUnit);
   const today = localDate();
   const windowStart = localDateDaysEarlier(6, today);
-  const hasExplicitSelection = state.settings.weeklyCards !== undefined;
   const selected = state.settings.weeklyCards ?? DEFAULT_WEEKLY_CARDS;
   const hyroxWorkouts = state.workouts.filter(
     (workout): workout is WorkoutSession & { hyrox: NonNullable<WorkoutSession["hyrox"]> } =>
       workout.status === "completed" && Boolean(workout.hyrox) && dateInWindow(workout.date, 7, today),
   );
-  const effectiveSelected = !hasExplicitSelection && hyroxWorkouts.length > 0 && selected.length > 0 && !selected.includes("hyrox")
-    ? [...selected, "hyrox" as const]
-    : selected;
-  return effectiveSelected.map(id => {
+  return selected.map(id => {
     const title = WEEKLY_CARD_OPTIONS.find(option => option.id === id)!.label;
     if (id === "strength") {
       const lifts = state.workouts.filter(workout => workout.status === "completed" && dateInWindow(workout.date, 7, today)).map(workout => ({ date: workout.date, ...workoutLiftingVolume(workout, state.settings.defaultUnit) }));
