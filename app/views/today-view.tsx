@@ -26,7 +26,7 @@ import { COACH_BRIEF_SECTION_ITEMS, resolveCoachOptionsFromDraft, type CoachDraf
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
-import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { canSerializeFitlogV3, exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix, workoutToFitlogV3 } from "../interchange/fitlog";
 
 import { validMeasurementDate } from "../domain/training-workflow";
 
@@ -1066,7 +1066,7 @@ export function CoachDialog({
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
               <span>Included in brief</span>
               <span className="text-white/55">
-                {COACH_BRIEF_SECTION_ITEMS.filter(({ key }) => (options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS)[key]).length}/{COACH_BRIEF_SECTION_ITEMS.length} · omits coach cues
+                {COACH_BRIEF_SECTION_ITEMS.filter(({ key }) => (options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS)[key]).length}/{COACH_BRIEF_SECTION_ITEMS.length} · {(options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS).coachCues ? "includes coach cues" : "omits coach cues"}
               </span>
             </summary>
             <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -1084,13 +1084,13 @@ export function CoachDialog({
               })}
             </div>
           </details>
-          <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
+          <details className="col-span-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 p-3">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
               <span>Preview exact text</span>
               <span className="tabular-nums text-white/55">{prompt.length.toLocaleString()} chars</span>
             </summary>
-            <p className="mt-2 text-xs text-white/60">Includes selected context &amp; saved workout notes — omits coach cues.</p>
-            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{prompt}</pre>
+            <p className="mt-2 text-xs text-white/60">Includes selected context &amp; saved workout notes — {(options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS).coachCues ? "includes coach cues" : "omits coach cues"}.</p>
+            <pre className="mt-2 max-h-56 max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y text-xs leading-5 text-white/80">{prompt}</pre>
           </details>
         </div>
         <DialogFooter className="shrink-0 border-t border-white/8 p-4 sm:p-5">
@@ -1147,6 +1147,7 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
       {isFuture && workout && <Button type="button" variant="outline" onClick={() => { if (date !== workout.date && date) onReschedule(workout.id, date); else dateInputRef.current?.focus(); }}>Reschedule</Button>}
       {workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}
       {workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => setConfirmTemplateOpen(true)}><Save /> Save as template</Button>}
+      {workout && canSerializeFitlogV3(workout) && <Button variant="outline" onClick={async () => { if (await copyText(workoutToFitlogV3(workout))) toast.success("FITLOG copied"); else toast.error("Could not copy FITLOG."); }}><Copy /> Copy FITLOG</Button>}
       {workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}
       {isFuture && workout ? (
         <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Start today</Button>

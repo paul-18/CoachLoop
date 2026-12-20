@@ -4,10 +4,10 @@ import { segmentCountLabel } from "../domain/activity-segments";
 import { HYROX_DIVISIONS, hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { csvSetEffort, toCsv } from "./csv-export";
 export function trainingCsvRows(state: TrainingState): string[][] {
-  const rows = [["date", "workout", "record_status", "type", "exercise_or_activity", "set", "load_type", "weight_mode", "planned_weight", "actual_weight", "unit", "planned_reps", "actual_reps", "completed_as_planned", "rpe_or_effort", "duration_min", "distance_km", "ruck_load", "average_hr", "elevation_m", "pace", "notes", "skip_reason", "efforts", "warmup", "hyrox_division", "hyrox_total_time", "speed_kmh"]];
+  const rows = [["date", "workout", "record_status", "type", "exercise_or_activity", "set", "load_type", "weight_mode", "planned_weight", "actual_weight", "unit", "planned_reps", "actual_reps", "completed_as_planned", "rpe_or_effort", "duration_min", "distance_km", "ruck_load", "average_hr", "elevation_m", "pace", "notes", "skip_reason", "efforts", "warmup", "hyrox_division", "hyrox_total_time", "speed_kmh", "coach_cues"]];
   const row = (values: Record<string, string>) => rows.push(rows[0].map(key => values[key] ?? ""));
   for (const w of state.workouts) {
-    if (w.status === "skipped") { row({ date: w.date, workout: w.name, record_status: "skipped", notes: w.notes, skip_reason: w.skipReason }); continue; }
+    if (w.status === "skipped") { row({ date: w.date, workout: w.name, record_status: "skipped", notes: w.notes, skip_reason: w.skipReason, coach_cues: w.coachNotes ?? "" }); continue; }
     if (w.status !== "completed") continue;
     const hyroxDivision = w.hyrox ? HYROX_DIVISIONS[w.hyrox.division] : "";
     if (w.hyrox) {
@@ -31,9 +31,10 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         efforts: `${w.hyrox.segments.filter(s => s.splitMs !== null).length}/${w.hyrox.segments.length} segments`,
         hyrox_division: hyroxDivision,
         hyrox_total_time: hyroxTime(totalMs),
+        coach_cues: w.coachNotes ?? "",
       });
     }
-    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.skipped ? "skipped" : s.completed ? "completed" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: `${e.notes} ${s.notes}`.trim(), warmup: String(s.warmup) })); });
+    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.skipped ? "skipped" : s.completed ? "completed" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: `${e.notes} ${s.notes}`.trim(), warmup: String(s.warmup), coach_cues: [w.coachNotes, e.coachNotes].filter(Boolean).join(" · ") })); });
     w.cardio.forEach(c => {
       const hasEvidence = hasCompletedActivityWork(c);
       const measure = hasEvidence ? performedActivityMeasure(c) : null;
@@ -53,6 +54,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         notes: c.notes,
         efforts: hasEvidence ? ((c.efforts ?? []).length ? (c.efforts ?? []).map((e, i) => `${i + 1}: ${e.completed ? "done" : "not done"}${e.completed && e.actualDistanceM !== null ? ` ${e.actualDistanceM} m` : ""}${e.completed && e.actualLoad !== null ? ` ${e.actualLoad} ${c.effortLoadUnit ?? "lb"}` : ""}${e.completed && e.actualDurationSec !== null ? ` ${e.actualDurationSec} sec` : ""}`).join("; ") : c.segments?.length ? segmentCountLabel(c.segments) : (c.roundsDone ?? 0) > 0 ? `${c.roundsDone} ${c.roundsDone === 1 ? "round" : "rounds"} done` : "") : "",
         hyrox_division: hyroxDivision,
+        coach_cues: [w.coachNotes, c.coachNotes].filter(Boolean).join(" · "),
       });
     });
   }

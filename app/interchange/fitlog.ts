@@ -1,5 +1,7 @@
 import { validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
+import { normalizedBlockOrder } from "../domain/block-order";
+import { supersetLabels } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -1014,4 +1016,171 @@ function parseFitlogV2(source: string, defaultUnit: Unit, aliases: Record<string
 
 function parseFitlogV3(source: string, defaultUnit: Unit, aliases: Record<string, string>): WorkoutSession {
   return parseFitlogSegmented(source, defaultUnit, aliases, 3);
+}
+
+const cleanFitlogText = (value: string) => value.replace(/\|/g, ",").replace(/\r?\n+/g, " ").trim();
+
+const formatFitlogSegmentDuration = (seconds: number | null) => {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "";
+  const rounded = Math.round(seconds * 100) / 100;
+  return rounded > 0 && rounded % 60 === 0 ? `${rounded / 60} min` : `${rounded} sec`;
+};
+
+const formatFitlogSegmentDistance = (metres: number | null) => {
+  if (metres === null || !Number.isFinite(metres) || metres < 0) return "";
+  const rounded = Math.round(metres * 100) / 100;
+  return rounded >= 1000 && rounded % 1000 === 0 ? `${rounded / 1000} km` : `${rounded} m`;
+};
+
+const formatFitlogSegmentLine = (segment: ActivitySegment) => {
+  const durText = formatFitlogSegmentDuration(segment.plannedDurationSec ?? segment.actualDurationSec ?? null);
+  const distText = segment.kind === "rest" ? "" : formatFitlogSegmentDistance(segment.plannedDistanceM ?? segment.actualDistanceM ?? null);
+  let labelText = cleanFitlogText(segment.label ?? "");
+  if (segment.kind === "other" && !durText && !distText && !labelText) labelText = "Interval";
+  return `SEGMENT|${segment.kind}|${durText}|${distText}|${labelText}`;
+};
+
+export function canSerializeFitlogV3(workout: WorkoutSession): boolean {
+  return Boolean(!workout.hyrox && (workout.exercises.some((e) => e.sets.length > 0) || workout.cardio.length > 0));
+}
+
+export function workoutToFitlogV3(workout: WorkoutSession): string {
+  const name = cleanFitlogText(workout.name) || "Workout";
+  const date = validMeasurementDate(workout.date) ? workout.date : localDate();
+  const lines: string[] = ["[FITLOG:3]", `WORKOUT|${name}|${date}`];
+  if (workout.coachNotes?.trim()) lines.push(`NOTES|${cleanFitlogText(workout.coachNotes)}`);
+
+  const supersets = supersetLabels(workout);
+  const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
+  const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
+  const nonSegmentedTypes = new Set<CardioEntry["activityType"]>(["yoga", "grappling", "soccer", "water_polo", "force", "mobility"]);
+
+  for (const block of normalizedBlockOrder(workout)) {
+    if (block.type === "exercise") {
+      const exercise = exerciseById.get(block.id);
+      if (!exercise || exercise.sets.length === 0) continue;
+      lines.push(`EXERCISE|${cleanFitlogText(exercise.name) || "Exercise"}`);
+      const supersetLabel = supersets.get(exercise.id);
+      if (supersetLabel) lines.push(`SUPERSET|${supersetLabel.replace(/\d+$/, "")}`);
+
+      for (const set of exercise.sets) {
+        const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
+        const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
+        const reps = validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "1";
+
+        const weight = set.plannedWeight ?? set.actualWeight;
+        let load = "";
+        if (set.loadType === "bodyweight") {
+          load = set.weightMode === "added" && weight !== null ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight";
+        } else if (set.loadType === "weighted" && weight !== null) {
+          const suffix = set.weightMode === "per_hand" ? "each" : set.weightMode === "added" ? "added" : "total";
+          load = `${weight} ${set.unit} ${suffix}`;
+        }
+
+        const candidateEffort = set.plannedRpe.trim()
+          ? `RPE ${set.plannedRpe.trim()}`
+          : set.plannedRir.trim()
+            ? `RIR ${set.plannedRir.trim()}`
+            : "";
+        let effort = "";
+        if (candidateEffort) {
+          try {
+            parseEffortTarget(candidateEffort);
+            effort = candidateEffort;
+          } catch {
+            effort = "";
+          }
+        }
+
+        lines.push(`SET|${reps}|${load}|${effort}${set.warmup ? "|WARMUP" : ""}`);
+      }
+
+      if (Number.isFinite(exercise.restSec) && exercise.restSec >= 0 && exercise.restSec <= 86400) {
+        lines.push(`REST|${Math.round(exercise.restSec)}`);
+      }
+      if (exercise.coachNotes.trim()) lines.push(`NOTES|${cleanFitlogText(exercise.coachNotes)}`);
+      continue;
+    }
+
+    const activity = activityById.get(block.id);
+    if (!activity) continue;
+    const activityName = cleanFitlogText(activity.name) || "Activity";
+    lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
+    lines.push(`TYPE|${activity.activityType}`);
+
+    const durationMin = activity.plannedDurationMin ?? activity.actualDurationMin;
+    const distanceKm = activity.plannedDistanceKm ?? activity.actualDistanceKm;
+    const effortUnit = activity.effortLoadUnit ?? "lb";
+    const effortLines = (activity.efforts ?? []).flatMap((effort) => {
+      const dist = effort.plannedDistanceM ?? effort.actualDistanceM;
+      const load = effort.plannedLoad ?? effort.actualLoad;
+      const sec = effort.plannedDurationSec ?? effort.actualDurationSec;
+      if (dist === null && load === null && sec === null) return [];
+      return [`EFFORT|${dist !== null ? `${dist} m` : ""}|${load !== null ? `${load} ${effortUnit}` : ""}|${sec !== null ? `${sec} sec` : ""}`];
+    });
+
+    if (effortLines.length > 0) {
+      lines.push(...effortLines);
+      if ((activity.effortRestSec ?? 0) > 0 && activity.effortRestSec! <= 86400) {
+        lines.push(`REST|${Math.round(activity.effortRestSec!)}`);
+      }
+    } else if ((activity.segments?.length ?? 0) > 0 && !nonSegmentedTypes.has(activity.activityType)) {
+      lines.push("MODE|segments");
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
+
+      const segments = activity.segments!;
+      for (let i = 0; i < segments.length;) {
+        const seg = segments[i];
+        if (seg.groupId) {
+          let end = i;
+          while (end + 1 < segments.length && segments[end + 1].groupId === seg.groupId) end += 1;
+          const group = segments.slice(i, end + 1);
+          const iterations = new Set(group.map((g) => g.iteration).filter((n): n is number => typeof n === "number"));
+          if (iterations.size >= 2) {
+            const firstIter = group[0].iteration;
+            const pattern = group.filter((g) => g.iteration === firstIter);
+            const expectedLen = pattern.length * iterations.size;
+            if (pattern.length > 0 && expectedLen === group.length) {
+              lines.push(`REPEAT|${iterations.size}`);
+              for (const item of pattern) lines.push(formatFitlogSegmentLine(item));
+              lines.push("ENDREPEAT");
+              i = end + 1;
+              continue;
+            }
+          }
+          for (const item of group) lines.push(formatFitlogSegmentLine(item));
+          i = end + 1;
+          continue;
+        }
+        lines.push(formatFitlogSegmentLine(seg));
+        i += 1;
+      }
+    } else {
+      lines.push("MODE|summary");
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
+      if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
+        lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
+      }
+      if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
+      if (activity.activityType !== "mobility" && activity.intervals.trim()) {
+        lines.push(`INTERVALS|${cleanFitlogText(activity.intervals)}`);
+      }
+      if (activity.activityType === "mobility") {
+        if (activity.mobilityMoves.length > 0) {
+          for (const move of activity.mobilityMoves) {
+            lines.push(`MOVE|${cleanFitlogText(move.name) || "Movement"}|${cleanFitlogText(move.prescription) || "as prescribed"}`);
+          }
+        } else {
+          lines.push(`MOVE|${activityName}|as prescribed`);
+        }
+      }
+    }
+
+    if (activity.coachNotes.trim()) lines.push(`NOTES|${cleanFitlogText(activity.coachNotes)}`);
+  }
+
+  lines.push("[/FITLOG]");
+  return lines.join("\n");
 }

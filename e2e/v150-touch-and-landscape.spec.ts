@@ -90,3 +90,18 @@ test("Step 19: desktop rail-tab >= 44px at 1280x800 and 874x402 landscape Today 
   expect(landscapeMetrics.overflow).toBeLessThanOrEqual(0);
   expect(landscapeMetrics.startBottom).toBeLessThanOrEqual(landscapeMetrics.navTop);
 });
+
+test("v151: Coach Preview exact text has zero horizontal scroll at 390x844", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
+  await page.getByPlaceholder(/Today’s note/i).fill("VeryLongUnbrokenTokenWithoutSpaces_1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ_1234567890");
+  await page.getByText("Preview exact text", { exact: true }).click();
+  const metrics = await page.evaluate(() => {
+    const pre = Array.from(document.querySelectorAll<HTMLElement>("pre")).find((el) => el.offsetParent !== null);
+    return pre ? { scrollWidth: pre.scrollWidth, clientWidth: pre.clientWidth, docOverflow: document.documentElement.scrollWidth - window.innerWidth } : null;
+  });
+  expect(metrics).not.toBeNull();
+  expect(metrics!.scrollWidth).toBeLessThanOrEqual(metrics!.clientWidth + 1);
+  expect(metrics!.docOverflow).toBeLessThanOrEqual(0);
+});

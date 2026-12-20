@@ -309,6 +309,7 @@ export interface CoachBriefSections {
   bodyweight: boolean;
   waist: boolean;
   workoutNotes: boolean;
+  coachCues: boolean;
   profileAndPrs: boolean;
   futureSchedule: boolean;
 }
@@ -320,6 +321,7 @@ export const DEFAULT_COACH_BRIEF_SECTIONS: CoachBriefSections = {
   bodyweight: true,
   waist: false,
   workoutNotes: true,
+  coachCues: false,
   profileAndPrs: true,
   futureSchedule: true,
 };

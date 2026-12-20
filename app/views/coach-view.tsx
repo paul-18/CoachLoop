@@ -172,7 +172,7 @@ export function CoachView({
           <details className="mt-2.5 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
               <span>Included in brief</span>
-              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length} · omits coach cues</span>
+              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length} · {activeDraft.includeSections.coachCues ? "includes coach cues" : "omits coach cues"}</span>
             </summary>
             <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {COACH_BRIEF_SECTION_ITEMS.map(({ key, label }) => (
@@ -189,12 +189,12 @@ export function CoachView({
               ))}
             </div>
           </details>
-          <details className="mt-2 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
+          <details className="mt-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 px-3 py-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
               <span>Preview exact text</span>
               <span className="tabular-nums text-white/55">{quickPrompt.length.toLocaleString()} chars</span>
             </summary>
-            <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs leading-5 text-white/80">{quickPrompt}</pre>
+            <pre className="mt-2 max-h-56 max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y text-xs leading-5 text-white/80">{quickPrompt}</pre>
           </details>
           <div className="mt-2.5 flex gap-2">
             <Button
@@ -241,7 +241,7 @@ export function CoachView({
         <div className="coach-quick-row"><div><strong>Recent training</strong><small>Completed sessions and logged results only</small></div><div className="coach-quick-controls"><NativeSelect value={range} onChange={(event) => setRange(event.target.value as QuickTrainingRange)} aria-label="Training to copy"><NativeSelectOption value="last">Last workout</NativeSelectOption><NativeSelectOption value="today">Today</NativeSelectOption><NativeSelectOption value="two-days">Last 2 days</NativeSelectOption><NativeSelectOption value="seven-days">Last 7 days</NativeSelectOption><NativeSelectOption value="fourteen-days">Last 14 days</NativeSelectOption><NativeSelectOption value="thirty-days">Last 30 days</NativeSelectOption><NativeSelectOption value="sixty-days">Last 60 days</NativeSelectOption></NativeSelect><Button type="button" variant="outline" onClick={() => copy(buildQuickTrainingExtract(state, range), "Training copied")}><Copy /> Copy</Button></div></div>
         <details className="coach-format-disclosure"><summary>Need the FITLOG format?</summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>The plain-text workout this app imports. Copy it into your AI chat so replies come back in the right shape.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
       </section>
-      <Dialog open={Boolean(manualCopy)} onOpenChange={(open) => { if (!open) setManualCopy(null); }}><DialogContent className="max-h-[85dvh] border-white/10 bg-[#151713] text-white sm:max-w-lg"><DialogHeader><DialogTitle>{manualCopy?.title}</DialogTitle><DialogDescription className="text-white/55">Select and copy this text into your existing chat.</DialogDescription></DialogHeader><pre className="max-h-[60dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-5 select-text">{manualCopy?.text}</pre></DialogContent></Dialog>
+      <Dialog open={Boolean(manualCopy)} onOpenChange={(open) => { if (!open) setManualCopy(null); }}><DialogContent className="max-h-[85dvh] border-white/10 bg-[#151713] text-white sm:max-w-lg"><DialogHeader><DialogTitle>{manualCopy?.title}</DialogTitle><DialogDescription className="text-white/55">Select and copy this text into your existing chat.</DialogDescription></DialogHeader><pre className="max-h-[60dvh] max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-5 select-text">{manualCopy?.text}</pre></DialogContent></Dialog>
     </div>
   );
 }

@@ -7,6 +7,7 @@ export const COACH_BRIEF_SECTION_ITEMS: ReadonlyArray<{ key: keyof CoachBriefSec
   { key: "bodyweight", label: "Bodyweight" },
   { key: "waist", label: "Waist / measurements" },
   { key: "workoutNotes", label: "Saved workout notes" },
+  { key: "coachCues", label: "Coach cues" },
   { key: "profileAndPrs", label: "Long-term profile & PRs" },
   { key: "futureSchedule", label: "Future schedule" },
 ];
