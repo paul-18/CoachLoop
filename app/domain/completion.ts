@@ -663,9 +663,29 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
   };
 }
 
-/** Auto-start rest only when a working set finishes with open sets still remaining on this exercise. */
-export function shouldAutoStartRestForSet(exercise: Pick<ExerciseBlock, "restSec" | "sets">, completedSetId: string): boolean {
+/** Auto-start rest only when a working set finishes with open sets still remaining on this exercise (or after the final partner in a superset round). */
+export function shouldAutoStartRestForSet(
+  exercise: Pick<ExerciseBlock, "restSec" | "sets"> & { id?: string; supersetId?: string },
+  completedSetId: string,
+  supersetGroup?: ExerciseBlock[],
+): boolean {
   const target = exercise.sets.find((set) => set.id === completedSetId);
   if (!target || target.warmup || !exercise.restSec || exercise.restSec <= 0) return false;
+  if (supersetGroup && supersetGroup.length >= 2 && exercise.supersetId) {
+    const workingSets = exercise.sets.filter((set) => !set.warmup);
+    const roundIdx = workingSets.findIndex((set) => set.id === completedSetId);
+    if (roundIdx < 0) return false;
+    // Defer auto-rest if any partner in the superset still has an open working set at this round.
+    for (const partner of supersetGroup) {
+      if (partner.id === exercise.id) continue;
+      const partnerWorking = partner.sets.filter((set) => !set.warmup);
+      const partnerSet = partnerWorking[roundIdx];
+      if (partnerSet && !partnerSet.completed && !partnerSet.skipped) return false;
+    }
+    // Start rest only if at least one partner (or this exercise) still has an open working set in a later round.
+    return supersetGroup.some((partner) =>
+      partner.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped),
+    );
+  }
   return exercise.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped);
 }

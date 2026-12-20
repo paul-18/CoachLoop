@@ -295,6 +295,7 @@ interface SupersetPlateSpec {
   exerciseId: string;
   setId: string;
   supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
   exerciseName: string;
   total: number | null;
   unit: Unit;
@@ -340,6 +341,7 @@ function PlateVisualizer({
   barWeight: number;
   isLegPress?: boolean;
   supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
   exerciseName?: string;
 }) {
   if (total === null || !Number.isFinite(total) || total > 5000 || total <= 0 || !Number.isFinite(barWeight) || barWeight < 0 || (!isLegPress && total < barWeight)) return null;
@@ -616,6 +618,7 @@ function ExerciseEditor({
   increment,
   personalRecords,
   supersetLabel,
+  supersetGroup,
   supersetPlates,
   nextExerciseName,
   onLinkSuperset,
@@ -648,6 +651,7 @@ function ExerciseEditor({
   onIncrement?: (value: number) => void;
   personalRecords?: Map<string, SetPersonalRecord>;
   supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
   supersetPlates?: SupersetPlateSpec[];
   isActiveSuperset?: boolean;
   nextExerciseName?: string;
@@ -938,7 +942,7 @@ function ExerciseEditor({
                   actualReps: values?.actualReps ?? (clearingAcceptedPlan ? "" : currentSet.actualReps),
                   actualWeight: values ? values.actualWeight : clearingAcceptedPlan ? null : currentSet.actualWeight,
                 });
-                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id)) {
+                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
                   onCompleteSet(set.id, exercise.restSec);
                 }
                 if (completing) {
@@ -1038,6 +1042,20 @@ function ExerciseEditor({
                 </Button>
               );
             })()}
+            {exercise.restSec > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 text-white/70 hover:text-white"
+                onClick={() => {
+                  const targetId = nextSetId ?? exercise.sets.find((s) => !s.completed && !s.skipped)?.id ?? exercise.sets[0]?.id ?? "";
+                  if (targetId) onCompleteSet(targetId, exercise.restSec);
+                }}
+              >
+                Start rest
+              </Button>
+            )}
           </div>
         </div>
         <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
@@ -2948,10 +2966,25 @@ export function WorkoutEditor({
   const nextBlock = nextOpenBlock(workout);
   const nextSet = nextBlock?.type === "exercise" ? nextBlock.exercise.sets.find((set) => !set.completed && !set.skipped) : undefined;
   const restTarget = restFrom ? nextRestTarget(workout, restFrom.blockId, restFrom.setId) : undefined;
-  const restLabelFor = (exerciseName: string, sets: { id: string; warmup?: boolean }[], setId: string) => {
+  const restLabelFor = (exerciseName: string, sets: TrainingSet[], setId: string) => {
     const numbers = setDisplayNumbers(sets);
     const at = sets.findIndex((set) => set.id === setId);
-    return `${exerciseName} · ${numbers[at]?.label ?? ""}`;
+    const targetSet = at >= 0 ? sets[at] : undefined;
+    const base = `${exerciseName} · ${numbers[at]?.label ?? ""}`;
+    if (!targetSet) return base;
+    const repsText = (targetSet.actualReps || targetSet.plannedReps).trim();
+    const weight = targetSet.actualWeight ?? targetSet.plannedWeight;
+    const weightText = targetSet.loadType === "weighted" && weight !== null
+      ? `${weight} ${targetSet.unit}${targetSet.weightMode === "per_hand" ? " each" : targetSet.weightMode === "added" ? " added" : ""}`
+      : targetSet.loadType === "bodyweight"
+        ? (targetSet.weightMode === "added" && weight !== null ? `BW + ${weight} ${targetSet.unit}` : "BW")
+        : "";
+    const detail = weightText && repsText
+      ? `${weightText} × ${repsText}`
+      : repsText
+        ? `${repsText} reps`
+        : weightText;
+    return detail ? `${base} · ${detail}` : base;
   };
   const fallbackTarget = nextBlock ? (nextBlock.type === "exercise" && nextSet ? restLabelFor(nextBlock.exercise.name, nextBlock.exercise.sets, nextSet.id) : nextBlock.type === "activity" ? nextBlock.activity.name : "") : "";
   const nextLabel = !restUntil ? "" : restFrom
@@ -3085,6 +3118,7 @@ export function WorkoutEditor({
                   onRemove={() => removeExercise(block.exercise.id)}
                   personalRecords={personalRecords}
                   supersetLabel={supersets.get(block.exercise.id)}
+                  supersetGroup={isSuperset ? supersetGroup : undefined}
                   supersetPlates={supersetPlates}
                   nextExerciseName={canLinkNext ? nextExercise?.name : undefined}
                   onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(workout, block.exercise.id)); toast.success(`Linked superset with ${nextExercise.name}`); } : undefined}
