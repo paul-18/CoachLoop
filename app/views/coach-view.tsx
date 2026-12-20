@@ -10,9 +10,35 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
-import { localDate, type TrainingState } from "../domain/training-types";
+import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
+
+export function buildQuickCoachBrief(
+  state: TrainingState,
+  draft: { days: 7 | 14; energy: string; note: string },
+  today = localDate(),
+): string {
+  const saved = currentCoachCheckIn(state.settings.coachCheckIn, today);
+  return buildCoachPrompt(
+    state,
+    {
+      mode: state.settings.lastCoachBriefAt ? "continue" : "new",
+      planKind: "single",
+      days: draft.days,
+      energy: draft.energy || saved.energy || "",
+      sleep: saved.sleep || "",
+      soreness: saved.soreness || "",
+      restrictions: saved.restrictions || "",
+      schedule: saved.schedule || "",
+      equipment: saved.equipment ?? "",
+      timeAvailable: saved.timeAvailable ?? "",
+      emphasis: draft.note.trim(),
+      request: "",
+    },
+    today,
+  );
+}
 
 export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile }: { state: TrainingState; onBuild: (kind?: "single" | "multi_day" | "templates") => void; onImport: () => void; onEditGoals?: () => void; onEditProfile?: () => void }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
@@ -64,7 +90,7 @@ export function CoachView({ state, onBuild, onImport, onEditGoals, onEditProfile
           </div>
           <div className="mt-2.5 space-y-2">
             <Button
-              onClick={() => copy(buildCoachPrompt(state, { mode: state.settings.lastCoachBriefAt ? "continue" : "new", planKind: "single", days: quickDays, energy: quickEnergy, sleep: "", soreness: "", restrictions: "", schedule: "", equipment: "", timeAvailable: "", emphasis: quickNote.trim(), request: "" }, localDate()), "Coach brief copied")}
+              onClick={() => copy(buildQuickCoachBrief(state, { days: quickDays, energy: quickEnergy, note: quickNote }, localDate()), "Coach brief copied")}
               className="w-full bg-[var(--lime)] font-black text-[#11140d]"
             >
               <Copy /> Copy brief
