@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
-import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
+import { currentCoachCheckIn, localDate, type CoachCheckIn, type TrainingState } from "../domain/training-types";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
 
@@ -52,6 +52,8 @@ export function CoachView({
   onImport,
   onEditGoals,
   onEditProfile,
+  onMarkSent,
+  onRememberCheckIn,
 }: {
   state: TrainingState;
   demoActive?: boolean;
@@ -62,6 +64,8 @@ export function CoachView({
   onImport: () => void;
   onEditGoals?: () => void;
   onEditProfile?: () => void;
+  onMarkSent?: () => void;
+  onRememberCheckIn?: (checkIn: CoachCheckIn) => void;
 }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
   const [localDraft, setLocalDraft] = useState<CoachDraft>(() => (demoActive ? defaultCoachDraft() : loadCoachDraft()));
@@ -108,9 +112,11 @@ export function CoachView({
   const copy = async (content: string, success: string) => {
     if (await copyText(content)) {
       toast.success(success);
+      return true;
     } else {
       setManualCopy({ title: success.replace(" copied", ""), text: content });
       toast.error("Automatic copy was blocked. Select the text to copy it.");
+      return false;
     }
   };
   const hasGoals = state.goals.some(goal => goal.trim());
@@ -204,7 +210,22 @@ export function CoachView({
           </details>
           <div className="mt-2.5 flex gap-2">
             <Button
-              onClick={() => copy(quickPrompt, "Coach brief copied")}
+              onClick={async () => {
+                if ((await copy(quickPrompt, "Coach brief copied")) && !demoActive) {
+                  const today = localDate();
+                  onRememberCheckIn?.({
+                    date: today,
+                    energy: resolvedQuick.energy,
+                    sleep: resolvedQuick.sleep,
+                    soreness: resolvedQuick.soreness,
+                    restrictions: resolvedQuick.restrictions,
+                    schedule: resolvedQuick.schedule,
+                    equipment: resolvedQuick.equipment,
+                    timeAvailable: resolvedQuick.timeAvailable,
+                  });
+                  onMarkSent?.();
+                }
+              }}
               className="flex-1 bg-[var(--lime)] font-black text-[#11140d]"
             >
               <Copy /> Copy brief
