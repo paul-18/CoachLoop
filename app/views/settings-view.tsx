@@ -37,7 +37,7 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
 import { useLocalDay } from "../pwa/use-local-day";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, timestampMs, uid, type FieldConflict, type TrainingState } from "../domain/training-types";
+import { DEFAULT_QUICK_LOG_ACTIVITIES, uid, type FieldConflict, type TrainingState } from "../domain/training-types";
 
 const previewJson = (value: unknown) => {
   const json = JSON.stringify(value) ?? "";

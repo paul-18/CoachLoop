@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { defaultState, localDate, makeWorkout } from "../app/domain/training-types";
+import { defaultState, makeWorkout } from "../app/domain/training-types";
 import { startWorkoutState } from "../app/domain/workout-transitions";
 import { TodayView } from "../app/views/today-view";
 
@@ -67,7 +67,6 @@ test("Step 17: startWorkoutState supports preserveDate for overdue (keep vs perf
 });
 
 test("Step 17: future planned cards replace direct Start with Preview, while today/overdue cards show Start", () => {
-  const today = localDate();
   const state = defaultState();
   const futurePlan = {
     ...makeWorkout("lb", 90, "Future Only"),
