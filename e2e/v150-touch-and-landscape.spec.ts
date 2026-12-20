@@ -81,14 +81,19 @@ test("Step 19: desktop rail-tab >= 44px at 1280x800 and 874x402 landscape Today 
   const landscapeMetrics = await page.evaluate(() => {
     const nav = document.querySelector<HTMLElement>(".mobile-nav")!.getBoundingClientRect();
     const start = document.querySelector<HTMLElement>(".split-next-actions button")!.getBoundingClientRect();
+    const exitDemo = document.querySelector<HTMLElement>(".demo-bar button")!.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       startBottom: start.bottom,
       navTop: nav.top,
+      navHeight: nav.height,
+      exitDemoHeight: exitDemo.height,
     };
   });
   expect(landscapeMetrics.overflow).toBeLessThanOrEqual(0);
   expect(landscapeMetrics.startBottom).toBeLessThanOrEqual(landscapeMetrics.navTop);
+  expect(landscapeMetrics.navHeight).toBeLessThanOrEqual(52);
+  expect(landscapeMetrics.exitDemoHeight).toBeGreaterThanOrEqual(44);
 });
 
 test("v151: Coach Preview exact text has zero horizontal scroll at 390x844", async ({ page }) => {

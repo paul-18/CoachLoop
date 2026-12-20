@@ -1043,7 +1043,7 @@ export function CoachDialog({
                       <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
                       <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
                     </NativeSelect>
-                    {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 text-xs font-bold text-[var(--lime)]" : "mt-1.5 text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+                    {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-bold text-[var(--lime)]" : "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
                   </label>
                   <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder={planKind === "multi_day" ? "Plan my next 2–5 workouts based on my recent training, recovery, and goals." : "Recommend my next workout based on my recent training, recovery, and goals."} className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
                   <Button
@@ -1450,7 +1450,7 @@ export function TodayView({
           {!active && state.workouts.length > 0 && (
             <button
               type="button"
-              className="today-streak-link"
+              className="today-streak-link min-h-11 min-w-11"
               onClick={onTrainingCalendar}
               aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week. Open training calendar.`}
               title="A week counts when you complete training on five different days, Monday through Sunday. Rest days do not break it. Open training calendar."
@@ -1498,7 +1498,7 @@ export function TodayView({
         <button
           type="button"
           onClick={onTrainingCalendar}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-3.5 py-2.5 text-left transition hover:border-white/15"
         >
           <span className="shrink-0 text-xs font-bold text-white/85 tabular-nums">
             {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"} this week
@@ -1694,11 +1694,11 @@ export function TodayView({
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="flex-wrap gap-2">
-                <AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
-                <Button type="button" variant="outline" onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: true }); setOverduePrompt(null); }} className="border-white/15 bg-white/[0.03] text-white">
+                <AlertDialogCancel className="min-h-11 border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
+                <Button type="button" variant="outline" onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: true }); setOverduePrompt(null); }} className="min-h-11 border-white/15 bg-white/[0.03] text-white">
                   Log for {overduePrompt ? formatDate(overduePrompt.date) : ""}
                 </Button>
-                <AlertDialogAction onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: false }); setOverduePrompt(null); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+                <AlertDialogAction onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: false }); setOverduePrompt(null); }} className="min-h-11 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
                   Perform today
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -1712,7 +1712,7 @@ export function TodayView({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep plan</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => { if (pendingPlanDelete && onDeletePlan) onDeletePlan(pendingPlanDelete.id); setPendingPlanDelete(null); }}>Delete plan</AlertDialogAction>
+                <AlertDialogAction variant="destructive" className="min-h-11" onClick={() => { if (pendingPlanDelete && onDeletePlan) onDeletePlan(pendingPlanDelete.id); setPendingPlanDelete(null); }}>Delete plan</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

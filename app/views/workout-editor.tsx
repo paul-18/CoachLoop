@@ -748,7 +748,7 @@ function ExerciseEditor({
             onBlur={handleNameBlur}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
-            className="h-auto border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.035em] shadow-none focus-visible:ring-2"
+            className="h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
           />
           <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
             <div className="col-span-2 flex flex-wrap items-center gap-1.5">
@@ -3328,7 +3328,7 @@ export function WorkoutEditor({
                 )}
               </div>
               {finishError && <p role="alert" className="text-sm text-red-200">{finishError}</p>}
-              <AlertDialogFooter><AlertDialogCancel disabled={finishing} className="border-white/10 bg-transparent text-white">{isEditingHistory ? "Keep editing" : "Keep training"}</AlertDialogCancel><AlertDialogAction disabled={finishing} onClick={async event => { event.preventDefault(); if (finishingRef.current) return; finishingRef.current = true; setFinishing(true); setFinishError(""); try { const committed = await onFinish(finishCandidate ?? latestWorkout.current); if (committed !== false) { setRestUntil(null); setFinishOpen(false); setFinishCandidate(null); } } catch { setFinishError("Could not save. Your editable workout is retained. Retry, or keep training and export a backup from Settings."); } finally { finishingRef.current = false; setFinishing(false); } }} className="bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90">{unusualSaveLabel(unusual, finishing, !isEditingHistory && !hasSessionWork(reviewWorkout) && hasSessionWork(reviewWorkout, { allowFullySkipped: true }) ? "Finish as skipped" : finishLabel)}</AlertDialogAction></AlertDialogFooter>
+              <AlertDialogFooter><AlertDialogCancel disabled={finishing} className="min-h-11 border-white/10 bg-transparent text-white">{isEditingHistory ? "Keep editing" : "Keep training"}</AlertDialogCancel><AlertDialogAction disabled={finishing} onClick={async event => { event.preventDefault(); if (finishingRef.current) return; finishingRef.current = true; setFinishing(true); setFinishError(""); try { const committed = await onFinish(finishCandidate ?? latestWorkout.current); if (committed !== false) { setRestUntil(null); setFinishOpen(false); setFinishCandidate(null); } } catch { setFinishError("Could not save. Your editable workout is retained. Retry, or keep training and export a backup from Settings."); } finally { finishingRef.current = false; setFinishing(false); } }} className="min-h-11 bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90">{unusualSaveLabel(unusual, finishing, !isEditingHistory && !hasSessionWork(reviewWorkout) && hasSessionWork(reviewWorkout, { allowFullySkipped: true }) ? "Finish as skipped" : finishLabel)}</AlertDialogAction></AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         </div>

@@ -724,7 +724,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .demo-bar { flex-wrap: nowrap; padding: calc(6px + var(--app-safe-top)) 12px 6px; gap: 8px; }
   .demo-bar strong { white-space: nowrap; }
   .demo-bar span { flex: 1 1 auto; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .demo-bar button { min-height: 36px; padding-inline: 10px; flex-shrink: 0; }
+  .demo-bar button { min-height: 44px; min-width: 44px; padding-inline: 12px; flex-shrink: 0; }
 }
 /* Top toasts sit below sticky/fixed headers, the demo bar, and the Undo-import bar instead of covering them. */
 [data-sonner-toaster][data-y-position="top"] { top: max(calc(var(--banner-height, 0px) + var(--reliability-bar-height, 0px) + env(safe-area-inset-top, 0px) + 16px), var(--header-toast-top, 0px)) !important; max-width: calc(100vw - 16px); z-index: 100; }
@@ -1158,6 +1158,45 @@ html[data-app-standalone="true"] body::before {
 html[data-coach-theme="red"] { --lime:#ff8d8d; --theme-accent-rgb:255,141,141; }
 html[data-coach-theme="red"] .next-set-target,
 html[data-coach-theme="red"] .calendar-legend .strength { color: #ffb4b0; }
+
+[data-slot="alert-dialog-action"],
+[data-slot="alert-dialog-cancel"],
+select[data-slot="native-select"],
+.chart-range-tabs button,
+.import-mode-tabs button {
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  select[data-slot="native-select"] {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .mobile-nav {
+    height: 50px;
+    padding: 3px;
+    bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-tab {
+    height: 42px;
+    min-height: 42px;
+    gap: 2px;
+    font-size: .6rem;
+  }
+  .app-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .demo-bar {
+    padding: 4px 12px;
+    min-height: 44px;
+  }
+  .workout-header {
+    height: 48px;
+    min-height: 48px;
+    padding-block: 4px;
+  }
+}
 html[data-coach-theme="teal"] { --lime:#43d9c3; --theme-accent-rgb:67,217,195; }
 html[data-coach-theme="amber"] { --lime:#ffbf5a; --theme-accent-rgb:255,191,90; }
 html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; }

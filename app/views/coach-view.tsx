@@ -118,7 +118,7 @@ export function CoachView({
             onChange={(event) => setQuickNote(event.target.value)}
             placeholder="Today’s note (e.g. tight hamstrings, 45m)"
             aria-label="Optional note for quick brief"
-            className="mt-2.5 h-10 border-white/10 bg-black/25 text-sm text-white placeholder:text-white/40"
+            className="mt-2.5 min-h-11 border-white/10 bg-black/25 text-base text-white placeholder:text-white/40"
           />
           <div className="mt-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -135,7 +135,7 @@ export function CoachView({
               </div>
               <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
                 {([7, 14] as const).map((d) => (
-                  <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 w-auto shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
+                  <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
                     {d}d
                   </button>
                 ))}
