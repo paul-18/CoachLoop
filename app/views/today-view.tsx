@@ -22,6 +22,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 
+import { resolveCoachOptionsFromDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
@@ -649,6 +650,9 @@ export function CoachDialog({
   open,
   onOpenChange,
   state,
+  draft,
+  onDraftChange,
+  onClearDraft,
   onRemember,
   onMarkSent,
   initialPlanKind = "single",
@@ -656,20 +660,75 @@ export function CoachDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   state: TrainingState;
+  draft?: CoachDraft;
+  onDraftChange?: (update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => void;
+  onClearDraft?: () => void;
   onRemember: (checkIn: TrainingState["settings"]["coachCheckIn"]) => void;
   onMarkSent: () => void;
   initialPlanKind?: "single" | "multi_day" | "templates";
 }) {
-  const [options, setOptions] = useState<CoachOptions>(initialCoachOptions);
+  const [localOptions, setLocalOptions] = useState<CoachOptions>(initialCoachOptions);
   const prevInitialPlanKind = useRef(initialPlanKind);
   const prevCheckInRef = useRef(state.settings.coachCheckIn);
   const today = useLocalDay();
   const openedDay = useRef(today);
   const hasInitializedCoach = useRef(false);
 
+  const options: CoachOptions = useMemo(
+    () => (draft ? resolveCoachOptionsFromDraft(draft, state, today) : localOptions),
+    [draft, state, today, localOptions],
+  );
+  const setOptions = (update: CoachOptions | ((current: CoachOptions) => CoachOptions)) => {
+    if (onDraftChange) {
+      onDraftChange((currentDraft) => {
+        const currentResolved = resolveCoachOptionsFromDraft(currentDraft, state, today);
+        const nextResolved = typeof update === "function" ? update(currentResolved) : update;
+        return {
+          ...currentDraft,
+          date: today,
+          mode: nextResolved.mode,
+          days: nextResolved.days,
+          since: nextResolved.since ?? null,
+          sinceAt: nextResolved.sinceAt ?? null,
+          energy: nextResolved.energy,
+          sleep: nextResolved.sleep,
+          soreness: nextResolved.soreness,
+          restrictions: nextResolved.restrictions,
+          schedule: nextResolved.schedule,
+          equipment: nextResolved.equipment,
+          timeAvailable: nextResolved.timeAvailable,
+          emphasis: nextResolved.emphasis ?? "",
+          request: nextResolved.request,
+          planKind: nextResolved.planKind ?? currentDraft.planKind,
+          planCount: nextResolved.planCount ?? currentDraft.planCount,
+          planSchedule: nextResolved.planSchedule ?? currentDraft.planSchedule,
+          templateStyle: nextResolved.templateStyle ?? currentDraft.templateStyle,
+          templateDuration: nextResolved.templateDuration ?? currentDraft.templateDuration,
+          includeRecentHistory: nextResolved.includeRecentHistory ?? currentDraft.includeRecentHistory,
+        };
+      });
+    } else {
+      setLocalOptions(update);
+    }
+  };
+
   const prompt = useMemo(() => buildCoachPrompt(state, options, today), [state, options, today]);
 
   useEffect(() => {
+    if (draft && onDraftChange) {
+      if (open && prevInitialPlanKind.current !== initialPlanKind) {
+        prevInitialPlanKind.current = initialPlanKind;
+        const nextKind = initialPlanKind ?? "single";
+        onDraftChange((current) => ({
+          ...current,
+          planKind: nextKind,
+          mode: nextKind === "templates" ? "new" : (current.mode ?? (state.settings.lastCoachBriefAt ? "continue" : "new")),
+        }));
+      } else if (!open) {
+        prevInitialPlanKind.current = initialPlanKind;
+      }
+      return;
+    }
     if (prevCheckInRef.current !== state.settings.coachCheckIn) {
       prevCheckInRef.current = state.settings.coachCheckIn;
       if (!open) hasInitializedCoach.current = false;
@@ -682,7 +741,7 @@ export function CoachDialog({
     if (hasInitializedCoach.current && openedDay.current === today) {
       if (prevInitialPlanKind.current !== initialPlanKind) {
         prevInitialPlanKind.current = initialPlanKind;
-        setOptions((current) => ({
+        setLocalOptions((current) => ({
           ...current,
           planKind: nextKind,
           mode: nextKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
@@ -696,7 +755,7 @@ export function CoachDialog({
     prevInitialPlanKind.current = initialPlanKind;
     const saved = state.settings.coachCheckIn;
     const checkIn = currentCoachCheckIn(saved, today);
-    setOptions({
+    setLocalOptions({
       ...initialCoachOptions(),
       mode: nextKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new"),
       planKind: nextKind,
@@ -711,15 +770,19 @@ export function CoachDialog({
       equipment: checkIn.equipment ?? "",
       timeAvailable: checkIn.timeAvailable ?? "",
     });
-  }, [open, today, initialPlanKind, state.settings.coachCheckIn, state.settings.lastCoachBriefAt]);
+  }, [open, today, initialPlanKind, state.settings.coachCheckIn, state.settings.lastCoachBriefAt, draft, onDraftChange]);
 
   const field = <K extends keyof CoachOptions>(key: K, value: CoachOptions[K]) =>
     setOptions((current) => ({ ...current, [key]: value }));
 
   const clearToday = () => {
-    setOptions((current) => ({ ...current, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", request: "", emphasis: "" }));
+    if (onClearDraft) {
+      onClearDraft();
+    } else {
+      setLocalOptions((current) => ({ ...current, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", request: "", emphasis: "" }));
+    }
     onRemember({ date: today, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", equipment: options.equipment, timeAvailable: options.timeAvailable });
-    toast.success("Today’s fields cleared — equipment, profile, goals and history kept");
+    toast.success("Draft cleared — equipment, profile, goals and history kept");
   };
 
   const planKind = options.planKind ?? "single";
@@ -911,7 +974,7 @@ export function CoachDialog({
                 </summary>
                 <div className="mt-2 grid grid-cols-2 gap-3">
                   <div className="col-span-2 flex justify-end">
-                    <Button type="button" variant="outline" size="sm" onClick={clearToday} className="h-7 px-2 text-xs text-white/80 hover:text-white">Clear today’s fields</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={clearToday} className="min-h-11 px-3 text-xs text-white/80 hover:text-white">Clear draft</Button>
                   </div>
                   <label className="field-label">
                     Energy (1–10)

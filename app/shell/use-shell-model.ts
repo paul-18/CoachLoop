@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
+import { localDate } from "../domain/training-types";
 import { useTrainingPersistence } from "../persistence/use-training-persistence";
 import { useOfflineStatus } from "../pwa/use-offline-status";
 import { useShellNavigation, VIEW_TITLES } from "./use-shell-navigation";
@@ -19,7 +21,28 @@ export function useShellModel() {
   const progress = useProgressActions(persistence);
   const offline = useOfflineStatus();
   const [updating, setUpdating] = useState(false);
-  const { ready, displayedState, flushLatest } = persistence;
+  const { ready, displayedState, flushLatest, demoActive } = persistence;
+  const [coachDraft, setCoachDraft] = useState<CoachDraft>(() => loadCoachDraft());
+  const prevDemoForDraft = useRef(demoActive);
+  useEffect(() => {
+    if (prevDemoForDraft.current === demoActive) return;
+    prevDemoForDraft.current = demoActive;
+    setCoachDraft(demoActive ? defaultCoachDraft() : loadCoachDraft());
+  }, [demoActive]);
+  const updateCoachDraft = useCallback((update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => {
+    setCoachDraft((current) => {
+      const today = localDate();
+      const next = typeof update === "function" ? update(current) : update;
+      const stamped = { ...next, date: today };
+      if (!demoActive) saveCoachDraft(stamped, today);
+      return stamped;
+    });
+  }, [demoActive]);
+  const resetCoachDraft = useCallback(() => {
+    const today = localDate();
+    const cleared = demoActive ? defaultCoachDraft(today) : clearCoachDraft(today);
+    setCoachDraft(cleared);
+  }, [demoActive]);
   const canRestart = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     canRestart.current = () => !persistence.busy && !persistence.committing && !workouts.workoutOpen && !persistence.latestStateRef.current.workouts.some(w => w.status === "active") && !workouts.importOpen && !workouts.hyroxOpen && !workouts.coachOpen && !workouts.skipWorkout && !document.querySelector('[role="dialog"], [role="alertdialog"]') && !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
@@ -45,6 +68,6 @@ export function useShellModel() {
     try { await offline.applyUpdate(flushLatest, () => canRestart.current()); }
     catch (error) { setUpdating(false); throw error; }
   };
-  return { persistence, navigation, workouts, progress, offline, updating, restart, onApplyUpdate };
+  return { persistence, navigation, workouts, progress, offline, updating, restart, onApplyUpdate, coachDraft, updateCoachDraft, resetCoachDraft };
 }
 export type ShellModel = ReturnType<typeof useShellModel>;

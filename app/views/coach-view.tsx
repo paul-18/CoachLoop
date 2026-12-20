@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { loadCoachDraft, saveCoachDraft } from "../domain/coach-draft";
+import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
 import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
@@ -41,19 +41,62 @@ export function buildQuickCoachBrief(
   );
 }
 
-export function CoachView({ state, demoActive = false, onBuild, onImport, onEditGoals, onEditProfile }: { state: TrainingState; demoActive?: boolean; onBuild: (kind?: "single" | "multi_day" | "templates") => void; onImport: () => void; onEditGoals?: () => void; onEditProfile?: () => void }) {
+export function CoachView({
+  state,
+  demoActive = false,
+  draft,
+  onDraftChange,
+  onClearDraft,
+  onBuild,
+  onImport,
+  onEditGoals,
+  onEditProfile,
+}: {
+  state: TrainingState;
+  demoActive?: boolean;
+  draft?: CoachDraft;
+  onDraftChange?: (update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => void;
+  onClearDraft?: () => void;
+  onBuild: (kind?: "single" | "multi_day" | "templates") => void;
+  onImport: () => void;
+  onEditGoals?: () => void;
+  onEditProfile?: () => void;
+}) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
-  const [quickEnergy, setQuickEnergy] = useState(() => (demoActive ? "" : loadCoachDraft().energy));
-  const [quickDays, setQuickDays] = useState<7 | 14>(7);
-  const [quickNote, setQuickNote] = useState("");
+  const [localDraft, setLocalDraft] = useState<CoachDraft>(() => (demoActive ? defaultCoachDraft() : loadCoachDraft()));
+  const activeDraft = draft ?? localDraft;
+  const setDraft = onDraftChange ?? ((update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => {
+    setLocalDraft((current) => {
+      const today = localDate();
+      const next = typeof update === "function" ? update(current) : update;
+      const stamped = { ...next, date: today };
+      if (!demoActive) saveCoachDraft(stamped, today);
+      return stamped;
+    });
+  });
+  const handleClearDraft = () => {
+    if (onClearDraft) {
+      onClearDraft();
+    } else {
+      const today = localDate();
+      setLocalDraft(demoActive ? defaultCoachDraft(today) : clearCoachDraft(today));
+    }
+    toast.success("Draft cleared — equipment, profile, goals and history kept");
+  };
+  const quickEnergy = activeDraft.energy;
+  const setQuickEnergy = (energy: string) => setDraft((current) => ({ ...current, energy }));
+  const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
+  const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
+  const quickNote = activeDraft.emphasis;
+  const setQuickNote = (emphasis: string) => setDraft((current) => ({ ...current, emphasis }));
   useEffect(() => {
-    if (demoActive) return;
+    if (draft || demoActive) return;
     const today = localDate();
     const current = loadCoachDraft(today);
-    if (current.energy !== quickEnergy) {
-      saveCoachDraft({ ...current, energy: quickEnergy }, today);
+    if (current.energy !== localDraft.energy) {
+      saveCoachDraft({ ...current, energy: localDraft.energy }, today);
     }
-  }, [quickEnergy, demoActive]);
+  }, [draft, demoActive, localDraft.energy]);
   const [manualCopy, setManualCopy] = useState<{ title: string; text: string } | null>(null);
   const copy = async (content: string, success: string) => {
     if (await copyText(content)) {
@@ -115,13 +158,26 @@ export function CoachView({ state, demoActive = false, onBuild, onImport, onEdit
               ))}
             </div>
           </div>
-          <div className="mt-2.5 space-y-2">
+          <div className="mt-2.5 flex gap-2">
             <Button
-              onClick={() => copy(buildQuickCoachBrief(state, { days: quickDays, energy: quickEnergy, note: quickNote }, localDate()), "Coach brief copied")}
-              className="w-full bg-[var(--lime)] font-black text-[#11140d]"
+              onClick={() => {
+                const today = localDate();
+                const resolved = resolveCoachOptionsFromDraft(activeDraft, state, today, {
+                  planKind: "single",
+                  days: quickDays,
+                  emphasis: quickNote.trim(),
+                });
+                copy(buildCoachPrompt(state, resolved, today), "Coach brief copied");
+              }}
+              className="flex-1 bg-[var(--lime)] font-black text-[#11140d]"
             >
               <Copy /> Copy brief
             </Button>
+            <Button type="button" variant="outline" onClick={handleClearDraft} className="min-h-11 shrink-0 border-white/12 px-3 text-xs text-white/80 hover:text-white">
+              Clear draft
+            </Button>
+          </div>
+          <div className="mt-2 space-y-2">
             <div className="grid grid-cols-3 gap-2">
               <Button type="button" variant="outline" onClick={() => onBuild("single")} aria-label="Detailed brief & notes…" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
                 <SlidersHorizontal className="size-4 text-[var(--lime)]" aria-hidden="true" />

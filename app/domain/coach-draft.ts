@@ -1,4 +1,4 @@
-import { localDate, type CoachOptions } from "./training-types";
+import { currentCoachCheckIn, localDate, type CoachOptions, type TrainingState } from "./training-types";
 
 export const COACH_DRAFT_STORAGE_KEY = "coach-loop-coach-draft";
 
@@ -6,6 +6,7 @@ export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export interface CoachDraft {
   date: string;
+  mode?: "new" | "continue";
   energy: string;
   days: CoachOptions["days"];
   since: string | null;
@@ -70,9 +71,11 @@ export function loadCoachDraft(today = localDate(), storage: StorageLike | null 
       ? (parsed.days as CoachOptions["days"])
       : base.days;
     const validPlanKind = parsed.planKind === "multi_day" || parsed.planKind === "templates" ? parsed.planKind : "single";
+    const validMode = parsed.mode === "new" || parsed.mode === "continue" ? parsed.mode : undefined;
     return {
       ...base,
       date: today,
+      ...(validMode ? { mode: validMode } : {}),
       // Daily readiness fields auto-expire when local calendar day changes.
       energy: sameDay && typeof parsed.energy === "string" ? parsed.energy : "",
       sleep: sameDay && typeof parsed.sleep === "string" ? parsed.sleep : "",
@@ -124,4 +127,36 @@ export function clearCoachDraft(
     }
   }
   return cleared;
+}
+
+export function resolveCoachOptionsFromDraft(
+  draft: CoachDraft,
+  state: TrainingState,
+  today = localDate(),
+  overrides: Partial<CoachOptions> = {},
+): CoachOptions {
+  const saved = currentCoachCheckIn(state.settings.coachCheckIn, today);
+  const planKind = overrides.planKind ?? draft.planKind ?? "single";
+  const defaultMode = planKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new");
+  return {
+    mode: overrides.mode ?? draft.mode ?? defaultMode,
+    days: overrides.days ?? draft.days,
+    since: overrides.since !== undefined ? overrides.since : draft.since,
+    sinceAt: overrides.sinceAt !== undefined ? overrides.sinceAt : draft.sinceAt,
+    energy: overrides.energy !== undefined ? overrides.energy : (draft.energy || saved.energy || ""),
+    sleep: overrides.sleep !== undefined ? overrides.sleep : (draft.sleep || saved.sleep || ""),
+    soreness: overrides.soreness !== undefined ? overrides.soreness : (draft.soreness || saved.soreness || ""),
+    restrictions: overrides.restrictions !== undefined ? overrides.restrictions : (draft.restrictions || saved.restrictions || ""),
+    schedule: overrides.schedule !== undefined ? overrides.schedule : (draft.schedule || saved.schedule || ""),
+    equipment: overrides.equipment !== undefined ? overrides.equipment : (draft.equipment !== undefined ? draft.equipment : (saved.equipment ?? "")),
+    timeAvailable: overrides.timeAvailable !== undefined ? overrides.timeAvailable : (draft.timeAvailable !== undefined ? draft.timeAvailable : (saved.timeAvailable ?? "")),
+    request: overrides.request !== undefined ? overrides.request : draft.request,
+    emphasis: overrides.emphasis !== undefined ? overrides.emphasis : draft.emphasis.trim(),
+    planKind,
+    planCount: overrides.planCount ?? draft.planCount,
+    planSchedule: overrides.planSchedule !== undefined ? overrides.planSchedule : draft.planSchedule,
+    templateStyle: overrides.templateStyle !== undefined ? overrides.templateStyle : draft.templateStyle,
+    templateDuration: overrides.templateDuration !== undefined ? overrides.templateDuration : draft.templateDuration,
+    includeRecentHistory: overrides.includeRecentHistory ?? draft.includeRecentHistory,
+  };
 }
