@@ -3,10 +3,11 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { loadCoachDraft, saveCoachDraft } from "../app/domain/coach-draft";
+import { loadCoachDraft, resolveCoachOptionsFromDraft, saveCoachDraft } from "../app/domain/coach-draft";
 import { currentCoachCheckIn, defaultState } from "../app/domain/training-types";
+import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { parseBackupReview, serializeBackup } from "../app/persistence/backup-tools";
-import { buildQuickCoachBrief, CoachView } from "../app/views/coach-view";
+import { CoachView } from "../app/views/coach-view";
 
 function memoryStorage() {
   const map = new Map<string, string>();
@@ -22,7 +23,7 @@ test("UX-01: untouched brief emits Energy: Not provided (never assumed 8/10) and
   const draft = loadCoachDraft("2026-12-19", memoryStorage());
   assert.equal(draft.energy, "");
 
-  const brief = buildQuickCoachBrief(state, { days: 7, energy: draft.energy, note: "" }, "2026-12-19");
+  const brief = buildCoachPrompt(state, resolveCoachOptionsFromDraft(draft, state, "2026-12-19"), "2026-12-19");
   assert.match(brief, /- Energy: Not provided/);
   assert.doesNotMatch(brief, /- Energy: 8\/10/);
 

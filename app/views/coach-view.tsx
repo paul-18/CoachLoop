@@ -12,35 +12,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
-import { currentCoachCheckIn, localDate, type CoachCheckIn, type TrainingState } from "../domain/training-types";
+import { localDate, type CoachCheckIn, type TrainingState } from "../domain/training-types";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
-
-export function buildQuickCoachBrief(
-  state: TrainingState,
-  draft: { days: 7 | 14; energy: string; note: string },
-  today = localDate(),
-): string {
-  const saved = currentCoachCheckIn(state.settings.coachCheckIn, today);
-  return buildCoachPrompt(
-    state,
-    {
-      mode: state.settings.lastCoachBriefAt ? "continue" : "new",
-      planKind: "single",
-      days: draft.days,
-      energy: draft.energy || saved.energy || "",
-      sleep: saved.sleep || "",
-      soreness: saved.soreness || "",
-      restrictions: saved.restrictions || "",
-      schedule: saved.schedule || "",
-      equipment: saved.equipment ?? "",
-      timeAvailable: saved.timeAvailable ?? "",
-      emphasis: draft.note.trim(),
-      request: "",
-    },
-    today,
-  );
-}
 
 export function CoachView({
   state,

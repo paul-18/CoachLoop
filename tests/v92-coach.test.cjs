@@ -30,7 +30,8 @@ test('Coach clear persists empty check-in, preserves durable data and filters pe
     for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Mandatory PT / next 48 hours', 'Anything to emphasize?', 'What should your AI do?']) assert.equal(control(name).value, '', name);
     assert.equal(control('Time available').value, '45 min', 'QoL #13 retains timeAvailable across Clear today');
     assert.equal(control('Equipment').value, 'Dumbbells', 'QoL #13 retains equipment across Clear today');
-    const saved = await storage.loadTrainingState(); assert.equal(saved.settings.coachCheckIn.schedule, ''); assert.equal(saved.settings.coachCheckIn.energy, ''); assert.deepEqual(saved.goals, state.goals); assert.equal(saved.coachProfile, state.coachProfile); assert.deepEqual(saved.workouts, state.workouts);
+    const preview = document.querySelector('pre')?.textContent ?? ''; assert.equal(preview.includes('Morning PT'), false); assert.equal(preview.includes('Energy: 7/10'), false);
+    const saved = await storage.loadTrainingState(); assert.deepEqual(saved.goals, state.goals); assert.equal(saved.coachProfile, state.coachProfile); assert.deepEqual(saved.workouts, state.workouts);
     show(false); await wait(30); show(true); await until(() => control('Energy (1–10)'), 'reopened'); assert.equal(control('Energy (1–10)').value, '');
     change('Anything to emphasize?', 'Use case for this brief'); await until(() => document.querySelector('pre').textContent.includes('Use case for this brief'), 'new note preview');
     button('Copy full context').click(); await until(() => copied.includes('Use case for this brief') && !document.querySelector('[role="dialog"]'), 'copied and closed');

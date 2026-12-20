@@ -238,7 +238,7 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
 
     // Switch to Today and verify Routine library appears below HYROX simulation and is distinct from .plan-card
     tab('Today');
-    await until(() => document.querySelector('.template-library'), 'Routine library rendered on Today');
+    await until(() => document.querySelector('.template-library')?.textContent.includes('Push Baseline'), 'Routine library rendered on Today with saved template');
     const hyroxEl = document.querySelector('.hyrox-entry');
     const libEl = document.querySelector('.template-library');
     assert.ok(hyroxEl && libEl, 'both HYROX and Routine library exist on Today');

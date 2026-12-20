@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildQuickCoachBrief } from "../app/views/coach-view";
+import { defaultCoachDraft, resolveCoachOptionsFromDraft } from "../app/domain/coach-draft";
 import { defaultState } from "../app/domain/training-types";
+import { buildCoachPrompt } from "../app/interchange/coach-export";
 
-test("FIX-02: quick brief pulls saved CoachCheckIn constraints, equipment, and time instead of blank strings", () => {
+test("FIX-02: shipped quick brief resolves saved CoachCheckIn constraints, equipment, and time instead of blank strings", () => {
   const today = "2026-12-19";
   const state = defaultState();
   state.settings.coachCheckIn = {
@@ -18,7 +19,8 @@ test("FIX-02: quick brief pulls saved CoachCheckIn constraints, equipment, and t
     timeAvailable: "45 min",
   };
 
-  const brief = buildQuickCoachBrief(state, { days: 7, energy: "", note: "Focus on pull" }, today);
+  const draft = { ...defaultCoachDraft(today), days: 7 as const, emphasis: "Focus on pull" };
+  const brief = buildCoachPrompt(state, resolveCoachOptionsFromDraft(draft, state, today), today);
   assert.match(brief, /- Sleep: 6\.5 hrs/);
   assert.match(brief, /- Soreness: Quads 4\/10/);
   assert.match(brief, /- Time available: 45 min/);
@@ -28,7 +30,7 @@ test("FIX-02: quick brief pulls saved CoachCheckIn constraints, equipment, and t
   assert.match(brief, /Focus on pull/);
 });
 
-test("FIX-02: stale-date CoachCheckIn still preserves remembered equipment and timeAvailable in quick brief", () => {
+test("FIX-02: stale-date CoachCheckIn still preserves remembered equipment and timeAvailable in shipped quick brief", () => {
   const today = "2026-12-19";
   const state = defaultState();
   state.settings.coachCheckIn = {
@@ -42,7 +44,8 @@ test("FIX-02: stale-date CoachCheckIn still preserves remembered equipment and t
     timeAvailable: "60 min",
   };
 
-  const brief = buildQuickCoachBrief(state, { days: 7, energy: "", note: "" }, today);
+  const draft = { ...defaultCoachDraft(today), days: 7 as const, emphasis: "" };
+  const brief = buildCoachPrompt(state, resolveCoachOptionsFromDraft(draft, state, today), today);
   assert.match(brief, /- Equipment: Garage gym/);
   assert.match(brief, /- Time available: 60 min/);
   assert.match(brief, /- Restrictions: None provided/);
