@@ -11,7 +11,7 @@ import { parseFitlog } from "../app/interchange/fitlog";
 import { weeklyCards } from "../app/domain/weekly-cards";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v152");
+  assert.equal(APP_RELEASE, "v153");
 });
 
 test("v119 (Task 1): exerciseProgressCopy and workoutProgressCopy stay synchronized with active denominator and skipped qualifiers", () => {

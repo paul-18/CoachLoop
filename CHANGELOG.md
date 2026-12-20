@@ -1,5 +1,12 @@
 # Changelog
 
+## v153 — release
+
+- **`[V153-1]` Code-Splitting (`21aa5e8`)**: Extracted `CoachCue` and `WorkoutVolume` into `app/views/workout-badges.tsx` so `TodayView` and `HistoryView` no longer pull `workout-editor.tsx` into the cold-boot bundle, and lazy-loaded `WorkoutEditor` (`152 KB`) and `HyroxWorkout` (`103 KB`) via `React.lazy` + `<Suspense>` in `app/shell/workout-screen.tsx` + `vite.config.ts` manual chunks — cutting initial `index` JS from `483 KB` to `302 KB` (`80.73 kB` gzip) and `vendor-ui` from `134 KB` to `62 KB`.
+- **`[V153-2]` iOS Splash Screens (`7904ff7`, `E-F10`)**: Added `scripts/generate-splash.mjs` and 7 deterministic dark-mode (`#10120f`) PNG `apple-touch-startup-image` screens in `public/splash/` linked from `index.html` (covering iPhone 17/16 Pro portrait & landscape, Pro Max, standard, Plus, 13/14, and SE).
+- **`[V153-3]` Legacy Shim Cleanup (`dab3a6e`)**: Migrated remaining legacy test imports in `tests/training-regressions.test.ts`, `tests/training-workflow.test.ts`, and `tests/hyrox.test.ts` to canonical paths and removed all 11 one-line root `app/` re-export shims.
+- **Tests & Docs**: Added `tests/v153-arch-and-pwa.test.ts` and `docs/releases/V153-UPDATE-NOTES.md`.
+
 ## v152 — release
 
 - **`[V152-1]` Today State-Machine Hierarchy (`05893e8`)**: Added live progress bar + count (`done/total done`) to the Active Workout card, promoted Today's scheduled workout into a dedicated hero card above Split Rotation, added a compact `"Logged today"` completion strip with `View` for post-workout two-a-day clarity, and elevated Split Rotation when Today is open.

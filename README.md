@@ -340,7 +340,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v152**. GitHub Pages publishes from `main` after the release workflow passes. See the [v152 release notes](docs/releases/V152-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v153**. GitHub Pages publishes from `main` after the release workflow passes. See the [v153 release notes](docs/releases/V153-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v153**: Architecture & PWA polish — `[V153-1]` code-split `WorkoutEditor` (`152 KB`) & `HyroxWorkout` (`103 KB`) out of the cold-boot bundle (`index` JS `483 KB → 302 KB`, `vendor-ui` `134 KB → 62 KB`), `[V153-2]` 7 deterministic dark-mode iOS `apple-touch-startup-image` splash screens (`E-F10`), and `[V153-3]` removed all 11 legacy root `app/` re-export shims. See [v153 update notes](docs/releases/V153-UPDATE-NOTES.md).
 
 - **v152**: Modular UX redesigns — `[V152-1]` Today state-machine hierarchy (`05893e8`: live active progress bar, Scheduled Today hero card, post-workout Logged Today strip), `[V152-2]` breathable Workout Editor set-card grid (`e00c828`: rounded set cards, unit-aware Weight heading, warm-up/next/complete card states), and `[V152-3]` Session Receipt hero & PR spotlight chips (`bc1885d`). See [v152 update notes](docs/releases/V152-UPDATE-NOTES.md).
 
