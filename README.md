@@ -340,7 +340,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v151**. GitHub Pages publishes from `main` after the release workflow passes. See the [v151 release notes](docs/releases/V151-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v152**. GitHub Pages publishes from `main` after the release workflow passes. See the [v152 release notes](docs/releases/V152-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v152**: Modular UX redesigns — `[V152-1]` Today state-machine hierarchy (`05893e8`: live active progress bar, Scheduled Today hero card, post-workout Logged Today strip), `[V152-2]` breathable Workout Editor set-card grid (`e00c828`: rounded set cards, unit-aware Weight heading, warm-up/next/complete card states), and `[V152-3]` Session Receipt hero & PR spotlight chips (`bc1885d`). See [v152 update notes](docs/releases/V152-UPDATE-NOTES.md).
 
 - **v151**: Coach `Preview exact text` vertical-only scroll fix (wrapped unbroken lines with `overflow-x-hidden` & `touch-pan-y`) + **`M22` Coach-cue export & FITLOG v3 serializer** (`workoutToFitlogV3`, opt-in `Coach cues` toggle in Coach brief, `coach_cues` CSV column, **Copy FITLOG** in Plan Preview, and **Copy as FITLOG** in History). See [v151 update notes](docs/releases/V151-UPDATE-NOTES.md).
 

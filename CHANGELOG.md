@@ -1,5 +1,12 @@
 # Changelog
 
+## v152 — release
+
+- **`[V152-1]` Today State-Machine Hierarchy (`05893e8`)**: Added live progress bar + count (`done/total done`) to the Active Workout card, promoted Today's scheduled workout into a dedicated hero card above Split Rotation, added a compact `"Logged today"` completion strip with `View` for post-workout two-a-day clarity, and elevated Split Rotation when Today is open.
+- **`[V152-2]` Workout Editor Breathable Set-Card Grid (`e00c828`)**: Upgraded `.set-row.compact-set-row` into distinct rounded cards with warm-up amber tints, active-next accent borders, unit-aware `Weight (lb/kg)` column headings, and higher-contrast input pills while preserving `W1` and RPE/RIR placement inside `.set-number`.
+- **`[V152-3]` Session Receipt Hero & PR Spotlight (`bc1885d`)**: Redesigned `SessionReceiptCard` with a top-right radial glow, solid `✓ Session saved` badge, prominent hero stat (`Volume` / `Duration` / `Total`), and deduplicated `PR` spotlight chips (`Exercise · PR Kind`).
+- **Tests & Docs**: Added `tests/v152-ux-redesign.test.ts` and `docs/releases/V152-UPDATE-NOTES.md`.
+
 ## v151 — release
 
 - **Coach Preview Scroll Fix**: Locked Coach `Preview exact text`, manual-copy dialogs, and `.fitlog-example` `<pre>` blocks to vertical-only scrolling (`overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere] touch-pan-y`) so long unbroken FITLOG/prompt lines wrap cleanly without horizontal scrolling on iPhone.

@@ -9,7 +9,7 @@ import { makeCardio, makeWorkout, type BodyweightEntry } from "../app/domain/tra
 import { SessionReceiptCard } from "../app/views/session-receipt";
 
 test("v149: APP_RELEASE is v149", () => {
-  assert.equal(APP_RELEASE, "v151");
+  assert.equal(APP_RELEASE, "v152");
 });
 
 test("v149: bodyweightTrendSeries breaks same-date ties by parsed epoch across timezone offsets", () => {
