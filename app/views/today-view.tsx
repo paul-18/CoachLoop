@@ -705,6 +705,7 @@ export function CoachDialog({
           templateStyle: nextResolved.templateStyle ?? currentDraft.templateStyle,
           templateDuration: nextResolved.templateDuration ?? currentDraft.templateDuration,
           includeRecentHistory: nextResolved.includeRecentHistory ?? currentDraft.includeRecentHistory,
+          includeSections: { ...DEFAULT_COACH_BRIEF_SECTIONS, ...currentDraft.includeSections, ...nextResolved.includeSections },
         };
       });
     } else {
