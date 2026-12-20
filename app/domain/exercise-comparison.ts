@@ -93,13 +93,12 @@ export function exerciseComparisons(
     .sort((a, b) => a.date.localeCompare(b.date) || (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
 
   for (const w of completed) {
+    const perWorkoutBest = new Map<string, { name: string; family: string; familyLabel: string; loadType: LoadType; best: SessionBest }>();
     for (const ex of w.exercises) {
       const idKey = exerciseIdentity(ex.name, state.exerciseAliases);
       if (!idKey) continue;
       const displayName = canonicalExerciseName(ex.name, state.exerciseAliases) || ex.name.trim();
 
-      // Group sets within this exercise session by strict loadFamily
-      const perFamilyBest = new Map<string, { loadType: LoadType; weightMode: WeightMode; best: SessionBest }>();
       for (const s of ex.sets) {
         if (!s.completed || s.skipped || s.warmup) continue;
         if (s.loadType === "unrecorded") continue;
@@ -111,11 +110,14 @@ export function exerciseComparisons(
         const normWeight = rawWeight !== null ? Number(convertWeight(rawWeight, s.unit, unit).toFixed(1)) : null;
         const e1rm = estimateSetScore(normWeight, reps, s.loadType, s.weightMode);
         const family = `${s.loadType}:${s.weightMode}`;
-        const existing = perFamilyBest.get(family);
+        const key = `${idKey}::${family}`;
+        const existing = perWorkoutBest.get(key);
         if (!existing || e1rm > existing.best.e1rm) {
-          perFamilyBest.set(family, {
+          perWorkoutBest.set(key, {
+            name: displayName,
+            family,
+            familyLabel: loadFamilyLabel(s.loadType, s.weightMode),
             loadType: s.loadType,
-            weightMode: s.weightMode,
             best: {
               date: w.date,
               order: seq++,
@@ -125,22 +127,21 @@ export function exerciseComparisons(
           });
         }
       }
+    }
 
-      for (const [family, entry] of perFamilyBest.entries()) {
-        const key = `${idKey}::${family}`;
-        let bucket = buckets.get(key);
-        if (!bucket) {
-          bucket = {
-            name: displayName,
-            family,
-            familyLabel: loadFamilyLabel(entry.loadType, entry.weightMode),
-            loadType: entry.loadType,
-            sessions: [],
-          };
-          buckets.set(key, bucket);
-        }
-        bucket.sessions.push(entry.best);
+    for (const [key, entry] of perWorkoutBest.entries()) {
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = {
+          name: entry.name,
+          family: entry.family,
+          familyLabel: entry.familyLabel,
+          loadType: entry.loadType,
+          sessions: [],
+        };
+        buckets.set(key, bucket);
       }
+      bucket.sessions.push(entry.best);
     }
   }
 

@@ -212,12 +212,18 @@ export const mergeTrainingStates = (
       const right = remote.benchmarks?.find((entry) => entry.id === item.id);
       const deletedAttempts = new Set([...(left?.deletedAttemptIds ?? []), ...(right?.deletedAttemptIds ?? [])]);
       const legacy = [left, right].flatMap((entry) => {
+        if (!entry?.result || !entry.testedOn) return [];
+        if ((entry.attempts ?? []).some((attempt) => attempt.date === entry.testedOn && attempt.result === entry.result)) return [];
+        const legacyId = `legacy-${entry.id}-${entry.testedOn}`;
         const other = entry === right ? left : right;
-        const deletedOnNewerSide = Boolean(other?.deletedAttemptIds?.length) && timestampValue(other?.updatedAt) > timestampValue(entry?.updatedAt);
-        if (deletedOnNewerSide) return [];
-        return entry?.result && entry.testedOn && !(entry.attempts ?? []).some((attempt) => attempt.date === entry.testedOn && attempt.result === entry.result)
-          ? [{ id: `legacy-${entry.id}-${entry.testedOn}`, date: entry.testedOn, result: entry.result, protocol: entry.protocol, updatedAt: entry.updatedAt }]
-          : [];
+        const clearedOnNewerSide =
+          Boolean(other?.deletedAttemptIds?.length)
+          && !(other?.attempts?.length)
+          && !other?.result
+          && !other?.testedOn
+          && timestampValue(other?.updatedAt) > timestampValue(entry.updatedAt);
+        if (deletedAttempts.has(legacyId) || clearedOnNewerSide) return [];
+        return [{ id: legacyId, date: entry.testedOn, result: entry.result, protocol: entry.protocol, updatedAt: entry.updatedAt }];
       });
       const attempts = new Map<string, NonNullable<typeof item.attempts>[number]>();
       for (const attempt of [...legacy, ...(left?.attempts ?? []), ...(right?.attempts ?? [])]) {

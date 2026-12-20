@@ -8,8 +8,6 @@
 :root {
   --app-safe-top: env(safe-area-inset-top, 0px);
   --banner-height: 0px;
-  --reliability-bar-height: 0px;
-  --header-toast-top: 0px;
   --workout-header-clearance: 0px;
   --background: #10120f; --foreground: #f5f7ef; --card: #171916; --card-foreground: #f5f7ef;
   --popover: #171916; --popover-foreground: #f5f7ef; --primary: #c6ff4a; --primary-foreground: #11140d;
@@ -727,9 +725,10 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .demo-bar span { flex: 1 1 auto; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .demo-bar button { min-height: 44px; min-width: 44px; padding-inline: 12px; flex-shrink: 0; }
 }
-/* Top toasts sit below sticky/fixed headers, the demo bar, and the Undo-import bar instead of covering them. */
-[data-sonner-toaster][data-y-position="top"] { top: max(calc(var(--banner-height, 0px) + var(--reliability-bar-height, 0px) + env(safe-area-inset-top, 0px) + 16px), var(--header-toast-top, 0px)) !important; max-width: calc(100vw - 16px); z-index: 100; }
-[data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; max-width: calc(100vw - 16px); z-index: 48; }
+/* Bottom toasts sit above the mobile navigation / HYROX bar (and drop down when a modal is open). */
+[data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; max-width: calc(100vw - 16px); z-index: 100; }
+body:has([data-slot="dialog-content"]) [data-sonner-toaster][data-y-position="bottom"],
+body:has([data-slot="alert-dialog-content"]) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important; }
 [data-sonner-toaster] [data-sonner-toast] { background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
 [data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; padding-inline: 12px; pointer-events: auto; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }

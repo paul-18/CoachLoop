@@ -129,6 +129,8 @@ export function QuickActivityReview({
         ),
       };
       await onFinish(finished);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save. Your session is retained — retry when storage is available.");
     } finally {
       setSaving(false);
     }
@@ -137,9 +139,10 @@ export function QuickActivityReview({
   return (
     <div ref={shellRef} className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
       <header ref={headerRef} className="workout-header">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack} className="min-h-11 gap-1.5 px-2 text-white/80 hover:text-white">
-          <ArrowLeft className="size-4" />
-          <span className="truncate">{backLabel}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={onBack} aria-label={backLabel} title={backLabel} className="min-h-11 shrink-0 gap-1.5 px-2 text-white/80 hover:text-white">
+          <ArrowLeft className="size-4 shrink-0" />
+          <span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span>
+          <span className="hidden text-xs font-bold sm:inline">{backLabel}</span>
         </Button>
         <div className="workout-header-title flex-1">
           <h1 className="text-base font-black text-white">{activity.name}</h1>
@@ -172,7 +175,7 @@ export function QuickActivityReview({
         </div>
       </header>
 
-      <main className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
+      <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section className="rounded-2xl border border-white/10 bg-[#171916] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-black tracking-[-0.02em] text-white">Log {activity.name}</h2>
@@ -271,7 +274,7 @@ export function QuickActivityReview({
             </Button>
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

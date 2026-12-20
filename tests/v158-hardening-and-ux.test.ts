@@ -111,7 +111,7 @@ test("v158 domain & persistence: compliance, coach-draft includeFitlogRules, fit
   assert.equal(dips.best.display, "BW + 45 lb × 5");
   assert.match(dips.trendLabel ?? "", /lb est\. since/);
 
-  // 5. Undoing final HYROX split on unpaused session keeps paused === false
+  // 5. Undoing final HYROX split preserves v138 paused === true invariant
   let hyrox = makeHyroxWorkout("men_open");
   const t0 = 1_700_000_000_000;
   hyrox = updateHyrox(hyrox, "start", t0);

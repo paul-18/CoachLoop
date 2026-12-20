@@ -121,31 +121,50 @@ export function CoachView({
             className="mt-2.5 min-h-11 border-white/10 bg-black/25 text-base text-white placeholder:text-white/40"
           />
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3">
-              <span className="shrink-0 text-[11px] font-bold text-white/65">Energy</span>
-              <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">1</span>
-              <input
-                type="range"
-                min={1}
-                max={10}
-                step={1}
-                aria-label="Quick energy (1 to 10)"
-                value={quickEnergy ? Number(quickEnergy) : 5}
-                onChange={(event) => setQuickEnergy(event.target.value)}
-                onClick={() => { if (!quickEnergy) setQuickEnergy("5"); }}
-                className="h-2 min-w-[72px] flex-1 cursor-pointer accent-[var(--lime)]"
-              />
-              <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">10</span>
-              <button
-                type="button"
-                aria-pressed={quickEnergy === ""}
-                aria-label={quickEnergy ? `Energy ${quickEnergy} of 10. Tap to clear to unspecified.` : "Energy unspecified"}
-                onClick={() => setQuickEnergy(null)}
-                className={`min-h-8 shrink-0 rounded-full border px-2.5 text-[11px] font-bold tabular-nums ${quickEnergy ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/12 bg-white/[0.04] text-white/75"}`}
-              >
-                {quickEnergy ? `${quickEnergy}/10 ×` : "Unspecified"}
-              </button>
-            </div>
+            {(() => {
+              const trimmedEnergy = quickEnergy.trim();
+              const numericEnergy = /^(?:10|[1-9])$/.test(trimmedEnergy) ? Number(trimmedEnergy) : null;
+              const sliderValue = numericEnergy ?? 5;
+              const clearLabel = numericEnergy !== null
+                ? `${numericEnergy}/10 ×`
+                : trimmedEnergy
+                  ? `${trimmedEnergy} ×`
+                  : "Unspecified";
+              return (
+                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3">
+                  <span className="shrink-0 text-[11px] font-bold text-white/65">Energy</span>
+                  <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">1</span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    step={1}
+                    aria-label="Quick energy (1 to 10)"
+                    aria-valuetext={numericEnergy !== null ? `${numericEnergy} of 10` : trimmedEnergy || "Unspecified"}
+                    value={sliderValue}
+                    onChange={(event) => setQuickEnergy(event.target.value)}
+                    onClick={(event) => { if (!trimmedEnergy) setQuickEnergy(event.currentTarget.value); }}
+                    onKeyDown={(event) => {
+                      if (!trimmedEnergy && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        setQuickEnergy(event.currentTarget.value);
+                      }
+                    }}
+                    className="min-h-11 min-w-[72px] flex-1 cursor-pointer accent-[var(--lime)]"
+                  />
+                  <span className="shrink-0 text-[10px] font-bold text-white/45 tabular-nums">10</span>
+                  <button
+                    type="button"
+                    aria-pressed={trimmedEnergy === ""}
+                    aria-label={trimmedEnergy ? `Energy ${trimmedEnergy}. Tap to clear to unspecified.` : "Energy unspecified"}
+                    onClick={() => setQuickEnergy(null)}
+                    className={`min-h-11 shrink-0 rounded-full border px-3 text-[11px] font-bold tabular-nums ${trimmedEnergy ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/12 bg-white/[0.04] text-white/75"}`}
+                  >
+                    {clearLabel}
+                  </button>
+                </div>
+              );
+            })()}
             <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
               {([7, 14] as const).map((d) => (
                 <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>

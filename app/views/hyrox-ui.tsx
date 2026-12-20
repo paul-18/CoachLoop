@@ -72,7 +72,6 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
   const finish = async (next: WorkoutSession) => { if (saving) return; setSaving(true); try { await onFinish(next); } catch { toast.error("Could not save; your session is retained. Retry when storage is available."); } finally { setSaving(false); } };
   const [now, setNow] = useState(() => Date.now());
   const { keepAwakeRequested: awake, setKeepAwakeRequested: setAwake } = useWakeLock();
-  const headerRef = useRef<HTMLElement>(null);
   const lastTap = useRef(0);
   const lastAction = useRef<string | null>(null);
   const [cooling, setCooling] = useState(false);
@@ -86,31 +85,6 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
     const handle = window.setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(handle);
   }, [editing, session.runningSince, current]);
-  useEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    let raf = 0;
-    const updateToastTop = () => {
-      document.documentElement.style.setProperty("--header-toast-top", `${Math.ceil(header.getBoundingClientRect().bottom) + 8}px`);
-    };
-    const scheduleUpdate = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        updateToastTop();
-      });
-    };
-    scheduleUpdate();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleUpdate);
-    observer?.observe(header);
-    window.addEventListener("resize", scheduleUpdate);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      observer?.disconnect();
-      window.removeEventListener("resize", scheduleUpdate);
-      document.documentElement.style.removeProperty("--header-toast-top");
-    };
-  }, []);
   const today = useLocalDay();
   const act = (action: "start" | "pause" | "complete" | "undo") => { const time = Date.now(); if (action === lastAction.current && time-lastTap.current < 600) return; lastTap.current = time; lastAction.current = action; if (action === "complete") setCooling(true); onUpdate(updateHyrox(workout, action, time)); setNow(time); };
   const handleDateChange = (date: string) => {
@@ -137,7 +111,7 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
   const priorSplitMs = current && priorMatch?.hyrox ? priorMatch.hyrox.segments[index]?.splitMs ?? null : null;
   const liveElapsedMs = current ? hyroxSegmentElapsed(session, now) : 0;
   const liveDeltaMs = priorSplitMs !== null && session.started ? liveElapsedMs - priorSplitMs : null;
-  return <div className={`hyrox-workout${demoMode ? " in-demo" : ""}`}><header ref={headerRef} className="hyrox-header"><Button variant="ghost" size="sm" aria-label={backLabel} title={backLabel} onClick={onBack} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white"><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button><div><strong>{editing ? "Edit HYROX session" : "HYROX simulation"}</strong><small>{HYROX_DIVISIONS[session.division]} · {session.modified ? "Modified" : "Division preset"}</small><small role="status">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved on this device"}</small></div><Button variant="outline" aria-pressed={awake} aria-label={awake ? "Keep screen awake: on" : "Keep screen awake: off"} onClick={() => setAwake((v) => !v)}>{awake ? "Awake" : "Awake off"}</Button></header>
+  return <div className={`hyrox-workout${demoMode ? " in-demo" : ""}`}><header className="hyrox-header"><Button variant="ghost" size="sm" aria-label={backLabel} title={backLabel} onClick={onBack} className="workout-back-btn min-h-11 shrink-0 gap-1 px-2 text-white/80 hover:bg-white/8 hover:text-white"><ArrowLeft className="size-4 shrink-0" /><span className="text-xs font-bold sm:hidden">{backLabel === "Back to History" ? "History" : "Back"}</span><span className="hidden text-xs font-bold sm:inline">{backLabel}</span></Button><div><strong>{editing ? "Edit HYROX session" : "HYROX simulation"}</strong><small>{HYROX_DIVISIONS[session.division]} · {session.modified ? "Modified" : "Division preset"}</small><small role="status">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : saveStatus === "saving" ? "Saving…" : "Saved on this device"}</small></div><Button variant="outline" aria-pressed={awake} aria-label={awake ? "Keep screen awake: on" : "Keep screen awake: off"} onClick={() => setAwake((v) => !v)}>{awake ? "Awake" : "Awake off"}</Button></header>
     <div className="hyrox-main">{!editing && current && <section className="hyrox-live"><p className="eyebrow">Segment {index+1} of {session.segments.length}</p><h1>{current.name}</h1><p className="hyrox-requirement">{hyroxPrescription(current, unit)}</p><div className="hyrox-clocks"><div><span>This segment</span><strong>{hyroxTime(liveElapsedMs)}</strong></div><div><span>Total</span><strong>{hyroxTime(hyroxTotal(session, now))}</strong></div></div>{liveDeltaMs !== null && <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${liveDeltaMs <= 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-200"}`}>{liveDeltaMs <= 0 ? `−${hyroxTime(Math.abs(liveDeltaMs))} ahead of PB` : `+${hyroxTime(liveDeltaMs)} behind PB`}</p>}<p className="hyrox-muted">{current.cue}</p>{session.segments[index+1] && <p className="hyrox-next">Next: {session.segments[index+1].name} · {hyroxPrescription(session.segments[index+1], unit)}</p>}<p className="hyrox-muted">{!session.started ? "Tap Start timer when ready." : session.runningSince === null ? "Paused · timer excludes this break." : "Timer continues when you leave this screen."}</p></section>}
     {editing ? <label className="field-label">Workout date<Input type="date" max={today} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label> : <details className="hyrox-info"><summary>Workout date · {workout.date} <ChevronDown size={16} /></summary><label className="field-label block pt-1">Workout date<Input type="date" max={today} value={workout.date} onChange={(event) => handleDateChange(event.target.value)} /></label></details>}
     {(editing || !current) ? <HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /> : <details className="hyrox-info"><summary>Full session & recorded splits <ChevronDown size={16} /></summary><HyroxResults workout={workout} onUpdate={onUpdate} unit={unit} history={history} /></details>}

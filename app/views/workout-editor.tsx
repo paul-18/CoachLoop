@@ -666,7 +666,6 @@ function ExerciseEditor({
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
-  const [nameFocused, setNameFocused] = useState(false);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
   const latestExercise = useRef(exercise);
@@ -720,7 +719,7 @@ function ExerciseEditor({
   const quickPickNames = (() => {
     const q = exercise.name === "New exercise" ? "" : exercise.name.trim().toLowerCase();
     return suggestedNames
-      .filter((n) => n.toLowerCase() !== exercise.name.trim().toLowerCase() && (!q || n.toLowerCase().includes(q)))
+      .filter((n) => n.trim().toLowerCase() !== "new exercise" && n.toLowerCase() !== exercise.name.trim().toLowerCase() && (!q || n.toLowerCase().includes(q)))
       .slice(0, 6);
   })();
   const refSet = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0];
@@ -762,9 +761,8 @@ function ExerciseEditor({
         <div className="min-w-0">
           <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
-            onFocus={() => setNameFocused(true)}
             onChange={(event) => handleNameChange(event.target.value)}
-            onBlur={() => { setNameFocused(false); handleNameBlur(); }}
+            onBlur={handleNameBlur}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
             className="h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
@@ -799,14 +797,15 @@ function ExerciseEditor({
             </div>
             <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
           </div></details></div>
-          {(nameFocused || exercise.name === "New exercise" || !exercise.name.trim()) && quickPickNames.length > 0 && (
+          {(exercise.name === "New exercise" || !exercise.name.trim()) && quickPickNames.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Exercise quick picks">
               {quickPickNames.map((pick) => (
                 <button
                   key={pick}
                   type="button"
+                  onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => { handleNameChange(pick); setNameFocused(false); }}
+                  onClick={() => { handleNameChange(pick); onNameBlur?.(); }}
                   className="min-h-11 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 hover:border-[var(--lime)]/40 hover:text-[var(--lime)]"
                 >
                   {pick}
@@ -828,7 +827,7 @@ function ExerciseEditor({
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>onChange({...exercise,updatedAt:new Date().toISOString(),sets:exercise.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:new Date().toISOString()})})}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
             <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
               <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
@@ -1194,10 +1193,10 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     if (completes) {
       const wasComplete = activityRefStatus.current && previous.length > 0 && previous.every(segment => segment.status !== "unknown");
       update(next, { completed: true });
-      toast(message, { action: { label: "Undo", onClick: () => update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }) } });
+      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
     } else {
       update(next);
-      toast(message, { action: { label: "Undo", onClick: () => restoreStatuses(previous) } });
+      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); restoreStatuses(previous); } } });
     }
   };
   const segmentDisplayText = (segment: ActivitySegment) => {
@@ -1395,19 +1394,19 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const prevSummary = activitySummaryRef.current;
           update(next, autoComplete ? { completed: true } : undefined);
           if (expandedId === segment.id) setExpandedId(null);
-          toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
+          const toastId = toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
         }}><Trash2 /></Button>
       )}
     </div>
   </div>;
   };
   const partCard = (segment: ActivitySegment, index: number, word: string, showInlineDone = true) => <div key={segment.id} className={`activity-stepper-part interval-rail-${segmentPhase(segment, segments)} ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""}`}>
-    <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`${word} ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
+    <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`${word} ${index + 1}: ${segmentDisplayText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
       <span className="stepper-part-index">{index + 1}</span>
-      <span className="stepper-part-plan">{segmentPlanText(segment)}</span>
+      <span className="stepper-part-plan">{segmentDisplayText(segment)}</span>
       <span className="stepper-part-status">{statusText(segment)}</span>
     </button>
-    {showInlineDone && segment.status === "unknown" && <Button type="button" variant="outline" className="stepper-done" onClick={() => doneOne(segment)}>Done: {segmentPlanText(segment)}</Button>}
+    {showInlineDone && segment.status === "unknown" && <Button type="button" variant="outline" className="stepper-done" onClick={() => doneOne(segment)}>Done: {segmentDisplayText(segment)}</Button>}
     {expandedId === segment.id && expandedPart(segment, index, word)}
   </div>;
   const lastDoneRound = [...groupedUnits].reverse().find(unit => segmentCounts(unit.segments).done > 0);
@@ -1521,11 +1520,11 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
         <div className="stepper-current-text" aria-label={`Current ${unitTitle(currentUnit)}`}>
           <span className="stepper-part-plan sr-only">{unitTitle(currentUnit)}</span>
           {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
-          <div className="stepper-unit-stations">{currentUnit.segments.map((segment, index) => <div key={segment.id} className="stepper-unit-station-row"><span className="stepper-part-index">{index + 1}</span><span className="stepper-unit-station-name">{segmentPlanText(segment)}</span><span className="stepper-part-status">{statusText(segment)}</span></div>)}</div>
+          <div className="stepper-unit-stations">{currentUnit.segments.map((segment, index) => <div key={segment.id} className="stepper-unit-station-row"><span className="stepper-part-index">{index + 1}</span><span className="stepper-unit-station-name">{segmentDisplayText(segment)}</span><span className="stepper-part-status">{statusText(segment)}</span></div>)}</div>
         </div>
       </> : <>
-        <button type="button" className="stepper-current-text" aria-expanded={expandedId === currentUnit.segments[0]!.id} aria-label={`Current ${unitPosition(currentUnit, currentUnitIndex)}: ${segmentPlanText(currentUnit.segments[0]!)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === currentUnit.segments[0]!.id ? null : currentUnit.segments[0]!.id); }}>
-          <span className="stepper-part-plan">{segmentPlanText(currentUnit.segments[0]!)}</span>
+        <button type="button" className="stepper-current-text" aria-expanded={expandedId === currentUnit.segments[0]!.id} aria-label={`Current ${unitPosition(currentUnit, currentUnitIndex)}: ${segmentDisplayText(currentUnit.segments[0]!)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === currentUnit.segments[0]!.id ? null : currentUnit.segments[0]!.id); }}>
+          <span className="stepper-part-plan">{segmentDisplayText(currentUnit.segments[0]!)}</span>
           {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
         </button>
         {expandedId === currentUnit.segments[0]!.id && expandedPart(currentUnit.segments[0]!, segments.indexOf(currentUnit.segments[0]!), isCircuit ? "Station" : "Interval")}
@@ -2597,14 +2596,14 @@ function CardioEditor({
             </div>;
           })}
           <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => { const currentEfforts = activityRef.current.efforts ?? []; const nextEfforts = [...currentEfforts, makeActivityEffort()]; update({ efforts: nextEfforts, completed: false, completedAsPlanned: false }, true); }}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); toast(`Effort ${index + 1} removed`, removedEffort ? { action: { label: "Undo", onClick: () => { const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } } : undefined); }}><X /></Button></div>)}</div></details>}
+          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); if (removedEffort) { const toastId = toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } }); } else { toast(`Effort ${index + 1} removed`); } }}><X /></Button></div>)}</div></details>}
         </div>}
         {style === "routine" && activity.activityType !== "mobility" && <>
-          {activity.activityType === "circuit" && !activity.segments?.length && !intervalsOpen && <div className="routine-rounds-bar space-y-1">
+          {activity.activityType === "circuit" && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">
             <div className="routine-rounds">
               <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Remove one round" disabled={(activity.roundsDone ?? 0) === 0} onClick={() => update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true)}><Minus /><span className="sr-only">Undo round</span></Button>
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
-              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => update({ roundsDone: before }, true) } }); }}><Check /><span className="sr-only">Done round</span></Button>
+              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: before }, true); } } }); }}><Check /><span className="sr-only">Done round</span></Button>
             </div>
             <span className="routine-rounds-helper block text-xs text-white/60">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
           </div>}
@@ -2653,18 +2652,23 @@ function CardioEditor({
                         const prevMoves = activityRef.current.mobilityMoves;
                         const removedMove = prevMoves.find((m) => m.id === move.id);
                         update({ mobilityMoves: prevMoves.filter((m) => m.id !== move.id) });
-                        toast(`Move ${index + 1} removed`, removedMove ? {
-                          action: {
-                            label: "Undo",
-                            onClick: () => {
-                              const currentMoves = activityRef.current.mobilityMoves;
-                              if (currentMoves.some((m) => m.id === removedMove.id)) return;
-                              const restored = [...currentMoves];
-                              restored.splice(Math.min(index, restored.length), 0, removedMove);
-                              update({ mobilityMoves: restored });
+                        if (removedMove) {
+                          const toastId = toast(`Move ${index + 1} removed`, {
+                            action: {
+                              label: "Undo",
+                              onClick: () => {
+                                toast.dismiss(toastId);
+                                const currentMoves = activityRef.current.mobilityMoves;
+                                if (currentMoves.some((m) => m.id === removedMove.id)) return;
+                                const restored = [...currentMoves];
+                                restored.splice(Math.min(index, restored.length), 0, removedMove);
+                                update({ mobilityMoves: restored });
+                              },
                             },
-                          },
-                        } : undefined);
+                          });
+                        } else {
+                          toast(`Move ${index + 1} removed`);
+                        }
                       }}
                       className="h-8 w-8 text-white/55 hover:text-red-300"
                     >
@@ -2864,8 +2868,6 @@ export function WorkoutEditor({
       // Otherwise the first orientation's pixel height freezes its safe-area sizing.
       shell.style.setProperty("--measured-header-height", `${Math.ceil(header.getBoundingClientRect().height)}px`);
       shell.style.setProperty("--live-rest-height", `${Math.ceil(restTimerRef.current?.getBoundingClientRect().height ?? 0)}px`);
-      const toastTop = Math.ceil(Math.max(header.getBoundingClientRect().bottom, restTimerRef.current?.getBoundingClientRect().bottom ?? 0)) + 8;
-      document.documentElement.style.setProperty("--header-toast-top", `${toastTop}px`);
     };
     const scheduleOffsets = () => {
       if (raf) return;
@@ -2883,7 +2885,6 @@ export function WorkoutEditor({
       if (raf) cancelAnimationFrame(raf);
       observer?.disconnect();
       window.removeEventListener("resize", scheduleOffsets);
-      document.documentElement.style.removeProperty("--header-toast-top");
     };
   }, [restUntil]);
   const priorWorkouts = useMemo(() => {
@@ -3130,7 +3131,7 @@ export function WorkoutEditor({
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...latestWorkout.current, name: event.target.value })} onBlur={() => { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); }} onKeyDown={(event) => { if (event.key === "Escape") { commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current }); setRenaming(false); } else if (event.key === "Enter") { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); } }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>{progress || "Nothing to log"}{(demoMode || saveStatus === "error" || saveStatus === "saving") ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></> : null}</p>
         </div>
-        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-3 text-center text-xs font-extrabold text-[#11140d] sm:text-sm">Review</Button></div>
+        <div className="workout-header-actions flex shrink-0 items-center gap-1"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-2 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-2 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
         <div className="workout-header-progress-bar" style={{ width: `${headerCompletionPct}%` }} aria-hidden="true" />
       </header>
 
@@ -3201,7 +3202,7 @@ export function WorkoutEditor({
                   suggestedNames={[...new Set([
                     ...state.workouts.flatMap((w) => w.exercises.map((e) => e.name.trim())),
                     "Barbell Bench Press", "Barbell Squat", "Deadlift", "Overhead Press", "Barbell Row", "Pull-ups", "Romanian Deadlift", "Dumbbell Row",
-                  ].filter(Boolean))]}
+                  ].filter((n) => Boolean(n) && n.toLowerCase() !== "new exercise"))]}
                 />
               );
             }

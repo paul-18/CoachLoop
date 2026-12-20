@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// v126 regression test (P1-5): while the "Last imported plan" bar is showing,
-// top toasts must sit below it instead of covering the Undo button.
-test("top toasts sit below the Undo-import bar", async ({ page }) => {
+// Bottom toasts sit below the "Last imported plan" bar and clear mobile navigation.
+test("bottom toasts stay below the Undo-import bar and clear mobile navigation", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 

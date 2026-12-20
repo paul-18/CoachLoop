@@ -71,7 +71,7 @@ Captured on iPhone 17 (`402×874`) from Coach Loop **`v153`** (Peach accent them
   <img src="docs/screenshots/02-strength-editor.png" width="165" alt="Strength Editor — 145 lb per-side plates, set cards, and rest timer" />
   <img src="docs/screenshots/03-progress-weekly.png" width="165" alt="Progress Weekly — Strength, Runs, Circuits, and HYROX" />
   <img src="docs/screenshots/04-progress-coverage.png" width="165" alt="Progress Strength — Multi-tier muscle coverage map" />
-  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, 1–10 + Unspecified energy grid, section toggles & Preview exact text" />
+  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, 1–10 energy controls, section toggles & Preview exact text" />
   <img src="docs/screenshots/06-hyrox.png" width="165" alt="HYROX — Live segment timer and PB split delta" />
   <img src="docs/screenshots/07-history.png" width="165" alt="History — PR badges and direct export" />
 </p>
@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v158**. GitHub Pages publishes from `main` after the release workflow passes. See the [v158 release notes](docs/releases/V158-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v159**. GitHub Pages publishes from `main` after the release workflow passes. See the [v159 release notes](docs/releases/V159-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v159**: Regression fixes & cleanup — `Review` header title clearance, `z-index: 100` bottom toasts with modal clearance, synchronous `quickLogActivityId` handoff, `QuickActivityReview` `catch` UI & mobile `Back`, quick-pick chip touch/filter fixes, Circuit `"Station"` & `hasIntervalsVisible` parity, `CoachView` free-text energy safety & `44px` slider targets, `cloud-sync` legacy benchmark preservation, `exerciseComparisons` per-workout deduplication, and dead-code/docs cleanup. See [v159 update notes](docs/releases/V159-UPDATE-NOTES.md).
 
 - **v158**: Hardening, live PWA bug fixes & mobile UX — fixed `QuickActivityReview` header overlap on mobile, shortened `"Review workout"` to `"Review"`, compact single-row Coach energy slider, fixed stale editor closures/mixed-unit labels/insert-set toast/Circuit labels & duplicate bars, added `Undo` + debounce feedback in HYROX controls, bottom-anchored toasts above nav, `402px` width + `>= 44px` touch targets, and fixed domain/persistence edge cases (`compliance-summary`, `coach-draft` `includeFitlogRules`, `fitlog` modified repeats, `exerciseComparisons` bodyweight+added, `migrateAcceptedEvidence`, benchmark tombstones, `portableBackup`). See [v158 update notes](docs/releases/V158-UPDATE-NOTES.md).
 

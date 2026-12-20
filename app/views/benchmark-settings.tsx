@@ -48,13 +48,15 @@ function BenchmarkRow({ item, onSave, demoActiveRef }: { item: PinnedBenchmark; 
     const previous = item.attempts?.length ? item.attempts : benchmarkAttempts(item);
     const removedAttempt = previous.find((a) => a.id === attemptId);
     const nextAttempts = previous.filter((a) => a.id !== attemptId);
-    const nextDeletedIds = [...new Set([...(item.deletedAttemptIds ?? []), attemptId])];
+    const legacyId = removedAttempt ? `legacy-${item.id}-${removedAttempt.date}` : null;
+    const nextDeletedIds = [...new Set([...(item.deletedAttemptIds ?? []), attemptId, ...(legacyId ? [legacyId] : [])])];
     const latest = [...nextAttempts].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
     onSave((current) => ({ ...current, result: latest?.result ?? "", testedOn: latest?.date ?? null, attempts: nextAttempts, deletedAttemptIds: nextDeletedIds, updatedAt: now }));
-    toast("Attempt removed", removedAttempt ? {
+    const toastId = toast("Attempt removed", removedAttempt ? {
       action: {
         label: "Undo",
         onClick: () => {
+          toast.dismiss(toastId);
           if (demoActiveRef.current !== wasDemo) return;
           const undoNow = new Date().toISOString();
           onSave((current) => {
@@ -66,7 +68,7 @@ function BenchmarkRow({ item, onSave, demoActiveRef }: { item: PinnedBenchmark; 
               result: restoredLatest?.result ?? "",
               testedOn: restoredLatest?.date ?? null,
               attempts: restored,
-              deletedAttemptIds: (current.deletedAttemptIds ?? []).filter((id) => id !== attemptId),
+              deletedAttemptIds: (current.deletedAttemptIds ?? []).filter((id) => id !== attemptId && id !== legacyId),
               updatedAt: undoNow,
             };
           });

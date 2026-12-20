@@ -88,10 +88,11 @@ export function useWorkoutController(
   const putWorkout = (workout: WorkoutSession) =>
     applyProjectedUpdate((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === workout.id && item.status === workout.status ? { ...workout, updatedAt: new Date().toISOString() } : item) }));
 
-  const startWorkout = async (workout: WorkoutSession, options?: { preserveDate?: boolean }) => {
+  const startWorkout = async (workout: WorkoutSession, options?: { preserveDate?: boolean; quickLogActivityId?: string | null }) => {
     const before = liveStateRef.current;
     setEditingWorkoutId(null);
     await commitState(current => startWorkoutState(current, workout, undefined, undefined, undefined, options));
+    setQuickLogActivityId(options?.quickLogActivityId ?? null);
     navigateTab("today");
     setWorkoutOpen(true);
     pushEditorHistory?.();
@@ -299,7 +300,6 @@ export function useWorkoutController(
   const startBlank = (date?: string) => {
     if (startingRef.current) return;
     startingRef.current = true;
-    setQuickLogActivityId(null);
     const current = liveStateRef.current;
     const draft = makeBlankWorkout(current.settings.defaultUnit, current.settings.defaultRestSec);
     const useDate = Boolean(date && validMeasurementDate(date) && date <= localDate());
@@ -307,7 +307,7 @@ export function useWorkoutController(
       draft.date = date;
       draft.name = `${formatDate(date)} session`;
     }
-    void startWorkout(draft, useDate ? { preserveDate: true } : undefined)
+    void startWorkout(draft, { ...(useDate ? { preserveDate: true } : {}), quickLogActivityId: null })
       .catch(saveFailure)
       .finally(() => { startingRef.current = false; });
   };
@@ -339,8 +339,7 @@ export function useWorkoutController(
     workout.exercises = [];
     workout.cardio = [activity];
     workout.blockOrder = [{ type: "activity", id: activity.id }];
-    void startWorkout(workout)
-      .then(() => { setQuickLogActivityId(activity.id); })
+    void startWorkout(workout, { quickLogActivityId: activity.id })
       .catch(saveFailure)
       .finally(() => { startingRef.current = false; });
   };

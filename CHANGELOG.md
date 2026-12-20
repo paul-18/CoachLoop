@@ -1,12 +1,20 @@
 # Changelog
 
+## v159 — release
+
+- **Regression Fixes & Repository Cleanup**:
+  - **Header & Dialog Toast Layering**: Adjusted `Review` header CTA padding for wider title clearance on Linux/iOS WebKit; raised bottom `<Toaster>` to `z-index: 100` and dropped to `bottom: 12px` while modals are open so dialog toasts are visible without covering dialog buttons (`app/views/workout-editor.tsx`, `app/globals.css`).
+  - **Quick-Log & Quick-Pick Fixes**: Passed `quickLogActivityId` synchronously inside `startWorkout` to prevent full-editor mount flash (`app/shell/use-workout-controller.ts`); added `catch` error UI, `<div>` landmark, and abbreviated mobile `Back` in `QuickActivityReview` (`app/views/quick-activity-review.tsx`); excluded `"New exercise"` from quick-pick chips, restricted chips to blank/new exercises, and added `onPointerDown` + `onNameBlur` (`app/views/workout-editor.tsx`).
+  - **Circuit, Coach Slider, Benchmarks & Comparisons**: Applied `"Station"` fallback labels across all `GroupedActivityStepper` circuit rows and hid `.routine-rounds-bar` on `hasIntervalsVisible`; guarded `CoachView` energy slider against free-text values (`NaN`/`"7/10/10"`) with `44px` touch targets and `aria-valuetext` (`app/views/coach-view.tsx`); narrowed `cloud-sync.ts` legacy benchmark tombstone checks (`app/persistence/cloud-sync.ts`, `app/views/benchmark-settings.tsx`); merged duplicate exercise blocks per workout in `exerciseComparisons` (`app/domain/exercise-comparison.ts`).
+  - **Cleanup**: Removed dead `--header-toast-top`/`--reliability-bar-height` ResizeObservers, updated `UPDATE-INSTRUCTIONS.txt` and `README.md` captions, and removed stale local branches.
+
 ## v158 — release
 
 - **Hardening, Live Bug Fixes & Mobile UX**:
   - **QuickActivityReview Header Clearance**: Removed conflicting `.page-stack` padding from `.workout-main` and wired `ResizeObserver` `--measured-header-height` on `.workout-shell` so `Log Run` / `Log Soccer` always renders cleanly below the fixed header (`app/views/quick-activity-review.tsx`, `app/globals.css`).
   - **Workout Editor & Circuit Fixes**: Renamed `"Review workout"` header CTA to `"Review"`; fixed stale `workout`/`exercise`/`efforts` closures; added mixed-unit inline tags (`lb`/`kg`) when remaining sets convert units; fixed warm-up-aware insert-set toast numbering; removed duplicate Circuit rounds bars, `"Add station added"` toast, and `"Interval"` fallback labels; added 1-tap exercise quick-pick suggestions on new exercises; wrapped superset plate loading copy (`app/views/workout-editor.tsx`).
   - **Coach, HYROX, Progress, History & Toasts**: Replaced Coach 2-row 1–10 energy grid with a compact single-row slider (`1–10` + `Unspecified`/clear pill); added 1-tap `Undo` and debounce feedback to `.hyrox-controls`; fixed `calendarRequest` on the Calendar subtab and added `+ Plan workout` on future dates; preserved `sessionStorage` across History Demo exit; moved `<Toaster position="bottom-center" />` above `.mobile-nav`; fixed `402px` body width and `>= 44px` coarse-pointer touch targets.
-  - **Domain, Interchange & Persistence**: Fixed `"As prescribed"` false positives on unfinished planned sessions, `includeFitlogRules` persistence in `loadCoachDraft`, `workoutToFitlogV3` modified `REPEAT` serialization, `bodyweight:added` scoring/trends in `exerciseComparisons`, final HYROX undo pause flag, `migrateAcceptedEvidence` optional legacy arrays, legacy benchmark tombstone resurrection on merge, `portableBackup` double `decodeURIComponent`, and pre-read `MAX_BACKUP_BYTES` check.
+  - **Domain, Interchange & Persistence**: Fixed `"As prescribed"` false positives on unfinished planned sessions, `includeFitlogRules` persistence in `loadCoachDraft`, `workoutToFitlogV3` modified `REPEAT` serialization, `bodyweight:added` scoring/trends in `exerciseComparisons`, `migrateAcceptedEvidence` optional legacy arrays, legacy benchmark tombstone resurrection on merge, `portableBackup` double `decodeURIComponent`, and pre-read `MAX_BACKUP_BYTES` check.
 
 ## v157 — release
 

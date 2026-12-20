@@ -116,39 +116,6 @@ export function AppScreens({ model }: { model: ShellModel }) {
     if (view !== expectedView && workoutOpen) closeEditor();
   }, [view, workoutOpen, editingWorkoutId, closeEditor]);
   useEffect(() => {
-    if (workoutOpen) return;
-    let raf = 0;
-    const updateToastTop = () => {
-      const panel = document.getElementById(`panel-${view}`);
-      const header = panel?.querySelector<HTMLElement>(".mobile-header, .starter-guide h2");
-      const rect = header?.getBoundingClientRect();
-      if (rect && rect.height > 0) {
-        document.documentElement.style.setProperty("--header-toast-top", `${Math.ceil(rect.bottom) + 8}px`);
-      } else {
-        document.documentElement.style.removeProperty("--header-toast-top");
-      }
-    };
-    const scheduleUpdate = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        updateToastTop();
-      });
-    };
-    scheduleUpdate();
-    const panel = document.getElementById(`panel-${view}`);
-    const header = panel?.querySelector<HTMLElement>(".mobile-header");
-    const observer = typeof ResizeObserver === "undefined" || !header ? null : new ResizeObserver(scheduleUpdate);
-    if (header) observer?.observe(header);
-    window.addEventListener("resize", scheduleUpdate);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      observer?.disconnect();
-      window.removeEventListener("resize", scheduleUpdate);
-      document.documentElement.style.removeProperty("--header-toast-top");
-    };
-  }, [view, workoutOpen, sampleOpen, demoActive, lastImportId]);
-  useEffect(() => {
     let raf1 = 0;
     let raf2 = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
