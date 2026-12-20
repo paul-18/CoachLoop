@@ -14,38 +14,62 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
     expect(width).toBeLessThanOrEqual(402);
   }
 
-  // 2. Coach tab single-row energy slider & no overlap with 7d/14d
+  // 2. Coach tab single-row energy slider (no "Unspecified" pill) & no overlap with 7d/14d
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
   const slider = page.locator('input[type="range"][aria-label="Quick energy (1 to 10)"]');
   await expect(slider).toBeVisible();
+  await expect(slider).toHaveAttribute("data-touched", "false");
+  await expect(page.getByRole("button", { name: "Unspecified", exact: true })).toHaveCount(0);
   const sliderBox = await slider.boundingBox();
-  const unspecifiedBox = await page.getByRole("button", { name: /Energy unspecified/i }).boundingBox();
   const sevenDaysBox = await page.getByRole("button", { name: "7d", exact: true }).boundingBox();
+  const fourteenDaysBox = await page.getByRole("button", { name: "14d", exact: true }).boundingBox();
   expect(sliderBox).not.toBeNull();
-  expect(unspecifiedBox).not.toBeNull();
   expect(sevenDaysBox).not.toBeNull();
-  expect(sliderBox!.width).toBeGreaterThanOrEqual(100);
-  expect(unspecifiedBox!.x + unspecifiedBox!.width).toBeLessThanOrEqual(402);
-  const overlaps2d =
-    unspecifiedBox!.x < sevenDaysBox!.x + sevenDaysBox!.width &&
-    unspecifiedBox!.x + unspecifiedBox!.width > sevenDaysBox!.x &&
-    unspecifiedBox!.y < sevenDaysBox!.y + sevenDaysBox!.height &&
-    unspecifiedBox!.y + unspecifiedBox!.height > sevenDaysBox!.y;
-  expect(overlaps2d).toBe(false);
+  expect(fourteenDaysBox).not.toBeNull();
+  expect(sliderBox!.width).toBeGreaterThanOrEqual(90);
+  expect(sliderBox!.x + sliderBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
+  expect(fourteenDaysBox!.x + fourteenDaysBox!.width).toBeLessThanOrEqual(402);
 
-  // 3. Quick-log Run clears fixed header
+  // Touching slider marks it touched, shows numeric clear pill, and never overlaps 7d/14d
+  await slider.click();
+  await expect(slider).toHaveAttribute("data-touched", "true");
+  const clearEnergyBtn = page.getByRole("button", { name: /Tap to clear to unspecified/i });
+  await expect(clearEnergyBtn).toBeVisible();
+  const clearBox = await clearEnergyBtn.boundingBox();
+  expect(clearBox).not.toBeNull();
+  expect(clearBox!.x + clearBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
+  await clearEnergyBtn.click();
+  await expect(slider).toHaveAttribute("data-touched", "false");
+  await expect(clearEnergyBtn).toHaveCount(0);
+
+  // 3. Simulate iPhone 17 safe-area top inset (59px) and verify no double-counted header gap
+  await page.addStyleTag({ content: ":root { --app-safe-top: 59px !important; }" });
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
   await page.locator(".quick-grid").getByRole("button", { name: "Run" }).click();
   const header = page.locator(".workout-header");
   const heading = page.getByRole("heading", { name: "Log Run" });
+  await expect(header).toBeVisible();
   await expect(heading).toBeVisible();
   const headerBox = await header.boundingBox();
   const headingBox = await heading.boundingBox();
   expect(headerBox).not.toBeNull();
   expect(headingBox).not.toBeNull();
   expect(headingBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
+  expect(headingBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(36);
 
-  // 4. Open full editor shows "Review" button
+  // 4. Open full editor shows "Review" button and + Note clears header without 59px void
   await page.getByRole("button", { name: /Open full editor/i }).click();
-  await expect(page.locator(".workout-header").getByRole("button", { name: "Review", exact: true })).toBeVisible();
+  const noteSummary = page.locator(".session-personal-notes > summary");
+  await expect(noteSummary).toBeVisible();
+  const editorHeaderBox = await page.locator(".workout-header").boundingBox();
+  const noteBox = await noteSummary.boundingBox();
+  expect(editorHeaderBox).not.toBeNull();
+  expect(noteBox).not.toBeNull();
+  expect(noteBox!.y).toBeGreaterThanOrEqual(editorHeaderBox!.y + editorHeaderBox!.height - 1);
+  expect(noteBox!.y - (editorHeaderBox!.y + editorHeaderBox!.height)).toBeLessThanOrEqual(36);
+  const reviewBtn = page.locator(".workout-header").getByRole("button", { name: "Review", exact: true });
+  await expect(reviewBtn).toBeVisible();
+  const reviewBox = await reviewBtn.boundingBox();
+  expect(reviewBox).not.toBeNull();
+  expect(reviewBox!.height).toBeLessThanOrEqual(48);
 });

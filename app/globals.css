@@ -1091,6 +1091,8 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
 /* The normal app has no visible mobile header: inset the complete document once.
    Fixed workout/Hyrox headers have their own insets and stay outside this shell. */
 .app-main { padding-top: var(--app-safe-top); }
+.app-main.workout-open { padding-top: 0; }
+.app-main.workout-open > .demo-bar { margin-top: 0; }
 @media (max-width: 767px) {
   .app-main .page-stack { padding-top:22px; }
   .app-main .today-stack { padding-top:28px; }
@@ -1122,6 +1124,61 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
 .coach-goals > summary span { color:#aeb5a7; font-size:.8rem; }
 .coach-goals > summary::after { content:"＋"; color:var(--lime); }
 .coach-goals[open] > summary::after { content:"−"; }
+
+.coach-energy-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.coach-energy-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.coach-energy-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.coach-energy-slider[data-touched="true"]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--lime) 0%, var(--lime) var(--slider-pct, 50%), rgba(255, 255, 255, 0.14) var(--slider-pct, 50%), rgba(255, 255, 255, 0.14) 100%);
+}
+.coach-energy-slider[data-touched="true"]::-moz-range-track {
+  background: linear-gradient(to right, var(--lime) 0%, var(--lime) var(--slider-pct, 50%), rgba(255, 255, 255, 0.14) var(--slider-pct, 50%), rgba(255, 255, 255, 0.14) 100%);
+}
+.coach-energy-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: #4b5049;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.coach-energy-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: #4b5049;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.coach-energy-slider[data-touched="true"]::-webkit-slider-thumb {
+  background: var(--lime);
+  border-color: #11140d;
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-rgb), 0.22), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.coach-energy-slider[data-touched="true"]::-moz-range-thumb {
+  background: var(--lime);
+  border-color: #11140d;
+  box-shadow: 0 0 0 3px rgba(var(--theme-accent-rgb), 0.22), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.coach-energy-slider:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
 
 .workout-shell { --live-header-height:calc(72px + var(--app-safe-top) + var(--workout-header-clearance)); --workout-content-offset:var(--measured-header-height, var(--live-header-height)); }
 .workout-shell > .workout-main { padding-top: calc(var(--workout-content-offset) + var(--live-rest-height) + 16px); }

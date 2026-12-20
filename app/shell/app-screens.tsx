@@ -199,6 +199,12 @@ export function AppScreens({ model }: { model: ShellModel }) {
       vv?.removeEventListener("scroll", onVisualViewportScroll);
     };
   }, [workoutOpen, view]);
+  const showingWorkoutScreen = Boolean(
+    workoutOpen && displayedWorkout && (
+      (view === "today" && !editingWorkoutId && !sampleOpen) ||
+      (view === "history" && Boolean(editingWorkoutId))
+    ),
+  );
   return (
       <Tabs value={view} onValueChange={(value) => handleTabChange(value as MainView)} className="app-shell min-h-dvh w-full max-w-full min-w-0 bg-[#10120f] text-white">
         <a href="#main-content" className="skip-link">Skip to main content</a>
@@ -211,7 +217,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
           </nav>
         </aside>
 
-        <main id="main-content" tabIndex={-1} className="app-main">
+        <main id="main-content" tabIndex={-1} className={`app-main${showingWorkoutScreen ? " workout-open" : ""}`}>
           {demoActive && <DemoBar onExit={leaveDemo} />}
           {offline.isOffline && !workoutOpen && <OfflineStatusPill />}
           {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
