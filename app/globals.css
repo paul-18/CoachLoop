@@ -357,7 +357,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .set-row { position: relative; display: grid; grid-template-columns: 34px minmax(92px,1.25fr) minmax(62px,.85fr) minmax(58px,.7fr) minmax(52px,.55fr) 38px; align-items: end; gap: 7px; border-radius: 13px; padding: 7px; transition: background .18s ease; }
 .set-row.is-complete { background: rgba(var(--theme-accent-rgb),.045); }
 .set-row.is-warmup:not(.is-complete) { background: rgba(255,191,90,.055); }
-.exercise-card.is-superset-linked { border-left: 3px solid var(--lime); } .set-number { display: grid; align-self: center; justify-items: center; gap: 1px; color: rgba(255,255,255,.56); font-family: ui-monospace,monospace; font-size: .74rem; font-weight: 900; } .set-number button { font: inherit; line-height: 1; }
+.exercise-card.is-superset-linked { border-left: 3px solid var(--lime); } .exercise-card.is-superset-linked .set-table-heading { margin-bottom: 2px; } .set-number { display: grid; align-self: center; justify-items: center; gap: 1px; color: rgba(255,255,255,.56); font-family: ui-monospace,monospace; font-size: .74rem; font-weight: 900; } .set-number button { font: inherit; line-height: 1; }
 .set-number small { color: #ffba66; font-size: .58rem; } .planned-cell { align-self: center; min-width: 0; }
 .planned-cell small, .set-input span { display: block; margin-bottom: 4px; color: rgba(255,255,255,.56); font-size: .6rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .planned-cell strong { display: block; overflow: hidden; color: rgba(255,255,255,.57); font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }

@@ -717,6 +717,15 @@ function ExerciseEditor({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
   const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
+  const isSupersetPartner = Boolean(supersetGroup && supersetGroup.length > 1);
+  const [expandSupersetSets, setExpandSupersetSets] = useState(false);
+  const activeSupersetSet = isSupersetPartner && !allDone
+    ? (exercise.sets.find((s) => !s.completed && !s.skipped) ?? exercise.sets[0])
+    : undefined;
+  const compactSuperset = Boolean(isSupersetPartner && !expandSupersetSets && !allDone && exercise.sets.length > 1 && activeSupersetSet);
+  const visibleSetEntries = compactSuperset
+    ? exercise.sets.map((set, index) => ({ set, index })).filter(({ set }) => set.id === activeSupersetSet!.id || Boolean(personalRecords?.has(set.id)))
+    : exercise.sets.map((set, index) => ({ set, index }));
   const hasExercisePr = exercise.sets.some((set) => personalRecords?.has(set.id));
   if (allDone && !showCompleted) {
     const completedSets = exercise.sets.filter((set) => set.completed);
@@ -731,7 +740,7 @@ function ExerciseEditor({
   }
   return (
     <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
-      <CardHeader className="gap-3 border-b border-white/7 px-4 py-4 sm:px-5">
+      <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
         <div className="min-w-0">
           <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
@@ -870,11 +879,11 @@ function ExerciseEditor({
           </Dialog>
         </div>
       </CardHeader>
-      <CardContent className="space-y-2.5 px-3 py-3 sm:px-4">
+      <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
         {/* [V152-2: SET-CARD-GRID] */}
         <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight ({refSet?.unit ?? defaultUnit})</span><span>Reps</span><span>Done</span></div>
-        {exercise.sets.map((set, index) => (
+        {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
             <SetRow
               exerciseName={exercise.name}
@@ -1054,6 +1063,17 @@ function ExerciseEditor({
                 }}
               >
                 Start rest
+              </Button>
+            )}
+            {isSupersetPartner && !allDone && exercise.sets.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setExpandSupersetSets((prev) => !prev)}
+                className="min-h-11 text-xs font-semibold text-white/65 hover:text-white"
+              >
+                {expandSupersetSets ? "Show active set only" : `Show all ${exercise.sets.length} sets`}
               </Button>
             )}
           </div>
