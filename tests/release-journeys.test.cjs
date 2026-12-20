@@ -249,7 +249,7 @@ test('second finish review keeps candidate edits, cancellation changes nothing, 
     await until(() => document.querySelector('.active-workout-card'), 'active workout is available');
     document.querySelector('.active-workout-card').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');
-    button('Done', document.querySelector('.workout-header')).click();
+    button('Review workout', document.querySelector('.workout-header')).click();
     await until(() => button('Mark complete and finish'), 'unconfirmed results prompt opens');
     button('Mark complete and finish').click();
     await until(() => document.querySelector('[role="alertdialog"]')?.textContent.includes('Session effort'), 'candidate review opens');
@@ -262,7 +262,7 @@ test('second finish review keeps candidate edits, cancellation changes nothing, 
     assert.equal(stored.workouts[0].sessionRpe, '');
     assert.equal(stored.workouts[0].notes, '');
 
-    button('Done', document.querySelector('.workout-header')).click();
+    button('Review workout', document.querySelector('.workout-header')).click();
     await until(() => button('Mark complete and finish'), 'unconfirmed prompt returns after cancelled review');
     button('Mark complete and finish').click();
     await until(() => document.querySelector('[role="alertdialog"]')?.querySelector('[aria-label="Session effort out of 10"]'), 'second review fields appear');
