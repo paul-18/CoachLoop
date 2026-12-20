@@ -42,7 +42,7 @@ import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotatio
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { isWorkoutFullySkipped, nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 

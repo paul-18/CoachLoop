@@ -9,7 +9,6 @@ test("Step 11: SessionReceiptCard shows completed cardio when strength is skippe
   const dom = environment();
   try {
     const React = await import("react");
-    const { act } = React;
     const { createRoot } = await import("react-dom/client");
     const { SessionReceiptCard } = await import("../app/views/session-receipt");
     const { makeExercise, makeSet } = await import("../app/domain/training-types");
