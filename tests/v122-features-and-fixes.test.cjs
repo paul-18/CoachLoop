@@ -282,7 +282,7 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     await until(() => document.querySelector('.set-pr-badge'), 'PR badge appears on record-breaking completed set');
 
     // Open Finish dialog and verify celebratory PR callout
-    const finishBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Review workout');
+    const finishBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Review');
     finishBtn.click();
     await until(() => document.querySelector('.finish-pr-banner'), 'Finish Workout dialog shows PR celebration banner');
     assert.match(document.querySelector('.finish-pr-banner').textContent, /Bench Press/);

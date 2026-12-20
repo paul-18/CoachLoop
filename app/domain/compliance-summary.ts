@@ -52,7 +52,18 @@ export function workoutComplianceSummary(
   const diffs = planDifferences(workout);
   const hasSwaps = workout.exercises.some((ex) => Boolean(ex.substitutedFor));
 
-  if (diffs.length === 0 && skippedSets === 0 && skippedActivities === 0 && !hasSwaps && (totalSets > 0 || totalActivities > 0)) {
+  const hasIncompleteSegments = workout.cardio.some((c) => (c.segments ?? []).some((s) => s.status === "skipped" || s.status === "unknown"));
+
+  if (
+    diffs.length === 0
+    && skippedSets === 0
+    && skippedActivities === 0
+    && !hasIncompleteSegments
+    && !hasSwaps
+    && doneSets === totalSets
+    && doneActivities === totalActivities
+    && (totalSets > 0 || totalActivities > 0)
+  ) {
     return { badge: "As prescribed", detail: null, sessionOrdinal };
   }
 

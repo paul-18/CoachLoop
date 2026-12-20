@@ -1,5 +1,13 @@
 # Changelog
 
+## v158 — release
+
+- **Hardening, Live Bug Fixes & Mobile UX**:
+  - **QuickActivityReview Header Clearance**: Removed conflicting `.page-stack` padding from `.workout-main` and wired `ResizeObserver` `--measured-header-height` on `.workout-shell` so `Log Run` / `Log Soccer` always renders cleanly below the fixed header (`app/views/quick-activity-review.tsx`, `app/globals.css`).
+  - **Workout Editor & Circuit Fixes**: Renamed `"Review workout"` header CTA to `"Review"`; fixed stale `workout`/`exercise`/`efforts` closures; added mixed-unit inline tags (`lb`/`kg`) when remaining sets convert units; fixed warm-up-aware insert-set toast numbering; removed duplicate Circuit rounds bars, `"Add station added"` toast, and `"Interval"` fallback labels; added 1-tap exercise quick-pick suggestions on new exercises; wrapped superset plate loading copy (`app/views/workout-editor.tsx`).
+  - **Coach, HYROX, Progress, History & Toasts**: Replaced Coach 2-row 1–10 energy grid with a compact single-row slider (`1–10` + `Unspecified`/clear pill); added 1-tap `Undo` and debounce feedback to `.hyrox-controls`; fixed `calendarRequest` on the Calendar subtab and added `+ Plan workout` on future dates; preserved `sessionStorage` across History Demo exit; moved `<Toaster position="bottom-center" />` above `.mobile-nav`; fixed `402px` body width and `>= 44px` coarse-pointer touch targets.
+  - **Domain, Interchange & Persistence**: Fixed `"As prescribed"` false positives on unfinished planned sessions, `includeFitlogRules` persistence in `loadCoachDraft`, `workoutToFitlogV3` modified `REPEAT` serialization, `bodyweight:added` scoring/trends in `exerciseComparisons`, final HYROX undo pause flag, `migrateAcceptedEvidence` optional legacy arrays, legacy benchmark tombstone resurrection on merge, `portableBackup` double `decodeURIComponent`, and pre-read `MAX_BACKUP_BYTES` check.
+
 ## v157 — release
 
 - **Quick-Activity Review & Today/Coach/Progress Fixes**:

@@ -34,11 +34,10 @@ test("UX-01: untouched brief emits Energy: Not provided (never assumed 8/10) and
       onImport: () => {},
     }),
   );
-  for (let i = 1; i <= 10; i += 1) {
-    assert.match(html, new RegExp(`>${i}<`));
-  }
+  assert.match(html, /type="range"/);
+  assert.match(html, /min="1"/);
+  assert.match(html, /max="10"/);
   assert.match(html, /Unspecified/);
-  assert.match(html, /grid-cols-5/);
   assert.match(html, /min-h-11/);
 });
 

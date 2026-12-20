@@ -69,7 +69,7 @@ test("V152-2: Workout Editor uses set-card grid markers and unit-aware heading",
   const editor = fs.readFileSync(path.join(process.cwd(), "app/views/workout-editor.tsx"), "utf8");
   const css = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
   assert.match(editor, /data-v152="set-card"/);
-  assert.match(editor, /Weight \(\{refSet\?\.unit \?\? defaultUnit\}\)/);
+  assert.match(editor, /Weight\{hasMixedUnits \? "" : ` \(\$\{refSet\?\.unit \?\? defaultUnit\}\)`\}/);
   assert.match(css, /\[V152-2: SET-CARD-GRID\]/);
   assert.match(css, /\.set-row\.compact-set-row\[data-v152="set-card"\]/);
 });

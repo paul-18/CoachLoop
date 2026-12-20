@@ -110,6 +110,7 @@ export function loadCoachDraft(today = localDate(), storage: StorageLike | null 
       templateStyle: typeof parsed.templateStyle === "string" ? parsed.templateStyle : "",
       templateDuration: typeof parsed.templateDuration === "string" ? parsed.templateDuration : "",
       includeRecentHistory: Boolean(parsed.includeRecentHistory),
+      ...(typeof parsed.includeFitlogRules === "boolean" ? { includeFitlogRules: parsed.includeFitlogRules } : {}),
       includeSections: {
         ...DEFAULT_COACH_BRIEF_SECTIONS,
         ...(parsed.includeSections && typeof parsed.includeSections === "object"

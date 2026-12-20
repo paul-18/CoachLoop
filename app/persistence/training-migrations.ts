@@ -26,12 +26,12 @@ export function migrateAcceptedEvidence(state: TrainingState): TrainingState {
   return {
     ...state,
     evidenceVersion: 2,
-    workouts: state.workouts.map((workout) => ({
+    workouts: (Array.isArray(state.workouts) ? state.workouts : []).map((workout) => ({
       ...workout,
-      exercises: workout.exercises.map((exercise) => ({
-        ...exercise, sets: exercise.sets.map(materializeAcceptedSet),
+      exercises: (Array.isArray(workout.exercises) ? workout.exercises : []).map((exercise) => ({
+        ...exercise, sets: (Array.isArray(exercise.sets) ? exercise.sets : []).map(materializeAcceptedSet),
       })),
-      cardio: workout.cardio.map(materializeAcceptedActivity),
+      cardio: (Array.isArray(workout.cardio) ? workout.cardio : []).map(materializeAcceptedActivity),
     })),
   };
 }

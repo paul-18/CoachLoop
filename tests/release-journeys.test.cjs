@@ -97,10 +97,10 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
       assert.equal(document.querySelector('[role="dialog"]'), null, 'bad backup never reaches restore confirmation');
       assert.deepEqual((await storage.loadTrainingState()).goals, current.goals);
     }
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v158' }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v159' }));
     await until(() => document.querySelector('[role="dialog"]'), 'newer backup opens review');
     const futureWarning = document.querySelector('[role="dialog"]').textContent;
-    assert.ok(futureWarning.includes('This backup was written by Coach Loop v158, newer than this release (v157). Some newer details may not appear here.'));
+    assert.ok(futureWarning.includes('This backup was written by Coach Loop v159, newer than this release (v158). Some newer details may not appear here.'));
     assert.equal(button('Merge backup').disabled, true, 'restore is blocked until acknowledgment');
     const acknowledgment = document.querySelector('[role="dialog"] [role="checkbox"]');
     assert.ok(acknowledgment, 'newer backup has an accessible acknowledgment control');
@@ -109,9 +109,9 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     button('Merge backup').click();
     await until(async () => (await storage.loadTrainingState()).workouts.length === 41, 'acknowledged restore applies');
     await until(() => button('Download full backup'), 'UI returns after acknowledged restore');
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v157.1' }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v158.1' }));
     await until(() => document.querySelector('[role="dialog"]'), 'dotted newer backup opens review');
-    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('This backup was written by Coach Loop v157.1, newer than this release (v157). Some newer details may not appear here.'));
+    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('This backup was written by Coach Loop v158.1, newer than this release (v158). Some newer details may not appear here.'));
     const dottedAcknowledgment = document.querySelector('[role="dialog"] [role="checkbox"]');
     assert.ok(dottedAcknowledgment, 'dotted newer backup has an accessible acknowledgment control');
     dottedAcknowledgment.click();
@@ -154,7 +154,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     const exported = parseBackup(await downloads.at(-1).text());
     assert.deepEqual(exported.goals, backup.goals); assert.equal(exported.coachProfile, backup.coachProfile);
     assert.deepEqual(exported.bodyweightEntries, backup.bodyweightEntries); assert.equal(exported.workouts.length, 1);
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v158', goals: ['Future priority'] }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v159', goals: ['Future priority'] }));
     await until(() => document.querySelector('[role="dialog"]'), 'newer backup opens review for replace');
     await until(() => document.querySelector('select[aria-label="Restore method"]'), 'restore method select appears for replace');
     const replaceMethod = document.querySelector('select[aria-label="Restore method"]');
@@ -195,7 +195,7 @@ test('merged-session UI finishes first, resumes second after remount, discards i
     const shell = document.querySelector('.workout-shell');
     assert.equal(shell.style.getPropertyValue('--live-header-height'), '', 'measurement does not freeze responsive header sizing');
     assert.notEqual(shell.style.getPropertyValue('--measured-header-height'), '', 'content offset is measured independently');
-    [...document.querySelectorAll('.workout-header button')].find(button => button.textContent === 'Review workout').click();
+    [...document.querySelectorAll('.workout-header button')].find(button => button.textContent === 'Review').click();
     await until(() => document.querySelector('[role="alertdialog"]'), 'finish review opens');
     [...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent === 'Finish workout').click();
     await until(() => !document.querySelector('.workout-header'), 'first workout closes');
@@ -249,7 +249,7 @@ test('second finish review keeps candidate edits, cancellation changes nothing, 
     await until(() => document.querySelector('.active-workout-card'), 'active workout is available');
     document.querySelector('.active-workout-card').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');
-    button('Review workout', document.querySelector('.workout-header')).click();
+    button('Review', document.querySelector('.workout-header')).click();
     await until(() => button('Mark complete and finish'), 'unconfirmed results prompt opens');
     button('Mark complete and finish').click();
     await until(() => document.querySelector('[role="alertdialog"]')?.textContent.includes('Session effort'), 'candidate review opens');
@@ -262,7 +262,7 @@ test('second finish review keeps candidate edits, cancellation changes nothing, 
     assert.equal(stored.workouts[0].sessionRpe, '');
     assert.equal(stored.workouts[0].notes, '');
 
-    button('Review workout', document.querySelector('.workout-header')).click();
+    button('Review', document.querySelector('.workout-header')).click();
     await until(() => button('Mark complete and finish'), 'unconfirmed prompt returns after cancelled review');
     button('Mark complete and finish').click();
     await until(() => document.querySelector('[role="alertdialog"]')?.querySelector('[aria-label="Session effort out of 10"]'), 'second review fields appear');

@@ -30,11 +30,18 @@ test("top toasts sit below the Undo-import bar", async ({ page }) => {
   const geometry = await page.evaluate(() => {
     const toaster = document.querySelector("[data-sonner-toaster]");
     const bar = document.querySelector(".reliability-bar");
+    const nav = document.querySelector(".mobile-nav");
     if (!toaster || !bar) return null;
-    return { top: Number.parseFloat(getComputedStyle(toaster).top), barBottom: bar.getBoundingClientRect().bottom };
+    const tRect = toaster.getBoundingClientRect();
+    const bRect = bar.getBoundingClientRect();
+    const nRect = nav ? nav.getBoundingClientRect() : null;
+    return { toasterTop: tRect.top, toasterBottom: tRect.bottom, barBottom: bRect.bottom, navTop: nRect?.top ?? null };
   });
   expect(geometry).not.toBeNull();
-  expect(geometry!.top).toBeGreaterThanOrEqual(geometry!.barBottom - 1);
+  expect(geometry!.toasterTop).toBeGreaterThanOrEqual(geometry!.barBottom - 1);
+  if (geometry!.navTop !== null) {
+    expect(geometry!.toasterBottom).toBeLessThanOrEqual(geometry!.navTop + 2);
+  }
 
   expect(pageErrors).toEqual([]);
 });

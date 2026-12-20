@@ -1159,11 +1159,19 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
             const pattern = group.filter((g) => g.iteration === firstIter);
             const expectedLen = pattern.length * iterations.size;
             if (pattern.length > 0 && expectedLen === group.length) {
-              lines.push(`REPEAT|${iterations.size}`);
-              for (const item of pattern) lines.push(formatFitlogSegmentLine(item, preferActuals));
-              lines.push("ENDREPEAT");
-              i = end + 1;
-              continue;
+              const patternLines = pattern.map((item) => formatFitlogSegmentLine(item, preferActuals));
+              const orderedIters = [...iterations].sort((a, b) => a - b);
+              const allMatch = orderedIters.every((iter) => {
+                const iterItems = group.filter((g) => g.iteration === iter);
+                return iterItems.length === patternLines.length && iterItems.every((item, idx) => formatFitlogSegmentLine(item, preferActuals) === patternLines[idx]);
+              });
+              if (allMatch) {
+                lines.push(`REPEAT|${iterations.size}`);
+                for (const line of patternLines) lines.push(line);
+                lines.push("ENDREPEAT");
+                i = end + 1;
+                continue;
+              }
             }
           }
           for (const item of group) lines.push(formatFitlogSegmentLine(item, preferActuals));

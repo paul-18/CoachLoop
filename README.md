@@ -341,7 +341,9 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v157**. GitHub Pages publishes from `main` after the release workflow passes. See the [v157 release notes](docs/releases/V157-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+The latest release on `main` is **v158**. GitHub Pages publishes from `main` after the release workflow passes. See the [v158 release notes](docs/releases/V158-UPDATE-NOTES.md) and the [changelog](CHANGELOG.md) for the release history.
+
+- **v158**: Hardening, live PWA bug fixes & mobile UX — fixed `QuickActivityReview` header overlap on mobile, shortened `"Review workout"` to `"Review"`, compact single-row Coach energy slider, fixed stale editor closures/mixed-unit labels/insert-set toast/Circuit labels & duplicate bars, added `Undo` + debounce feedback in HYROX controls, bottom-anchored toasts above nav, `402px` width + `>= 44px` touch targets, and fixed domain/persistence edge cases (`compliance-summary`, `coach-draft` `includeFitlogRules`, `fitlog` modified repeats, `exerciseComparisons` bodyweight+added, `migrateAcceptedEvidence`, benchmark tombstones, `portableBackup`). See [v158 update notes](docs/releases/V158-UPDATE-NOTES.md).
 
 - **v157**: `QuickActivityReview` `.workout-main`/`.in-demo` header clearance + `1–10` effort & empty-save validation + direct `onFinish`; Today `This week (Mon–Sun)` 7-day pill card moved below Quick log without `Last: <activity>`; `"Include FITLOG format rules"` toggle exposed across `new`/`continue`/`templates` modes; `exerciseComparisons` separating `Previous` from `Latest` and `Best`. See [v157 update notes](docs/releases/V157-UPDATE-NOTES.md).
 

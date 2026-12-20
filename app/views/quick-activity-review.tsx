@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, SlidersHorizontal, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -59,7 +59,27 @@ export function QuickActivityReview({
   const [saving, setSaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const activity = workout.cardio[0];
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    const header = headerRef.current;
+    if (!shell || !header) return;
+    const syncHeaderOffset = () => {
+      const h = Math.ceil(header.getBoundingClientRect().height);
+      if (h > 0) shell.style.setProperty("--measured-header-height", `${h}px`);
+    };
+    syncHeaderOffset();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncHeaderOffset);
+    observer?.observe(header);
+    window.addEventListener("resize", syncHeaderOffset);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", syncHeaderOffset);
+    };
+  }, []);
   if (!activity) return null;
 
   const showDistance = DISTANCE_TYPES.has(activity.activityType);
@@ -115,8 +135,8 @@ export function QuickActivityReview({
   };
 
   return (
-    <div className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
-      <header className="workout-header">
+    <div ref={shellRef} className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
+      <header ref={headerRef} className="workout-header">
         <Button type="button" variant="ghost" size="sm" onClick={onBack} className="min-h-11 gap-1.5 px-2 text-white/80 hover:text-white">
           <ArrowLeft className="size-4" />
           <span className="truncate">{backLabel}</span>
@@ -152,7 +172,7 @@ export function QuickActivityReview({
         </div>
       </header>
 
-      <div className="workout-main page-stack">
+      <main className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section className="rounded-2xl border border-white/10 bg-[#171916] p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-black tracking-[-0.02em] text-white">Log {activity.name}</h2>
@@ -251,7 +271,7 @@ export function QuickActivityReview({
             </Button>
           </div>
         </section>
-      </div>
+      </main>
     </div>
   );
 }

@@ -75,6 +75,12 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
   const headerRef = useRef<HTMLElement>(null);
   const lastTap = useRef(0);
   const lastAction = useRef<string | null>(null);
+  const [cooling, setCooling] = useState(false);
+  useEffect(() => {
+    if (!cooling) return;
+    const timer = window.setTimeout(() => setCooling(false), 600);
+    return () => clearTimeout(timer);
+  }, [cooling]);
   useEffect(() => {
     if (editing || session.runningSince === null || !current) return;
     const handle = window.setInterval(() => setNow(Date.now()), 250);
@@ -106,7 +112,7 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
     };
   }, []);
   const today = useLocalDay();
-  const act = (action: "start" | "pause" | "complete" | "undo") => { const time = Date.now(); if (action === lastAction.current && time-lastTap.current < 600) return; lastTap.current = time; lastAction.current = action; onUpdate(updateHyrox(workout, action, time)); setNow(time); };
+  const act = (action: "start" | "pause" | "complete" | "undo") => { const time = Date.now(); if (action === lastAction.current && time-lastTap.current < 600) return; lastTap.current = time; lastAction.current = action; if (action === "complete") setCooling(true); onUpdate(updateHyrox(workout, action, time)); setNow(time); };
   const handleDateChange = (date: string) => {
     if (validMeasurementDate(date) && date <= today) {
       onUpdate({ ...workout, date, updatedAt: new Date().toISOString() });
@@ -139,7 +145,7 @@ export function HyroxWorkout({ saveStatus, workout, onUpdate, onFinish, onBack, 
     <details className="hyrox-info"><summary>Your notes <ChevronDown size={16} /></summary><Textarea aria-label="HYROX session notes" value={workout.notes} onChange={(event) => onUpdate({ ...workout, notes: event.target.value })} placeholder="Turf, substitutions, interruptions…" /></details>
     {!editing && current && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost">End session early</Button></AlertDialogTrigger><AlertDialogContent className="bg-[#151713] text-white border-white/10"><AlertDialogHeader><AlertDialogTitle>Save a partial session?</AlertDialogTitle><AlertDialogDescription>Only finished segments count as completed. The unfinished segment keeps its elapsed time, but receives no distance credit.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep training</AlertDialogCancel><AlertDialogAction disabled={saving} onClick={() => void finish(updateHyrox(workout, "end"))}>Save partial session</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
     {!editing && <AlertDialog><AlertDialogTrigger asChild><Button variant="ghost" className="text-red-300 min-h-11">{workout.startedFromPlan ? "Return to planned" : "Discard session"}</Button></AlertDialogTrigger><AlertDialogContent className="bg-[#151713] text-white border-white/10"><AlertDialogHeader><AlertDialogTitle>{workout.startedFromPlan ? "Return this HYROX session to your planned queue?" : "Discard this HYROX session?"}</AlertDialogTitle><AlertDialogDescription>{workout.startedFromPlan ? "Your recorded progress in this session will be cleared and the planned workout will return to Today." : "This removes this session and all its recorded splits from this device. Nothing will count toward your history or progress. To keep finished segments, use End session early instead."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep session</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={onDiscard}>{workout.startedFromPlan ? "Return to planned" : "Discard session"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>}
-    </div><footer className="hyrox-controls">{editing || !current ? <Button className="hyrox-primary" disabled={saving} onClick={() => void finish(workout)}><Check />{editing ? "Finish editing" : "Save to history"}</Button> : <>{session.runningSince !== null ? <><Button variant="outline" onClick={() => act("pause")}>Pause</Button><Button className="hyrox-primary" onClick={() => act("complete")}><Check />Complete segment</Button></> : <Button className="hyrox-primary" onClick={() => act("start")}><Timer />{session.started ? "Resume timer" : "Start timer"}</Button>}</>}</footer>
+    </div><footer className="hyrox-controls">{editing || !current ? <>{!editing && index !== 0 && <Button variant="outline" onClick={() => act("undo")}>Undo</Button>}<Button className="hyrox-primary" disabled={saving} onClick={() => void finish(workout)}><Check />{editing ? "Finish editing" : "Save to history"}</Button></> : <>{!editing && index !== 0 && <Button variant="outline" aria-label="Undo last completion" onClick={() => act("undo")}>Undo</Button>}{session.runningSince !== null ? <><Button variant="outline" onClick={() => act("pause")}>Pause</Button><Button className="hyrox-primary" disabled={cooling} onClick={() => act("complete")}><Check />{cooling ? "Recorded…" : "Complete segment"}</Button></> : <Button className="hyrox-primary" onClick={() => act("start")}><Timer />{session.started ? "Resume timer" : "Start timer"}</Button>}</>}</footer>
   </div>;
 }
 

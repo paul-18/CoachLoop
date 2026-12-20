@@ -134,7 +134,7 @@ test('v118 UI: Station circuit renders scannable status helper text', async () =
     // Check helper text
     await until(() => document.querySelector('.stepper-rounds-helper'), 'stepper helper text is rendered');
     const helper = document.querySelector('.stepper-rounds-helper');
-    assert.ok(helper.textContent.includes('Tap Done when finished'), 'Explicit helper text guides athlete');
+    assert.ok(helper.textContent.includes('Tap Mark activity complete when finished'), 'Explicit helper text guides athlete');
 
     // Check bottom action button says Done
     const completeBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Done'));
@@ -183,7 +183,7 @@ test('v119 UI: Segment-free circuit renders round count with correct singular/pl
 
     // Helper text check: 1 round logged · Tap Done when finished
     const helperText = document.querySelector('.routine-rounds-helper').textContent;
-    assert.ok(helperText.includes('1 round logged · Tap Done when finished'));
+    assert.ok(helperText.includes('1 round logged · Tap Mark activity complete when finished'));
   } finally {
     root.unmount();
     await wait(30);

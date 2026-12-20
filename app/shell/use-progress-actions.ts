@@ -46,10 +46,11 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
       ...current,
       bodyweightEntries: current.bodyweightEntries.filter((item) => item.id !== entry.id),
     }));
-    toast("Bodyweight entry removed", {
+    const toastId = toast("Bodyweight entry removed", {
       action: {
         label: "Undo",
         onClick: () => {
+          toast.dismiss(toastId);
           if (demoActiveRef.current !== wasDemo) {
             toast.info("Demo session changed — Undo is no longer available");
             return;

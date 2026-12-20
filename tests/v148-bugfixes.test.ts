@@ -8,7 +8,7 @@ import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { parseFitlog } from "../app/interchange/fitlog";
 
 test("v149: APP_RELEASE is v148", () => {
-  assert.equal(APP_RELEASE, "v157");
+  assert.equal(APP_RELEASE, "v158");
 });
 
 test("v149: bodyweightTrendSeries uses 7 calendar days for delta7d and deduplicates same-day entries", () => {

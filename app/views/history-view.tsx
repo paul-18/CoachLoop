@@ -273,6 +273,7 @@ export function HistoryView({
     card.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
   }, [expanded, page, existingWorkoutRequest]);
   const prevDemoActiveRef = useRef(demoActive);
+  const skipNextPersistRef = useRef(false);
   useEffect(() => {
     if (prevDemoActiveRef.current === demoActive) return;
     prevDemoActiveRef.current = demoActive;
@@ -280,12 +281,17 @@ export function HistoryView({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSearch(""); setStatusFilter("all"); setExpanded(null); setPage(0);
     } else {
+      skipNextPersistRef.current = true;
       const restored = savedHistoryUi();
       setSearch(restored.search); setStatusFilter(restored.filter); setExpanded(restored.expanded); setPage(restored.page ?? 0);
     }
   }, [demoActive]);
   useEffect(() => {
     if (demoActive) return;
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
     try { sessionStorage.setItem(historyUiKey, JSON.stringify({ search, filter: statusFilter, expanded, page })); } catch { /* Optional view memory. */ }
   }, [search, statusFilter, expanded, page, demoActive]);
   const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => setPage(page + 1)}>Next 50</Button></nav> : null;

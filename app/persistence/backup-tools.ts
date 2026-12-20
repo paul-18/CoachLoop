@@ -20,6 +20,9 @@ class WorkerStartupError extends Error {}
 
 /** Parse a large backup in a worker so the page stays responsive. Falls back to the main thread when workers cannot start. */
 export async function parseBackupReviewLarge(file: File, options?: { signal?: AbortSignal }): Promise<ReturnType<typeof parseBackupReview>> {
+  if (file.size > MAX_BACKUP_BYTES) {
+    throw new Error("Backup is too large (maximum 50 MB). Keep your log; do not reset or clear storage. A split-backup export is needed for logs this large.");
+  }
   try {
     return await parseBackupReviewInWorker(file, options?.signal);
   } catch (error) {
@@ -30,6 +33,10 @@ export async function parseBackupReviewLarge(file: File, options?: { signal?: Ab
 
 function parseBackupReviewInWorker(file: File, signal?: AbortSignal): Promise<ReturnType<typeof parseBackupReview>> {
   return new Promise((resolve, reject) => {
+    if (file.size > MAX_BACKUP_BYTES) {
+      reject(new Error("Backup is too large (maximum 50 MB). Keep your log; do not reset or clear storage. A split-backup export is needed for logs this large."));
+      return;
+    }
     if (signal?.aborted) {
       reject(new DOMException("Aborted", "AbortError"));
       return;

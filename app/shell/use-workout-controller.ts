@@ -49,6 +49,7 @@ export function useWorkoutController(
   const [lastImportId, setLastImportId] = useState<string | null>(null);
   const [lastSessionReceipt, setLastSessionReceipt] = useState<SessionReceiptSummary | null>(null);
   const finishingRef = useRef(false);
+  const startingRef = useRef(false);
   const [skipWorkoutId, setSkipWorkoutId] = useState<string | null>(null);
   const [quickLogActivityId, setQuickLogActivityId] = useState<string | null>(null);
   const skipWorkout = displayedState.workouts.find((workout) => workout.id === skipWorkoutId) ?? null;
@@ -296,6 +297,8 @@ export function useWorkoutController(
 
   const saveFailure = (error: unknown) => toast.error(`${error instanceof Error ? error.message : "Could not save"}. Your draft is retained; retry when storage is available.`);
   const startBlank = (date?: string) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
     setQuickLogActivityId(null);
     const current = liveStateRef.current;
     const draft = makeBlankWorkout(current.settings.defaultUnit, current.settings.defaultRestSec);
@@ -304,17 +307,42 @@ export function useWorkoutController(
       draft.date = date;
       draft.name = `${formatDate(date)} session`;
     }
-    void startWorkout(draft, useDate ? { preserveDate: true } : undefined).catch(saveFailure);
+    void startWorkout(draft, useDate ? { preserveDate: true } : undefined)
+      .catch(saveFailure)
+      .finally(() => { startingRef.current = false; });
+  };
+  const planWorkoutOnDate = (date: string) => {
+    if (!validMeasurementDate(date) || date <= localDate() || startingRef.current) return;
+    startingRef.current = true;
+    const current = liveStateRef.current;
+    const planned = {
+      ...makeBlankWorkout(current.settings.defaultUnit, current.settings.defaultRestSec),
+      date,
+      name: `${formatDate(date)} plan`,
+      status: "planned" as const,
+      startedAt: null,
+    };
+    void commitState((latest) => ({
+      ...latest,
+      workouts: [planned, ...latest.workouts],
+    }))
+      .then(() => { toast.success(`Planned workout added for ${formatDate(date)}`); })
+      .catch(saveFailure)
+      .finally(() => { startingRef.current = false; });
   };
   const quickCardio = (type: CardioEntry["activityType"]) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
     const current = liveStateRef.current;
     const workout = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec, `${makeCardio(type).name} session`);
     const activity = makeCardio(type);
     workout.exercises = [];
     workout.cardio = [activity];
     workout.blockOrder = [{ type: "activity", id: activity.id }];
-    setQuickLogActivityId(activity.id);
-    void startWorkout(workout).catch(saveFailure);
+    void startWorkout(workout)
+      .then(() => { setQuickLogActivityId(activity.id); })
+      .catch(saveFailure)
+      .finally(() => { startingRef.current = false; });
   };
 
   const finishWorkout = async (updatedWorkout?: WorkoutSession): Promise<boolean> => {
@@ -377,10 +405,11 @@ export function useWorkoutController(
         const snapshot = outcome.discarded;
         const insertAt = outcome.index;
         const wasDemo = demoActiveRef.current;
-        toast("Workout discarded", {
+        const toastId = toast("Workout discarded", {
           action: {
             label: "Undo",
             onClick: () => {
+              toast.dismiss(toastId);
               if (demoActiveRef.current !== wasDemo) {
                 toast.info("Demo session changed — Undo is no longer available");
                 return;
@@ -520,10 +549,11 @@ export function useWorkoutController(
       setLastSessionReceipt((prev) => (prev?.workout.id === id ? null : prev));
       if (options?.showUndo !== false && deleted) {
         const wasDemo = demoActiveRef.current;
-        toast(`Deleted “${deleted.name}”`, {
+        const toastId = toast(`Deleted “${deleted.name}”`, {
           action: {
             label: "Undo",
             onClick: () => {
+              toast.dismiss(toastId);
               if (demoActiveRef.current !== wasDemo) {
                 toast.info("Demo session changed — Undo is no longer available");
                 return;
@@ -587,5 +617,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

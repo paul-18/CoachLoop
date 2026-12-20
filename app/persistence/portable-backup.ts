@@ -10,19 +10,20 @@ export function portableBackup(canonical: TrainingState, displayed: TrainingStat
   };
   for (const conflict of canonical.pendingConflicts ?? []) {
     const path = conflict.fieldPath;
-    const parts = path.split("/").filter(Boolean).map((part) => {
+    const rawParts = path.split("/").filter(Boolean);
+    const parts = rawParts.map((part) => {
       try { return decodeURIComponent(part); } catch { return part; }
     });
-    if (parts[0] === "workouts" && parts[1]) {
-      const workout = readEntity(backup, `/workouts/${parts[1]}`);
-      if (workout) workout.updatedAt = newerThan(readEntity(canonical, `/workouts/${parts[1]}`)?.updatedAt);
-      if (parts[2] && parts[3]) {
-        const block = readEntity(backup, `/workouts/${parts[1]}/${parts[2]}/${parts[3]}`);
-        if (block) block.updatedAt = newerThan(readEntity(canonical, `/workouts/${parts[1]}/${parts[2]}/${parts[3]}`)?.updatedAt);
+    if (parts[0] === "workouts" && rawParts[1]) {
+      const workout = readEntity(backup, `/workouts/${rawParts[1]}`);
+      if (workout) workout.updatedAt = newerThan(readEntity(canonical, `/workouts/${rawParts[1]}`)?.updatedAt);
+      if (rawParts[2] && rawParts[3]) {
+        const block = readEntity(backup, `/workouts/${rawParts[1]}/${rawParts[2]}/${rawParts[3]}`);
+        if (block) block.updatedAt = newerThan(readEntity(canonical, `/workouts/${rawParts[1]}/${rawParts[2]}/${rawParts[3]}`)?.updatedAt);
       }
-      if (parts[4] && parts[5]) {
-        const child = readEntity(backup, `/workouts/${parts[1]}/${parts[2]}/${parts[3]}/${parts[4]}/${parts[5]}`);
-        if (child) child.updatedAt = newerThan(readEntity(canonical, `/workouts/${parts[1]}/${parts[2]}/${parts[3]}/${parts[4]}/${parts[5]}`)?.updatedAt);
+      if (rawParts[4] && rawParts[5]) {
+        const child = readEntity(backup, `/workouts/${rawParts[1]}/${rawParts[2]}/${rawParts[3]}/${rawParts[4]}/${rawParts[5]}`);
+        if (child) child.updatedAt = newerThan(readEntity(canonical, `/workouts/${rawParts[1]}/${rawParts[2]}/${rawParts[3]}/${rawParts[4]}/${rawParts[5]}`)?.updatedAt);
       }
     } else if (parts[0] === "settings") backup.settingsUpdatedAt = newerThan(canonical.settingsUpdatedAt);
     else if (parts[0] === "goals") backup.goalsUpdatedAt = newerThan(canonical.goalsUpdatedAt);

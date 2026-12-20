@@ -32,8 +32,13 @@ function loadFamilyLabel(loadType: LoadType, weightMode: WeightMode): string {
   return "Unrecorded load";
 }
 
-function estimateSetScore(weight: number | null, reps: number, loadType: LoadType): number {
-  if (loadType === "bodyweight") return reps;
+function estimateSetScore(weight: number | null, reps: number, loadType: LoadType, weightMode: WeightMode): number {
+  if (loadType === "bodyweight") {
+    if (weightMode === "added" && weight !== null && weight > 0) {
+      return reps <= 1 ? weight : weight * (1 + reps / 30);
+    }
+    return reps;
+  }
   if (weight === null || weight <= 0) return reps;
   return reps <= 1 ? weight : weight * (1 + reps / 30);
 }
@@ -104,7 +109,7 @@ export function exerciseComparisons(
         if (s.loadType === "weighted" && (rawWeight === null || rawWeight <= 0)) continue;
 
         const normWeight = rawWeight !== null ? Number(convertWeight(rawWeight, s.unit, unit).toFixed(1)) : null;
-        const e1rm = estimateSetScore(normWeight, reps, s.loadType);
+        const e1rm = estimateSetScore(normWeight, reps, s.loadType, s.weightMode);
         const family = `${s.loadType}:${s.weightMode}`;
         const existing = perFamilyBest.get(family);
         if (!existing || e1rm > existing.best.e1rm) {
@@ -155,7 +160,7 @@ export function exerciseComparisons(
       const first = recent[0]!;
       const last = recent[recent.length - 1]!;
       const diff = Number((last.e1rm - first.e1rm).toFixed(1));
-      if (bucket.loadType === "weighted") {
+      if (bucket.loadType === "weighted" || bucket.family === "bodyweight:added") {
         const rounded = Math.round(diff);
         if (rounded > 0) trendLabel = `↑ +${rounded} ${unit} est. since ${first.date}`;
         else if (rounded < 0) trendLabel = `↓ ${rounded} ${unit} est. since ${first.date}`;

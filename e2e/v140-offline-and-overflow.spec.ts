@@ -64,7 +64,7 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
   await page.getByLabel(/actual weight/i).first().fill("95");
   await page.getByLabel(/actual reps/i).first().fill("6");
   await page.locator("button.set-check").first().click();
-  await page.getByRole("button", { name: "Review workout", exact: true }).click();
+  await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: /Finish workout/i }).click();
 
   await page.reload();
@@ -108,7 +108,7 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
   await assertNoHorizontalOverflow(page, "Today");
 
   await page.getByRole("button", { name: /Resume/i }).first().click();
-  await expect(page.getByRole("button", { name: "Review workout", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible();
   await assertNoHorizontalOverflow(page, "Active Workout");
   await page.getByRole("button", { name: /Back/i }).first().click();
 

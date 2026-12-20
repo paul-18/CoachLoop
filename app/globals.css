@@ -39,8 +39,8 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 280px; background: #10120f; color-scheme: dark; overflow-x: clip; overscroll-behavior-y: contain; }
-body { margin: 0; min-height: 100dvh; max-width: 100%; background: radial-gradient(circle at 75% -10%, rgba(var(--theme-accent-rgb),.06), transparent 31rem), #10120f; color: var(--foreground); font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+html { width: 100%; max-width: 100%; min-width: 280px; background: #10120f; color-scheme: dark; overflow-x: clip; overscroll-behavior-y: contain; }
+body { margin: 0; width: 100%; min-height: 100dvh; max-width: 100%; background: radial-gradient(circle at 75% -10%, rgba(var(--theme-accent-rgb),.06), transparent 31rem), #10120f; color: var(--foreground); font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; font-size: 16px; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
 button, input, textarea, select { font: inherit; } button { touch-action: manipulation; } ::selection { background: rgba(var(--theme-accent-rgb),.28); color: #fff; }
 select[data-slot="native-select"] { -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important; background-image: none !important; }
 select[data-slot="native-select"]::-ms-expand { display: none; }
@@ -369,11 +369,11 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .set-check { width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.025); color: rgba(255,255,255,.56); }
 .set-check:hover { background: rgba(var(--theme-accent-rgb),.08); color: var(--lime); } .set-check.complete { border-color: rgba(var(--theme-accent-rgb),.24); background: var(--lime); color: #11140d; }
 .set-remove, .set-match { position: absolute; top: -4px; opacity: 0; color: rgba(255,255,255,.56); } .set-remove { right: -7px; } .set-match { right: 27px; } .set-row:hover .set-remove, .set-remove:focus-visible, .set-row:hover .set-match, .set-match:focus-visible { opacity: 1; }
-.plate-visualizer { display: flex; min-height: 30px; align-items: center; gap: 3px; margin: 0 46px 5px 48px; border-top: 1px solid rgba(255,255,255,.04); padding: 6px 0 0; overflow-x: auto; scrollbar-width: none; }
+.plate-visualizer { display: flex; flex-wrap: wrap; min-height: 30px; align-items: center; gap: 3px; margin: 0 46px 5px 48px; border-top: 1px solid rgba(255,255,255,.04); padding: 6px 0 0; overflow-x: auto; scrollbar-width: none; }
 .plate-visualizer::-webkit-scrollbar { display: none; }
 .plate-bar { width: 20px; height: 4px; flex: 0 0 auto; border-radius: 99px; background: rgba(255,255,255,.34); }
 .plate-disc { display: grid; min-width: 20px; height: 22px; place-items: center; flex: 0 0 auto; border-radius: 3px; padding: 0 3px; color: #10120f; font-size: .55rem; font-weight: 950; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
-.plate-copy { margin-left: 7px; color: rgba(255,255,255,.56); font-size: .64rem; font-weight: 720; white-space: nowrap; }
+.plate-copy { margin-left: 7px; color: rgba(255,255,255,.56); font-size: .64rem; font-weight: 720; white-space: normal; }
 
 @media (min-width: 600px) {
   .data-pill { display: inline-flex; } .action-grid { grid-template-columns: 1.25fr 1fr 1fr; }
@@ -729,6 +729,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 }
 /* Top toasts sit below sticky/fixed headers, the demo bar, and the Undo-import bar instead of covering them. */
 [data-sonner-toaster][data-y-position="top"] { top: max(calc(var(--banner-height, 0px) + var(--reliability-bar-height, 0px) + env(safe-area-inset-top, 0px) + 16px), var(--header-toast-top, 0px)) !important; max-width: calc(100vw - 16px); z-index: 100; }
+[data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px) !important; max-width: calc(100vw - 16px); z-index: 48; }
 [data-sonner-toaster] [data-sonner-toast] { background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
 [data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; padding-inline: 12px; pointer-events: auto; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }
@@ -819,7 +820,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .hyrox-workout { min-height: 100dvh; color: #f4f6f0; background: #10120f; }
 .hyrox-header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; background: #10120ff5; border-bottom: 1px solid #ffffff12; padding: calc(10px + var(--app-safe-top) + var(--workout-header-clearance)) 12px 10px; }
 .hyrox-header > div { min-width: 0; flex: 1; }.hyrox-header strong,.hyrox-header small { display: block; overflow-wrap: anywhere; }.hyrox-header strong { font-size: 1rem; }.hyrox-header small { color: #adb6a5; font-size: .8rem; }.hyrox-header button { min-height: 44px; flex-shrink: 0; }
-.hyrox-main { max-width: 700px; margin-inline: auto; padding: 16px 14px calc(104px + env(safe-area-inset-bottom,0px)); }
+.hyrox-main { max-width: 700px; margin-inline: auto; padding: 16px 14px calc(132px + env(safe-area-inset-bottom,0px)); }
 .hyrox-live { border: 1px solid rgba(var(--theme-accent-rgb), 0.25); border-radius: 20px; background: rgba(var(--theme-accent-rgb), 0.03); padding: 18px; }
 .hyrox-live h1 { font-size: clamp(1.6rem,6vw,2.4rem); line-height: 1.1; margin: 12px 0; font-weight: 800; overflow-wrap: anywhere; }
 .hyrox-requirement { color: var(--lime); font-size: 1.1rem; line-height: 1.5; }
@@ -1086,7 +1087,7 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
 .settings-panel button[data-slot="button"][aria-label] { min-width:44px; }
 .reliability-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; font-size:.8rem; border-bottom:1px solid #ffffff18; }
 
-@media (pointer: coarse) { [data-slot="button"] { min-height:44px; } [data-slot="button"][data-size^="icon"] { min-width:44px; } }
+@media (pointer: coarse) { [data-slot="button"] { min-height:44px; } [data-slot="button"][data-size^="icon"] { min-width:44px; } .today-version-update, .trend-legend button, .trend-bodyweight-toggle, .coverage-list button, .range-switch button { min-height: 44px; } .range-switch button { min-width: 44px; } }
 
 /* The normal app has no visible mobile header: inset the complete document once.
    Fixed workout/Hyrox headers have their own insets and stay outside this shell. */
@@ -1124,6 +1125,7 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
 .coach-goals[open] > summary::after { content:"−"; }
 
 .workout-shell { --live-header-height:calc(72px + var(--app-safe-top) + var(--workout-header-clearance)); --workout-content-offset:var(--measured-header-height, var(--live-header-height)); }
+.workout-shell > .workout-main { padding-top: calc(var(--workout-content-offset) + var(--live-rest-height) + 16px); }
 .workout-header { height:var(--live-header-height); min-height:var(--live-header-height); padding-top:calc(10px + var(--app-safe-top) + var(--workout-header-clearance)); }
 @media (max-width: 640px) {
   .workout-shell.has-rest-timer {
@@ -1572,8 +1574,8 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   }
   .plan-card-actions button[data-size="icon-sm"],
   .plan-card > div:last-child button[data-size="icon-sm"] {
-    flex: 0 0 42px;
-    min-height: 42px;
+    flex: 0 0 44px;
+    min-height: 44px;
   }
   .exercise-card [data-slot="card-header"] {
     gap: 0;

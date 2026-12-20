@@ -63,7 +63,7 @@ test('invalid completed-set edit loses credit; aborted Finish keeps editor/draft
       if (value?.workouts?.[0]?.status === 'completed') throw new DOMException('QC aborted final save', 'QuotaExceededError');
       return put.call(this, value, key);
     };
-    button('Review workout').click(); await until(() => document.querySelector('[data-slot="alert-dialog-action"]'), 'Finish dialog'); document.querySelector('[data-slot="alert-dialog-action"]').click();
+    button('Review').click(); await until(() => document.querySelector('[data-slot="alert-dialog-action"]'), 'Finish dialog'); document.querySelector('[data-slot="alert-dialog-action"]').click();
     await until(() => [...document.querySelectorAll('[role="alert"]')].some(el => el.textContent.includes('Could not save')), 'visible failure');
     assert.ok(document.querySelector('.workout-shell')); assert.ok(document.querySelector('[role="alertdialog"]'));
     let durable = await storage.loadTrainingState();
