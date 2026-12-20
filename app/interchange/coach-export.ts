@@ -289,13 +289,42 @@ const requestedBlockCount = (options: CoachOptions): number => {
   return 1;
 };
 
-const profileForBlockCount = (rawProfile: string, blockCount: number): string => {
+const profileForBlockCount = (
+  rawProfile: string,
+  blockCount: number,
+  planKind: CoachOptions["planKind"] = "single",
+): string => {
   const base = rawProfile.trim() || DEFAULT_COACH_PROFILE;
-  if (blockCount <= 1) return base;
-  return base.replace(
-    /return exactly one importable FITLOG block and nothing else\.?/i,
-    `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
-  );
+  if (blockCount <= 1 && planKind !== "templates") return base;
+  let updated = base;
+  if (planKind === "templates") {
+    updated = updated
+      .replace(
+        "Each time I check in, recommend one next session — there is no fixed weekly plan; you program day by day from what I actually did.",
+        `Each time I check in, design ${blockCount} reusable workout template${blockCount === 1 ? "" : "s"} — you program from what I actually did.`,
+      )
+      .replace(
+        "recommend the next useful session from recent history",
+        `design ${blockCount} reusable workout template${blockCount === 1 ? "" : "s"} from recent history`,
+      );
+  } else {
+    updated = updated
+      .replace(
+        "Each time I check in, recommend one next session — there is no fixed weekly plan; you program day by day from what I actually did.",
+        `Each time I check in, recommend the next ${blockCount} sessions — there is no fixed weekly plan; you program day by day from what I actually did.`,
+      )
+      .replace(
+        "recommend the next useful session from recent history",
+        `recommend the next ${blockCount} useful sessions from recent history`,
+      );
+  }
+  if (blockCount > 1) {
+    updated = updated.replace(
+      /return exactly one importable FITLOG block and nothing else\.?/i,
+      `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
+    );
+  }
+  return updated;
 };
 
 const coachOutputDirective = (options: CoachOptions): string => {
@@ -378,7 +407,7 @@ export const buildCoachPrompt = (
     ? (sections.profileAndPrs
       ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.
 
-${profileForBlockCount(state.coachProfile, blockCount)}`
+${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "single")}`
       : "This is a new coaching chat. Use the selected context and training log below.")
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
@@ -402,7 +431,7 @@ ${profileForBlockCount(state.coachProfile, blockCount)}`
       .map((workout) => `- ${workout.name}`);
     const templateOpening = options.mode === "new" || Boolean(state.coachProfile.trim())
       ? (sections.profileAndPrs
-        ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count)}`
+        ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count, "templates")}`
         : `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.`)
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
     const historyBlock = sections.recentTraining && options.includeRecentHistory
