@@ -305,15 +305,25 @@ export const buildCoachPrompt = (
   const completed = state.workouts
     .filter((workout) => workout.status === "completed" && workout.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date) || timestampMs(a.completedAt) - timestampMs(b.completedAt));
+  const sinceInstantMs = sinceAtMs !== null && sinceAtMs > 0 ? sinceAtMs : null;
   const workouts = options.since
-    ? completed.filter((workout) => workout.date >= cutoffDate || Boolean(sinceAtMs !== null && timestampMs(workout.updatedAt ?? workout.completedAt ?? workout.createdAt) >= sinceAtMs))
+    ? completed.filter((workout) => sinceInstantMs !== null
+      ? Math.max(timestampMs(workout.updatedAt), timestampMs(workout.completedAt), timestampMs(workout.createdAt)) > sinceInstantMs
+      : workout.date > cutoffDate)
     : effectiveDays === 0
     ? completed.slice(-1)
     : completed.filter((workout) => workout.date >= cutoffDate);
   const skipped = state.workouts
     .filter(
       (workout) =>
-        (Boolean(options.since) || options.days !== 0) && workout.status === "skipped" && workout.date <= today && (workout.date >= cutoffDate || Boolean(sinceAtMs !== null && timestampMs(workout.updatedAt ?? workout.skippedAt ?? workout.createdAt) >= sinceAtMs)),
+        (Boolean(options.since) || options.days !== 0)
+        && workout.status === "skipped"
+        && workout.date <= today
+        && (options.since
+          ? (sinceInstantMs !== null
+            ? Math.max(timestampMs(workout.updatedAt), timestampMs(workout.skippedAt), timestampMs(workout.createdAt)) > sinceInstantMs
+            : workout.date > cutoffDate)
+          : workout.date >= cutoffDate),
     )
     .sort((a, b) => a.date.localeCompare(b.date));
   const planned = state.workouts
