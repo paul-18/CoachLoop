@@ -691,10 +691,10 @@ export function CoachDialog({
           since: nextResolved.since ?? null,
           sinceAt: nextResolved.sinceAt ?? null,
           energy: nextResolved.energy === "" && (currentDraft.energy === null || currentResolved.energy !== "") ? null : nextResolved.energy,
-          sleep: nextResolved.sleep,
-          soreness: nextResolved.soreness,
-          restrictions: nextResolved.restrictions,
-          schedule: nextResolved.schedule,
+          sleep: nextResolved.sleep === "" && (currentDraft.sleep === null || currentResolved.sleep !== "") ? null : nextResolved.sleep,
+          soreness: nextResolved.soreness === "" && (currentDraft.soreness === null || currentResolved.soreness !== "") ? null : nextResolved.soreness,
+          restrictions: nextResolved.restrictions === "" && (currentDraft.restrictions === null || currentResolved.restrictions !== "") ? null : nextResolved.restrictions,
+          schedule: nextResolved.schedule === "" && (currentDraft.schedule === null || currentResolved.schedule !== "") ? null : nextResolved.schedule,
           equipment: nextResolved.equipment,
           timeAvailable: nextResolved.timeAvailable,
           emphasis: nextResolved.emphasis ?? "",
@@ -782,8 +782,7 @@ export function CoachDialog({
     } else {
       setLocalOptions((current) => ({ ...current, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", request: "", emphasis: "" }));
     }
-    onRemember({ date: today, energy: "", sleep: "", soreness: "", restrictions: "", schedule: "", equipment: options.equipment, timeAvailable: options.timeAvailable });
-    toast.success("Draft cleared — equipment, profile, goals and history kept");
+    toast.success("Draft cleared — equipment, time, profile, goals and history kept");
   };
 
   const planKind = options.planKind ?? "single";

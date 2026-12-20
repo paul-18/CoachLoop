@@ -40,8 +40,9 @@ export function useShellModel() {
   }, [demoActive]);
   const resetCoachDraft = useCallback(() => {
     const today = localDate();
-    const cleared = demoActive ? defaultCoachDraft(today) : clearCoachDraft(today);
-    setCoachDraft(cleared);
+    setCoachDraft((current) => demoActive
+      ? { ...defaultCoachDraft(today), energy: null, sleep: null, soreness: null, restrictions: null, schedule: null }
+      : clearCoachDraft(today, undefined, current));
   }, [demoActive]);
   const canRestart = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {

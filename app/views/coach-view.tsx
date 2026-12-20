@@ -82,7 +82,7 @@ export function CoachView({
       const today = localDate();
       setLocalDraft(demoActive ? defaultCoachDraft(today) : clearCoachDraft(today));
     }
-    toast.success("Draft cleared — equipment, profile, goals and history kept");
+    toast.success("Draft cleared — equipment, time, profile, goals and history kept");
   };
   const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
   const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));

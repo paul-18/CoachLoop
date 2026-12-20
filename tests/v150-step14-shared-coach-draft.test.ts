@@ -77,7 +77,7 @@ test("UX-02: clearCoachDraft resets unsent draft fields without wiping saved goa
   };
 
   const cleared = clearCoachDraft(today, storage);
-  assert.equal(cleared.energy, "");
+  assert.equal(cleared.energy, null);
   assert.equal(cleared.emphasis, "");
   assert.equal(cleared.days, 7);
 

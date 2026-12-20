@@ -25,10 +25,10 @@ export interface CoachDraft {
   sinceAt: string | null;
   emphasis: string;
   request: string;
-  sleep: string;
-  soreness: string;
-  restrictions: string;
-  schedule: string;
+  sleep: string | null;
+  soreness: string | null;
+  restrictions: string | null;
+  schedule: string | null;
   equipment?: string;
   timeAvailable?: string;
   planKind: "single" | "multi_day" | "templates";
@@ -92,10 +92,10 @@ export function loadCoachDraft(today = localDate(), storage: StorageLike | null 
       ...(validMode ? { mode: validMode } : {}),
       // Daily readiness fields auto-expire when local calendar day changes.
       energy: sameDay && (parsed.energy === null || typeof parsed.energy === "string") ? parsed.energy : "",
-      sleep: sameDay && typeof parsed.sleep === "string" ? parsed.sleep : "",
-      soreness: sameDay && typeof parsed.soreness === "string" ? parsed.soreness : "",
-      restrictions: sameDay && typeof parsed.restrictions === "string" ? parsed.restrictions : "",
-      schedule: sameDay && typeof parsed.schedule === "string" ? parsed.schedule : "",
+      sleep: sameDay && (parsed.sleep === null || typeof parsed.sleep === "string") ? parsed.sleep : "",
+      soreness: sameDay && (parsed.soreness === null || typeof parsed.soreness === "string") ? parsed.soreness : "",
+      restrictions: sameDay && (parsed.restrictions === null || typeof parsed.restrictions === "string") ? parsed.restrictions : "",
+      schedule: sameDay && (parsed.schedule === null || typeof parsed.schedule === "string") ? parsed.schedule : "",
       days: validDays,
       since: typeof parsed.since === "string" ? parsed.since : null,
       sinceAt: typeof parsed.sinceAt === "string" ? parsed.sinceAt : null,
@@ -141,14 +141,21 @@ export function saveCoachDraft(
 export function clearCoachDraft(
   today = localDate(),
   storage: StorageLike | null = safeBrowserStorage(),
+  previous?: CoachDraft,
 ): CoachDraft {
-  const cleared = defaultCoachDraft(today);
+  const cleared: CoachDraft = {
+    ...defaultCoachDraft(today),
+    ...(previous?.equipment !== undefined ? { equipment: previous.equipment } : {}),
+    ...(previous?.timeAvailable !== undefined ? { timeAvailable: previous.timeAvailable } : {}),
+    ...(previous?.includeSections ? { includeSections: previous.includeSections } : {}),
+    energy: null,
+    sleep: null,
+    soreness: null,
+    restrictions: null,
+    schedule: null,
+  };
   if (storage) {
-    try {
-      storage.removeItem(COACH_DRAFT_STORAGE_KEY);
-    } catch {
-      /* Ignore storage errors. */
-    }
+    saveCoachDraft(cleared, today, storage);
   }
   return cleared;
 }
@@ -168,10 +175,10 @@ export function resolveCoachOptionsFromDraft(
     since: overrides.since !== undefined ? overrides.since : draft.since,
     sinceAt: overrides.sinceAt !== undefined ? overrides.sinceAt : draft.sinceAt,
     energy: overrides.energy !== undefined ? overrides.energy : (draft.energy === null ? "" : (draft.energy || saved.energy || "")),
-    sleep: overrides.sleep !== undefined ? overrides.sleep : (draft.sleep || saved.sleep || ""),
-    soreness: overrides.soreness !== undefined ? overrides.soreness : (draft.soreness || saved.soreness || ""),
-    restrictions: overrides.restrictions !== undefined ? overrides.restrictions : (draft.restrictions || saved.restrictions || ""),
-    schedule: overrides.schedule !== undefined ? overrides.schedule : (draft.schedule || saved.schedule || ""),
+    sleep: overrides.sleep !== undefined ? overrides.sleep : (draft.sleep === null ? "" : (draft.sleep || saved.sleep || "")),
+    soreness: overrides.soreness !== undefined ? overrides.soreness : (draft.soreness === null ? "" : (draft.soreness || saved.soreness || "")),
+    restrictions: overrides.restrictions !== undefined ? overrides.restrictions : (draft.restrictions === null ? "" : (draft.restrictions || saved.restrictions || "")),
+    schedule: overrides.schedule !== undefined ? overrides.schedule : (draft.schedule === null ? "" : (draft.schedule || saved.schedule || "")),
     equipment: overrides.equipment !== undefined ? overrides.equipment : (draft.equipment !== undefined ? draft.equipment : (saved.equipment ?? "")),
     timeAvailable: overrides.timeAvailable !== undefined ? overrides.timeAvailable : (draft.timeAvailable !== undefined ? draft.timeAvailable : (saved.timeAvailable ?? "")),
     request: overrides.request !== undefined ? overrides.request : draft.request,
