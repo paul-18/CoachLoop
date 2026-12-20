@@ -1531,15 +1531,18 @@ export function TodayView({
             {blockNames.length > 0 && (
               <p className="mt-1 truncate text-xs text-white/65">{blockNames.join(" · ")}</p>
             )}
-            <div className="plan-card-actions mt-3">
+            {nextSplit && todayScheduled.templateId !== nextSplit.template.id && (
+              <p className="mt-1.5 text-xs text-white/60">Scheduled today · takes priority over your next split day ({nextSplit.template.name}).</p>
+            )}
+            <div className="plan-card-actions mt-3 flex-wrap">
               <Button
                 size="sm"
                 variant="default"
                 data-primary-start="true"
                 disabled={committing}
                 onClick={() => onStartPlan(todayScheduled.id)}
-                className="plan-card-start min-h-11 bg-[var(--lime)] px-4 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-              ><Play /> Start</Button>
+                className="plan-card-start min-h-11 w-full bg-[var(--lime)] px-4 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
+              ><Play /> Start {todayScheduled.name}</Button>
               <Button size="sm" variant="outline" onClick={() => setPreviewId(todayScheduled.id)} className="plan-card-preview min-h-11 border-white/12 bg-black/25 px-3 text-white hover:bg-white/8">Preview</Button>
               <Button size="sm" variant="ghost" aria-label={`Skip ${todayScheduled.name}`} onClick={() => onSkipPlan(todayScheduled.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
               {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${todayScheduled.name}`} onClick={() => setPendingPlanDelete({ id: todayScheduled.id, name: todayScheduled.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
@@ -1563,8 +1566,24 @@ export function TodayView({
         </section>
       )}
 
+      {!active && !todayScheduled && todayCompletedCount > 0 && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && (
+        <section className="today-two-a-day" data-v154="two-a-day-primary" aria-label="Log second session">
+          <div className="section-heading">
+            <div>
+              <h2>Log second session</h2>
+            </div>
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Button type="button" onClick={onStartBlank} disabled={committing} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+              <Plus /> Start blank session
+            </Button>
+          </div>
+          <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} />
+        </section>
+      )}
+
       {!active && nextSplit && (
-        <section className={`split-next-card ${todayScheduled ? "today-split-secondary" : "is-hero"}`} aria-label="Next workout in split rotation">
+        <section className={`split-next-card ${todayScheduled || todayCompletedCount > 0 ? "today-split-secondary" : "is-hero"}`} aria-label="Next workout in split rotation">
           <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
           <div className="mt-1 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -1586,16 +1605,16 @@ export function TodayView({
           </div>
           <div className="split-next-actions">
             {(() => {
-              const hasTodayScheduled = Boolean(todayScheduled);
+              const hasPrimaryAbove = Boolean(todayScheduled) || todayCompletedCount > 0;
               return (
                 <Button
                   type="button"
                   size="sm"
-                  variant={hasTodayScheduled ? "outline" : "default"}
-                  data-primary-start={hasTodayScheduled ? undefined : "true"}
+                  variant={hasPrimaryAbove ? "outline" : "default"}
+                  data-primary-start={hasPrimaryAbove ? undefined : "true"}
                   disabled={committing}
                   onClick={() => onStartPlan(nextSplit.template.id)}
-                  className={hasTodayScheduled
+                  className={hasPrimaryAbove
                     ? "min-h-11 flex-1 border-white/15 bg-white/[0.03] font-semibold text-white hover:bg-white/8 sm:flex-none"
                     : "min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90 sm:flex-none"}
                 >
@@ -1775,7 +1794,7 @@ export function TodayView({
         </div>
       ) : null}
 
-      {!active && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && <section>
+      {!active && !(!todayScheduled && todayCompletedCount > 0) && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && <section>
         <div className="section-heading">
           <div>
             <h2>Quick log</h2>
