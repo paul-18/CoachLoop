@@ -150,3 +150,107 @@ test("v151: Coach preview pre blocks enforce vertical-only scroll and wrapping",
   assert.match(coachView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{quickPrompt\}/);
   assert.match(todayView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{prompt\}/);
 });
+
+test("v154 Step 16: workoutToFitlogV3 prefers actuals on completed workouts, never fabricates reps or load, and preserves cardio metadata", () => {
+  const completed = makeWorkout("lb", 90, "Completed Probe");
+  completed.status = "completed";
+  completed.date = "2026-12-10";
+  completed.exercises = [
+    {
+      id: "ex-honest",
+      name: "Squat",
+      restSec: 120,
+      notes: "",
+      coachNotes: "Sit back",
+      sets: [
+        // Completed set with edited actuals (planned 5 @ 185 -> actual 7 @ 205, actual RPE 9)
+        makeSet("lb", {
+          plannedReps: "5",
+          actualReps: "7",
+          plannedWeight: 185,
+          actualWeight: 205,
+          loadType: "weighted",
+          weightMode: "total",
+          plannedRpe: "7",
+          rpe: "9",
+          completed: true,
+        }),
+        // Skipped blank set (no plannedReps, no actualReps) -> must NOT fabricate "1"
+        makeSet("lb", {
+          plannedReps: "",
+          actualReps: "",
+          plannedWeight: 100,
+          actualWeight: null,
+          loadType: "weighted",
+          weightMode: "total",
+          skipped: true,
+          completed: false,
+        }),
+        // Unrecorded load set -> must NOT fabricate load
+        makeSet("lb", {
+          plannedReps: "10",
+          actualReps: "10",
+          loadType: "unrecorded",
+          plannedWeight: 100,
+          actualWeight: 100,
+          completed: true,
+        }),
+      ],
+      updatedAt: "2026-12-10T10:00:00.000Z",
+    },
+  ];
+
+  const run = makeCardio("run", "Edited Run");
+  run.plannedDurationMin = 20;
+  run.actualDurationMin = 33;
+  run.plannedDistanceKm = 3;
+  run.actualDistanceKm = 5.2;
+  run.intensity = "Threshold";
+  run.intervals = "4 x 4 min";
+  run.segments = [
+    { id: "s1", kind: "run", plannedDurationSec: 120, actualDurationSec: 150, plannedDistanceM: 400, actualDistanceM: 500, status: "modified", label: "Fast" },
+  ];
+
+  const ruck = makeCardio("ruck", "Weighted Ruck");
+  ruck.ruckLoad = 45;
+  ruck.ruckLoadUnit = "lb";
+  ruck.segments = [
+    { id: "rs1", kind: "walk", plannedDurationSec: 600, actualDurationSec: 600, status: "completed", label: "Steady" },
+  ];
+
+  const force = makeCardio("force", "Sled");
+  force.loggingStyle = "efforts";
+  force.plannedDurationMin = 12;
+  force.actualDurationMin = 15;
+  force.intensity = "Max effort";
+  force.efforts = [
+    { id: "ef1", plannedDistanceM: 20, actualDistanceM: 25, plannedLoad: 180, actualLoad: 200, plannedDurationSec: 15, actualDurationSec: 14, completed: true },
+  ];
+
+  completed.cardio = [run, ruck, force];
+  completed.blockOrder = [
+    { type: "exercise", id: "ex-honest" },
+    { type: "activity", id: run.id },
+    { type: "activity", id: ruck.id },
+    { type: "activity", id: force.id },
+  ];
+
+  const fitlog = workoutToFitlogV3(completed);
+  assert.match(fitlog, /SET\|7\|205 lb total\|RPE 9/);
+  assert.doesNotMatch(fitlog, /SET\|1\|100 lb total/);
+  assert.match(fitlog, /SET\|10\|\|/);
+  assert.match(fitlog, /DURATION\|33/);
+  assert.match(fitlog, /DISTANCE\|5\.2/);
+  assert.match(fitlog, /SEGMENT\|run\|150 sec\|500 m\|Fast/);
+  assert.match(fitlog, /INTENSITY\|Threshold/);
+  assert.match(fitlog, /RUCKLOAD\|45 lb/);
+  assert.match(fitlog, /DURATION\|15/);
+  assert.match(fitlog, /INTENSITY\|Max effort/);
+  assert.match(fitlog, /EFFORT\|25 m\|200 lb\|14 sec/);
+
+  // Re-parses cleanly
+  const reparsed = parseFitlog(fitlog, "lb", {});
+  assert.equal(reparsed.exercises[0].sets.length, 2);
+  assert.equal(reparsed.cardio[0].actualDurationMin ?? reparsed.cardio[0].plannedDurationMin, 33);
+  assert.equal(reparsed.cardio[1].ruckLoad, 45);
+});

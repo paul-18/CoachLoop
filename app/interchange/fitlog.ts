@@ -1032,9 +1032,11 @@ const formatFitlogSegmentDistance = (metres: number | null) => {
   return rounded >= 1000 && rounded % 1000 === 0 ? `${rounded / 1000} km` : `${rounded} m`;
 };
 
-const formatFitlogSegmentLine = (segment: ActivitySegment) => {
-  const durText = formatFitlogSegmentDuration(segment.plannedDurationSec ?? segment.actualDurationSec ?? null);
-  const distText = segment.kind === "rest" ? "" : formatFitlogSegmentDistance(segment.plannedDistanceM ?? segment.actualDistanceM ?? null);
+const formatFitlogSegmentLine = (segment: ActivitySegment, preferActuals = false) => {
+  const dur = preferActuals ? (segment.actualDurationSec ?? segment.plannedDurationSec ?? null) : (segment.plannedDurationSec ?? segment.actualDurationSec ?? null);
+  const dist = preferActuals ? (segment.actualDistanceM ?? segment.plannedDistanceM ?? null) : (segment.plannedDistanceM ?? segment.actualDistanceM ?? null);
+  const durText = formatFitlogSegmentDuration(dur);
+  const distText = segment.kind === "rest" ? "" : formatFitlogSegmentDistance(dist);
   let labelText = cleanFitlogText(segment.label ?? "");
   if (segment.kind === "other" && !durText && !distText && !labelText) labelText = "Interval";
   return `SEGMENT|${segment.kind}|${durText}|${distText}|${labelText}`;
@@ -1050,6 +1052,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   const lines: string[] = ["[FITLOG:3]", `WORKOUT|${name}|${date}`];
   if (workout.coachNotes?.trim()) lines.push(`NOTES|${cleanFitlogText(workout.coachNotes)}`);
 
+  const preferActuals = workout.status === "completed";
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
@@ -1059,16 +1062,16 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     if (block.type === "exercise") {
       const exercise = exerciseById.get(block.id);
       if (!exercise || exercise.sets.length === 0) continue;
-      lines.push(`EXERCISE|${cleanFitlogText(exercise.name) || "Exercise"}`);
-      const supersetLabel = supersets.get(exercise.id);
-      if (supersetLabel) lines.push(`SUPERSET|${supersetLabel.replace(/\d+$/, "")}`);
-
+      const setLines: string[] = [];
       for (const set of exercise.sets) {
         const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
         const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
-        const reps = validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "1";
+        const reps = preferActuals
+          ? (validRepTarget(rawActual) ? rawActual : validRepTarget(rawPlanned) ? rawPlanned : "")
+          : (validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "");
+        if (!reps) continue;
 
-        const weight = set.plannedWeight ?? set.actualWeight;
+        const weight = preferActuals ? (set.actualWeight ?? set.plannedWeight) : (set.plannedWeight ?? set.actualWeight);
         let load = "";
         if (set.loadType === "bodyweight") {
           load = set.weightMode === "added" && weight !== null ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight";
@@ -1077,10 +1080,12 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
           load = `${weight} ${set.unit} ${suffix}`;
         }
 
-        const candidateEffort = set.plannedRpe.trim()
-          ? `RPE ${set.plannedRpe.trim()}`
-          : set.plannedRir.trim()
-            ? `RIR ${set.plannedRir.trim()}`
+        const rpeText = preferActuals ? (set.rpe.trim() || set.plannedRpe.trim()) : (set.plannedRpe.trim() || set.rpe.trim());
+        const rirText = preferActuals ? (set.rir.trim() || set.plannedRir.trim()) : (set.plannedRir.trim() || set.rir.trim());
+        const candidateEffort = rpeText
+          ? `RPE ${rpeText}`
+          : rirText
+            ? `RIR ${rirText}`
             : "";
         let effort = "";
         if (candidateEffort) {
@@ -1092,8 +1097,13 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
           }
         }
 
-        lines.push(`SET|${reps}|${load}|${effort}${set.warmup ? "|WARMUP" : ""}`);
+        setLines.push(`SET|${reps}|${load}|${effort}${set.warmup ? "|WARMUP" : ""}`);
       }
+      if (setLines.length === 0) continue;
+      lines.push(`EXERCISE|${cleanFitlogText(exercise.name) || "Exercise"}`);
+      const supersetLabel = supersets.get(exercise.id);
+      if (supersetLabel) lines.push(`SUPERSET|${supersetLabel.replace(/\d+$/, "")}`);
+      lines.push(...setLines);
 
       if (Number.isFinite(exercise.restSec) && exercise.restSec >= 0 && exercise.restSec <= 86400) {
         lines.push(`REST|${Math.round(exercise.restSec)}`);
@@ -1108,18 +1118,21 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
     lines.push(`TYPE|${activity.activityType}`);
 
-    const durationMin = activity.plannedDurationMin ?? activity.actualDurationMin;
-    const distanceKm = activity.plannedDistanceKm ?? activity.actualDistanceKm;
+    const durationMin = preferActuals ? (activity.actualDurationMin ?? activity.plannedDurationMin) : (activity.plannedDurationMin ?? activity.actualDurationMin);
+    const distanceKm = preferActuals ? (activity.actualDistanceKm ?? activity.plannedDistanceKm) : (activity.plannedDistanceKm ?? activity.actualDistanceKm);
     const effortUnit = activity.effortLoadUnit ?? "lb";
     const effortLines = (activity.efforts ?? []).flatMap((effort) => {
-      const dist = effort.plannedDistanceM ?? effort.actualDistanceM;
-      const load = effort.plannedLoad ?? effort.actualLoad;
-      const sec = effort.plannedDurationSec ?? effort.actualDurationSec;
+      const dist = preferActuals ? (effort.actualDistanceM ?? effort.plannedDistanceM) : (effort.plannedDistanceM ?? effort.actualDistanceM);
+      const load = preferActuals ? (effort.actualLoad ?? effort.plannedLoad) : (effort.plannedLoad ?? effort.actualLoad);
+      const sec = preferActuals ? (effort.actualDurationSec ?? effort.plannedDurationSec) : (effort.plannedDurationSec ?? effort.actualDurationSec);
       if (dist === null && load === null && sec === null) return [];
       return [`EFFORT|${dist !== null ? `${dist} m` : ""}|${load !== null ? `${load} ${effortUnit}` : ""}|${sec !== null ? `${sec} sec` : ""}`];
     });
 
     if (effortLines.length > 0) {
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
+      if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
       lines.push(...effortLines);
       if ((activity.effortRestSec ?? 0) > 0 && activity.effortRestSec! <= 86400) {
         lines.push(`REST|${Math.round(activity.effortRestSec!)}`);
@@ -1128,6 +1141,10 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       lines.push("MODE|segments");
       if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
+      if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
+        lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
+      }
+      if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
 
       const segments = activity.segments!;
       for (let i = 0; i < segments.length;) {
@@ -1143,17 +1160,17 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
             const expectedLen = pattern.length * iterations.size;
             if (pattern.length > 0 && expectedLen === group.length) {
               lines.push(`REPEAT|${iterations.size}`);
-              for (const item of pattern) lines.push(formatFitlogSegmentLine(item));
+              for (const item of pattern) lines.push(formatFitlogSegmentLine(item, preferActuals));
               lines.push("ENDREPEAT");
               i = end + 1;
               continue;
             }
           }
-          for (const item of group) lines.push(formatFitlogSegmentLine(item));
+          for (const item of group) lines.push(formatFitlogSegmentLine(item, preferActuals));
           i = end + 1;
           continue;
         }
-        lines.push(formatFitlogSegmentLine(seg));
+        lines.push(formatFitlogSegmentLine(seg, preferActuals));
         i += 1;
       }
     } else {
