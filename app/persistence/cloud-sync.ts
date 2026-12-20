@@ -40,6 +40,9 @@ const mergeExercise = (left: ExerciseBlock, right: ExerciseBlock): ExerciseBlock
   return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: mergeById<TrainingSet>(left.sets, right.sets).filter((set) => !deletedSets.has(set.id)) };
 };
 
+const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry =>
+  timestampValue(right.updatedAt) >= timestampValue(left.updatedAt) ? right : left;
+
 const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSession => {
   const newer = timestampValue(workoutTime(right)) >= timestampValue(workoutTime(left)) ? right : left;
   const allDeletedExerciseIds = [...new Set([...(left.deletedExerciseIds ?? []), ...(right.deletedExerciseIds ?? [])])];
@@ -54,12 +57,18 @@ const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSessi
     const current = exercises.get(exercise.id);
     exercises.set(exercise.id, current ? mergeExercise(current, exercise) : exercise);
   }
+  const cardio = new Map<string, CardioEntry>();
+  for (const activity of [...left.cardio, ...right.cardio]) {
+    if (deletedActivities.has(activity.id)) continue;
+    const current = cardio.get(activity.id);
+    cardio.set(activity.id, current ? mergeCardio(current, activity) : activity);
+  }
   const merged = {
     ...newer,
     ...(deletedExerciseIds.length ? { deletedExerciseIds } : {}),
     ...(deletedActivityIds.length ? { deletedActivityIds } : {}),
     exercises: [...exercises.values()],
-    cardio: mergeById<CardioEntry>(left.cardio, right.cardio).filter((activity) => !deletedActivities.has(activity.id)),
+    cardio: [...cardio.values()],
   };
   return { ...merged, blockOrder: normalizedBlockOrder(merged) };
 };

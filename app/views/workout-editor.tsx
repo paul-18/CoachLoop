@@ -2865,7 +2865,8 @@ export function WorkoutEditor({
     const prevActivity = current.cardio.find((item) => item.id === activity.id);
     const wasCompleted = Boolean(prevActivity && prevActivity.completed && !prevActivity.skipped && !activityStillOpen(prevActivity));
     const isNowComplete = Boolean(activity.completed && !activity.skipped && !activityStillOpen(activity));
-    const next = { ...current, cardio: current.cardio.map(item => item.id === activity.id ? activity : item) };
+    const stampedActivity = { ...activity, updatedAt: new Date().toISOString() };
+    const next = { ...current, cardio: current.cardio.map(item => item.id === activity.id ? stampedActivity : item) };
     latestWorkout.current = next;
     onUpdate(next);
     if (restFrom?.blockId === activity.id) {

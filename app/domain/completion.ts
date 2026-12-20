@@ -593,7 +593,7 @@ export function shouldPromptForUnconfirmedActuals(workout: WorkoutSession, ackno
 }
 
 /** Mark the listed activities complete and apply missing planned summary targets when resolved. */
-export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readonly string[]): WorkoutSession {
+export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readonly string[], now = new Date().toISOString()): WorkoutSession {
   const chosen = new Set(ids);
   return {
     ...workout,
@@ -609,6 +609,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
           segments,
           completed,
           completedAsPlanned: false,
+          updatedAt: now,
           ...(completed ? {
             actualDurationMin: activity.actualDurationMin ?? (!segmentsHaveDurationTarget ? activity.plannedDurationMin : null),
             actualDistanceKm: activity.actualDistanceKm ?? (!segmentsHaveDistanceTarget ? activity.plannedDistanceKm : null),
@@ -623,17 +624,18 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
           actualLoad: effort.actualLoad ?? effort.plannedLoad,
           completed: true,
         } : effort);
-        return { ...activity, efforts, completed: efforts.length > 0 && efforts.every((effort) => effort.completed), completedAsPlanned: false };
+        return { ...activity, efforts, completed: efforts.length > 0 && efforts.every((effort) => effort.completed), completedAsPlanned: false, updatedAt: now };
       }
       return {
         ...activity,
         completed: true,
         completedAsPlanned: false,
-          actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
-          actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
-        };
-      }),
-    };
+        actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
+        actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
+        updatedAt: now,
+      };
+    }),
+  };
 }
 
 /** Auto-start rest only when a working set finishes with open sets still remaining on this exercise. */

@@ -234,7 +234,7 @@ export function canCompleteAsPrescribed(activity: CardioEntry) {
 }
 
 /** Confirm the activity, resolving untouched parts while preserving deliberate edits and skips. */
-export function completeActivity(activity: CardioEntry): CardioEntry {
+export function completeActivity(activity: CardioEntry, now = new Date().toISOString()): CardioEntry {
   const hasSegments = Boolean(activity.segments?.length);
   const segments = hasSegments ? activity.segments!.map(segment => segment.status !== "unknown" ? segment
     : segment.actualDurationSec != null || segment.actualDistanceM != null
@@ -254,6 +254,7 @@ export function completeActivity(activity: CardioEntry): CardioEntry {
     completedAsPlanned: allAsPrescribed,
     actualDurationMin: activity.actualDurationMin ?? (copyPlannedDuration ? activity.plannedDurationMin : null),
     actualDistanceKm: activity.actualDistanceKm ?? (copyPlannedDistance ? activity.plannedDistanceKm : null),
+    updatedAt: now,
   };
 }
 
