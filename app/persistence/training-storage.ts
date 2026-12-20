@@ -248,7 +248,12 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
       const store = transaction.objectStore(SNAPSHOT_STORE);
       const metadata = transaction.objectStore(SNAPSHOT_META_STORE);
       const info: SnapshotMetadata = { id: uid("snapshot"), createdAt: new Date().toISOString(), reason };
+      let requestError: unknown = null;
+      const rememberRequestError = (req: IDBRequest) => {
+        if (!requestError && req.error) requestError = req.error;
+      };
       const allRequest = metadata.getAll();
+      allRequest.onerror = () => rememberRequestError(allRequest);
       allRequest.onsuccess = () => {
         try {
           const existing = (allRequest.result as SnapshotMetadata[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -260,8 +265,10 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
           const dropRoutine = reason !== "before-restore" && reason !== "before-evidence-migration" && reason !== "before-reset" ? routine.slice(4) : routine.slice(5);
           for (const item of [...dropCheckpoints, ...dropReset, ...dropRoutine]) { store.delete(item.id); metadata.delete(item.id); }
           if (isRoutineSnapshot(info)) routineSnapshotsPresent = true;
-          store.add({ ...info, state }); // IndexedDB clones once inside its transaction.
-          metadata.add(info);
+          const addStateRequest = store.add({ ...info, state }); // IndexedDB clones once inside its transaction.
+          const addMetaRequest = metadata.add(info);
+          addStateRequest.onerror = () => rememberRequestError(addStateRequest);
+          addMetaRequest.onerror = () => rememberRequestError(addMetaRequest);
         } catch (error) {
           try { transaction?.abort(); } catch { /* Already inactive. */ }
           failWith(error);
@@ -273,7 +280,7 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
         database.close();
         resolve();
       };
-      const fail = () => failWith(transaction?.error ?? new Error("Snapshot write failed"));
+      const fail = () => failWith(transaction?.error ?? requestError ?? new Error("Snapshot write failed"));
       transaction.onerror = fail;
       transaction.onabort = fail;
     } catch (error) {
