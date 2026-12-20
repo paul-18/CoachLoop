@@ -64,7 +64,7 @@ export function CoachView({
   onImport: () => void;
   onEditGoals?: () => void;
   onEditProfile?: () => void;
-  onMarkSent?: () => void;
+  onMarkSent?: (stampedAt?: string) => void;
   onRememberCheckIn?: (checkIn: CoachCheckIn) => void;
 }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
@@ -212,7 +212,9 @@ export function CoachView({
             <Button
               onClick={async () => {
                 if ((await copy(quickPrompt, "Coach brief copied")) && !demoActive) {
-                  const today = localDate();
+                  const now = new Date();
+                  const stampedAt = now.toISOString();
+                  const today = localDate(now);
                   onRememberCheckIn?.({
                     date: today,
                     energy: resolvedQuick.energy,
@@ -223,7 +225,10 @@ export function CoachView({
                     equipment: resolvedQuick.equipment,
                     timeAvailable: resolvedQuick.timeAvailable,
                   });
-                  onMarkSent?.();
+                  onMarkSent?.(stampedAt);
+                  if (activeDraft.since) {
+                    setDraft((current) => ({ ...current, since: today, sinceAt: stampedAt }));
+                  }
                 }
               }}
               className="flex-1 bg-[var(--lime)] font-black text-[#11140d]"

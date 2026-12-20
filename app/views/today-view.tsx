@@ -664,7 +664,7 @@ export function CoachDialog({
   onDraftChange?: (update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => void;
   onClearDraft?: () => void;
   onRemember: (checkIn: TrainingState["settings"]["coachCheckIn"]) => void;
-  onMarkSent: () => void;
+  onMarkSent: (stampedAt?: string) => void;
   initialPlanKind?: "single" | "multi_day" | "templates";
 }) {
   const [localOptions, setLocalOptions] = useState<CoachOptions>(initialCoachOptions);
@@ -1051,7 +1051,11 @@ export function CoachDialog({
                     size="sm"
                     onClick={() => {
                       onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
-                      onMarkSent();
+                      const stampedAt = new Date().toISOString();
+                      onMarkSent(stampedAt);
+                      if (options.since) {
+                        setOptions((current) => ({ ...current, since: localDate(new Date(stampedAt)), sinceAt: stampedAt }));
+                      }
                       toast.success("Marked as sent — next brief can filter to newer sessions");
                     }}
                     className="min-h-11 justify-start border-white/10 bg-transparent text-white hover:bg-white/8"
@@ -1098,8 +1102,14 @@ export function CoachDialog({
             onClick={async () => {
               onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
               if (await copyText(prompt)) {
-                if (!isTemplates) onMarkSent();
-                setOptions((current) => ({ ...current, emphasis: "", request: "" }));
+                const stampedAt = new Date().toISOString();
+                if (!isTemplates) onMarkSent(stampedAt);
+                setOptions((current) => ({
+                  ...current,
+                  emphasis: "",
+                  request: "",
+                  ...(current.since ? { since: localDate(new Date(stampedAt)), sinceAt: stampedAt } : {}),
+                }));
                 toast.success("Coach brief copied — paste it into your AI chat");
                 onOpenChange(false);
               } else {
