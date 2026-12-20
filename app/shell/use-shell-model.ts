@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
+import { clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { localDate } from "../domain/training-types";
 import { useTrainingPersistence } from "../persistence/use-training-persistence";
 import { useOfflineStatus } from "../pwa/use-offline-status";
@@ -29,10 +29,29 @@ export function useShellModel() {
     prevDemoForDraft.current = demoActive;
     setCoachDraft(demoActive ? defaultCoachDraft() : loadCoachDraft());
   }, [demoActive]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const expireDraftIfNewDay = () => {
+      const today = localDate();
+      setCoachDraft((current) => {
+        const normalized = normalizeCoachDraftForDay(current, today);
+        if (normalized !== current && !demoActive) saveCoachDraft(normalized, today);
+        return normalized;
+      });
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") expireDraftIfNewDay(); };
+    window.addEventListener("focus", expireDraftIfNewDay);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", expireDraftIfNewDay);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [demoActive]);
   const updateCoachDraft = useCallback((update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => {
     setCoachDraft((current) => {
       const today = localDate();
-      const next = typeof update === "function" ? update(current) : update;
+      const normalized = normalizeCoachDraftForDay(current, today);
+      const next = typeof update === "function" ? update(normalized) : update;
       const stamped = { ...next, date: today };
       if (!demoActive) saveCoachDraft(stamped, today);
       return stamped;

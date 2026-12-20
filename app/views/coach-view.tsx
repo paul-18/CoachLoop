@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
+import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
 import { currentCoachCheckIn, localDate, type TrainingState } from "../domain/training-types";
@@ -69,7 +69,8 @@ export function CoachView({
   const setDraft = onDraftChange ?? ((update: CoachDraft | ((current: CoachDraft) => CoachDraft)) => {
     setLocalDraft((current) => {
       const today = localDate();
-      const next = typeof update === "function" ? update(current) : update;
+      const normalized = normalizeCoachDraftForDay(current, today);
+      const next = typeof update === "function" ? update(normalized) : update;
       const stamped = { ...next, date: today };
       if (!demoActive) saveCoachDraft(stamped, today);
       return stamped;

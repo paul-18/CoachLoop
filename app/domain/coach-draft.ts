@@ -160,12 +160,26 @@ export function clearCoachDraft(
   return cleared;
 }
 
+export function normalizeCoachDraftForDay(draft: CoachDraft, today = localDate()): CoachDraft {
+  if (draft.date === today) return draft;
+  return {
+    ...draft,
+    date: today,
+    energy: "",
+    sleep: "",
+    soreness: "",
+    restrictions: "",
+    schedule: "",
+  };
+}
+
 export function resolveCoachOptionsFromDraft(
-  draft: CoachDraft,
+  rawDraft: CoachDraft,
   state: TrainingState,
   today = localDate(),
   overrides: Partial<CoachOptions> = {},
 ): CoachOptions {
+  const draft = normalizeCoachDraftForDay(rawDraft, today);
   const saved = currentCoachCheckIn(state.settings.coachCheckIn, today);
   const planKind = overrides.planKind ?? draft.planKind ?? "single";
   const defaultMode = planKind === "templates" ? "new" : (state.settings.lastCoachBriefAt ? "continue" : "new");
