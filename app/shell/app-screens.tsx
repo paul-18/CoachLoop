@@ -238,7 +238,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
           <div className="rail-brand"><AppMark /></div>
           <nav aria-label="Primary">
             <TabsList className="rail-nav h-auto w-full flex-col gap-1 bg-transparent p-0">
-              {navItems.map(({ value, label, icon: Icon }) => <TabsTrigger key={value} id={`desktop-tab-${value}`} aria-controls={`panel-${value}`} value={value} data-active={view === value ? "true" : undefined} aria-current={view === value ? "page" : undefined} onClick={() => { closeEditor(); returnTabToTop(value); }} className="rail-tab"><Icon />{label}</TabsTrigger>)}
+              {navItems.map(({ value, label, icon: Icon }) => <TabsTrigger key={value} id={`desktop-tab-${value}`} aria-controls={`panel-${value}`} value={value} data-active={view === value ? "true" : undefined} aria-current={view === value ? "page" : undefined} onClick={() => { closeEditor(); returnTabToTop(value); }} className="rail-tab min-h-11 flex-none"><Icon />{label}</TabsTrigger>)}
             </TabsList>
           </nav>
         </aside>

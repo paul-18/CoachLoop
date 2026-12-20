@@ -58,7 +58,7 @@ select[data-slot="native-select"]::picker-icon { display: none; }
 .rail-nav { height: auto; margin-top: 42px; flex: 0 0 auto; }
 .desktop-rail .rail-nav { height: auto !important; }
 .app-mark-copy p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-tab { width: 100%; height: 46px; justify-content: flex-start; gap: 12px; border-radius: 13px; padding: 0 14px; color: rgba(255,255,255,.56); font-size: .92rem; font-weight: 750; }
+.rail-tab { width: 100%; min-height: 44px; height: 46px; flex: 0 0 auto; justify-content: flex-start; gap: 12px; border-radius: 13px; padding: 0 14px; color: rgba(255,255,255,.56); font-size: .92rem; font-weight: 750; }
 .rail-tab:hover { color: rgba(255,255,255,.8); background: rgba(255,255,255,.035); }
 .rail-tab[data-state="active"], .rail-tab[data-active="true"] { background: rgba(var(--theme-accent-rgb),.09); color: var(--lime); box-shadow: inset 0 0 0 1px rgba(var(--theme-accent-rgb),.08); }
 .mobile-tab[data-active="true"] { color: var(--lime); }
@@ -267,7 +267,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .trend-detail, .trend-empty { display: flex; min-height: 42px; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.055); padding-top: 11px; color: rgba(255,255,255,.56); font-size: .72rem; }
 .trend-detail strong { color: rgba(255,255,255,.72); }
 .calendar-nav { display: flex; align-items: center; gap: 6px; }
-.calendar-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(0,0,0,.14); color: rgba(255,255,255,.72); }
+.calendar-nav button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(0,0,0,.14); color: rgba(255,255,255,.72); }
 .calendar-nav .calendar-today-btn { padding-inline: 10px; font-size: .72rem; font-weight: 800; color: rgba(255,255,255,.9); }
 .calendar-nav svg { width: 16px; height: 16px; }
 .calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: -5px 0 14px; color: rgba(255,255,255,.56); font-size: .6875rem; font-weight: 750; }
@@ -409,7 +409,9 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .coverage-body-map { width: min(100%,340px); }.coverage-detail > strong { font-size: 1.15rem; }.coverage-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }.coverage-list button { padding: 5px 4px; font-size: .62rem; }.coverage-list em { font-size: .58rem; }.coverage-settings-row { grid-template-columns: 1fr 1fr; }.coverage-settings-name { grid-column: 1/-1; }.activity-cards { grid-template-columns: 1fr; }.activity-summary-card { grid-template-columns: 28px minmax(0,1fr) 100px; align-items: center; padding: 8px 10px; }.activity-week { grid-column: 3; margin-top: 0; }
   .trend-chart { margin-left: -8px; width: calc(100% + 8px); }
   .trend-detail { align-items: flex-start; flex-direction: column; }
-  .calendar-day { border-radius: 8px; }
+  .calendar-day { border-radius: 8px; min-height: 44px; }
+  .progress-panel:has(.activity-calendar) { padding-inline: 10px; }
+  .activity-calendar { gap: 3px; }
   .coach-mode-picker { grid-template-columns: 1fr; }
 }
 /* Phone-first logging: optional controls stay discoverable, not permanently expanded. */
@@ -469,6 +471,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .workout-header { height: var(--live-header-height); min-height: var(--live-header-height); padding: calc(10px + var(--app-safe-top) + var(--workout-header-clearance)) 10px 10px; gap: 9px; }
   .rest-timer { top: var(--workout-content-offset); padding-block: 6px; }
   .workout-shell button[data-slot="button"], .workout-shell select, .workout-shell input { min-height: 44px; }
+  .workout-shell button[data-slot="button"][data-size="icon"], .workout-shell button[data-slot="button"][data-size="icon-sm"], .workout-shell button[data-slot="button"]:has(> svg:only-child) { min-width: 44px; min-height: 44px; }
   .workout-header input { min-height: 24px; }
   .workout-header [data-slot="badge"] { display: none; }
   .workout-header button, .exercise-card [data-slot="card-header"] button { min-width: 44px; }
@@ -654,14 +657,14 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .activity-effort-plan { border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px; color: rgba(255,255,255,.58); font-size: .8rem; }
 .activity-effort-plan summary { cursor: pointer; }
 .activity-effort-plan > div { display: grid; gap: 6px; margin-top: 8px; }
-.activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 40px; padding: 4px; }
-.activity-effort-plan-row button { min-width: 40px; min-height: 44px; padding: 0; }
+.activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 44px; padding: 4px; }
+.activity-effort-plan-row button { min-width: 44px; min-height: 44px; padding: 0; }
 .history-efforts { display: grid; gap: 6px; margin-top: 10px; }
 .history-efforts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.06); padding: 5px 0; font-size: .83rem; }
 .history-efforts span { color: rgba(255,255,255,.48); }.history-efforts strong { font-weight: 750; text-align: right; }
 @media (max-width: 380px) {
   .activity-basics { grid-template-columns: minmax(0,1fr); }
-  .activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 40px; gap: 3px; padding-inline: 4px; }
+  .activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 44px; gap: 3px; padding-inline: 4px; }
 }
 
 .exercise-title-line { display: flex; min-width: 0; align-items: center; gap: 4px; position: static; }
@@ -1537,8 +1540,8 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
     padding: 8px 4px 8px 12px;
   }
   .exercise-card [data-slot="card-header"] .exercise-header-actions button {
-    min-width: 40px;
-    width: 40px;
+    min-width: 44px;
+    width: 44px;
     min-height: 44px;
     padding-inline: 0;
   }
@@ -1779,4 +1782,18 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  html { scroll-padding-bottom: 112px; }
+  .app-main { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+}
+.workout-shell button[data-slot="button"] {
+  min-height: 44px;
+}
+.workout-shell button[data-slot="button"][data-size="icon"],
+.workout-shell button[data-slot="button"][data-size="icon-sm"],
+.workout-shell button[data-slot="button"]:has(> svg:only-child) {
+  min-width: 44px;
+  min-height: 44px;
 }

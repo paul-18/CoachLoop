@@ -749,12 +749,12 @@ function ExerciseEditor({
                   type="button"
                   aria-pressed={exercise.restSec === sec}
                   onClick={() => onChange({ ...exercise, restSec: sec, updatedAt: new Date().toISOString() })}
-                  className={exercise.restSec === sec ? "min-h-9 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-9 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
+                  className={exercise.restSec === sec ? "min-h-11 min-w-11 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-11 min-w-11 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
                 >{sec}s</button>
               ))}
             </div>
             <div className="col-span-2 flex items-center gap-1.5">
-              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.max(0, exercise.restSec - 15), updatedAt: new Date().toISOString() })} className="min-h-10 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.max(0, exercise.restSec - 15), updatedAt: new Date().toISOString() })} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
               <DecimalInput
                 min={0}
                 max={3600}
@@ -763,7 +763,7 @@ function ExerciseEditor({
                 onValueChange={(restSec) => { if (restSec !== null) onChange({ ...exercise, restSec, updatedAt: new Date().toISOString() }); }}
                 className="h-10 flex-1 border-white/10 bg-black/25 px-2 text-center text-sm font-bold"
               />
-              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.min(3600, exercise.restSec + 15), updatedAt: new Date().toISOString() })} className="min-h-10 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => onChange({ ...exercise, restSec: Math.min(3600, exercise.restSec + 15), updatedAt: new Date().toISOString() })} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
             </div>
             <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
           </div></details></div>
