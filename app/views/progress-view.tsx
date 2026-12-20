@@ -177,13 +177,13 @@ export function hasVisibleSectionsForProgressTab(
   return PROGRESS_SECTION_OPTIONS.some((option) => visibleSections.includes(option.id) && progressTabAllowsSection(tab, option.id));
 }
 
-export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
+export function ProgressView({ demoActive = false, committing = false, activeWorkoutId = null, initialTab = "all", onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; initialTab?: ProgressTabId; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [calendarForced, setCalendarForced] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
   const show = (section: ProgressSection) => visible.includes(section);
   const today = useLocalDay();
-  const [progressTab, setProgressTab] = useState<ProgressTabId>("all");
+  const [progressTab, setProgressTab] = useState<ProgressTabId>(initialTab);
   const tabAllows = (section: ProgressSection) => progressTabAllowsSection(progressTab, section);
   const showSection = (section: ProgressSection) => show(section) && tabAllows(section);
   const tabHasVisibleSections = hasVisibleSectionsForProgressTab(visible, progressTab);
@@ -493,13 +493,13 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       {showSection("activities") && progressTab !== "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
       {showSection("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}
       {showSection("monthly") && <MonthlyReview state={state} />}
-      {(showSection("calendar") || ((calendarForced || calendarRequest > 0) && (progressTab === "all" || progressTab === "calendar"))) && (() => {
+      {(showSection("calendar") || progressTab === "calendar" || ((calendarForced || calendarRequest > 0) && progressTab === "all")) && (() => {
         const activeEvents = (state.scheduleContext?.events ?? []).filter((entry) => !entry.deletedAt);
         const activePhases = (state.scheduleContext?.phases ?? []).filter((phase) => !phase.deletedAt);
         const selectedDayEvents = selectedDate ? activeEvents.filter((entry) => entry.date === selectedDate) : [];
         const selectedDayPhases = selectedDate ? activePhases.filter((phase) => phase.start <= selectedDate && selectedDate <= phase.end) : [];
-        return <details ref={calendarRef} className="page-disclosure training-calendar-disclosure"><summary><span>Training calendar<small>Browse workouts, planned days, and log past dates</small></span><ChevronDown /></summary><section className="progress-panel">
-        <div className="progress-heading"><div><h2>{new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(calendarMonth)}</h2></div><div className="calendar-nav"><button type="button" className="calendar-today-btn" onClick={jumpToCalendarToday}>Today</button><button type="button" aria-label="Previous month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDate(null); }}><ChevronLeft /></button><button type="button" aria-label="Next month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDate(null); }}><ChevronRight /></button></div></div>
+        const calendarPanel = <section className="progress-panel">
+        <div className="progress-heading"><div><h2>{new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(calendarMonth)}</h2>{activityWorkouts.length === 0 && activeEvents.length === 0 && activePhases.length === 0 && <p className="mt-1 text-xs text-white/60">No sessions logged yet — tap any date to log.</p>}</div><div className="calendar-nav"><button type="button" className="calendar-today-btn" onClick={jumpToCalendarToday}>Today</button><button type="button" aria-label="Previous month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDate(null); }}><ChevronLeft /></button><button type="button" aria-label="Next month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDate(null); }}><ChevronRight /></button></div></div>
         <div className="calendar-legend"><span className="strength">Strength</span><span className="cardio">Cardio</span><span className="planned">Planned</span><span className="skipped">Skipped</span>{activeWorkoutId && <span className="active">Active</span>}{activeEvents.length > 0 && <span className="event">Event</span>}{activePhases.length > 0 && <span className="period">Period</span>}</div>
         <div className="activity-calendar">
           {['M','T','W','T','F','S','S'].map((label, index) => <span key={`${label}-${index}`} className="calendar-weekday">{label}</span>)}
@@ -587,12 +587,15 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
             </Button>
           </div>
         )}</div>}
-      </section></details>;
+      </section>;
+        return progressTab === "calendar"
+          ? calendarPanel
+          : <details ref={calendarRef} className="page-disclosure training-calendar-disclosure"><summary><span>Training calendar<small>Browse workouts, planned days, and log past dates</small></span><ChevronDown /></summary>{calendarPanel}</details>;
       })()}
 
       {showSection("activities") && progressTab === "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
 
-      {!tabHasVisibleSections && !(calendarForced && progressTab === "calendar") && (
+      {!tabHasVisibleSections && progressTab !== "calendar" && (
         <section className="progress-panel text-sm text-white/65">
           No sections are currently enabled for this tab. Use <strong>Modify Progress</strong> below to turn sections on.
         </section>
