@@ -1390,6 +1390,26 @@ export function TodayView({
   const backupReminder = useMemo(() => backupReminderState(state, today), [state, today]);
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
   const streak = trainingWeekStreak(state, today);
+  // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
+  const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
+  const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
+  const todayCompleted = todayEntries.filter((w) => !isWorkoutFullySkipped(w));
+  const todayCompletedCount = todayCompleted.length;
+  const latestTodayCompleted = todayCompleted.at(-1) ?? null;
+  const activeProgress = useMemo(() => {
+    if (!active) return null;
+    if (active.hyrox) {
+      const total = active.hyrox.segments.length;
+      const done = active.hyrox.segments.filter((s) => s.splitMs !== null).length;
+      return { done, total, percent: total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0 };
+    }
+    const workingSets = active.exercises.flatMap((ex) => ex.sets.filter((s) => !s.warmup));
+    const doneSets = workingSets.filter((s) => s.completed || s.skipped).length;
+    const doneCardio = active.cardio.filter((c) => c.completed || c.skipped).length;
+    const total = workingSets.length + active.cardio.length;
+    const done = doneSets + doneCardio;
+    return { done, total, percent: total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0 };
+  }, [active]);
   const weekStartDate = (() => {
     const d = new Date(`${today}T12:00:00`);
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -1478,8 +1498,58 @@ export function TodayView({
         </button>
       )}
 
+      {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
+      {!active && todayScheduled && (() => {
+        const exerciseSets = todayScheduled.exercises.reduce((sum, item) => sum + item.sets.length, 0);
+        const blockNames = [...todayScheduled.exercises.map((e) => e.name), ...todayScheduled.cardio.map((c) => c.name)].slice(0, 3);
+        return (
+          <section className="today-hero-card" data-v152="today-hero" aria-label="Scheduled workout for today">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full bg-[var(--lime)]/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--lime)]">
+                Scheduled today
+              </span>
+              <span className="text-xs font-semibold text-white/60 tabular-nums">
+                {countLabel(todayScheduled.exercises.length + todayScheduled.cardio.length, "block")} · {countLabel(exerciseSets, "set")}
+              </span>
+            </div>
+            <h2 className="mt-2 text-lg font-black tracking-[-0.03em] text-white sm:text-xl">{todayScheduled.name}</h2>
+            {blockNames.length > 0 && (
+              <p className="mt-1 truncate text-xs text-white/65">{blockNames.join(" · ")}</p>
+            )}
+            <div className="plan-card-actions mt-3">
+              <Button
+                size="sm"
+                variant="default"
+                data-primary-start="true"
+                disabled={committing}
+                onClick={() => onStartPlan(todayScheduled.id)}
+                className="plan-card-start min-h-11 bg-[var(--lime)] px-4 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
+              ><Play /> Start</Button>
+              <Button size="sm" variant="outline" onClick={() => setPreviewId(todayScheduled.id)} className="plan-card-preview min-h-11 border-white/12 bg-black/25 px-3 text-white hover:bg-white/8">Preview</Button>
+              <Button size="sm" variant="ghost" aria-label={`Skip ${todayScheduled.name}`} onClick={() => onSkipPlan(todayScheduled.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
+              {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${todayScheduled.name}`} onClick={() => setPendingPlanDelete({ id: todayScheduled.id, name: todayScheduled.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* [V152-1: TODAY-STATE] State 3: Post-workout Logged Today strip (keeps two-a-day options reachable) */}
+      {!active && !todayScheduled && todayCompletedCount > 0 && latestTodayCompleted && (
+        <section className="today-done-strip" data-v152="today-done-strip" aria-label="Completed today">
+          <div className="min-w-0">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--lime)]">
+              ✓ Logged today{todayCompletedCount > 1 ? ` (${todayCompletedCount})` : ""}
+            </span>
+            <p className="truncate text-sm font-bold text-white">{workoutDisplayTitle(latestTodayCompleted)}</p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={onHistory} className="min-h-10 shrink-0 border-white/15 bg-black/25 text-xs font-bold text-white">
+            View
+          </Button>
+        </section>
+      )}
+
       {!active && nextSplit && (
-        <section className="split-next-card" aria-label="Next workout in split rotation">
+        <section className={`split-next-card ${todayScheduled ? "today-split-secondary" : "is-hero"}`} aria-label="Next workout in split rotation">
           <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
           <div className="mt-1 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -1501,7 +1571,7 @@ export function TodayView({
           </div>
           <div className="split-next-actions">
             {(() => {
-              const hasTodayScheduled = planned.some((w) => w.date === today);
+              const hasTodayScheduled = Boolean(todayScheduled);
               return (
                 <Button
                   type="button"
@@ -1527,38 +1597,48 @@ export function TodayView({
         </section>
       )}
 
+      {/* [V152-1: TODAY-STATE] State 1: Active workout with live progress bar */}
       {active && (
         <button type="button" onClick={onResume} className="active-workout-card group">
-          <div className="flex items-start gap-4">
-            <span className="pulse-dot mt-1.5" />
-            <div className="text-left">
-              <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">Workout in progress</p>
-              <h2 className="mt-2 text-xl font-black tracking-[-0.035em] text-white">{active.name}</h2>
-              <p className="mt-2 text-xs font-medium text-white/55">{nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"}</p>
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            <span className="pulse-dot mt-1.5 shrink-0" />
+            <div className="min-w-0 flex-1 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/75">Workout in progress</p>
+                {activeProgress && activeProgress.total > 0 && (
+                  <span className="text-xs font-bold tabular-nums text-white/75">
+                    {activeProgress.done}/{activeProgress.total} done
+                  </span>
+                )}
+              </div>
+              <h2 className="mt-1.5 truncate text-xl font-black tracking-[-0.035em] text-white">{active.name}</h2>
+              <p className="mt-1 truncate text-xs font-medium text-white/55">{nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"}</p>
+              {activeProgress && activeProgress.total > 0 && (
+                <div className="active-progress-track mt-2.5" aria-hidden="true">
+                  <div className="active-progress-fill" style={{ width: `${activeProgress.percent}%` }} />
+                </div>
+              )}
             </div>
           </div>
-          <span className="rounded-xl bg-[var(--lime)] px-4 py-2 text-sm font-black text-[#11140d] transition group-hover:scale-[1.02]">Resume</span>
+          <span className="shrink-0 rounded-xl bg-[var(--lime)] px-4 py-2 text-sm font-black text-[#11140d] transition group-hover:scale-[1.02]">Resume</span>
         </button>
       )}
 
-      {!active && planned.length > 0 && (
+      {!active && otherPlanned.length > 0 && (
         <section>
           <div className="section-heading">
             <div>
               <p className="eyebrow">Saved for later</p>
               <h2>Planned workouts</h2>
             </div>
-            <Badge variant="outline" className="border-white/10 text-white/60">{planned.length}</Badge>
+            <Badge variant="outline" className="border-white/10 text-white/60">{otherPlanned.length}</Badge>
           </div>
           <div className="space-y-2">
-            {(() => {
-              const todayScheduledId = planned.find((w) => w.date === today)?.id ?? null;
-              return planned.map((workout) => {
+            {otherPlanned.map((workout) => {
                 const exerciseSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
                 const isFuture = !workout.isTemplate && workout.date > today;
                 const isOverdue = !workout.isTemplate && workout.date < today;
                 const timing = isOverdue ? "Overdue" : workout.date === today ? "Today" : formatDate(workout.date);
-                const isPrimaryStart = workout.id === todayScheduledId;
                 return (
                   <article key={workout.id} className="plan-card">
                     <div className="plan-card-main min-w-0 flex-1">
@@ -1575,13 +1655,10 @@ export function TodayView({
                       {!isFuture && (
                         <Button
                           size="sm"
-                          variant={isPrimaryStart ? "default" : "outline"}
-                          data-primary-start={isPrimaryStart ? "true" : undefined}
+                          variant="outline"
                           disabled={committing}
                           onClick={() => isOverdue ? setOverduePrompt(workout) : onStartPlan(workout.id)}
-                          className={isPrimaryStart
-                            ? "plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-                            : "plan-card-start min-h-10 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"}
+                          className="plan-card-start min-h-10 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"
                         ><Play /> Start</Button>
                       )}
                       <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
@@ -1590,8 +1667,7 @@ export function TodayView({
                     </div>
                   </article>
                 );
-              });
-            })()}
+              })}
           </div>
           <AlertDialog open={Boolean(overduePrompt)} onOpenChange={(open) => { if (!open) setOverduePrompt(null); }}>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
