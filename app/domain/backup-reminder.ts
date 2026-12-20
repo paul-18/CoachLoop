@@ -1,9 +1,17 @@
-import type { TrainingState, WorkoutSession } from "./training-types";
+import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
 
 export const BACKUP_REMINDER_DAYS = 14;
 export const BACKUP_SNOOZE_DAYS = 7;
 
 const DAY_MS = 86_400_000;
+
+export function isoToLocalDay(value: string): string {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const parsed = Date.parse(trimmed);
+  if (Number.isFinite(parsed)) return localDate(new Date(parsed));
+  return trimmed.slice(0, 10);
+}
 
 function workoutTimestampMs(timestamp: string | null | undefined): number {
   if (!timestamp) return 0;
@@ -49,7 +57,7 @@ export function backupReminderState(state: TrainingState, today: string): Backup
   if (!Number.isFinite(todayMs)) return null;
 
   if (lastBackupAt) {
-    const backupDay = lastBackupAt.slice(0, 10);
+    const backupDay = isoToLocalDay(lastBackupAt);
     const backupDayMs = Date.parse(`${backupDay}T12:00:00Z`);
     if (!Number.isFinite(backupDayMs)) return null;
     const daysSinceBackup = Math.floor((todayMs - backupDayMs) / DAY_MS);
