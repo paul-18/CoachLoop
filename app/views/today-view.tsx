@@ -4,6 +4,7 @@
 import { useLocalDay } from "../pwa/use-local-day";
 import { QuickLogButtons } from "./quick-log-buttons";
 import { APP_RELEASE } from "../app-release";
+import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 
 import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
 import { workoutDisplayTitle } from "../domain/progress-trends";
@@ -1403,9 +1404,9 @@ export function TodayView({
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
   const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
-  const todayCompleted = todayEntries.filter((w) => !isWorkoutFullySkipped(w));
+  const todayCompleted = sortCompletedWorkoutsNewestFirst(todayEntries);
   const todayCompletedCount = todayCompleted.length;
-  const latestTodayCompleted = todayCompleted.at(-1) ?? null;
+  const latestTodayCompleted = latestCompletedWorkout(todayCompleted);
   const activeProgress = useMemo(() => {
     if (!active) return null;
     if (active.hyrox) {
@@ -1425,11 +1426,9 @@ export function TodayView({
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return localDate(d);
   })();
-  const completedSorted = [...state.workouts]
-    .filter((w) => w.status === "completed" && !isWorkoutFullySkipped(w) && w.date <= today)
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.updatedAt ?? "").localeCompare(a.completedAt ?? a.updatedAt ?? ""));
+  const completedSorted = sortCompletedWorkoutsNewestFirst(state.workouts, today);
   const weekCompletedCount = completedSorted.filter((w) => w.date >= weekStartDate).length;
-  const latestCompleted = completedSorted[0] ?? null;
+  const latestCompleted = latestCompletedWorkout(completedSorted, today);
   const upcomingEvents = state.scheduleContext.events.filter((event) => !event.deletedAt && event.date >= today && event.label.trim()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
   const upcomingRetests = pendingRetests(state.benchmarks ?? [], today).slice(0, 1);
   const visibleEvents = upcomingEvents.slice(0, upcomingRetests.length ? 2 : 3);
@@ -1905,7 +1904,7 @@ export function TodayView({
         </section>
       )}
 
-      {!active && todayEntries.length > 0 && <button type="button" className="today-logged" onClick={onHistory}><span className="truncate">Logged today: {todayEntries.length <= 2 ? todayEntries.map((workout) => workout.name).join(" · ") : `${todayEntries.length} workouts (${todayEntries[0].name} + ${todayEntries.length - 1} more)`}</span><ChevronRight aria-hidden="true" /></button>}
+      {!active && todayCompleted.length > 0 && <button type="button" className="today-logged" onClick={onHistory}><span className="truncate">Logged today: {todayCompleted.length <= 2 ? todayCompleted.map((workout) => workoutDisplayTitle(workout)).join(" · ") : `${todayCompleted.length} workouts (${workoutDisplayTitle(todayCompleted[0])} + ${todayCompleted.length - 1} more)`}</span><ChevronRight aria-hidden="true" /></button>}
 
     </div>
   );

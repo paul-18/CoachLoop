@@ -1,4 +1,4 @@
-import { hasGenuineTraining } from "./completion";
+import { hasGenuineTraining, isWorkoutFullySkipped } from "./completion";
 import { hyroxSegmentElapsed } from "./hyrox";
 import { localDate, timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
 
@@ -270,4 +270,27 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
     workouts: state.workouts.map(w => (w.id === id ? restored : w)),
   };
   return { state: { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null }, restoredPlan: true };
+}
+
+export function sortCompletedWorkoutsNewestFirst(
+  workouts: WorkoutSession[],
+  maxDate?: string,
+): WorkoutSession[] {
+  return [...workouts]
+    .filter((w) => w.status === "completed" && !isWorkoutFullySkipped(w) && (!maxDate || w.date <= maxDate))
+    .sort((a, b) => {
+      const dateCmp = b.date.localeCompare(a.date);
+      if (dateCmp !== 0) return dateCmp;
+      const bTime = timestampMs(b.completedAt ?? b.updatedAt ?? b.createdAt) || 0;
+      const aTime = timestampMs(a.completedAt ?? a.updatedAt ?? a.createdAt) || 0;
+      if (bTime !== aTime) return bTime - aTime;
+      return a.id.localeCompare(b.id);
+    });
+}
+
+export function latestCompletedWorkout(
+  workouts: WorkoutSession[],
+  maxDate?: string,
+): WorkoutSession | null {
+  return sortCompletedWorkoutsNewestFirst(workouts, maxDate)[0] ?? null;
 }
