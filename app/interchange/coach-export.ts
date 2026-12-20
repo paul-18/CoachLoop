@@ -3,7 +3,7 @@ import { normalizedBlockOrder } from "../domain/block-order";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { formatSegmentMeasure, hasSegmentPrescription, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 import { hyroxExport } from "../domain/hyrox";
-import { FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER } from "./fitlog";
+import { fitlogV3Instructions, fitlogV3Reminder } from "./fitlog";
 import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { localDate, timestampMs } from "../domain/training-types";
@@ -280,14 +280,29 @@ const coachRequestText = (options: CoachOptions): string => {
   return options.request?.trim() || "Recommend my next workout based on my recent training, recovery, and goals.";
 };
 
+const requestedBlockCount = (options: CoachOptions): number => {
+  if (options.planKind === "multi_day") return Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
+  if (options.planKind === "templates") return Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
+  return 1;
+};
+
+const profileForBlockCount = (rawProfile: string, blockCount: number): string => {
+  const base = rawProfile.trim() || DEFAULT_COACH_PROFILE;
+  if (blockCount <= 1) return base;
+  return base.replace(
+    /return exactly one importable FITLOG block and nothing else\.?/i,
+    `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
+  );
+};
+
 const coachOutputDirective = (options: CoachOptions): string => {
   if (options.planKind === "multi_day") {
     const count = Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
-    return `Briefly explain the reasoning, then provide exactly ${count} separate importable workouts (each in its own [FITLOG:3]...[/FITLOG] block with sequential YYYY-MM-DD dates ready for Week / multi-day import; override the single-workout rule below and output all ${count} complete blocks) using this format:`;
+    return `Briefly explain the reasoning, then provide exactly ${count} separate importable workouts (each in its own [FITLOG:3]...[/FITLOG] block with sequential YYYY-MM-DD dates ready for Week / multi-day import) using this format:`;
   }
   if (options.planKind === "templates") {
     const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
-    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation${count > 1 ? `; ignore any single-workout rule in the profile and output all ${count} complete blocks` : ""}) using this format:`;
+    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation) using this format:`;
   }
   return "Briefly explain the reasoning, then provide exactly one importable workout using this format:";
 };
@@ -353,19 +368,20 @@ export const buildCoachPrompt = (
     if (!(due && due <= nearHorizonStr) && !(asOfAttempt.date >= recentCutoffStr && asOfAttempt.date <= today)) return [];
     return [`- ${item.name}${asOfAttempt.protocol ? ` (${asOfAttempt.protocol})` : ""}: ${asOfAttempt.result ? `${asOfAttempt.result} on ${asOfAttempt.date}` : "no result"}${due ? `; re-test ${due}` : ""}`];
   });
+  const blockCount = requestedBlockCount(options);
   const opening = options.mode === "new"
     ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.
 
-${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
+${profileForBlockCount(state.coachProfile, blockCount)}`
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
   if (options.planKind === "templates") {
-    const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
+    const count = blockCount;
     const existingTemplates = state.workouts
       .filter((workout) => workout.status === "planned" && workout.isTemplate === true)
       .map((workout) => `- ${workout.name}`);
     const templateOpening = options.mode === "new" || Boolean(state.coachProfile.trim())
-      ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${state.coachProfile.trim() || DEFAULT_COACH_PROFILE}`
+      ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count)}`
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
     const historyBlock = options.includeRecentHistory
       ? `\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout)).join("\n\n") : "No completed workouts recorded in this period."}`
@@ -399,7 +415,7 @@ ${coachRequestText(options)}
 
 ${coachOutputDirective(options)}
 
-${FITLOG_V3_INSTRUCTIONS}`;
+${fitlogV3Instructions(count)}`;
   }
 
   return `${opening}
@@ -449,5 +465,5 @@ ${options.emphasis?.trim() ? `ATHLETE NOTE — FOR THIS BRIEF ONLY\n${options.em
 
 ${coachOutputDirective(options)}
 
-${options.mode === "new" ? FITLOG_V3_INSTRUCTIONS : FITLOG_V3_REMINDER}`;
+${options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}`;
 };

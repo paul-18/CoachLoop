@@ -138,18 +138,33 @@ const parseEffortTarget = (value: string) => {
     : { plannedRpe: "", plannedRir: target };
 };
 
-export const FITLOG_OUTPUT_RULES = [
-  "OUTPUT FORMAT — mandatory for every workout, including corrections:",
-  "Return exactly one complete FITLOG workout inside one fenced plain-text code block: open with ```text and close with ``` on separate lines. Put any explanation outside that code block.",
-  "Put [FITLOG:1] and [/FITLOG] on their own separate lines. Inside them, start with WORKOUT|name|YYYY-MM-DD.",
-  "Put EVERY command on its own actual newline: WORKOUT, EXERCISE, SET, REST, NOTES, CARDIO, TYPE, EFFORT, MOBILITY, MOVE and every other field. Never combine commands into a paragraph. Visual word wrapping is not a newline; do not write literal \\n characters instead.",
-  "Do not use bullets, tables or HTML inside the block. Do not put pipe characters inside names or notes. Preserve blank columns and their pipe separators.",
-  "Before responding, check that every line has exactly one command and its permitted fields. On a correction, return the entire corrected multiline block, not a claim that it was fixed.",
-].join("\n");
+export function fitlogOutputRules(blockCount = 1): string {
+  const count = Math.max(1, Math.round(blockCount));
+  const blockLine = count > 1
+    ? `Return exactly ${count} complete FITLOG workouts, each inside its own fenced plain-text code block: open with \`\`\`text and close with \`\`\` on separate lines. Put any explanation outside those code blocks.`
+    : "Return exactly one complete FITLOG workout inside one fenced plain-text code block: open with ```text and close with ``` on separate lines. Put any explanation outside that code block.";
+  return [
+    "OUTPUT FORMAT — mandatory for every workout, including corrections:",
+    blockLine,
+    "Put [FITLOG:1] and [/FITLOG] on their own separate lines. Inside them, start with WORKOUT|name|YYYY-MM-DD.",
+    "Put EVERY command on its own actual newline: WORKOUT, EXERCISE, SET, REST, NOTES, CARDIO, TYPE, EFFORT, MOBILITY, MOVE and every other field. Never combine commands into a paragraph. Visual word wrapping is not a newline; do not write literal \\n characters instead.",
+    "Do not use bullets, tables or HTML inside the block. Do not put pipe characters inside names or notes. Preserve blank columns and their pipe separators.",
+    "Before responding, check that every line has exactly one command and its permitted fields. On a correction, return the entire corrected multiline block, not a claim that it was fixed.",
+  ].join("\n");
+}
 
-export const FITLOG_V3_INSTRUCTIONS = `${FITLOG_OUTPUT_RULES.replaceAll("FITLOG:1", "FITLOG:3")}
+export const FITLOG_OUTPUT_RULES = fitlogOutputRules(1);
 
-Use FITLOG version 3 for every workout. Blocks appear in performance order. Version 3 keeps every version 1 field meaning and adds labeled activity segments.
+const FITLOG_V3_BODY = `Use FITLOG version 3 for every workout. Blocks appear in performance order. Version 3 keeps every version 1 field meaning and adds labeled activity segments.`;
+
+export function fitlogV3Instructions(blockCount = 1): string {
+  const count = Math.max(1, Math.round(blockCount));
+  const closingLine = count > 1
+    ? `Only include fields relevant to the requested workouts. Wrap each of the ${count} requested workouts in its own FITLOG block, not all of these examples.`
+    : "Only include fields relevant to the requested workout. Wrap the chosen workout in one FITLOG block, not all of these examples.";
+  return `${fitlogOutputRules(count).replaceAll("FITLOG:1", "FITLOG:3")}
+
+${FITLOG_V3_BODY}
 
 Common rules:
 - These are prescriptions, never completed results. Do not invent unspecified loads, distances, times, HR or elevation.
@@ -222,14 +237,21 @@ EFFORT|20 m|90 lb|10 sec
 EFFORT|20 m|90 lb|10 sec
 REST|120
 EFFORT|distance m|load lb or kg|target seconds. One line per effort; leave unused columns blank. Use one load unit throughout the activity. One REST line per activity.
-Only include fields relevant to the requested workout. Wrap the chosen workout in one FITLOG block, not all of these examples.`;
+${closingLine}`;
+}
 
-export const FITLOG_V3_REMINDER = `${FITLOG_OUTPUT_RULES.replaceAll("FITLOG:1", "FITLOG:3")}
+export const FITLOG_V3_INSTRUCTIONS = fitlogV3Instructions(1);
+
+export function fitlogV3Reminder(blockCount = 1): string {
+  return `${fitlogOutputRules(blockCount).replaceAll("FITLOG:1", "FITLOG:3")}
 Keep version 3 fields and separators. Blocks appear in performance order. The examples below describe separate lines, not a semicolon-separated paragraph.
 Strength: EXERCISE|consistent exact name; one SET|whole reps or range|explicit load|RPE 7-8 or RIR 2|optional WARMUP per set; one REST|seconds per exercise (whole-block target, not per-set rest; exceptions in NOTES). Loads: 185 lb total, 40 lb each, 25 lb added, Bodyweight, or blank if unspecified. Minimal lighter warm-ups. The athlete enters actual reps during logging.
 SET reps must be ONLY a positive whole number or increasing range (10 or 8-10). Never write "10 each side", "10/side", seconds or other text in the reps column. For unilateral work, use SET|10|10 lb total|RPE 7 and NOTES|Perform 10 reps per side. Enter actual reps per side when logging. Do not double the numeric target; the app does not automatically double per-side reps in volume calculations.
 Activities: CARDIO|name; TYPE|run/ruck/bike/swim/water_polo/row/walk/hike/circuit/mobility/force/soccer/grappling/yoga/other; exactly one MODE|summary or MODE|segments per activity; optional DURATION|minutes, DISTANCE|km, INTENSITY|description. Mixed run/walk requires an explicit TYPE line, normally TYPE|run. Summary runs: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x. Segmented runs: MODE|segments with REPEAT. Segments: SEGMENT|kind|duration|distance|optional label, kind run/walk/rest/other, duration blank or with unit/clock, distance blank or with m/km, label never | or newlines; the 4-field form still parses. REPEAT|N ... ENDREPEAT, N from 2 to 50, no nesting, at most 100 expanded segments; one iteration is one round, set, or pattern repetition. Circuits: REPEAT rounds with labeled stations, kind rest for rests, blank duration for rep stations, session time in DURATION. AMRAP has no fixed rounds: MODE|summary with DURATION and NOTES, never REPEAT with an invented round count. Swim: REPEAT sets, distances in m. Ruck: RUCKLOAD|weight lb/kg. Repeated drags/carries/sprints: EFFORT|20 m|90 lb|10 sec, one line per effort; blank unused columns; same load unit; one REST|seconds per activity (whole-block target, not per-effort rest). Mobility: MOVE|name|prescription using N x .../side or N x ... sec, never SEGMENT lines. Yoga, grappling, soccer, and water polo are post-session only: MODE|summary with DURATION and NOTES, never SEGMENT lines.
 Omit unspecified targets instead of inventing them. Put short NOTES directly below their exercise/activity, or at workout level before the first block for session coach cues. Targets and coach cues never become actual results until accepted during logging.`;
+}
+
+export const FITLOG_V3_REMINDER = fitlogV3Reminder(1);
 
 export function exampleFitlogV3(date = localDate()) {
   return `[FITLOG:3]
