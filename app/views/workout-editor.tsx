@@ -23,7 +23,7 @@ import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, ef
 
 import { completedSetValues, convertWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance } from "../domain/training-metrics";
 
-import { makeBlankExercise, makeCardio, makeExercise, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
+import { makeBlankExercise, makeCardio, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 
 import { DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
