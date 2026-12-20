@@ -19,7 +19,7 @@ export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export interface CoachDraft {
   date: string;
   mode?: "new" | "continue";
-  energy: string;
+  energy: string | null;
   days: CoachOptions["days"];
   since: string | null;
   sinceAt: string | null;
@@ -91,7 +91,7 @@ export function loadCoachDraft(today = localDate(), storage: StorageLike | null 
       date: today,
       ...(validMode ? { mode: validMode } : {}),
       // Daily readiness fields auto-expire when local calendar day changes.
-      energy: sameDay && typeof parsed.energy === "string" ? parsed.energy : "",
+      energy: sameDay && (parsed.energy === null || typeof parsed.energy === "string") ? parsed.energy : "",
       sleep: sameDay && typeof parsed.sleep === "string" ? parsed.sleep : "",
       soreness: sameDay && typeof parsed.soreness === "string" ? parsed.soreness : "",
       restrictions: sameDay && typeof parsed.restrictions === "string" ? parsed.restrictions : "",
@@ -167,7 +167,7 @@ export function resolveCoachOptionsFromDraft(
     days: overrides.days ?? draft.days,
     since: overrides.since !== undefined ? overrides.since : draft.since,
     sinceAt: overrides.sinceAt !== undefined ? overrides.sinceAt : draft.sinceAt,
-    energy: overrides.energy !== undefined ? overrides.energy : (draft.energy || saved.energy || ""),
+    energy: overrides.energy !== undefined ? overrides.energy : (draft.energy === null ? "" : (draft.energy || saved.energy || "")),
     sleep: overrides.sleep !== undefined ? overrides.sleep : (draft.sleep || saved.sleep || ""),
     soreness: overrides.soreness !== undefined ? overrides.soreness : (draft.soreness || saved.soreness || ""),
     restrictions: overrides.restrictions !== undefined ? overrides.restrictions : (draft.restrictions || saved.restrictions || ""),

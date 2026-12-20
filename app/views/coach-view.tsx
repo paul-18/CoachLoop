@@ -84,10 +84,15 @@ export function CoachView({
     }
     toast.success("Draft cleared — equipment, profile, goals and history kept");
   };
-  const quickEnergy = activeDraft.energy;
-  const setQuickEnergy = (energy: string) => setDraft((current) => ({ ...current, energy }));
   const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
   const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
+  const resolvedQuick = resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
+    planKind: "single",
+    days: quickDays,
+    emphasis: activeDraft.emphasis.trim(),
+  });
+  const quickEnergy = resolvedQuick.energy;
+  const setQuickEnergy = (energy: string | null) => setDraft((current) => ({ ...current, energy }));
   const quickNote = activeDraft.emphasis;
   const setQuickNote = (emphasis: string) => setDraft((current) => ({ ...current, emphasis }));
   useEffect(() => {
@@ -141,7 +146,7 @@ export function CoachView({
                 <button
                   type="button"
                   aria-pressed={quickEnergy === ""}
-                  onClick={() => setQuickEnergy("")}
+                  onClick={() => setQuickEnergy(null)}
                   className={`min-h-11 rounded-full border px-3 text-xs font-bold ${quickEnergy === "" ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/10 bg-black/25 text-white/75"}`}
                 >
                   Unspecified
@@ -161,7 +166,7 @@ export function CoachView({
                   key={e}
                   type="button"
                   aria-pressed={quickEnergy === e}
-                  onClick={() => setQuickEnergy(quickEnergy === e ? "" : e)}
+                  onClick={() => setQuickEnergy(quickEnergy === e ? null : e)}
                   className={`min-h-11 min-w-11 rounded-xl border text-xs font-bold tabular-nums ${quickEnergy === e ? "border-[var(--lime)]/40 bg-[var(--lime)] text-[#11140d]" : "border-white/10 bg-black/25 text-white/80 hover:bg-white/8"}`}
                 >
                   {e}

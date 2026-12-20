@@ -690,7 +690,7 @@ export function CoachDialog({
           days: nextResolved.days,
           since: nextResolved.since ?? null,
           sinceAt: nextResolved.sinceAt ?? null,
-          energy: nextResolved.energy,
+          energy: nextResolved.energy === "" && (currentDraft.energy === null || currentResolved.energy !== "") ? null : nextResolved.energy,
           sleep: nextResolved.sleep,
           soreness: nextResolved.soreness,
           restrictions: nextResolved.restrictions,
