@@ -1802,7 +1802,9 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 }
 
 /* [V152-1: TODAY-STATE] */
+.plan-card.today-hero-card,
 .today-hero-card {
+  display: block;
   border: 1px solid rgba(var(--theme-accent-rgb), .32);
   border-radius: 22px;
   background: linear-gradient(155deg, rgba(var(--theme-accent-rgb), .12), rgba(22, 24, 20, .96) 68%);

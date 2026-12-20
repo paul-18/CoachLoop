@@ -1503,7 +1503,7 @@ export function TodayView({
         const exerciseSets = todayScheduled.exercises.reduce((sum, item) => sum + item.sets.length, 0);
         const blockNames = [...todayScheduled.exercises.map((e) => e.name), ...todayScheduled.cardio.map((c) => c.name)].slice(0, 3);
         return (
-          <section className="today-hero-card" data-v152="today-hero" aria-label="Scheduled workout for today">
+          <section className="plan-card today-hero-card" data-v152="today-hero" aria-label="Scheduled workout for today">
             <div className="flex items-center justify-between gap-2">
               <span className="rounded-full bg-[var(--lime)]/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--lime)]">
                 Scheduled today
@@ -1669,6 +1669,11 @@ export function TodayView({
                 );
               })}
           </div>
+        </section>
+      )}
+
+      {!active && planned.length > 0 && (
+        <>
           <AlertDialog open={Boolean(overduePrompt)} onOpenChange={(open) => { if (!open) setOverduePrompt(null); }}>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
               <AlertDialogHeader>
@@ -1700,7 +1705,7 @@ export function TodayView({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </section>
+        </>
       )}
 
       {active ? <div className="active-secondary-actions"><button type="button" onClick={onImport}>Import a plan</button><button type="button" onClick={onCoach}>Ask your AI chat</button></div> : !welcomePending(state) && <section className="action-grid">
