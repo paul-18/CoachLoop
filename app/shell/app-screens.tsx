@@ -153,10 +153,10 @@ export function AppScreens({ model }: { model: ShellModel }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let blurTimer: ReturnType<typeof setTimeout> | undefined;
     let lastVvTop = window.visualViewport?.offsetTop ?? 0;
+    const hasFocusedField = () => Boolean(document.activeElement?.matches("input, textarea, select, [contenteditable='true']"));
     const syncKeyboardState = () => {
       const vv = window.visualViewport;
-      const focusedField = Boolean(document.activeElement?.matches("input, textarea, select, [contenteditable='true']"));
-      const keyboardUp = Boolean(focusedField && vv && window.innerHeight > 0 && vv.height < window.innerHeight * 0.76);
+      const keyboardUp = Boolean(hasFocusedField() && vv && window.innerHeight > 0 && vv.height < window.innerHeight * 0.76);
       if (keyboardUp) document.documentElement.dataset.keyboardOpen = "true";
       else delete document.documentElement.dataset.keyboardOpen;
     };
@@ -166,9 +166,11 @@ export function AppScreens({ model }: { model: ShellModel }) {
     };
     const reanchorFixedChrome = () => {
       syncKeyboardState();
+      if (hasFocusedField()) return;
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
       raf1 = requestAnimationFrame(() => {
+        if (hasFocusedField()) return;
         const nodes = document.querySelectorAll<HTMLElement>(".mobile-nav, .workout-header, .rest-timer, .hyrox-controls");
         nodes.forEach((node) => { node.style.transform = "translate3d(0, 0.5px, 0)"; });
         if (nodes[0]) void nodes[0].offsetHeight;
@@ -181,24 +183,22 @@ export function AppScreens({ model }: { model: ShellModel }) {
       const top = window.visualViewport?.offsetTop ?? 0;
       if (top === 0 && lastVvTop === 0) return;
       lastVvTop = top;
-      reanchorFixedChrome();
+      if (!hasFocusedField()) reanchorFixedChrome();
     };
     const onFocusIn = () => {
       clearTimeout(blurTimer);
-      syncKeyboardState();
       clearTimeout(timer);
-      timer = setTimeout(reanchorFixedChrome, 150);
+      syncKeyboardState();
     };
     const onFocusOut = () => {
       clearTimeout(blurTimer);
       blurTimer = setTimeout(() => {
         syncKeyboardState();
-        reanchorFixedChrome();
+        if (!hasFocusedField()) reanchorFixedChrome();
       }, 20);
       clearTimeout(timer);
       timer = setTimeout(() => {
-        window.scrollBy(0, 0);
-        reanchorFixedChrome();
+        if (!hasFocusedField()) reanchorFixedChrome();
       }, 120);
     };
     const onVisibility = () => {

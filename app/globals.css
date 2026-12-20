@@ -425,6 +425,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .exercise-options-row { display: grid; grid-template-columns: minmax(0,1fr) 68px; gap: 10px; margin-top: 12px; max-width: 310px; }
 .exercise-options-row [data-slot="native-select-wrapper"] { width: 100%; }
 .activity-basics > *, .activity-option-grid > *, .set-input { min-width: 0; }
+.set-input { position: relative; }
 .field-label [data-slot="native-select-wrapper"], .activity-editor [data-slot="native-select-wrapper"] { width: 100%; min-width: 0; }
 .log-notes { color: #a3aa99; font-size: .78rem; }
 .log-notes > summary, .activity-details > summary, .routine-editor > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
