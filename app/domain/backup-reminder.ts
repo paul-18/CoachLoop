@@ -1,4 +1,4 @@
-import type { TrainingState } from "./training-types";
+import type { TrainingState, WorkoutSession } from "./training-types";
 
 export const BACKUP_REMINDER_DAYS = 14;
 export const BACKUP_SNOOZE_DAYS = 7;
@@ -9,6 +9,26 @@ function workoutTimestampMs(timestamp: string | null | undefined): number {
   if (!timestamp) return 0;
   const parsed = Date.parse(timestamp);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function workoutLatestBackupTimestampMs(
+  workout: Pick<WorkoutSession, "updatedAt" | "completedAt" | "createdAt">,
+): number {
+  return Math.max(
+    workoutTimestampMs(workout.updatedAt),
+    workoutTimestampMs(workout.completedAt),
+    workoutTimestampMs(workout.createdAt),
+  );
+}
+
+export function sessionsChangedSinceBackup(state: TrainingState): number {
+  const lastBackupAt = state.settings.lastBackupAt;
+  const lastBackupMs = workoutTimestampMs(lastBackupAt);
+  return state.workouts.filter((workout) => {
+    if (workout.status !== "completed") return false;
+    if (!lastBackupAt) return true;
+    return workoutLatestBackupTimestampMs(workout) > lastBackupMs;
+  }).length;
 }
 
 export type BackupReminderInfo = {
@@ -22,11 +42,7 @@ export function backupReminderState(state: TrainingState, today: string): Backup
   if (!completed.length) return null;
 
   const lastBackupAt = state.settings.lastBackupAt;
-  const lastBackupMs = workoutTimestampMs(lastBackupAt);
-  const sessionsSinceBackup = completed.filter((workout) => {
-    if (!lastBackupAt) return true;
-    return workoutTimestampMs(workout.completedAt ?? workout.updatedAt ?? workout.createdAt) > lastBackupMs;
-  }).length;
+  const sessionsSinceBackup = sessionsChangedSinceBackup(state);
   if (sessionsSinceBackup === 0) return null;
 
   const todayMs = Date.parse(`${today}T12:00:00Z`);
