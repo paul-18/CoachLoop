@@ -62,9 +62,11 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
               ? { ...current, bodyweightEntries: result.entries }
               : current;
           });
-          if (keptNewer) {
-            toast.info(`Kept the newer bodyweight entry for ${formatDate(entry.date)}`);
-          }
+          queueMicrotask(() => {
+            if (keptNewer) {
+              toast.info(`Kept the newer bodyweight entry for ${formatDate(entry.date)}`);
+            }
+          });
         },
       },
     });
