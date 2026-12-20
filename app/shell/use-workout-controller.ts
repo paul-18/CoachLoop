@@ -10,7 +10,7 @@ import { formatDate, type MainView } from "../views/shared";
 import { hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
 import { trainingWeekStreak } from "../domain/training-streak";
-import type { SessionReceiptSummary } from "../views/session-receipt";
+import { resolveSessionReceipt, type SessionReceiptSummary } from "../views/session-receipt";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 import type { LeaveTodayInfo } from "./use-shell-navigation";
 
@@ -463,7 +463,8 @@ export function useWorkoutController(
       if (finishingRef.current) return false;
       finishingRef.current = true;
       try {
-        await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
+        const next = await commitState(current => ({ ...current, workouts: current.workouts.map(item => item.id === candidate.id ? { ...candidate, updatedAt: new Date().toISOString() } : item) }));
+        setLastSessionReceipt((prev) => resolveSessionReceipt(prev, next));
         editedWorkoutSnapshotRef.current = null;
         leaveEditor();
         toast.success("History edit saved");

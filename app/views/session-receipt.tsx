@@ -5,15 +5,33 @@ import { Button } from "@/components/ui/button";
 import { formatMeasure, performedDistance, performedDuration } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
+import { trainingWeekStreak } from "../domain/training-streak";
+import { workoutPersonalRecords } from "../domain/personal-records";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import { formatDate } from "./shared";
-import type { Unit, WorkoutSession } from "../domain/training-types";
+import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
 
 export interface SessionReceiptSummary {
   workout: WorkoutSession;
   unit: Unit;
   prCount: number;
   streakWeeks: number;
+}
+
+export function resolveSessionReceipt(
+  receipt: SessionReceiptSummary | null,
+  state: TrainingState,
+  today = localDate(),
+): SessionReceiptSummary | null {
+  if (!receipt) return null;
+  const live = state.workouts.find((w) => w.id === receipt.workout.id && w.status === "completed");
+  if (!live) return null;
+  return {
+    workout: live,
+    unit: state.settings.defaultUnit,
+    prCount: workoutPersonalRecords(state, live).size,
+    streakWeeks: trainingWeekStreak(state, today).weeks,
+  };
 }
 
 /**
