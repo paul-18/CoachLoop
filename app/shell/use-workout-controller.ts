@@ -113,7 +113,7 @@ export function useWorkoutController(
     if (workout.source === "fitlog") setLastImportId(workout.id);
   };
 
-  const startPlannedWorkout = (id: string) => {
+  const startPlannedWorkout = (id: string, options?: { preserveDate?: boolean }) => {
     const workout = liveStateRef.current.workouts.find((item) => item.id === id && item.status === "planned");
     if (!workout) return;
     if (workout.isTemplate) {
@@ -125,7 +125,7 @@ export function useWorkoutController(
       void startWorkout(copy).catch(saveFailure);
       return;
     }
-    const preserveDate = workout.date < localDate();
+    const preserveDate = options?.preserveDate ?? (workout.date < localDate());
     void startWorkout(workout, preserveDate ? { preserveDate: true } : undefined).catch(saveFailure);
   };
 

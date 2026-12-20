@@ -1125,20 +1125,40 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
   </section>;
 }
 
-function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onQueueTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onQueueTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
+function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onSaveTemplate, onQueueTemplate, onDeletePlan }: { workout: WorkoutSession | undefined; active: boolean; onClose: () => void; onStart: (id: string, options?: { preserveDate?: boolean }) => void; onReschedule: (id: string, date: string) => void; onSaveTemplate?: (id: string) => void; onQueueTemplate?: (id: string) => void; onDeletePlan?: (workout: WorkoutSession) => void }) {
+  const today = useLocalDay();
   const [date, setDate] = useState(workout?.date ?? "");
   const [confirmTemplateOpen, setConfirmTemplateOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setDate(workout?.date ?? ""); }, [workout?.id, workout?.date]);
   const supersets = useMemo(() => workout ? supersetLabels(workout) : new Map<string, string>(), [workout]);
+  const isFuture = Boolean(workout && !workout.isTemplate && workout.date > today);
+  const isOverdue = Boolean(workout && !workout.isTemplate && workout.date < today);
   return <><Dialog open={Boolean(workout)} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }} className="plan-preview-dialog border-white/10 bg-[#151713] text-white">
     <DialogHeader><DialogTitle ref={titleRef} tabIndex={-1} className="pr-10 text-left break-words">{workout?.name}</DialogTitle><DialogDescription className="text-left text-white/60">{workout?.isTemplate ? "Saved workout template · Starting this template opens a fresh session and keeps the template in your library." : `Saved plan · ${workout ? formatDate(workout.date) : ""}. Previewing does not start or log anything.`}</DialogDescription></DialogHeader>
-    {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
+    {workout && !workout.isTemplate && <div className="flex min-w-0 flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-xs font-bold text-white/60">Planned date<Input ref={dateInputRef} type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 min-w-0 w-full border-white/10 bg-black/20 text-base" /></label>{date !== workout.date && <Button type="button" variant="outline" disabled={!date} onClick={() => onReschedule(workout.id, date)} className="border-white/10 bg-transparent text-white">Save date</Button>}</div>}
     {workout?.coachNotes && <p className="coach-cue"><strong>Session coach cue</strong>{workout.coachNotes}</p>}
     <div className="plan-preview-body">{workout?.hyrox ? <section className="plan-preview-block"><h3>HYROX simulation</h3><p className="text-sm text-white/65">{workout.hyrox.segments.length} segments</p><ol>{workout.hyrox.segments.map((segment, index) => <li key={segment.id}><span>{index + 1}</span><strong>{segment.name}{segment.distanceM ? ` · ${segment.distanceM} m` : ""}{segment.reps ? ` · ${segment.reps} reps` : ""}</strong></li>)}</ol></section> : null}{workout && orderedWorkoutBlocks(workout).map((block) => block.type === "exercise" ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} /> : <section key={block.activity.id} className="plan-preview-block"><h3>{block.activity.name}</h3><p className="text-sm text-white/65">{[block.activity.activityType, block.activity.plannedDurationMin !== null ? `${formatMeasure(block.activity.plannedDurationMin)} min` : "", block.activity.plannedDistanceKm !== null ? `${formatMeasure(block.activity.plannedDistanceKm)} km` : "", block.activity.ruckLoad !== null ? `${block.activity.ruckLoad} ${block.activity.ruckLoadUnit} pack` : "", block.activity.efforts?.length ? `${block.activity.efforts.length} efforts` : "", block.activity.intensity].filter(Boolean).join(" · ")}</p>
       {block.activity.intervals && (block.activity.activityType === "run" ? <RunPlan text={block.activity.intervals} /> : <p>{block.activity.intervals}</p>)}{block.activity.mobilityMoves.map((move) => <p key={move.id}>{move.name} · {move.prescription}</p>)}{block.activity.coachNotes && <CoachCue text={block.activity.coachNotes} />}{block.activity.notes && <p>{block.activity.notes}</p>}
     </section>)}{workout?.notes && <p className="text-sm text-white/65">{workout.notes}</p>}</div>
-    <div className="plan-preview-actions"><Button variant="outline" onClick={onClose}>Close</Button>{workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}{workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => setConfirmTemplateOpen(true)}><Save /> Save as template</Button>}{workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}<Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button></div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
+    <div className="plan-preview-actions">
+      <Button variant="outline" onClick={onClose}>{isFuture && workout ? `Keep scheduled for ${formatDate(workout.date)}` : "Close"}</Button>
+      {isFuture && workout && <Button type="button" variant="outline" onClick={() => { if (date !== workout.date && date) onReschedule(workout.id, date); else dateInputRef.current?.focus(); }}>Reschedule</Button>}
+      {workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 /> Delete</Button>}
+      {workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" onClick={() => setConfirmTemplateOpen(true)}><Save /> Save as template</Button>}
+      {workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus /> Queue for Today</Button>}
+      {isFuture && workout ? (
+        <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Start today</Button>
+      ) : isOverdue && workout ? (
+        <>
+          <Button variant="outline" disabled={active} onClick={() => { onClose(); onStart(workout.id, { preserveDate: true }); }}><Play /> Log for {formatDate(workout.date)}</Button>
+          <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { onClose(); onStart(workout.id, { preserveDate: false }); }}><Play /> Perform today</Button>
+        </>
+      ) : (
+        <Button disabled={active} className="bg-[var(--lime)] text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button>
+      )}
+    </div>{active && <p className="text-sm text-white/60">Finish your current workout before starting another.</p>}
   </DialogContent></Dialog>
   <AlertDialog open={confirmTemplateOpen} onOpenChange={setConfirmTemplateOpen}>
     <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
@@ -1316,7 +1336,7 @@ export function TodayView({
   onImportTemplates?: () => void;
   onCoach: () => void;
   onResume: () => void;
-  onStartPlan: (id: string) => void;
+  onStartPlan: (id: string, options?: { preserveDate?: boolean }) => void;
   onSaveTemplate?: (id: string) => void;
   onQueueTemplate?: (id: string) => void;
   onUpdateSplitRotation?: (templateIds: string[], lastCompletedTemplateId?: string | null) => void;
@@ -1346,6 +1366,7 @@ export function TodayView({
   const [splitDialogOpen, setSplitDialogOpen] = useState(false);
   const [pendingTemplateDelete, setPendingTemplateDelete] = useState<{ id: string; name: string } | null>(null);
   const [pendingPlanDelete, setPendingPlanDelete] = useState<{ id: string; name: string } | null>(null);
+  const [overduePrompt, setOverduePrompt] = useState<WorkoutSession | null>(null);
   useEffect(() => {
     if (!existingWorkoutRequest || !state.workouts.some(workout => workout.id === existingWorkoutRequest && workout.status === "planned")) return;
     setPreviewId(existingWorkoutRequest);
@@ -1533,7 +1554,9 @@ export function TodayView({
               const todayScheduledId = planned.find((w) => w.date === today)?.id ?? null;
               return planned.map((workout) => {
                 const exerciseSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-                const timing = workout.date < today ? "Overdue" : workout.date === today ? "Today" : formatDate(workout.date);
+                const isFuture = !workout.isTemplate && workout.date > today;
+                const isOverdue = !workout.isTemplate && workout.date < today;
+                const timing = isOverdue ? "Overdue" : workout.date === today ? "Today" : formatDate(workout.date);
                 const isPrimaryStart = workout.id === todayScheduledId;
                 return (
                   <article key={workout.id} className="plan-card">
@@ -1548,16 +1571,18 @@ export function TodayView({
                       <p className="mt-1 text-xs text-white/70">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
                     </div>
                     <div className="plan-card-actions">
-                      <Button
-                        size="sm"
-                        variant={isPrimaryStart ? "default" : "outline"}
-                        data-primary-start={isPrimaryStart ? "true" : undefined}
-                        disabled={committing}
-                        onClick={() => onStartPlan(workout.id)}
-                        className={isPrimaryStart
-                          ? "plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-                          : "plan-card-start min-h-10 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"}
-                      ><Play /> Start</Button>
+                      {!isFuture && (
+                        <Button
+                          size="sm"
+                          variant={isPrimaryStart ? "default" : "outline"}
+                          data-primary-start={isPrimaryStart ? "true" : undefined}
+                          disabled={committing}
+                          onClick={() => isOverdue ? setOverduePrompt(workout) : onStartPlan(workout.id)}
+                          className={isPrimaryStart
+                            ? "plan-card-start min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
+                            : "plan-card-start min-h-10 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"}
+                        ><Play /> Start</Button>
+                      )}
                       <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
                       <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-10 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
                       {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-10 min-w-10 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
@@ -1567,6 +1592,25 @@ export function TodayView({
               });
             })()}
           </div>
+          <AlertDialog open={Boolean(overduePrompt)} onOpenChange={(open) => { if (!open) setOverduePrompt(null); }}>
+            <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Start overdue workout “{overduePrompt?.name}”?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/60">
+                  Choose whether to log it for its original planned date ({overduePrompt ? formatDate(overduePrompt.date) : ""}) or perform it today.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-wrap gap-2">
+                <AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel>
+                <Button type="button" variant="outline" onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: true }); setOverduePrompt(null); }} className="border-white/15 bg-white/[0.03] text-white">
+                  Log for {overduePrompt ? formatDate(overduePrompt.date) : ""}
+                </Button>
+                <AlertDialogAction onClick={() => { if (overduePrompt) onStartPlan(overduePrompt.id, { preserveDate: false }); setOverduePrompt(null); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+                  Perform today
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <AlertDialog open={Boolean(pendingPlanDelete)} onOpenChange={(open) => { if (!open) setPendingPlanDelete(null); }}>
             <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
               <AlertDialogHeader>
