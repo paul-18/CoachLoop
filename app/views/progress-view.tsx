@@ -29,7 +29,7 @@ import { strengthComparisons, strengthProfile } from "../domain/strength-profile
 import { exerciseHistoryFor } from "../domain/exercise-history";
 
 import { DEFAULT_PROGRESS_SECTIONS, PROGRESS_SECTION_OPTIONS, type ProgressSection } from "../domain/display-preferences";
-import { weeklyCards } from "../domain/weekly-cards";
+import { weeklyCards, weeklyLoggedLabels } from "../domain/weekly-cards";
 import { bodyweightTrendSeries } from "../domain/progress-trends";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
 import { localDate, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
@@ -156,7 +156,13 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   const colors = { strength: "var(--lime)", run: "#7cbad9", ruck: "#bdd879", water_polo: "#6bcbd0", circuit: "#d0a9d9", hyrox: "#ffba66" };
   const cards = weeklyCards(state).map(card => ({ ...card, icon: icons[card.id as keyof typeof icons] ?? Activity, color: colors[card.id as keyof typeof colors] ?? "var(--lime)" }));
   const visibleCards = cards.filter(card => !card.empty);
-  return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{!cards.length ? <p className="text-sm text-white/60">No cards selected. Use Modify Progress below to choose what to show.</p> : visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
+  const loggedLabels = visibleCards.length === 0 && cards.length > 0 ? weeklyLoggedLabels(state) : [];
+  const emptyMessage = !cards.length
+    ? "No cards selected. Use Modify Progress below to choose what to show."
+    : loggedLabels.length > 0
+      ? `You trained in the last 7 days. No results match your selected cards (${loggedLabels.join(", ")}). Use Modify Progress below to turn matching cards on.`
+      : "Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.";
+  return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">{emptyMessage}</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 
 export type ProgressTabId = "all" | "weekly" | "strength" | "body" | "calendar";

@@ -39,11 +39,41 @@ export function weeklyCards(state: TrainingState) {
     const distanceTypes: WeeklyCard[] = ["run", "ruck", "swim", "bike", "row", "walk", "hike"];
     const flagDistance = special ? special.distanceIncomplete : totals.distanceIncomplete;
     const flagMinutes = special ? special.minutesIncomplete : totals.minutesIncomplete;
-    const value = flagDistance && distanceTypes.includes(id) ? "Not fully recorded" : distanceTypes.includes(id) ? `${Number(distance.toFixed(2))} km` : id === "circuit" || id === "force" ? `${sessions}` : flagMinutes ? "Not fully recorded" : `${Math.round(minutes)} min`;
+    const noRecordedDistance = distanceTypes.includes(id) && !flagDistance && distance <= 0;
+    const value = flagDistance && distanceTypes.includes(id)
+      ? "Not fully recorded"
+      : distanceTypes.includes(id)
+        ? (distance > 0 ? `${Number(distance.toFixed(2))} km` : minutes > 0 ? `${Math.round(minutes)} min` : "—")
+        : id === "circuit" || id === "force"
+          ? `${sessions}`
+          : flagMinutes
+            ? "Not fully recorded"
+            : `${Math.round(minutes)} min`;
     const load = id === "ruck" && breakdown.rucks.loadDistance ? ` · ${Math.round(breakdown.rucks.loadDistance)} ${state.settings.defaultUnit}·km` : "";
-    const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : distanceTypes.includes(id) || id === "circuit" || id === "force" ? (minutes > 0 ? ` · ${Math.round(minutes)} min` : "") : "";
+    const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : (distanceTypes.includes(id) || id === "circuit" || id === "force") && !noRecordedDistance ? (minutes > 0 ? ` · ${Math.round(minutes)} min` : "") : "";
     const distText = flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${Number(distance.toFixed(2))} km` : "";
     const detail = `${sessions} session${sessions === 1 ? "" : "s"}${duration}${distText}${load}`;
     return { id, title, value, detail, dates, empty: sessions === 0 };
   });
+}
+
+export function weeklyLoggedLabels(state: TrainingState, today = localDate()): string[] {
+  const labels = new Set<string>();
+  for (const workout of state.workouts) {
+    if (workout.status !== "completed" || !dateInWindow(workout.date, 7, today)) continue;
+    if (workout.hyrox && workout.hyrox.segments.some((s) => s.splitMs !== null)) labels.add("HYROX");
+    for (const ex of workout.exercises) {
+      if (ex.sets.some((s) => s.completed && !s.skipped && !s.warmup)) {
+        labels.add("Strength");
+        break;
+      }
+    }
+    for (const c of workout.cardio) {
+      if (c.completed && !c.skipped) {
+        const option = WEEKLY_CARD_OPTIONS.find((o) => o.id === c.activityType);
+        labels.add(option ? option.label : c.activityType.replace(/_/g, " "));
+      }
+    }
+  }
+  return [...labels];
 }
