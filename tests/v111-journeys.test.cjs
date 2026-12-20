@@ -18,7 +18,7 @@ const seg = (id, kind, plannedDurationSec, extra = {}) => ({
 
 async function setup(dom, state, workout) {
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const storage = require('../app/persistence/training-storage.ts');
   const { prepareLoadedState } = require('../app/persistence/migrations.ts');
   state.workouts = [workout]; state.activeWorkoutId = workout.id;
@@ -34,7 +34,7 @@ async function setup(dom, state, workout) {
 // Reload without re-saving: proves a value survived a fresh app start from storage.
 async function reopen() {
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const root = createRoot(document.getElementById('root'));
   root.render(React.createElement(App));
   await until(() => document.querySelector('.active-workout-card'), 'active workout is available after reload');

@@ -31,6 +31,7 @@ REST|120
 
   // P0: Import dialog must unmount immediately on Start
   await expect(dialog).toBeHidden();
+  await expect(page.locator(".workout-header-title h1")).toBeVisible();
 
   // Compact labeled back button gives workout title generous room (>= 120px) on iPhone 17
   const titleMetrics = await page.evaluate(() => {

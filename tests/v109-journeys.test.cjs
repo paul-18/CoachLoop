@@ -8,7 +8,7 @@ const seg = (id, kind, plannedDurationSec, extra = {}) => ({
 
 async function setup(dom, state, workout) {
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const storage = require('../app/persistence/training-storage.ts');
   const { prepareLoadedState } = require('../app/persistence/migrations.ts');
   state.workouts = [workout]; state.activeWorkoutId = workout.id;

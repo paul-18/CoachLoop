@@ -8,7 +8,7 @@ const seg = (id, kind, plannedDurationSec, extra = {}) => ({
 
 async function setup(dom, state, workout) {
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const storage = require('../app/persistence/training-storage.ts');
   const { prepareLoadedState } = require('../app/persistence/migrations.ts');
   state.workouts = [workout]; state.activeWorkoutId = workout.id;
@@ -304,7 +304,7 @@ test('v108: move up/down reorders a mixed workout through blockOrder and persist
   const dom = environment();
   const { defaultState, makeWorkout, makeCardio, makeExercise } = require('../app/domain/training-types.ts');
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const storage = require('../app/persistence/training-storage.ts');
   const { prepareLoadedState } = require('../app/persistence/migrations.ts');
   const state = defaultState(), workout = makeWorkout('lb', 60, 'Move QC');
@@ -391,7 +391,7 @@ test('v108: label edit renders in cards and preview, pipe labels are rejected wi
 test('v108: import preview lists parts and collapses repeat groups', async () => {
   const dom = environment();
   const React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
+  const App = (await import('../app/workout-app.tsx')).default;
   const storage = require('../app/persistence/training-storage.ts');
   const { defaultState } = require('../app/domain/training-types.ts');
   await storage.saveTrainingState(defaultState());
