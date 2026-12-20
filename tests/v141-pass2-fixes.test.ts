@@ -27,7 +27,8 @@ test("v149 Pass 2: buildCoachPrompt template mode avoids contradicting single-wo
     request: "",
   });
   assert.doesNotMatch(prompt, /override the single-workout rule below/);
-  assert.match(prompt, /ignore any single-workout rule in the profile/);
+  assert.doesNotMatch(prompt, /ignore any single-workout rule in the profile/);
+  assert.match(prompt, /Return exactly 3 complete FITLOG workouts/);
 });
 
 test("v149 Pass 2: moveSegmentBlock reorders repeat group past standalone loose segment", () => {

@@ -226,8 +226,8 @@ test('v108: post-session yoga card has visible notes and labeled Done and no ste
     assert.equal(card.querySelector('button')?.textContent.includes('Add intervals'), false, 'no Add intervals for post-session types');
     const notes = [...card.querySelectorAll('label')].find(l => l.textContent.trim().startsWith('What I did'));
     assert.ok(notes, 'notes field visible on the card, not behind a disclosure');
-    assert.ok(button('Done: Yoga 30 min'), 'labeled Done for post-session yoga');
-    button('Done: Yoga 30 min').click();
+    assert.ok(button('Mark activity complete: Yoga 30 min'), 'labeled Mark activity complete for post-session yoga');
+    button('Mark activity complete: Yoga 30 min').click();
     await until(async () => (await storedActivity(storage, 0)).completed === true, 'yoga completes');
     await openActivity(dom, 'BJJ class');
     assert.ok(document.querySelector('.activity-stepper'), 'segments-exist rule: grappling with segments shows the stepper');
@@ -256,8 +256,8 @@ test('v108: mobility session card lists moves read-only with visible notes and l
     assert.equal(card.querySelector('.activity-stepper'), null, 'no stepper, no pose cards in v108');
     const notes = [...card.querySelectorAll('label')].find(l => l.textContent.trim().startsWith('Your notes'));
     assert.ok(notes, 'notes visible on the mobility card');
-    assert.ok(button('Done: Morning mobility 10 min'), 'labeled Done for mobility');
-    button('Done: Morning mobility 10 min').click();
+    assert.ok(button('Mark activity complete: Morning mobility 10 min'), 'labeled Mark activity complete for mobility');
+    button('Mark activity complete: Morning mobility 10 min').click();
     await until(async () => (await storedActivity(storage)).completed === true, 'mobility completes');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
@@ -360,8 +360,8 @@ test('v108: summary run keeps tap parity — one labeled Done completes it', asy
   try {
     await openActivity(dom, 'Easy run');
     assert.equal(document.querySelector('.activity-stepper'), null, 'no stepper forced on a summary run');
-    assert.ok(button('Done: Easy run 30 min'), 'labeled Done for summary run');
-    button('Done: Easy run 30 min').click();
+    assert.ok(button('Mark activity complete: Easy run 30 min'), 'labeled Mark activity complete for summary run');
+    button('Mark activity complete: Easy run 30 min').click();
     await until(async () => (await storedActivity(storage)).completed === true, 'one tap completes');
     assert.equal((await storedActivity(storage)).completedAsPlanned, true);
   } finally { root.unmount(); await wait(30); dom.window.close(); }

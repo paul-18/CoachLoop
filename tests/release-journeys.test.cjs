@@ -195,7 +195,7 @@ test('merged-session UI finishes first, resumes second after remount, discards i
     const shell = document.querySelector('.workout-shell');
     assert.equal(shell.style.getPropertyValue('--live-header-height'), '', 'measurement does not freeze responsive header sizing');
     assert.notEqual(shell.style.getPropertyValue('--measured-header-height'), '', 'content offset is measured independently');
-    [...document.querySelectorAll('.workout-header button')].find(button => button.textContent === 'Done').click();
+    [...document.querySelectorAll('.workout-header button')].find(button => button.textContent === 'Review workout').click();
     await until(() => document.querySelector('[role="alertdialog"]'), 'finish review opens');
     [...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent === 'Finish workout').click();
     await until(() => !document.querySelector('.workout-header'), 'first workout closes');

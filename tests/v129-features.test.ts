@@ -192,6 +192,7 @@ test("v129: quiet 14-day backup reminder respects threshold, new sessions, and 7
   const completedOld = makeWorkout("lb", 90, "Old session");
   completedOld.status = "completed";
   completedOld.date = "2026-11-10";
+  completedOld.createdAt = "2026-11-10T11:00:00.000Z";
   completedOld.completedAt = "2026-11-10T12:00:00.000Z";
   completedOld.updatedAt = "2026-11-10T12:00:00.000Z";
   base.workouts = [completedOld];

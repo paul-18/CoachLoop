@@ -266,7 +266,7 @@ test('v111: routine segment-free circuit rounds counter increments, decrements, 
   try {
     await openActivity(dom, 'Garage circuit');
     assert.equal(document.querySelector('.routine-rounds-count').textContent, '1 round done', 'count persists across reload');
-    button('Done: Garage circuit').click();
+    button('Mark activity complete: Garage circuit').click();
     await until(async () => (await storedActivity(storage)).completed === true, 'routine activity completes');
     assert.equal((await storedActivity(storage)).roundsDone, 1, 'completing keeps the rounds count');
   } finally { root2.unmount(); await wait(30); dom.window.close(); }

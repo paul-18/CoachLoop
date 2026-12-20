@@ -221,7 +221,7 @@ test('v113: AMRAP exercise rows, compact Minutes + Options row, single-exercise 
     assert.ok(document.querySelector('.activity-basics-row > .activity-basics') && document.querySelector('.activity-basics-row > .activity-details'), 'Minutes and Options share .activity-basics-row');
 
     // Completing Garage AMRAP automatically opens the next incomplete activity (Thoracic Recovery).
-    button('Done: Garage AMRAP 12 min').click();
-    await until(() => button('Done: Thoracic Recovery 12 min'), 'Thoracic Recovery opens automatically when Garage AMRAP completes');
+    button('Mark activity complete: Garage AMRAP 12 min').click();
+    await until(() => button('Mark activity complete: Thoracic Recovery 12 min'), 'Thoracic Recovery opens automatically when Garage AMRAP completes');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });

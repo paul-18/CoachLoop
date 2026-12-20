@@ -190,8 +190,10 @@ test("v128 M12/M13 & streak cap: HYROX splits stay isolated, all 15 card types d
   assert.ok(swimCard.detail.startsWith("1 session"), "two swim entries in one workout count as 1 session");
   assert.equal(cards.some((c) => c.id === "hyrox"), false, "explicit weeklyCards selection without hyrox is respected");
   const defaultCards = weeklyCards({ ...state, settings: { ...state.settings, weeklyCards: undefined } });
-  const hyroxCard = defaultCards.find((c) => c.id === "hyrox");
-  assert.ok(hyroxCard && !hyroxCard.empty, "HYROX card is automatically shown for completed HYROX sessions when weeklyCards is default");
+  assert.equal(defaultCards.some((c) => c.id === "hyrox"), false, "default weeklyCards does not force-append hyrox");
+  const explicitHyroxCards = weeklyCards({ ...state, settings: { ...state.settings, weeklyCards: ["strength", "hyrox"] } });
+  const hyroxCard = explicitHyroxCards.find((c) => c.id === "hyrox");
+  assert.ok(hyroxCard && !hyroxCard.empty, "HYROX card is shown when explicitly enabled in weeklyCards");
 
   // 7 days trained in current week should display 5/5 days (capped at targetDays)
   const mondayDate = new Date(`${today}T12:00:00Z`);

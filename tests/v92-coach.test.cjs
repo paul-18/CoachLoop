@@ -25,7 +25,7 @@ test('Coach clear persists empty check-in, preserves durable data and filters pe
     root.render(React.createElement(Harness)); await until(() => control('Energy (1–10)')?.value === '7', 'same-day check-in hydrated');
     change('Anything to emphasize?', 'Technique focus'); change('Time available', '45 min'); change('Equipment', 'Dumbbells'); change('What should your AI do?', 'Plan next session');
     await until(() => document.querySelector('pre')?.textContent.includes('Technique focus'), 'note in preview');
-    button('Clear today’s fields').click();
+    button('Clear draft').click();
     await until(() => control('Energy (1–10)')?.value === '' && owner.localSaveStatus === 'saved', 'clear saved');
     for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Mandatory PT / next 48 hours', 'Anything to emphasize?', 'What should your AI do?']) assert.equal(control(name).value, '', name);
     assert.equal(control('Time available').value, '45 min', 'QoL #13 retains timeAvailable across Clear today');

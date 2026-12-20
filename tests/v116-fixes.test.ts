@@ -30,7 +30,7 @@ test("v116: coach brief dialog has header right padding and clear button in body
   assert.ok(todayView.includes('DialogHeader className="shrink-0 border-b border-white/8 p-4 pr-12 pb-3 text-left"'));
   // Clear today's fields is placed above today's readiness, not inside DialogHeader
   assert.ok(todayView.includes("Today’s readiness & context"));
-  assert.ok(todayView.includes("Clear today’s fields"));
+  assert.ok(todayView.includes("Clear draft"));
 });
 
 test("v116: dropdown menus have safe collision padding and align end", () => {
