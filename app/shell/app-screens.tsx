@@ -10,7 +10,7 @@ import { ProgressView } from "../views/progress-view";
 import { SettingsView } from "../views/settings-view";
 import { FirstSteps } from "../views/first-steps";
 import { DemoBar } from "../views/demo-bar";
-import { ReliabilityBar } from "../views/reliability-bar";
+import { OfflineStatusPill, ReliabilityBar } from "../views/reliability-bar";
 import { resolveSessionReceipt, SessionReceiptCard } from "../views/session-receipt";
 import { SampleWorkoutPreview } from "../views/sample-workout";
 import { addSamplePlan, blankStartState, dismissCoachingPrompt, exampleSetupState, removeStarterState, undoBlankStart } from "../views/starter-plan";
@@ -245,6 +245,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
 
         <main id="main-content" tabIndex={-1} className="app-main">
           {demoActive && <DemoBar onExit={leaveDemo} />}
+          {offline.isOffline && <OfflineStatusPill />}
           {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
 
 

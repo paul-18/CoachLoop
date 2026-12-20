@@ -125,3 +125,22 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
 
   expect(pageErrors).toEqual([]);
 });
+
+test("v154 Step 18: live offline status pill appears when offline and clears when back online", async ({ context, page }) => {
+  await page.goto("/");
+  await seedTrainingState(page, makeSeedState([makeSeedWorkout("Prior Session", 1, "Squat")]));
+  await page.reload();
+
+  const pill = page.locator('[role="status"]').filter({ hasText: "Offline · saving on this device" });
+  await expect(pill).toHaveCount(0);
+
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(pill).toBeVisible();
+  const box = await pill.boundingBox();
+  expect(box?.height ?? 0).toBeLessThanOrEqual(32);
+
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(pill).toHaveCount(0);
+});

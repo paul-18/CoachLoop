@@ -7,6 +7,7 @@ export function useOfflineStatus() {
   const [offlineReady, setOfflineReady] = useState<"checking" | "ready" | "failed">(() =>
     !import.meta.env?.PROD || typeof navigator === "undefined" || !("serviceWorker" in navigator) ? "failed" : "checking",
   );
+  const [isOffline, setIsOffline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
   const [updateReady, setUpdateReady] = useState(false);
   const [release, setRelease] = useState<string | null>(null);
   const [updateStatus, setUpdateStatus] = useState("");
@@ -134,5 +135,18 @@ export function useOfflineStatus() {
       navigator.serviceWorker.removeEventListener("controllerchange", refresh); registration?.removeEventListener("updatefound", onUpdate); observedWorker?.removeEventListener("statechange", onState);
     };
   }, []);
-  return { offlineReady, updateReady, release, updateStatus, checkUpdates, applyUpdate };
+  useEffect(() => {
+    const syncNetwork = () => setIsOffline(typeof navigator !== "undefined" && navigator.onLine === false);
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => setIsOffline(false);
+    syncNetwork();
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
+    return () => {
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
+    };
+  }, []);
+
+  return { offlineReady, isOffline, updateReady, release, updateStatus, checkUpdates, applyUpdate };
 }
