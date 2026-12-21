@@ -801,7 +801,7 @@ function ExerciseEditor({
                 aria-label="Custom rest seconds"
                 value={exercise.restSec}
                 onValueChange={(restSec) => { if (restSec !== null) { const next = { ...latestExercise.current, restSec, updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); } }}
-                className="h-10 flex-1 border-white/10 bg-black/25 px-2 text-center text-sm font-bold"
+                className="min-h-11 min-w-[44px] flex-1 border-white/10 bg-black/25 px-2 text-center text-base font-bold"
               />
               <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.min(3600, cur.restSec + 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
             </div>
@@ -1150,7 +1150,7 @@ function ExerciseEditor({
             }}
             placeholder="Your personal note — what you changed or how it felt…"
             aria-label="Your exercise notes"
-            className="border-white/7 bg-black/15 text-sm"
+            className="border-white/7 bg-black/15 text-base"
           /></details>
         </div>
       </CardContent>
@@ -2710,7 +2710,7 @@ function CardioEditor({
                       value={move.name}
                       placeholder="Stretch / drill"
                       onChange={(e) => update({ mobilityMoves: activityRef.current.mobilityMoves.map((m) => m.id === move.id ? { ...m, name: e.target.value } : m) })}
-                      className="h-8 border-0 bg-transparent px-1 py-0.5 text-xs shadow-none sm:text-xs"
+                      className="min-h-11 border-0 bg-transparent px-1 py-1 text-base shadow-none"
                     />
                     <Input
                       name={`mobility-dose-${index}`}
@@ -2719,7 +2719,7 @@ function CardioEditor({
                       value={move.prescription}
                       placeholder="2 × 30s"
                       onChange={(e) => update({ mobilityMoves: activityRef.current.mobilityMoves.map((m) => m.id === move.id ? { ...m, prescription: e.target.value } : m) })}
-                      className="h-8 border-0 bg-transparent px-1 py-0.5 text-right text-xs font-semibold text-[var(--lime)] shadow-none sm:text-xs"
+                      className="min-h-11 border-0 bg-transparent px-1 py-1 text-right text-base font-semibold text-[var(--lime)] shadow-none"
                     />
                     <Button
                       type="button"
@@ -3235,7 +3235,7 @@ export function WorkoutEditor({
             onChange={(event) => commitUpdate({ ...latestWorkout.current, notes: event.target.value, updatedAt: new Date().toISOString() })}
             placeholder="Your personal workout notes — kept separate from Coach cues and included when you share a log…"
             aria-label="Your session notes"
-            className="border-white/7 bg-black/15 text-sm"
+            className="border-white/7 bg-black/15 text-base"
           />
         </details>
         {(() => {

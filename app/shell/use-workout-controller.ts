@@ -33,10 +33,10 @@ export function useWorkoutController(
   const historyScrollRef = useRef<number | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importMode, setImportMode] = useState<"single" | "week" | "template">("single");
-  const openImport = (mode: "single" | "week" | "template" = "single") => {
+  const openImport = useCallback((mode: "single" | "week" | "template" = "single") => {
     setImportMode(mode);
     setImportOpen(true);
-  };
+  }, []);
   const [importDraft, setImportDraft] = useState("");
   const [importListFirst, setImportListFirst] = useState(false);
   const [hyroxOpen, setHyroxOpen] = useState(false);

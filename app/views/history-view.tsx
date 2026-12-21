@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, SquarePen, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -16,7 +16,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
 import { RunPlan } from "./run-plan";
 
-import { HyroxResults } from "./hyrox-ui";
+const HyroxResults = lazy(() => import("./hyrox-ui").then((m) => ({ default: m.HyroxResults })));
 
 import { workoutToText } from "../interchange/coach-export";
 import { canSerializeFitlogV3, workoutToFitlogV3 } from "../interchange/fitlog";
@@ -35,7 +35,7 @@ import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
 import { activityStillOpen, performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
-import { workoutPersonalRecords } from "../domain/personal-records";
+import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
 import { WorkoutVolume } from "./workout-badges";
@@ -78,7 +78,7 @@ function compactSegments(activity: WorkoutSession["cardio"][number]) {
 function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSession; unit: Unit; state: TrainingState }) {
   const prs = useMemo(() => workoutPersonalRecords(state, workout), [state, workout]);
   const supersets = useMemo(() => supersetLabels(workout), [workout]);
-  if (workout.hyrox) return <><HyroxResults workout={workout} unit={unit} history={state.workouts} />{workout.notes && <p className="hyrox-muted">Your notes: {workout.notes}</p>}</>;
+  if (workout.hyrox) return <><Suspense fallback={null}><HyroxResults workout={workout} unit={unit} history={state.workouts} /></Suspense>{workout.notes && <p className="hyrox-muted">Your notes: {workout.notes}</p>}</>;
   return (
     <div className="history-details">
       {orderedWorkoutBlocks(workout).map((block) => {
@@ -295,20 +295,12 @@ export function HistoryView({
     try { sessionStorage.setItem(historyUiKey, JSON.stringify({ search, filter: statusFilter, expanded, page })); } catch { /* Optional view memory. */ }
   }, [search, statusFilter, expanded, page, demoActive]);
   const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => setPage(page + 1)}>Next 50</Button></nav> : null;
-  const prWorkoutIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const workout of visibleWorkouts) {
-      if (workout.status === "completed" && !isWorkoutFullySkipped(workout) && workoutPersonalRecords(state, workout).size > 0) {
-        ids.add(workout.id);
-      }
-    }
-    return ids;
-  }, [visibleWorkouts, state]);
+  const prWorkoutIds = useMemo(() => allWorkoutPersonalRecordIds(state), [state]);
 
   return (
     <div className="page-stack">
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
-      <section className="topline"><h1>History</h1><Button ref={historyOptionsRef} type="button" size="sm" variant="outline" aria-label="Export history" disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onClick={() => setExportOpen(true)} className="border-white/10 bg-transparent text-white"><Download /> Export</Button></section>
+      <section className="topline"><h1>History</h1><Button ref={historyOptionsRef} type="button" size="sm" variant="outline" aria-label="Export history" disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onClick={() => setExportOpen(true)} className="min-h-11 border-white/10 bg-transparent text-white"><Download /> Export</Button></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
         <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="flex max-h-[85dvh] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-lg">
           <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>

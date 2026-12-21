@@ -238,5 +238,5 @@ INTERVALS|Focus on breath
   const oversizedGoal = defaultState();
   oversizedGoal.goals = ["x".repeat(300000)];
   assert.throws(() => validateLocalState(oversizedGoal));
-  assert.equal(APP_RELEASE, "v162");
+  assert.equal(APP_RELEASE, "v163");
 });

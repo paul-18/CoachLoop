@@ -282,7 +282,7 @@ export function EmptyPanel({
         <Icon className="size-5" />
       </span>
       <div>
-        <h3 className="font-extrabold tracking-[-0.025em] text-white">{title}</h3>
+        <h2 className="font-extrabold tracking-[-0.025em] text-white">{title}</h2>
         <p className="mt-1 max-w-md text-sm leading-6 text-white/48">{text}</p>
       </div>
       {action}

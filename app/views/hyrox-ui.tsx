@@ -31,7 +31,16 @@ export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }
   const [segments, setSegments] = useState(() => hyroxPreset("men_open"));
   const update = (id: string, changes: Partial<HyroxSegment>) => setSegments((items) => items.map((s) => s.id === id ? { ...s, ...changes } : s));
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setSaving(false); }, [open]);
+  useEffect(() => {
+    setSaving(false);
+    if (!open) {
+      setMode("full");
+      setSelected(["run-1", "station-1", "run-2", "station-2"]);
+      setSetupLabel("");
+      setDivision("men_open");
+      setSegments(hyroxPreset("men_open"));
+    }
+  }, [open]);
   const create = async (start: boolean) => { if (saving) return; setSaving(true); try { const workout = makeHyroxWorkout(division, mode === "full" ? segments : segments.filter(s => selected.includes(s.id)), setupLabel); await (start ? onStart(workout) : onSave(workout)); onOpenChange(false); } catch { toast.error("Could not save HYROX setup. Retry when storage is available."); } finally { setSaving(false); } };
   return <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}><DialogContent className="hyrox-setup border-white/10 bg-[#151713] text-white">
     <DialogHeader><DialogTitle>HYROX gym simulation</DialogTitle><DialogDescription>Singles · full simulation or focused practice.</DialogDescription></DialogHeader>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v163 — release
+
+- **Wave 1 (Data Integrity & Persistence):** Added tombstones for bodyweight, segments, efforts, and mobility moves (`recoverDeleted` re-IDing); added `storageEpoch` guard across `resetTrainingData`; swept browser session/local storage on reset/replace; guarded Waist Undo and dual-active `deleteWorkout` Undo; transitioned editor lease to `"checking"` on `pagehide`/`onResume`; added `roundConvertedWeight`, ID-based `Duplicate interval` Undo, and regenerated mobility/segment group IDs on workout copy.
+- **Wave 2 (Analytics, HYROX, FITLOG & Coach):** Unified weekly summary (`today` cap, `hasTrainingEvidence`, HYROX `runKm` exclusion), guarded warm-up-only circuits and skipped unmapped coverage, fixed `SessionReceiptCard` partial cardio & bodyweight-only display, excluded unfinished `segmentElapsedMs` on `endedEarly`, capped Epley e1RM to `1–10` reps, added added-weight bodyweight PRs, tightened FITLOG v3 scanner/serializer (`REPEAT<=50`, `RUCKLOAD`, 100-set cap) and CSV export (`w.notes`, `speed_kmh`), and fixed Coach brief/draft edge cases.
+- **Wave 3 (Perf, Bundle Split, iOS Ergonomics & A11y):** Added `allWorkoutPersonalRecordIds(state)` for History, lazy-loaded `HyroxSetup`/`HyroxResults`, memoized `strengthProfile`, removed unused `next-themes` & `@musclemap/core`, enforced `16px`/`44px` touch ergonomics across Mobility/notes/Import/Progress/Today, fixed heading hierarchy and Progress tablist keyboard navigation, and condensed `README.md` `## Updates`.
+
 ## v162 — release
 
 - **iPhone 17 Walkthrough Polish**:

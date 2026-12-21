@@ -311,7 +311,7 @@ export function ImportWorkoutDialog({
               onChange={(event) => onTextChange(event.target.value)}
               aria-label="FITLOG workout text"
               placeholder="Paste one or more [FITLOG:3]...[/FITLOG] blocks here…"
-              className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-sm leading-6 text-white placeholder:text-white/25`}
+              className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-base leading-6 text-white placeholder:text-white/25`}
             />
           </div>
           {error && (
@@ -587,8 +587,8 @@ export function SkipWorkoutDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-lg">
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving) onOpenChange(nextOpen); }}>
+      <DialogContent onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-lg">
         <DialogHeader className="text-left">
           <DialogTitle className="text-xl font-black tracking-[-0.035em]">Skip {workout.name}?</DialogTitle>
           <DialogDescription className="leading-6 text-white/48">
@@ -1508,7 +1508,7 @@ export function TodayView({
 
       {blankStartReversible(state) && <section className="starter-guide"><p>Nothing is filled in yet.</p><Button type="button" variant="outline" onClick={onUndoBlank}>Back</Button></section>}
 
-      {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><h2>Sample plan</h2><p>Preview, start, tap sets to log, and finish when done.</p></section>}
+      {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><p className="text-sm font-extrabold text-white">Sample plan</p><p>Preview, start, tap sets to log, and finish when done.</p></section>}
 
       {!demoActive && starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove starter plan to start from blank.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
 

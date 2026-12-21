@@ -132,7 +132,10 @@ function StrengthCoverageCard({
 function StrengthProfileCard({ state, today, currentBodyweight }: { state: TrainingState; today: string; currentBodyweight: number | null }) {
   const unit = state.settings.defaultUnit;
   const [windowMode, setWindowMode] = useState<"42d" | "all">("42d");
-  const lifts = strengthProfile(state, unit, windowMode === "all" ? 36500 : 42, today);
+  const lifts = useMemo(
+    () => strengthProfile(state, unit, windowMode === "all" ? 36500 : 42, today),
+    [state, unit, windowMode, today],
+  );
   const allRecords = useMemo(
     () => [...strengthRecords(state, unit, windowMode === "42d" ? localDateDaysEarlier(41, today) : undefined).entries()].sort((a, b) => b[1].e1rm - a[1].e1rm),
     [state, unit, windowMode, today],
@@ -481,11 +484,31 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   return (
     <div className="page-stack">
       <section className="topline"><h1>Progress</h1></section>
-      <div className="progress-subtabs" role="tablist" aria-label="Progress sections">
+      <div
+        className="progress-subtabs"
+        role="tablist"
+        aria-label="Progress sections"
+        onKeyDown={(event) => {
+          const tabs = ["all", "weekly", "strength", "body", "calendar"] as const;
+          const idx = tabs.indexOf(progressTab);
+          let nextIdx: number | null = null;
+          if (event.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+          else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (event.key === "Home") nextIdx = 0;
+          else if (event.key === "End") nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            event.preventDefault();
+            const nextKey = tabs[nextIdx];
+            setProgressTab(nextKey);
+            document.getElementById(`progress-tab-${nextKey}`)?.focus();
+          }
+        }}
+      >
         {([["all", "All"], ["weekly", "Weekly"], ["strength", "Strength"], ["body", "Body"], ["calendar", "Calendar"]] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={progressTab === key} className={progressTab === key ? "active" : ""} onClick={() => setProgressTab(key)}>{label}</button>
+          <button key={key} id={`progress-tab-${key}`} type="button" role="tab" tabIndex={progressTab === key ? 0 : -1} aria-selected={progressTab === key} aria-controls="progress-tabpanel" className={progressTab === key ? "active" : ""} onClick={() => setProgressTab(key)}>{label}</button>
         ))}
       </div>
+      <div id="progress-tabpanel" role="tabpanel" aria-labelledby={`progress-tab-${progressTab}`} className="space-y-4">
       {showSection("weekly") && (
         <>
           <WeeklyComparisonCard state={state} today={today} />
@@ -738,6 +761,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
           No sections are currently enabled for this tab. Use <strong>Modify Progress</strong> below to turn sections on.
         </section>
       )}
+      </div>
 
       <div className="progress-modify"><Button variant="outline" onClick={() => setCustomizeOpen(true)}>Modify Progress</Button><p className="mt-2 text-xs text-white/50">Choose the cards and sections you want to see.</p></div>
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} showColors={false} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>
