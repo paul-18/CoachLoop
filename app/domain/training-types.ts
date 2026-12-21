@@ -238,6 +238,7 @@ export interface AppSettings {
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";
+  exerciseIconStyle?: "light" | "dark";
   quickLogActivities?: QuickLogActivityType[];
   showHyroxOnToday?: boolean;
   defaultUnit: Unit;
@@ -564,6 +565,7 @@ export const defaultState = (): TrainingState => ({
   scheduleContext: { events: [], phases: [] },
   settings: {
     bodyDiagram: "male",
+    exerciseIconStyle: "light",
     defaultUnit: "lb",
     defaultRestSec: 120,
     barWeightLb: 45,

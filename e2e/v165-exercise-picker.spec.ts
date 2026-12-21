@@ -28,6 +28,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await expect(picker).toBeVisible();
   await expect(picker.getByRole("tab", { name: "Recent" })).toBeVisible();
   await expect(picker.getByRole("tab", { name: "Chest" })).toBeVisible();
+  await expect(picker.getByLabel("Search exercises and activities")).not.toBeFocused();
 
   const overflowInPicker = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflowInPicker).toBeLessThanOrEqual(1);
@@ -38,7 +39,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await picker.getByRole("button", { name: /Barbell Bench Press/i }).first().click();
   await expect(picker).toBeHidden();
 
-  // 3. Live card 32x32 thumbnail + tap-to-enlarge preview dialog
+  // 3. Live card 48x48 thumbnail + tap-to-enlarge preview dialog
   const previewBtn = page.getByRole("button", { name: "Preview illustration for Barbell Bench Press" });
   await expect(previewBtn).toBeVisible();
   await previewBtn.click();
@@ -63,13 +64,14 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await expect(picker).toBeHidden();
   await expect(page.locator('input[aria-label="Exercise name"][value="Zercher Squat"]')).toBeVisible();
 
-  // 6. Failure set & Drop set toggles on a set menu
+  // 6. Failure set & Drop set toggles via compact Set type chips
   const optionsTrigger = page.getByRole("button", { name: /Options for Barbell Bench Press, Set 1/i });
   await optionsTrigger.click();
-  await page.getByRole("menuitem", { name: "Mark as failure set" }).click();
-  await optionsTrigger.click();
-  await page.getByRole("menuitem", { name: "Mark as drop set" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Failure set" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Drop set" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.locator(".set-row.is-failure.is-drop-set")).toBeVisible();
+  await expect(page.locator(".set-row.is-failure.is-drop-set .set-number-top")).toHaveText("DF1");
 
   expect(failedAssetRequests).toEqual([]);
   expect(pageErrors).toEqual([]);

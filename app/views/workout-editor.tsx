@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Flame, Layers, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
 import { ExerciseActivityPicker, ExerciseThumb, ExerciseThumbPreviewDialog } from "./exercise-picker";
 import { buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
@@ -529,13 +529,55 @@ function SetRow({
   const evidenceError = (set.completed || set.actualReps.trim() || set.rpe.trim() || set.rir.trim()) ? setEvidenceError(set) : null;
   const errorId = `evidence-${set.id}`;
   const targetEffort = set.plannedRpe ? `RPE ${set.plannedRpe}` : set.plannedRir ? `RIR ${set.plannedRir}` : "";
+  const isSpecialType = Boolean(set.warmup || set.failure || set.dropSet);
+  const badgePrefix = set.warmup ? "" : `${set.dropSet ? "D" : ""}${set.failure ? "F" : ""}`;
+  const badgeLabel = `${badgePrefix}${numberShort}${set.notes ? "•" : ""}`;
+  const badgeTone = set.warmup ? "" : set.failure ? "text-amber-200" : set.dropSet ? "text-sky-200" : "";
+  const isNormalType = !isSpecialType;
   return (
     <>
     {/* [V152-2: SET-CARD-GRID] */}
     <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className="set-number-top"><span>{numberShort}{set.notes ? "•" : ""}</span><MoreHorizontal className="size-3 text-white/60" aria-hidden="true" /></span>{(set.failure || set.dropSet) && <span className="flex items-center gap-0.5">{set.failure && <span className="rounded bg-amber-400/20 px-1 text-[9px] font-black leading-tight text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="rounded bg-sky-400/20 px-1 text-[9px] font-black leading-tight text-sky-200" title="Drop set">D</span>}</span>}{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
+          <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
+            <span className="block px-1 pb-1.5 text-[11px] font-bold tracking-wider text-white/50 uppercase">Set type</span>
+            <div className="grid grid-cols-4 gap-1">
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={isNormalType}
+                aria-label="Normal set"
+                onClick={() => onChange({ warmup: false, failure: false, dropSet: false })}
+                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${isNormalType ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >Norm</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.warmup)}
+                aria-label="Warm-up set"
+                onClick={onToggleWarmup}
+                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.warmup ? "border-amber-300/40 bg-amber-300/20 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >W</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.failure)}
+                aria-label="Failure set"
+                onClick={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}
+                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.failure ? "border-amber-400/50 bg-amber-400/25 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >F</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.dropSet)}
+                aria-label="Drop set"
+                onClick={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}
+                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.dropSet ? "border-sky-400/50 bg-sky-400/25 text-sky-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >D</button>
+            </div>
+          </div>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
@@ -543,9 +585,6 @@ function SetRow({
           {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}><Flame /> {set.failure ? "Clear failure set" : "Mark as failure set"}</DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}><Layers /> {set.dropSet ? "Clear drop set" : "Mark as drop set"}</DropdownMenuItem>
           {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
@@ -644,6 +683,7 @@ function ExerciseEditor({
   suggestedNames = [],
   catalogSvg,
   catalogSubtitle,
+  iconStyle = "light",
   onPreviewThumb,
 }: {
   exercise: ExerciseBlock;
@@ -682,6 +722,7 @@ function ExerciseEditor({
   suggestedNames?: string[];
   catalogSvg?: string | null;
   catalogSubtitle?: string;
+  iconStyle?: "light" | "dark";
   onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -779,16 +820,7 @@ function ExerciseEditor({
     <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
       <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
         <div className="min-w-0">
-          <div className="exercise-title-line">{catalogSvg && (
-            <button
-              type="button"
-              aria-label={`Preview illustration for ${exercise.name}`}
-              onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
-              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
-            >
-              <ExerciseThumb name={exercise.name} svg={catalogSvg} size={32} className="rounded-lg" />
-            </button>
-          )}{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
+          <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
             onChange={(event) => handleNameChange(event.target.value)}
             onBlur={handleNameBlur}
@@ -842,23 +874,35 @@ function ExerciseEditor({
               ))}
             </div>
           )}
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
-            {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
-            {recentHistory.length > 0 ? (
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
+              {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
+              {recentHistory.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  aria-label={recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}
+                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                >
+                  <span>{previous ? `Last: ${previous}` : recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</span>
+                  <span aria-hidden="true">▸</span>
+                </button>
+              ) : previous ? (
+                <p className="previous-result text-xs text-white/55">Last: {previous}</p>
+              ) : (
+                <p className="previous-result text-xs text-white/55">No previous result</p>
+              )}
+            </div>
+            {catalogSvg && (
               <button
                 type="button"
-                onClick={() => setHistoryOpen(true)}
-                aria-label={recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}
-                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                aria-label={`Preview illustration for ${exercise.name}`}
+                onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
+                className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
               >
-                <span>{previous ? `Last: ${previous}` : recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</span>
-                <span aria-hidden="true">▸</span>
+                <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
               </button>
-            ) : previous ? (
-              <p className="previous-result text-xs text-white/55">Last: {previous}</p>
-            ) : (
-              <p className="previous-result text-xs text-white/55">No previous result</p>
             )}
           </div>
           <Dialog open={historyOpen} onOpenChange={setHistoryOpen}><DialogContent className="max-h-[80dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader><DialogTitle>{exercise.name} history</DialogTitle><DialogDescription className="text-white/60">Recent completed results. Warm-ups are labelled.</DialogDescription></DialogHeader><div className="space-y-3">{recentHistory.map((entry) => <div key={entry.date} className="rounded-xl border border-white/8 bg-black/15 p-3"><p className="mb-1 text-xs font-bold text-white/60">{formatDate(entry.date)}</p>{entry.sets.map((set, index) => <p key={`${index}-${set}`} className="text-sm text-white/78">{set}</p>)}</div>)}</div></DialogContent></Dialog>
@@ -2360,6 +2404,7 @@ function CardioEditor({
   demoMode = false,
   catalogSvg,
   catalogSubtitle,
+  iconStyle = "light",
   onPreviewThumb,
 }: {
   isNext: boolean;
@@ -2381,6 +2426,7 @@ function CardioEditor({
   soundEnabled?: boolean;
   catalogSvg?: string | null;
   catalogSubtitle?: string;
+  iconStyle?: "light" | "dark";
   onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
   const [showCompleted, setShowCompleted] = useState(false);
@@ -2487,7 +2533,7 @@ function CardioEditor({
                 onClick={() => onPreviewThumb?.({ name: activity.name, svg: catalogSvg, subtitle: catalogSubtitle })}
                 className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
               >
-                <ExerciseThumb name={activity.name} svg={catalogSvg} size={32} className="rounded-lg" />
+                <ExerciseThumb name={activity.name} svg={catalogSvg} size={32} iconStyle={iconStyle} className="rounded-lg" />
               </button>
             )}
             <Input
@@ -2867,6 +2913,7 @@ export function WorkoutEditor({
   backLabel?: string;
 }) {
   const [substitutionId, setSubstitutionId] = useState<string|null>(null);
+  const iconStyle = state.settings.exerciseIconStyle ?? "light";
   const substitutionAnchor = useRef<HTMLButtonElement | null>(null);
   const finishFromMenu = useRef(false);
   const [finishOpen, setFinishOpen] = useState(false);
@@ -3338,6 +3385,7 @@ export function WorkoutEditor({
                   onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(latestWorkout.current, block.exercise.id)); toast.success(`Linked superset with ${nextExercise.name}`); } : undefined}
                   onUnlinkSuperset={block.exercise.supersetId ? () => { commitUpdate(unlinkSuperset(latestWorkout.current, block.exercise.id)); toast.success("Superset unlinked"); } : undefined}
                   swappedTo={swappedMap.get(block.exercise.id)}
+                  iconStyle={iconStyle}
                   {...(() => {
                     const match = findCatalogMatch(block.exercise.name, catalog, state.customExercises, state.exerciseAliases);
                     return match ? {
@@ -3358,6 +3406,7 @@ export function WorkoutEditor({
               key={block.activity.id}
               demoMode={demoMode}
               soundEnabled={soundEnabled}
+              iconStyle={iconStyle}
               activity={block.activity}
               {...(() => {
                 const match = findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases);
@@ -3459,7 +3508,7 @@ export function WorkoutEditor({
             }
           }}
         />
-        <ExerciseThumbPreviewDialog item={thumbPreview} onOpenChange={(open) => { if (!open) setThumbPreview(null); }} />
+        <ExerciseThumbPreviewDialog item={thumbPreview} iconStyle={iconStyle} onOpenChange={(open) => { if (!open) setThumbPreview(null); }} />
 
         <div className="flex items-center justify-between gap-3 pt-3">
           {onDiscard && <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>

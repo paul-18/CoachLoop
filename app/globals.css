@@ -362,6 +362,8 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .set-row.is-drop-set { border-color: rgba(56, 189, 248, 0.32); }
 .exercise-thumb {
   object-fit: contain;
+}
+.exercise-thumb-dark {
   filter: invert(1);
   opacity: 0.92;
 }

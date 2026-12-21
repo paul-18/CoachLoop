@@ -268,9 +268,26 @@ export function ImportWorkoutDialog({
 
   const hasPreview = Boolean(preview || batchPreview);
 
+  const handlePasteFromClipboard = async () => {
+    if (!navigator.clipboard?.readText) {
+      toast.error("Tap the text box and paste manually");
+      return;
+    }
+    try {
+      const pasted = await navigator.clipboard.readText();
+      if (!pasted.trim()) {
+        toast.info("Clipboard is empty");
+        return;
+      }
+      onTextChange(pasted);
+    } catch {
+      toast.error("Clipboard access blocked — tap the text box to paste");
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}>
-      <DialogContent onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="flex max-h-[88dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
+      <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="flex max-h-[88dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
         <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4 text-left">
           <DialogTitle className="text-xl font-black tracking-[-0.035em]">
             Bring a workout in
@@ -291,9 +308,12 @@ export function ImportWorkoutDialog({
           </div>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="field-label">FITLOG workout text</span>
               <div className="flex items-center gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => void handlePasteFromClipboard()} disabled={saving} className="min-h-11 gap-1.5 border-white/15 bg-white/[0.04] px-2.5 text-xs font-bold text-white hover:bg-white/10">
+                  <Clipboard className="size-3.5" /> Paste
+                </Button>
                 {!text.trim() && (
                   <Button type="button" size="sm" variant="ghost" onClick={() => onTextChange(exampleSafeImportFitlog(state.settings.defaultUnit))} className="min-h-11 px-2 text-xs font-semibold text-[var(--lime)]">
                     Load a safe example

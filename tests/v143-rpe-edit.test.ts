@@ -5,7 +5,7 @@ import { editedSet } from "../app/domain/completion";
 import { makeSet } from "../app/domain/training-types";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v165");
+  assert.equal(APP_RELEASE, "v166");
 });
 
 test("v149: editedSet keeps completed set complete across valid RPE and RIR edits", () => {

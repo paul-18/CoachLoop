@@ -1,5 +1,12 @@
 # Changelog
 
+## v166 — release
+
+- **Light / Dark Exercise Icon Style:** Defaulted exercise SVGs to crisp black lines on a soft light tile (`#f2f3ee`), with a `Settings → Appearance & quick log → Exercise icons` toggle (`Light` / `Dark`) persisted in IndexedDB and JSON backups.
+- **48px Exercise Card Thumbnail Placement:** Removed the `32 × 32 px` icon beside the exercise name so long names never clip, and moved a clickable `48 × 48 px` thumbnail to the right of the sets-progress / `Last 2 sessions ▸` row (Activity cards keep their inline icon).
+- **Compact Set Badges & `Set type` Chip Row:** Removed the `…` icon inside `.set-number` boxes, displayed `W1` / `F1` / `D2` / `DF3` without `@target` clutter (keeping `@`/`R` only on normal working sets), and replaced 3 separate menu rows with one `Set type` chip bar (`Norm` · `W` · `F` · `D`).
+- **No Auto-Open Keyboard in Picker & 1-Tap Import Paste:** Prevented initial dialog autofocus on `Add exercise` / `Add activity` and `Import workout` so the iOS keyboard stays closed until you tap a text field, and added a compact **Paste** button in `Import workout` to read from the clipboard in one tap.
+
 ## v165 — release
 
 - **115-Exercise SVG Pack & Runtime Cache:** Extracted 115 unique faceless line-art SVGs and `exercises.json` into `public/assets/exercises/` with CC BY-SA 4.0 attribution (`docs/EXERCISE-ART-LICENSE.txt`), `64 × 64 px` dark-mode-inverted thumbnails (`filter: invert(1)`), initials-badge `onError` fallbacks, and a versioned Cache-First `sw.js` runtime cache (`exercise-art-v2`) with zero install precache bloat.

@@ -39,20 +39,25 @@ export function ExerciseThumb({
   name,
   svg,
   size = 64,
+  iconStyle = "light",
   className = "",
 }: {
   name: string;
   svg?: string | null;
   size?: number;
+  iconStyle?: "light" | "dark";
   className?: string;
 }) {
   const url = exerciseSvgUrl(svg);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(url) && failedUrl !== url;
+  const tileClass = showImage && iconStyle === "light"
+    ? "border-black/10 bg-[#f2f3ee]"
+    : "border-white/10 bg-white/[0.04]";
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${tileClass} ${className}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -65,7 +70,7 @@ export function ExerciseThumb({
           loading="lazy"
           decoding="async"
           onError={() => setFailedUrl(url)}
-          className="exercise-thumb h-full w-full p-1"
+          className={`exercise-thumb ${iconStyle === "dark" ? "exercise-thumb-dark" : ""} h-full w-full p-1`}
         />
       ) : (
         <span
@@ -81,9 +86,11 @@ export function ExerciseThumb({
 
 export function ExerciseThumbPreviewDialog({
   item,
+  iconStyle = "light",
   onOpenChange,
 }: {
   item: { name: string; svg?: string | null; subtitle?: string } | null;
+  iconStyle?: "light" | "dark";
   onOpenChange: (open: boolean) => void;
 }) {
   return (
@@ -97,7 +104,7 @@ export function ExerciseThumbPreviewDialog({
         </DialogHeader>
         {item && (
           <div className="flex flex-col items-center gap-3 py-2">
-            <ExerciseThumb name={item.name} svg={item.svg} size={200} className="rounded-2xl border-white/12 bg-white/[0.05] p-3" />
+            <ExerciseThumb name={item.name} svg={item.svg} size={200} iconStyle={iconStyle} className="rounded-2xl p-3" />
           </div>
         )}
       </DialogContent>
@@ -164,6 +171,7 @@ function ExerciseActivityPickerContent({
   const [activeTab, setActiveTab] = useState<PickerCategory>(initialTab);
   const [query, setQuery] = useState("");
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const iconStyle = state.settings.exerciseIconStyle ?? "light";
 
   // + Custom inline form state
   const [customName, setCustomName] = useState("");
@@ -259,7 +267,10 @@ function ExerciseActivityPickerContent({
   };
 
   return (
-      <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">
+      <DialogContent
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg"
+      >
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
           <DialogTitle className="pr-8">{title}</DialogTitle>
           <DialogDescription className="text-xs text-white/60">
@@ -371,7 +382,7 @@ function ExerciseActivityPickerContent({
               <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <ExerciseThumb name={customName || "Custom"} svg={customSvgSlug || null} size={48} />
+                    <ExerciseThumb name={customName || "Custom"} svg={customSvgSlug || null} size={48} iconStyle={iconStyle} />
                     <div>
                       <p className="text-sm font-bold text-white">{customSvgSlug ? "Selected library icon" : "Initials badge (default)"}</p>
                       <p className="text-xs text-white/55">Optional: choose any pack illustration</p>
@@ -411,7 +422,7 @@ function ExerciseActivityPickerContent({
                             active ? "border-[var(--lime)] bg-[var(--lime)]/15" : "border-white/10 bg-black/20"
                           }`}
                         >
-                          <ExerciseThumb name={item.name} svg={item.svg} size={44} className="border-0 bg-transparent" />
+                          <ExerciseThumb name={item.name} svg={item.svg} size={44} iconStyle={iconStyle} className={iconStyle === "dark" ? "border-0 bg-transparent" : ""} />
                         </button>
                       );
                     })}
@@ -482,7 +493,7 @@ function ExerciseActivityPickerContent({
                       }}
                       className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                      <ExerciseThumb name={item.name} svg={item.svg} size={64} />
+                      <ExerciseThumb name={item.name} svg={item.svg} size={64} iconStyle={iconStyle} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-white">{item.name}</p>
                         <p className="mt-0.5 truncate text-xs text-white/55">

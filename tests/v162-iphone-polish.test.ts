@@ -13,7 +13,7 @@ import { TodayView } from "../app/views/today-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v162: release is v162, top toast is centered, and coverage detail uses var(--lime)", () => {
-  assert.equal(APP_RELEASE, "v165");
+  assert.equal(APP_RELEASE, "v166");
   const css = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
   assert.match(css, /\[data-sonner-toaster\]\[data-y-position="top"\][^}]*left:\s*50%[^}]*translateX\(-50%\)/);
   assert.match(css, /\.coverage-detail\s*>\s*strong\s*\{[^}]*color:\s*var\(--lime\)/);

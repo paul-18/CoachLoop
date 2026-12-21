@@ -10,7 +10,7 @@ import { defaultState } from "../app/domain/training-types";
 import { TodayView } from "../app/views/today-view";
 
 test("Wave 3: APP_RELEASE is v164 and TodayView update badge uses Installed wording", () => {
-  assert.equal(APP_RELEASE, "v165");
+  assert.equal(APP_RELEASE, "v166");
 
   const html = renderToStaticMarkup(
     createElement(TodayView, {
@@ -33,7 +33,7 @@ test("Wave 3: APP_RELEASE is v164 and TodayView update badge uses Installed word
     }),
   );
 
-  assert.match(html, /aria-label="Installed app version v165 — update available"/);
+  assert.match(html, /aria-label="Installed app version v166 — update available"/);
   assert.doesNotMatch(html, /Published app version/);
 });
 

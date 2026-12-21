@@ -341,13 +341,13 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v165**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v166**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **115-Exercise SVG Pack & Runtime Cache:** Lazy-loaded `64 × 64 px` faceless line-art SVGs in `public/assets/exercises/` with dark-mode inversion, initials-badge fallbacks, and a versioned Cache-First runtime cache (`exercise-art-v2`).
-- **Slidable Mobile Picker & Custom Exercises:** Unified bottom-sheet picker for `Add exercise` / `Add activity` with alias search, slidable category pills, 1-tap & multi-select adding, backup-safe `+ Custom` exercises, and tappable `32 × 32 px` live card thumbnails.
-- **Failure (`F`) & Drop (`D`) Sets:** Mark any working set as Failure and/or Drop set from the set `⋯` menu with editor/History badges and Coach brief context.
+- **Light / Dark Exercise Icons:** Crisp black-on-light default tile (`#f2f3ee`) with a `Light` / `Dark` toggle in `Settings → Appearance & quick log`.
+- **Cleaner Card Layout & Set Badges:** Moved exercise thumbnails to `48 × 48 px` on the right of the progress / `Last 2 sessions ▸` row so long names fit; simplified set boxes to `W1`, `F1`, `D2`, `DF3` (no `…` or redundant `@` targets) with a compact `Set type` chip bar (`Norm` · `W` · `F` · `D`).
+- **No Keyboard Autofocus & 1-Tap Import Paste:** Opening `Add exercise` / `Add activity` or `Import workout` keeps the iOS keyboard closed until you tap a field, and `Import workout` adds a compact **Paste** button for 1-tap clipboard import.
 
-See the [v165 release notes](docs/releases/V165-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v166 release notes](docs/releases/V166-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 
