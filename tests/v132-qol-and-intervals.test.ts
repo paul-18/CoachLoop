@@ -24,7 +24,7 @@ import { workoutToText } from "../app/interchange/coach-export";
 import { prepareLoadedState } from "../app/persistence/migrations";
 
 test("v149: APP_RELEASE is v149 and Progress defaults match QoL #11", () => {
-  assert.equal(APP_RELEASE, "v164");
+  assert.equal(APP_RELEASE, "v165");
   assert.deepEqual(DEFAULT_PROGRESS_SECTIONS, ["weekly", "coverage", "bodyweight", "trends"]);
 });
 

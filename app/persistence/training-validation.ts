@@ -35,7 +35,7 @@ const setSchema = z.object({
   plannedRpe: shortText, plannedRir: shortText, actualReps: shortText,
   actualWeight: loadNumber, loadType, weightMode, unit,
   rpe: shortText, rir: shortText, completed: z.boolean(),
-  completedAsPlanned: z.boolean(), warmup: z.boolean(), notes: noteText,
+  completedAsPlanned: z.boolean(), warmup: z.boolean(), failure: z.boolean().optional(), dropSet: z.boolean().optional(), notes: noteText,
   updatedAt: timestamp, skipped: z.boolean().optional(),
 }).passthrough();
 const exerciseSchema = z.object({
@@ -112,6 +112,23 @@ export const storedStateBoundary = z.object({
   version: z.literal(1), evidenceVersion: z.literal(2).optional(), workouts: z.array(workoutSchema).max(5000),
   bodyweightEntries: z.array(z.object({ id: identifier, date, weight: bodyweightNumber, unit, updatedAt: timestamp })).max(5000),
   deletedBodyweightIds: stringArray.optional(),
+  customExercises: z.array(z.object({
+    id: identifier,
+    name: shortText,
+    category: shortText,
+    trackingType: z.enum([
+      "weight_reps",
+      "bodyweight_optional_load",
+      "bodyweight_reps",
+      "bodyweight_optional_load_time",
+      "weight_distance_time",
+      "distance_time",
+      "time",
+    ]),
+    svgSlug: shortText.nullable().optional(),
+    updatedAt: timestamp,
+    deletedAt: timestamp.optional(),
+  }).passthrough()).max(500).optional(),
   benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), deletedAttemptIds: stringArray.optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),

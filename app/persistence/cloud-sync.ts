@@ -226,10 +226,12 @@ export const mergeTrainingStates = (
     copyAliases(local.exerciseAliases);
   }
   const exerciseAliasesUpdatedAt = pickNewestSection(local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt, local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt);
+  const customExercises = mergeScheduleItems(local.customExercises, remote.customExercises);
   return {
     ...remote,
     ...local,
     waistEntries: waists,
+    ...(customExercises.length ? { customExercises } : {}),
     loadIncrements,
     workouts: deduped,
     pendingConflicts: [...new Map([...(remote.pendingConflicts ?? []), ...(local.pendingConflicts ?? [])].map((item) => [item.id, item])).values()].filter((item) => !new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])]).has(item.id)).slice(-MAX_PENDING_CONFLICTS),

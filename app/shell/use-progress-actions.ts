@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { coverageExerciseKey, type MuscleGroup } from "../domain/training-coverage";
-import { localDate, uid, type BodyweightEntry, type Unit, type TrainingState, type CardioEntry, type WaistEntry } from "../domain/training-types";
+import { localDate, uid, type BodyweightEntry, type CustomExerciseEntry, type Unit, type TrainingState, type CardioEntry, type WaistEntry } from "../domain/training-types";
 import { formatDate } from "../views/shared";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 
@@ -125,5 +125,15 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
     }));
     toast.success(target ? `Mapped ${name}` : `Reset mapping for ${name}`);
   };
-  return { logBodyweight, deleteBodyweight, updateSettings, changeActivityType, saveWaist, updateLoadIncrement, saveMuscleMapping };
+  const saveCustomExercise = (entry: CustomExerciseEntry) => {
+    setState((current) => {
+      const existing = current.customExercises ?? [];
+      const idx = existing.findIndex((item) => item.id === entry.id);
+      const next = idx >= 0
+        ? existing.map((item, i) => (i === idx ? entry : item))
+        : [entry, ...existing];
+      return { ...current, customExercises: next };
+    });
+  };
+  return { logBodyweight, deleteBodyweight, updateSettings, changeActivityType, saveWaist, updateLoadIncrement, saveMuscleMapping, saveCustomExercise };
 }

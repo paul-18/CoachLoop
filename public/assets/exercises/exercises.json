@@ -1,0 +1,1330 @@
+[
+  {
+    "id": 1,
+    "slug": "bench-press",
+    "name": "Barbell Bench Press",
+    "category": "Chest",
+    "svg": "svgs/bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Bench Press"
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "incline-dumbbell-press",
+    "name": "Incline Dumbbell Press",
+    "category": "Chest",
+    "svg": "svgs/incline-dumbbell-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 3,
+    "slug": "smith-machine-bench-press",
+    "name": "Smith Machine Bench Press",
+    "category": "Chest",
+    "svg": "svgs/smith-machine-bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Smith Barbell Press"
+    ]
+  },
+  {
+    "id": 4,
+    "slug": "cable-fly",
+    "name": "Cable Fly",
+    "category": "Chest",
+    "svg": "svgs/cable-fly.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 5,
+    "slug": "push-up",
+    "name": "Push-Up",
+    "category": "Chest",
+    "svg": "svgs/push-up.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Push-Ups",
+      "Weighted Push-Up"
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "dip",
+    "name": "Dip",
+    "category": "Chest",
+    "svg": "svgs/dip.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Weighted Dip",
+      "Dips"
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "pull-up",
+    "name": "Pull-Up",
+    "category": "Back",
+    "svg": "svgs/pull-up.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Weighted Pull-Up",
+      "Pull-Ups"
+    ]
+  },
+  {
+    "id": 8,
+    "slug": "chest-supported-row",
+    "name": "Chest-Supported Row",
+    "category": "Back",
+    "svg": "svgs/chest-supported-row.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 9,
+    "slug": "seated-cable-row",
+    "name": "Seated Cable Row",
+    "category": "Back",
+    "svg": "svgs/seated-cable-row.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Cable Row"
+    ]
+  },
+  {
+    "id": 10,
+    "slug": "lat-pulldown",
+    "name": "Lat Pulldown",
+    "category": "Back",
+    "svg": "svgs/lat-pulldown.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 11,
+    "slug": "single-arm-lat-pulldown",
+    "name": "Single-Arm Cable Lat Pulldown",
+    "category": "Back",
+    "svg": "svgs/single-arm-lat-pulldown.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "id": 12,
+    "slug": "straight-arm-pulldown",
+    "name": "Straight-Arm Cable Pulldown",
+    "category": "Back",
+    "svg": "svgs/straight-arm-pulldown.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 13,
+    "slug": "dumbbell-shoulder-press",
+    "name": "Dumbbell Shoulder Press",
+    "category": "Shoulders",
+    "svg": "svgs/dumbbell-shoulder-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Seated Dumbbell Shoulder Press",
+      "Overhead Shoulder Press"
+    ]
+  },
+  {
+    "id": 14,
+    "slug": "lateral-raise",
+    "name": "Dumbbell Lateral Raise",
+    "category": "Shoulders",
+    "svg": "svgs/lateral-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Lateral Raise"
+    ]
+  },
+  {
+    "id": 15,
+    "slug": "cable-lateral-raise",
+    "name": "Cable Lateral Raise",
+    "category": "Shoulders",
+    "svg": "svgs/cable-lateral-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 16,
+    "slug": "face-pull",
+    "name": "Face Pull",
+    "category": "Shoulders",
+    "svg": "svgs/face-pull.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 17,
+    "slug": "reverse-pec-deck",
+    "name": "Rear Delt Fly Machine",
+    "category": "Shoulders",
+    "svg": "svgs/reverse-pec-deck.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Rear Delt Fly"
+    ]
+  },
+  {
+    "id": 18,
+    "slug": "bicep-curl",
+    "name": "Dumbbell Biceps Curl",
+    "category": "Arms",
+    "svg": "svgs/bicep-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Bicep Curl"
+    ]
+  },
+  {
+    "id": 19,
+    "slug": "hammer-curl",
+    "name": "Dumbbell Hammer Curl",
+    "category": "Arms",
+    "svg": "svgs/hammer-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hammer Curl"
+    ]
+  },
+  {
+    "id": 20,
+    "slug": "cable-curl",
+    "name": "Cable Curl",
+    "category": "Arms",
+    "svg": "svgs/cable-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 21,
+    "slug": "preacher-curl",
+    "name": "Preacher Curl",
+    "category": "Arms",
+    "svg": "svgs/preacher-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 22,
+    "slug": "triceps-pushdown",
+    "name": "Cable Triceps Pushdown",
+    "category": "Arms",
+    "svg": "svgs/triceps-pushdown.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Triceps Pushdown",
+      "Rope Pushdown",
+      "Cable Triceps Pressdown",
+      "Cable Tricep Pulldown"
+    ]
+  },
+  {
+    "id": 23,
+    "slug": "low-cable-triceps-extension",
+    "name": "Overhead Cable Triceps Extension",
+    "category": "Arms",
+    "svg": "svgs/low-cable-triceps-extension.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Overhead Triceps Extension"
+    ]
+  },
+  {
+    "id": 24,
+    "slug": "wrist-curl",
+    "name": "Seated Dumbbell Wrist Curl",
+    "category": "Arms",
+    "svg": "svgs/wrist-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Wrist Curl"
+    ]
+  },
+  {
+    "id": 25,
+    "slug": "reverse-wrist-curl",
+    "name": "Seated Dumbbell Reverse Wrist Curl",
+    "category": "Arms",
+    "svg": "svgs/reverse-wrist-curl.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Reverse Wrist Curl"
+    ]
+  },
+  {
+    "id": 26,
+    "slug": "back-squat",
+    "name": "Barbell Back Squat",
+    "category": "Legs",
+    "svg": "svgs/back-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Back Squat"
+    ]
+  },
+  {
+    "id": 27,
+    "slug": "smith-machine-squat",
+    "name": "Smith Machine Squat",
+    "category": "Legs",
+    "svg": "svgs/smith-machine-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 28,
+    "slug": "goblet-squat",
+    "name": "Dumbbell Goblet Squat",
+    "category": "Legs",
+    "svg": "svgs/goblet-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Goblet Squat"
+    ]
+  },
+  {
+    "id": 29,
+    "slug": "bodyweight-squat",
+    "name": "Bodyweight Squat",
+    "category": "Legs",
+    "svg": "svgs/bodyweight-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": []
+  },
+  {
+    "id": 30,
+    "slug": "deadlift",
+    "name": "Barbell Deadlift",
+    "category": "Legs",
+    "svg": "svgs/deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Deadlift"
+    ]
+  },
+  {
+    "id": 31,
+    "slug": "romanian-deadlift",
+    "name": "Barbell Romanian Deadlift",
+    "category": "Legs",
+    "svg": "svgs/romanian-deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Romanian Deadlift",
+      "RDL"
+    ]
+  },
+  {
+    "id": 32,
+    "slug": "dumbbell-romanian-deadlift",
+    "name": "Dumbbell Romanian Deadlift",
+    "category": "Legs",
+    "svg": "svgs/dumbbell-romanian-deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "DB RDL"
+    ]
+  },
+  {
+    "id": 33,
+    "slug": "bulgarian-split-squat",
+    "name": "Bulgarian Split Squat",
+    "category": "Legs",
+    "svg": "svgs/bulgarian-split-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 34,
+    "slug": "reverse-lunge",
+    "name": "Dumbbell Reverse Lunge",
+    "category": "Legs",
+    "svg": "svgs/reverse-lunge.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Reverse Lunge"
+    ]
+  },
+  {
+    "id": 35,
+    "slug": "dumbbell-step-up",
+    "name": "Dumbbell Step-Up",
+    "category": "Legs",
+    "svg": "svgs/dumbbell-step-up.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Step-Up"
+    ]
+  },
+  {
+    "id": 36,
+    "slug": "leg-press",
+    "name": "Leg Press Machine",
+    "category": "Legs",
+    "svg": "svgs/leg-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Leg Press"
+    ]
+  },
+  {
+    "id": 37,
+    "slug": "seated-leg-curl",
+    "name": "Seated Hamstring Curl",
+    "category": "Legs",
+    "svg": "svgs/seated-leg-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Seated Leg Curl",
+      "Hamstring Curl"
+    ]
+  },
+  {
+    "id": 38,
+    "slug": "standing-calf-raise",
+    "name": "Standing Calf Raise",
+    "category": "Legs",
+    "svg": "svgs/standing-calf-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Calf Raise"
+    ]
+  },
+  {
+    "id": 39,
+    "slug": "dumbbell-hip-thrust",
+    "name": "Dumbbell Hip Thrust",
+    "category": "Legs",
+    "svg": "svgs/dumbbell-hip-thrust.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 40,
+    "slug": "smith-machine-hip-thrust",
+    "name": "Smith Machine Hip Thrust",
+    "category": "Legs",
+    "svg": "svgs/smith-machine-hip-thrust.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 41,
+    "slug": "glute-bridge",
+    "name": "Dumbbell Glute Bridge",
+    "category": "Legs",
+    "svg": "svgs/glute-bridge.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Glute Bridge"
+    ]
+  },
+  {
+    "id": 42,
+    "slug": "hip-abduction",
+    "name": "Hip Abductor Machine",
+    "category": "Legs",
+    "svg": "svgs/hip-abduction.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hip Abductor"
+    ]
+  },
+  {
+    "id": 43,
+    "slug": "hip-adduction",
+    "name": "Hip Adductor Machine",
+    "category": "Legs",
+    "svg": "svgs/hip-adduction.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hip Adductor"
+    ]
+  },
+  {
+    "id": 44,
+    "slug": "side-lying-hip-abduction",
+    "name": "Side-Lying Hip Abduction",
+    "category": "Legs",
+    "svg": "svgs/side-lying-hip-abduction.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": []
+  },
+  {
+    "id": 45,
+    "slug": "side-lying-hip-circles",
+    "name": "Side-Lying Hip Circles",
+    "category": "Legs",
+    "svg": "svgs/side-lying-hip-circles.svg",
+    "source": "custom",
+    "trackingType": "bodyweight_reps",
+    "aliases": []
+  },
+  {
+    "id": 46,
+    "slug": "pallof-press",
+    "name": "Pallof Press",
+    "category": "Core",
+    "svg": "svgs/pallof-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 47,
+    "slug": "hanging-leg-raise",
+    "name": "Hanging Leg Raise",
+    "category": "Core",
+    "svg": "svgs/hanging-leg-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Leg Raise"
+    ]
+  },
+  {
+    "id": 48,
+    "slug": "hanging-knee-raise",
+    "name": "Captain's Chair Knee Raise",
+    "category": "Core",
+    "svg": "svgs/hanging-knee-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Knee Raise"
+    ]
+  },
+  {
+    "id": 49,
+    "slug": "dead-bug",
+    "name": "Dead Bug",
+    "category": "Core",
+    "svg": "svgs/dead-bug.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": []
+  },
+  {
+    "id": 50,
+    "slug": "cable-crunch",
+    "name": "Cable Crunch",
+    "category": "Core",
+    "svg": "svgs/cable-crunch.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 51,
+    "slug": "back-extension",
+    "name": "Back Extension",
+    "category": "Core",
+    "svg": "svgs/back-extension.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "90-Degree Back Extension"
+    ]
+  },
+  {
+    "id": 52,
+    "slug": "crunch",
+    "name": "Ab Circuit / Crunch",
+    "category": "Core",
+    "svg": "svgs/crunch.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": [
+      "Ab Circuit"
+    ]
+  },
+  {
+    "id": 53,
+    "slug": "farmers-carry",
+    "name": "Farmer's Carry",
+    "category": "FORCE & Power",
+    "svg": "svgs/farmers-carry.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": []
+  },
+  {
+    "id": 54,
+    "slug": "suitcase-carry",
+    "name": "Dumbbell Suitcase Carry",
+    "category": "FORCE & Power",
+    "svg": "svgs/suitcase-carry.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": [
+      "Suitcase Carry"
+    ]
+  },
+  {
+    "id": 55,
+    "slug": "dumbbell-snatch",
+    "name": "Dumbbell Snatch",
+    "category": "FORCE & Power",
+    "svg": "svgs/dumbbell-snatch.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 56,
+    "slug": "medicine-ball-slams",
+    "name": "Medicine Ball Slams",
+    "category": "FORCE & Power",
+    "svg": "svgs/medicine-ball-slams.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Med Ball Slams"
+    ]
+  },
+  {
+    "id": 57,
+    "slug": "wall-ball",
+    "name": "Wall Ball",
+    "category": "FORCE & Power",
+    "svg": "svgs/wall-ball.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Wall Balls"
+    ]
+  },
+  {
+    "id": 58,
+    "slug": "box-jumps",
+    "name": "Box Jumps",
+    "category": "FORCE & Power",
+    "svg": "svgs/box-jumps.svg",
+    "source": "custom",
+    "trackingType": "bodyweight_reps",
+    "aliases": [
+      "Box Jump"
+    ]
+  },
+  {
+    "id": 59,
+    "slug": "sled-push-tank",
+    "name": "Sled Push / Tank M4",
+    "category": "FORCE & Power",
+    "svg": "svgs/sled-push-tank.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": [
+      "Sled Push & Pull Drag / Tank M4",
+      "Tank M4",
+      "Sled Push"
+    ]
+  },
+  {
+    "id": 60,
+    "slug": "20m-rush",
+    "name": "20 m Rush",
+    "category": "FORCE & Power",
+    "svg": "svgs/20m-rush.svg",
+    "source": "custom",
+    "trackingType": "time",
+    "aliases": [
+      "20m Rush"
+    ]
+  },
+  {
+    "id": 61,
+    "slug": "ruck-march",
+    "name": "Ruck March",
+    "category": "FORCE & Power",
+    "svg": "svgs/ruck-march.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": [
+      "Ruck March (50–55 lb Pack)",
+      "Ruck"
+    ]
+  },
+  {
+    "id": 62,
+    "slug": "running",
+    "name": "Running / Intervals / Treadmill",
+    "category": "Activity",
+    "svg": "svgs/running.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Run",
+      "Interval Run",
+      "Treadmill Run"
+    ]
+  },
+  {
+    "id": 63,
+    "slug": "walking",
+    "name": "Walking / Treadmill Walk",
+    "category": "Activity",
+    "svg": "svgs/walking.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Walk",
+      "Treadmill Walk"
+    ]
+  },
+  {
+    "id": 64,
+    "slug": "cycling",
+    "name": "Indoor / Stationary Bike",
+    "category": "Activity",
+    "svg": "svgs/cycling.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Stationary Bike",
+      "Bike Intervals",
+      "Indoor Bike"
+    ]
+  },
+  {
+    "id": 65,
+    "slug": "rowing",
+    "name": "Rowing Machine",
+    "category": "Activity",
+    "svg": "svgs/rowing.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Row Warm-Up",
+      "Row"
+    ]
+  },
+  {
+    "id": 66,
+    "slug": "swimming",
+    "name": "Swimming",
+    "category": "Activity",
+    "svg": "svgs/swimming.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Swim"
+    ]
+  },
+  {
+    "id": 67,
+    "slug": "water-polo",
+    "name": "Water Polo",
+    "category": "Activity",
+    "svg": "svgs/water-polo.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 68,
+    "slug": "football-soccer",
+    "name": "Soccer",
+    "category": "Activity",
+    "svg": "svgs/football-soccer.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 69,
+    "slug": "volleyball",
+    "name": "Volleyball",
+    "category": "Activity",
+    "svg": "svgs/volleyball.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 70,
+    "slug": "dodgeball",
+    "name": "Dodgeball",
+    "category": "Activity",
+    "svg": "svgs/dodgeball.svg",
+    "source": "custom",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 71,
+    "slug": "yoga",
+    "name": "Yoga",
+    "category": "Activity",
+    "svg": "svgs/yoga.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 72,
+    "slug": "stretching",
+    "name": "Mobility / Recovery / Circuits",
+    "category": "Activity",
+    "svg": "svgs/stretching.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": [
+      "Mobility",
+      "Recovery",
+      "Stretching"
+    ]
+  },
+  {
+    "id": 73,
+    "slug": "incline-bench-press",
+    "name": "Incline Barbell Bench Press",
+    "category": "Chest",
+    "svg": "svgs/incline-bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 74,
+    "slug": "dumbbell-bench-press",
+    "name": "Flat Dumbbell Bench Press",
+    "category": "Chest",
+    "svg": "svgs/dumbbell-bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Dumbbell Bench Press"
+    ]
+  },
+  {
+    "id": 75,
+    "slug": "machine-chest-press",
+    "name": "Machine Chest Press",
+    "category": "Chest",
+    "svg": "svgs/machine-chest-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Chest Press"
+    ]
+  },
+  {
+    "id": 76,
+    "slug": "pec-deck",
+    "name": "Pec Deck / Chest Fly Machine",
+    "category": "Chest",
+    "svg": "svgs/pec-deck.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Pec Deck"
+    ]
+  },
+  {
+    "id": 77,
+    "slug": "barbell-row",
+    "name": "Barbell Bent-Over Row",
+    "category": "Back",
+    "svg": "svgs/barbell-row.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Barbell Row"
+    ]
+  },
+  {
+    "id": 78,
+    "slug": "dumbbell-row",
+    "name": "Single-Arm Dumbbell Row",
+    "category": "Back",
+    "svg": "svgs/dumbbell-row.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Dumbbell Row"
+    ]
+  },
+  {
+    "id": 79,
+    "slug": "t-bar-row",
+    "name": "T-Bar Row",
+    "category": "Back",
+    "svg": "svgs/t-bar-row.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 80,
+    "slug": "chin-up",
+    "name": "Chin-Up",
+    "category": "Back",
+    "svg": "svgs/chin-up.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load",
+    "aliases": [
+      "Weighted Chin-Up",
+      "Chin-Ups"
+    ]
+  },
+  {
+    "id": 81,
+    "slug": "overhead-press",
+    "name": "Barbell Overhead Press (OHP)",
+    "category": "Shoulders",
+    "svg": "svgs/overhead-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Overhead Press",
+      "Military Press"
+    ]
+  },
+  {
+    "id": 82,
+    "slug": "arnold-press",
+    "name": "Arnold Press",
+    "category": "Shoulders",
+    "svg": "svgs/arnold-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 83,
+    "slug": "front-raise",
+    "name": "Dumbbell Front Raise",
+    "category": "Shoulders",
+    "svg": "svgs/front-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Front Raise"
+    ]
+  },
+  {
+    "id": 84,
+    "slug": "dumbbell-shrug",
+    "name": "Dumbbell Shrug",
+    "category": "Shoulders",
+    "svg": "svgs/dumbbell-shrug.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Shrugs"
+    ]
+  },
+  {
+    "id": 85,
+    "slug": "barbell-curl",
+    "name": "Barbell Biceps Curl",
+    "category": "Arms",
+    "svg": "svgs/barbell-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Barbell Curl"
+    ]
+  },
+  {
+    "id": 86,
+    "slug": "incline-dumbbell-curl",
+    "name": "Incline Dumbbell Curl",
+    "category": "Arms",
+    "svg": "svgs/incline-dumbbell-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 87,
+    "slug": "skull-crusher",
+    "name": "Skull Crusher",
+    "category": "Arms",
+    "svg": "svgs/skull-crusher.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Lying Triceps Extension"
+    ]
+  },
+  {
+    "id": 88,
+    "slug": "close-grip-bench-press",
+    "name": "Close-Grip Bench Press",
+    "category": "Arms",
+    "svg": "svgs/close-grip-bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 89,
+    "slug": "front-squat",
+    "name": "Barbell Front Squat",
+    "category": "Legs",
+    "svg": "svgs/front-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Front Squat"
+    ]
+  },
+  {
+    "id": 90,
+    "slug": "hack-squat",
+    "name": "Hack Squat Machine",
+    "category": "Legs",
+    "svg": "svgs/hack-squat.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hack Squat"
+    ]
+  },
+  {
+    "id": 91,
+    "slug": "leg-extension",
+    "name": "Leg Extension Machine",
+    "category": "Legs",
+    "svg": "svgs/leg-extension.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Leg Extension"
+    ]
+  },
+  {
+    "id": 92,
+    "slug": "lying-leg-curl",
+    "name": "Lying Leg Curl",
+    "category": "Legs",
+    "svg": "svgs/lying-leg-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 93,
+    "slug": "walking-lunge",
+    "name": "Walking Lunge",
+    "category": "Legs",
+    "svg": "svgs/walking-lunge.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Walking Lunges"
+    ]
+  },
+  {
+    "id": 94,
+    "slug": "seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "category": "Legs",
+    "svg": "svgs/seated-calf-raise.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 95,
+    "slug": "plank",
+    "name": "Plank",
+    "category": "Core",
+    "svg": "svgs/plank.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_optional_load_time",
+    "aliases": []
+  },
+  {
+    "id": 96,
+    "slug": "side-plank",
+    "name": "Side Plank",
+    "category": "Core",
+    "svg": "svgs/side-plank.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 97,
+    "slug": "ab-wheel-rollout",
+    "name": "Ab Wheel Rollout",
+    "category": "Core",
+    "svg": "svgs/ab-wheel-rollout.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": [
+      "Ab Wheel"
+    ]
+  },
+  {
+    "id": 98,
+    "slug": "russian-twist",
+    "name": "Russian Twist",
+    "category": "Core",
+    "svg": "svgs/russian-twist.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 99,
+    "slug": "kettlebell-swing",
+    "name": "Kettlebell Swing",
+    "category": "FORCE & Power",
+    "svg": "svgs/kettlebell-swing.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "KB Swing"
+    ]
+  },
+  {
+    "id": 100,
+    "slug": "burpee",
+    "name": "Burpee",
+    "category": "FORCE & Power",
+    "svg": "svgs/burpee.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": [
+      "Burpees"
+    ]
+  },
+  {
+    "id": 101,
+    "slug": "sumo-deadlift",
+    "name": "Sumo Deadlift",
+    "category": "Legs",
+    "svg": "svgs/sumo-deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": []
+  },
+  {
+    "id": 102,
+    "slug": "trap-bar-deadlift",
+    "name": "Trap Bar Deadlift",
+    "category": "Legs",
+    "svg": "svgs/trap-bar-deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hex Bar Deadlift"
+    ]
+  },
+  {
+    "id": 103,
+    "slug": "ez-bar-curl",
+    "name": "EZ-Bar Curl",
+    "category": "Arms",
+    "svg": "svgs/ez-bar-curl.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "EZ Bar Biceps Curl"
+    ]
+  },
+  {
+    "id": 104,
+    "slug": "skipping",
+    "name": "Jump Rope",
+    "category": "Activity",
+    "svg": "svgs/skipping.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": [
+      "Skipping"
+    ]
+  },
+  {
+    "id": 105,
+    "slug": "ski-erg",
+    "name": "SkiErg",
+    "category": "Activity",
+    "svg": "svgs/ski-erg.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Ski Erg"
+    ]
+  },
+  {
+    "id": 106,
+    "slug": "assault-bike",
+    "name": "Assault Bike / Air Bike",
+    "category": "Activity",
+    "svg": "svgs/assault-bike.svg",
+    "source": "open-exercise-art",
+    "trackingType": "distance_time",
+    "aliases": [
+      "Assault Bike",
+      "Air Bike"
+    ]
+  },
+  {
+    "id": 107,
+    "slug": "hip-thrust",
+    "name": "Barbell Hip Thrust",
+    "category": "Legs",
+    "svg": "svgs/hip-thrust.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Hip Thrust"
+    ]
+  },
+  {
+    "id": 108,
+    "slug": "triceps-kickback",
+    "name": "Cable Triceps Kickback",
+    "category": "Arms",
+    "svg": "svgs/triceps-kickback.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Triceps Kickback"
+    ]
+  },
+  {
+    "id": 109,
+    "slug": "mountain-climber",
+    "name": "Mountain Climbers",
+    "category": "Core",
+    "svg": "svgs/mountain-climber.svg",
+    "source": "open-exercise-art",
+    "trackingType": "bodyweight_reps",
+    "aliases": [
+      "Mountain Climber"
+    ]
+  },
+  {
+    "id": 110,
+    "slug": "battle-ropes",
+    "name": "Battle Ropes",
+    "category": "FORCE & Power",
+    "svg": "svgs/battle-ropes.svg",
+    "source": "open-exercise-art",
+    "trackingType": "time",
+    "aliases": []
+  },
+  {
+    "id": 111,
+    "slug": "single-leg-romanian-deadlift",
+    "name": "Single-Leg Romanian Deadlift",
+    "category": "Legs",
+    "svg": "svgs/single-leg-romanian-deadlift.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Single-Leg RDL"
+    ]
+  },
+  {
+    "id": 112,
+    "slug": "decline-bench-press",
+    "name": "Decline Bench Press",
+    "category": "Chest",
+    "svg": "svgs/decline-bench-press.svg",
+    "source": "open-exercise-art",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "Decline Barbell Bench Press"
+    ]
+  },
+  {
+    "id": 113,
+    "slug": "sandbag-lift",
+    "name": "Sandbag Lift",
+    "category": "FORCE & Power",
+    "svg": "svgs/sandbag-lift.svg",
+    "source": "custom",
+    "trackingType": "weight_reps",
+    "aliases": [
+      "FORCE Sandbag Lift"
+    ]
+  },
+  {
+    "id": 114,
+    "slug": "sandbag-carry",
+    "name": "Sandbag Carry",
+    "category": "FORCE & Power",
+    "svg": "svgs/sandbag-carry.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": [
+      "FORCE Sandbag Carry"
+    ]
+  },
+  {
+    "id": 115,
+    "slug": "backward-sled-drag",
+    "name": "Backward Sled Drag",
+    "category": "FORCE & Power",
+    "svg": "svgs/backward-sled-drag.svg",
+    "source": "custom",
+    "trackingType": "weight_distance_time",
+    "aliases": [
+      "Sled Drag",
+      "FORCE Sandbag Drag"
+    ]
+  }
+]

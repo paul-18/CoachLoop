@@ -63,8 +63,8 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
     );
     await until(() => [...container.querySelectorAll("button")].some((b) => b.textContent?.includes("Add activity")));
     ([...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Add activity")) as HTMLButtonElement).click();
-    await until(() => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent?.trim() === "Soccer"));
-    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.trim() === "Soccer") as HTMLButtonElement).click();
+    await until(() => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent?.includes("Soccer")));
+    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.includes("Soccer")) as HTMLButtonElement).click();
     await until(() => updatedBlank.cardio.length === 1);
     assert.equal(updatedBlank.exercises.length, 0);
 

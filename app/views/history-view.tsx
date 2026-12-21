@@ -104,7 +104,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
                       return (
                         <div key={set.id} className={`history-set-compact ${set.completed ? "" : "incomplete"}`}>
                           <span className="history-set-index">{numbers[index]?.short ?? index + 1}</span>
-                          <strong>{formatLoad(set.loadType, weight, set.unit, set.weightMode)} × {reps || "?"}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}</strong>
+                          <strong>{formatLoad(set.loadType, weight, set.unit, set.weightMode)} × {reps || "?"}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-[10px] font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-[10px] font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
                           <small>{set.completed ? set.rpe ? `RPE ${set.rpe}` : set.rir ? `${set.rir} RIR` : "" : set.skipped ? "Skipped" : "Not done"}</small>
                           {set.notes && <p className="history-set-note">{set.notes}</p>}
                         </div>

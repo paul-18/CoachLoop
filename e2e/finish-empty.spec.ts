@@ -30,6 +30,7 @@ test("duplicate exercise names warn at entry and in the finish dialog", async ({
   await expect(names).toHaveCount(1);
   await names.first().fill("Bench Press");
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
+  await page.getByRole("button", { name: /Blank exercise/i }).click();
   await expect(names).toHaveCount(2);
   await names.nth(1).fill("Bench Press");
   await expect(page.getByText(/is already in this workout/)).toBeVisible();

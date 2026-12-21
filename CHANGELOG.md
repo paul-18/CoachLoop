@@ -1,5 +1,11 @@
 # Changelog
 
+## v165 — release
+
+- **115-Exercise SVG Pack & Runtime Cache:** Extracted 115 unique faceless line-art SVGs and `exercises.json` into `public/assets/exercises/` with CC BY-SA 4.0 attribution (`docs/EXERCISE-ART-LICENSE.txt`), `64 × 64 px` dark-mode-inverted thumbnails (`filter: invert(1)`), initials-badge `onError` fallbacks, and a versioned Cache-First `sw.js` runtime cache (`exercise-art-v2`) with zero install precache bloat.
+- **Slidable Mobile Picker & Backup-Safe Custom Exercises:** Redesigned `Add exercise` / `Add activity` into a mobile bottom-sheet picker with sticky `16px` alias search, horizontally slidable category pills (`Recent` · `All` · `Chest` · `Back` · `Shoulders` · `Arms` · `Legs` · `Core` · `FORCE & Power` · `Activity` · `+ Custom`), 1-tap add, multi-select (`Add N items`), inline `+ Custom` creation persisted in `TrainingState.customExercises` (surviving JSON backups), and clickable `32 × 32 px` live card thumbnails with a `200 × 200 px` preview dialog.
+- **Failure (`F`) & Drop (`D`) Sets:** Added `Mark as failure set` and `Mark as drop set` actions in the set `⋯` menu, `F` / `D` badges in the live editor and History, `completedAsPlanned: false` deviation tracking, and `(to failure)` / `(drop set)` context in Coach briefs.
+
 ## v164 — release
 
 - **Wave 1 (Storage, Merge & Undo Safety):** Added per-session transactional IndexedDB `state-revision` guard; clamped far-future timestamps in LWW merge/`portableBackup`; preserved `pendingConflicts` when `canonical === displayed`; compacted conflict caps; stripped tombstone-overlapping IDs on local load; guarded Undo closures with `logEpochRef`; blocked rest-only/all-skipped activity auto-completion; converted remaining interval/round Undos to ID/delta-safe; preserved metadata edits on empty-work History exit.

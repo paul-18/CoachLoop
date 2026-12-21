@@ -49,6 +49,8 @@ export interface TrainingSet {
   completed: boolean;
   completedAsPlanned: boolean;
   warmup: boolean;
+  failure?: boolean;
+  dropSet?: boolean;
   notes: string;
   updatedAt: string;
 }
@@ -266,6 +268,25 @@ export interface FieldConflict {
   createdAt: string;
 }
 
+export type ExerciseTrackingType =
+  | "weight_reps"
+  | "bodyweight_optional_load"
+  | "bodyweight_reps"
+  | "bodyweight_optional_load_time"
+  | "weight_distance_time"
+  | "distance_time"
+  | "time";
+
+export interface CustomExerciseEntry {
+  id: string;
+  name: string;
+  category: string;
+  trackingType: ExerciseTrackingType;
+  svgSlug?: string | null;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
 export interface WaistEntry { id: string; date: string; cm: number; updatedAt: string; deletedAt?: string; }
 export interface LoadIncrement { value: number; updatedAt: string; }
 export interface PinnedBenchmark {
@@ -291,6 +312,7 @@ export interface TrainingState {
   workouts: WorkoutSession[];
   bodyweightEntries: BodyweightEntry[];
   deletedBodyweightIds?: string[];
+  customExercises?: CustomExerciseEntry[];
   benchmarks?: PinnedBenchmark[];
   deletedWorkoutIds: string[];
   activeWorkoutId: string | null;

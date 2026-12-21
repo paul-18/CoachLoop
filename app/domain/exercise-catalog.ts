@@ -1,0 +1,287 @@
+import {
+  makeBlankExercise,
+  makeCardio,
+  type CardioEntry,
+  type CustomExerciseEntry,
+  type ExerciseBlock,
+  type ExerciseTrackingType,
+  type TrainingState,
+  type Unit,
+} from "./training-types";
+
+export const PICKER_CATEGORIES = [
+  "Recent",
+  "All",
+  "Chest",
+  "Back",
+  "Shoulders",
+  "Arms",
+  "Legs",
+  "Core",
+  "FORCE & Power",
+  "Activity",
+  "+ Custom",
+] as const;
+
+export type PickerCategory = (typeof PICKER_CATEGORIES)[number];
+
+export const CUSTOM_CATEGORIES = [
+  "Chest",
+  "Back",
+  "Shoulders",
+  "Arms",
+  "Legs",
+  "Core",
+  "FORCE & Power",
+  "Activity",
+] as const;
+
+export const TRACKING_TYPE_OPTIONS: Array<{ value: ExerciseTrackingType; label: string; short: string }> = [
+  { value: "weight_reps", label: "Weight & reps (barbell, dumbbell, machine)", short: "Weight × Reps" },
+  { value: "bodyweight_optional_load", label: "Bodyweight + optional added weight", short: "BW + Load" },
+  { value: "bodyweight_reps", label: "Bodyweight reps only", short: "Bodyweight" },
+  { value: "bodyweight_optional_load_time", label: "Timed hold + optional weight", short: "Hold / Time" },
+  { value: "weight_distance_time", label: "Loaded carry / sled / ruck (weight, distance, time)", short: "Load · Dist · Time" },
+  { value: "distance_time", label: "Cardio (distance & time)", short: "Dist · Time" },
+  { value: "time", label: "Sport / mobility / timed session", short: "Time" },
+];
+
+export function trackingShortLabel(trackingType: ExerciseTrackingType): string {
+  return TRACKING_TYPE_OPTIONS.find((opt) => opt.value === trackingType)?.short ?? "Weight × Reps";
+}
+
+export interface CatalogExercise {
+  id: number | string;
+  slug: string;
+  name: string;
+  category: string;
+  svg: string;
+  trackingType: ExerciseTrackingType;
+  aliases: string[];
+  activityType?: CardioEntry["activityType"];
+  isCustom?: boolean;
+}
+
+const CORE_EXTRA_ACTIVITIES: CatalogExercise[] = [
+  { id: "core-hike", slug: "hike", name: "Hike", category: "Activity", svg: "", trackingType: "distance_time", aliases: ["Hiking", "Trail hike"], activityType: "hike" },
+  { id: "core-grappling", slug: "grappling", name: "Grappling", category: "Activity", svg: "", trackingType: "time", aliases: ["BJJ", "Jiu-Jitsu", "Wrestling"], activityType: "grappling" },
+  { id: "core-circuit", slug: "circuit", name: "Circuit", category: "Activity", svg: "", trackingType: "time", aliases: ["Conditioning circuit", "AMRAP", "EMOM"], activityType: "circuit" },
+  { id: "core-mobility", slug: "mobility", name: "Mobility", category: "Activity", svg: "svgs/stretching.svg", trackingType: "time", aliases: ["Stretching", "Mobility drills", "Recovery"], activityType: "mobility" },
+  { id: "core-other", slug: "other-activity", name: "Other activity", category: "Activity", svg: "", trackingType: "time", aliases: ["Custom activity", "Sport"], activityType: "other" },
+];
+
+const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
+  { id: "fb-run", slug: "running", name: "Running / Intervals / Treadmill", category: "Activity", svg: "svgs/running.svg", trackingType: "distance_time", aliases: ["Run"], activityType: "run" },
+  { id: "fb-walk", slug: "walking", name: "Walking / Treadmill Walk", category: "Activity", svg: "svgs/walking.svg", trackingType: "distance_time", aliases: ["Walk"], activityType: "walk" },
+  { id: "fb-bike", slug: "cycling", name: "Indoor / Stationary Bike", category: "Activity", svg: "svgs/cycling.svg", trackingType: "distance_time", aliases: ["Bike"], activityType: "bike" },
+  { id: "fb-row", slug: "rowing", name: "Rowing Machine", category: "Activity", svg: "svgs/rowing.svg", trackingType: "distance_time", aliases: ["Row"], activityType: "row" },
+  { id: "fb-swim", slug: "swimming", name: "Swimming", category: "Activity", svg: "svgs/swimming.svg", trackingType: "distance_time", aliases: ["Swim"], activityType: "swim" },
+  { id: "fb-ruck", slug: "ruck-march", name: "Ruck March", category: "FORCE & Power", svg: "svgs/ruck-march.svg", trackingType: "weight_distance_time", aliases: ["Ruck"], activityType: "ruck" },
+  { id: "fb-force", slug: "sled-push-tank", name: "Sled Push / Tank M4", category: "FORCE & Power", svg: "svgs/sled-push-tank.svg", trackingType: "weight_distance_time", aliases: ["FORCE / Sled"], activityType: "force" },
+  { id: "fb-water-polo", slug: "water-polo", name: "Water Polo", category: "Activity", svg: "svgs/water-polo.svg", trackingType: "time", aliases: ["Water polo"], activityType: "water_polo" },
+  { id: "fb-soccer", slug: "football-soccer", name: "Soccer", category: "Activity", svg: "svgs/football-soccer.svg", trackingType: "time", aliases: ["Football"], activityType: "soccer" },
+  { id: "fb-yoga", slug: "yoga", name: "Yoga", category: "Activity", svg: "svgs/yoga.svg", trackingType: "time", aliases: [], activityType: "yoga" },
+  ...CORE_EXTRA_ACTIVITIES,
+];
+
+let cachedCatalogPromise: Promise<CatalogExercise[]> | null = null;
+let cachedCatalogList: CatalogExercise[] | null = null;
+
+export function getCachedExerciseCatalog(): CatalogExercise[] | null {
+  return cachedCatalogList;
+}
+
+export async function loadExerciseCatalog(): Promise<CatalogExercise[]> {
+  if (cachedCatalogList) return cachedCatalogList;
+  if (!cachedCatalogPromise) {
+    cachedCatalogPromise = (async () => {
+      try {
+        const res = await fetch("./assets/exercises/exercises.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = (await res.json()) as CatalogExercise[];
+        const base = Array.isArray(raw) ? raw : [];
+        const slugs = new Set(base.map((item) => item.slug));
+        const merged = [...base, ...CORE_EXTRA_ACTIVITIES.filter((extra) => !slugs.has(extra.slug))];
+        cachedCatalogList = merged;
+        return merged;
+      } catch {
+        cachedCatalogPromise = null;
+        return FALLBACK_CORE_ACTIVITIES;
+      }
+    })();
+  }
+  return cachedCatalogPromise;
+}
+
+export function exerciseSvgUrl(svgOrSlug: string | null | undefined): string | null {
+  if (!svgOrSlug) return null;
+  const trimmed = svgOrSlug.trim();
+  if (!trimmed) return null;
+  const file = trimmed.replace(/^\/?assets\/exercises\//, "").replace(/^svgs\//, "").replace(/\.svg$/i, "");
+  if (!file) return null;
+  return `./assets/exercises/${file}.svg`;
+}
+
+export function normalizeExerciseLookup(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function customEntryToCatalog(entry: CustomExerciseEntry): CatalogExercise {
+  return {
+    id: entry.id,
+    slug: entry.svgSlug ?? entry.id,
+    name: entry.name,
+    category: entry.category,
+    svg: entry.svgSlug ? `svgs/${entry.svgSlug.replace(/^svgs\//, "").replace(/\.svg$/i, "")}.svg` : "",
+    trackingType: entry.trackingType,
+    aliases: [],
+    isCustom: true,
+  };
+}
+
+export function findCatalogMatch(
+  name: string,
+  catalog: readonly CatalogExercise[],
+  customExercises: readonly CustomExerciseEntry[] = [],
+  aliases: Record<string, string> = {},
+): CatalogExercise | null {
+  const norm = normalizeExerciseLookup(name);
+  if (!norm) return null;
+  const aliasedTarget = aliases[name] ? normalizeExerciseLookup(aliases[name]) : null;
+
+  for (const custom of customExercises) {
+    if (custom.deletedAt) continue;
+    const cn = normalizeExerciseLookup(custom.name);
+    if (cn === norm || (aliasedTarget && cn === aliasedTarget)) {
+      return customEntryToCatalog(custom);
+    }
+  }
+
+  for (const item of catalog) {
+    const itemNorm = normalizeExerciseLookup(item.name);
+    if (itemNorm === norm || (aliasedTarget && itemNorm === aliasedTarget)) return item;
+    if (item.aliases.some((alias) => {
+      const aNorm = normalizeExerciseLookup(alias);
+      return aNorm === norm || (aliasedTarget && aNorm === aliasedTarget);
+    })) {
+      return item;
+    }
+  }
+  return null;
+}
+
+export function recentCatalogItems(
+  state: Pick<TrainingState, "workouts" | "customExercises" | "exerciseAliases">,
+  catalog: readonly CatalogExercise[],
+  limit = 20,
+): CatalogExercise[] {
+  const sorted = [...state.workouts]
+    .filter((w) => !w.isTemplate)
+    .sort((a, b) => (b.completedAt ?? b.updatedAt ?? b.date).localeCompare(a.completedAt ?? a.updatedAt ?? a.date));
+
+  const seen = new Set<string>();
+  const results: CatalogExercise[] = [];
+  const customList = state.customExercises ?? [];
+
+  for (const workout of sorted) {
+    for (const ex of workout.exercises) {
+      const name = ex.name.trim();
+      if (!name || name === "New exercise") continue;
+      const key = normalizeExerciseLookup(name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
+      if (matched) {
+        results.push(matched);
+      } else {
+        const isBw = ex.sets.some((s) => s.loadType === "bodyweight");
+        const isAdded = ex.sets.some((s) => s.weightMode === "added");
+        results.push({
+          id: `recent-${key}`,
+          slug: "",
+          name,
+          category: "Recent",
+          svg: "",
+          trackingType: isBw ? (isAdded ? "bodyweight_optional_load" : "bodyweight_reps") : "weight_reps",
+          aliases: [],
+        });
+      }
+      if (results.length >= limit) return results;
+    }
+    for (const act of workout.cardio) {
+      const name = act.name.trim();
+      if (!name) continue;
+      const key = normalizeExerciseLookup(name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
+      if (matched) {
+        results.push(matched);
+      } else {
+        results.push({
+          id: `recent-${key}`,
+          slug: "",
+          name,
+          category: "Activity",
+          svg: "",
+          trackingType: act.activityType === "ruck" || act.activityType === "force" ? "weight_distance_time" : "time",
+          aliases: [],
+          activityType: act.activityType,
+        });
+      }
+      if (results.length >= limit) return results;
+    }
+  }
+  return results;
+}
+
+const SLUG_ACTIVITY_MAP: Record<string, CardioEntry["activityType"]> = {
+  "ruck-march": "ruck",
+  "running": "run",
+  "walking": "walk",
+  "cycling": "bike",
+  "rowing": "row",
+  "swimming": "swim",
+  "water-polo": "water_polo",
+  "football-soccer": "soccer",
+  "yoga": "yoga",
+  "stretching": "mobility",
+  "20m-rush": "force",
+  "sled-push-tank": "force",
+  "backward-sled-drag": "force",
+  "farmers-carry": "force",
+  "suitcase-carry": "force",
+  "sandbag-carry": "force",
+};
+
+export function buildWorkoutItemFromCatalog(
+  item: CatalogExercise,
+  unit: Unit,
+  defaultRestSec: number,
+): { kind: "exercise"; exercise: ExerciseBlock } | { kind: "activity"; activity: CardioEntry } {
+  const tt = item.trackingType;
+  if (tt === "weight_reps" || tt === "bodyweight_optional_load" || tt === "bodyweight_reps" || tt === "bodyweight_optional_load_time") {
+    const exercise = makeBlankExercise(unit, defaultRestSec);
+    exercise.name = item.name;
+    const loadType = tt === "weight_reps" ? "weighted" : "bodyweight";
+    const weightMode =
+      tt === "weight_reps"
+        ? (/\b(dumbbell|db|kettlebell|kb|single[- ]arm|one[- ]arm)\b/i.test(item.name) ? "per_hand" : "total")
+        : tt === "bodyweight_optional_load" || tt === "bodyweight_optional_load_time"
+          ? "added"
+          : "total";
+    exercise.sets = exercise.sets.map((s) => ({ ...s, loadType, weightMode }));
+    return { kind: "exercise", exercise };
+  }
+
+  const mappedType: CardioEntry["activityType"] =
+    item.activityType
+    ?? SLUG_ACTIVITY_MAP[item.slug]
+    ?? (tt === "weight_distance_time" ? "force" : "other");
+
+  const activity = makeCardio(mappedType, item.name);
+  if (tt === "weight_distance_time" && mappedType === "force") {
+    activity.loggingStyle = "efforts";
+  }
+  return { kind: "activity", activity };
+}

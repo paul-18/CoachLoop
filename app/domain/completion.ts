@@ -231,7 +231,7 @@ export const completedSetValues = (set: TrainingSet) => {
   const error = setEvidenceError({ ...set, actualReps });
   if (error) throw new Error(error);
   return {
-    completedAsPlanned: !enteredReps && set.actualWeight === null && !set.rpe.trim() && !set.rir.trim(),
+    completedAsPlanned: !enteredReps && set.actualWeight === null && !set.rpe.trim() && !set.rir.trim() && !set.failure && !set.dropSet,
     actualReps,
     actualWeight: set.actualWeight ?? set.plannedWeight,
   };

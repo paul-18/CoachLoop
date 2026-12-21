@@ -1,7 +1,9 @@
 "use client";
 
-import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Flame, Layers, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
+import { ExerciseActivityPicker, ExerciseThumb, ExerciseThumbPreviewDialog } from "./exercise-picker";
+import { buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,7 +25,7 @@ import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, ef
 
 import { completedSetValues, convertWeight, roundConvertedWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance } from "../domain/training-metrics";
 
-import { makeBlankExercise, makeCardio, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
+import { makeBlankExercise, makeSet, uid, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 
 import { DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
@@ -530,9 +532,9 @@ function SetRow({
   return (
     <>
     {/* [V152-2: SET-CARD-GRID] */}
-    <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
+    <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.notes ? ", note recorded" : ""}`}><span className="set-number-top"><span>{numberShort}{set.notes ? "•" : ""}</span><MoreHorizontal className="size-3 text-white/60" aria-hidden="true" /></span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className="set-number-top"><span>{numberShort}{set.notes ? "•" : ""}</span><MoreHorizontal className="size-3 text-white/60" aria-hidden="true" /></span>{(set.failure || set.dropSet) && <span className="flex items-center gap-0.5">{set.failure && <span className="rounded bg-amber-400/20 px-1 text-[9px] font-black leading-tight text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="rounded bg-sky-400/20 px-1 text-[9px] font-black leading-tight text-sky-200" title="Drop set">D</span>}</span>}{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
@@ -542,6 +544,8 @@ function SetRow({
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}><Flame /> {set.failure ? "Clear failure set" : "Mark as failure set"}</DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}><Layers /> {set.dropSet ? "Clear drop set" : "Mark as drop set"}</DropdownMenuItem>
           {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
@@ -638,6 +642,9 @@ function ExerciseEditor({
   onNameBlur,
   swappedTo,
   suggestedNames = [],
+  catalogSvg,
+  catalogSubtitle,
+  onPreviewThumb,
 }: {
   exercise: ExerciseBlock;
   nextSetId?: string;
@@ -673,6 +680,9 @@ function ExerciseEditor({
   onNameBlur?: () => void;
   swappedTo?: string;
   suggestedNames?: string[];
+  catalogSvg?: string | null;
+  catalogSubtitle?: string;
+  onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
@@ -769,7 +779,16 @@ function ExerciseEditor({
     <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
       <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
         <div className="min-w-0">
-          <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
+          <div className="exercise-title-line">{catalogSvg && (
+            <button
+              type="button"
+              aria-label={`Preview illustration for ${exercise.name}`}
+              onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
+              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+            >
+              <ExerciseThumb name={exercise.name} svg={catalogSvg} size={32} className="rounded-lg" />
+            </button>
+          )}{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
             onChange={(event) => handleNameChange(event.target.value)}
             onBlur={handleNameBlur}
@@ -958,7 +977,7 @@ function ExerciseEditor({
               increment={set.unit === (refSet?.unit ?? defaultUnit) && set.weightMode === (refSet?.weightMode ?? "total") ? increment : 0}
               onSkip={() => updateSet(set.id, {skipped:!set.skipped,completed:false,completedAsPlanned:false})}
               onChange={(changes) => updateSet(set.id, changes)}
-              onToggleWarmup={() => updateSet(set.id, { warmup: !set.warmup })}
+              onToggleWarmup={() => updateSet(set.id, { warmup: !set.warmup, ...(!set.warmup ? { failure: false, dropSet: false } : {}) })}
               onInsert={position => {
                 const current = latestExercise.current;
                 const anchor = current.sets.find(item => item.id === set.id);
@@ -2339,6 +2358,9 @@ function CardioEditor({
   canMoveDown,
   onRemove,
   demoMode = false,
+  catalogSvg,
+  catalogSubtitle,
+  onPreviewThumb,
 }: {
   isNext: boolean;
   isQuickLog?: boolean;
@@ -2357,6 +2379,9 @@ function CardioEditor({
   onRemove: () => void;
   demoMode?: boolean;
   soundEnabled?: boolean;
+  catalogSvg?: string | null;
+  catalogSubtitle?: string;
+  onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
   const [showCompleted, setShowCompleted] = useState(false);
   const [open, setOpen] = useState(initiallyOpen);
@@ -2454,13 +2479,25 @@ function CardioEditor({
     <Card className={`exercise-card activity-card gap-0 py-0 shadow-none ${isNext ? "is-next-activity" : ""} ${isActivityComplete ? "is-complete" : "border-white/8 bg-[#171916]"}`}>
       <CardHeader className="border-b border-white/7 px-4 py-4 sm:px-5">
         <div className="min-w-0">
-          <Input
-            value={activity.name}
-            onChange={(event) => update({ name: event.target.value })}
-            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
-            aria-label="Activity name"
-            className="activity-title-input h-auto border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.035em] shadow-none focus-visible:ring-2"
-          />
+          <div className="flex items-center gap-2">
+            {catalogSvg && (
+              <button
+                type="button"
+                aria-label={`Preview illustration for ${activity.name}`}
+                onClick={() => onPreviewThumb?.({ name: activity.name, svg: catalogSvg, subtitle: catalogSubtitle })}
+                className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+              >
+                <ExerciseThumb name={activity.name} svg={catalogSvg} size={32} className="rounded-lg" />
+              </button>
+            )}
+            <Input
+              value={activity.name}
+              onChange={(event) => update({ name: event.target.value })}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
+              aria-label="Activity name"
+              className="activity-title-input h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-lg font-black tracking-[-0.035em] shadow-none focus-visible:ring-2"
+            />
+          </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <p className="text-xs capitalize text-white/65">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>
             {activity.skipped && <Badge variant="outline" className="border-amber-300/25 text-amber-200/85">Skipped</Badge>}
@@ -2803,6 +2840,7 @@ export function WorkoutEditor({
   onUpdate,
   onUpdateSettings,
   onSaveTemplate,
+  onSaveCustomExercise,
   onFinish,
   onDiscard,
   onBack,
@@ -2817,6 +2855,7 @@ export function WorkoutEditor({
   onUpdate: (workout: WorkoutSession) => void;
   onUpdateSettings?: (update: (settings: TrainingState["settings"]) => TrainingState["settings"]) => void;
   onSaveTemplate?: (workout: WorkoutSession) => void;
+  onSaveCustomExercise?: (entry: CustomExerciseEntry) => void;
   saveStatus?: "saving" | "saved" | "error";
   onFinish: (updated?: WorkoutSession) => Promise<boolean | void>;
   onDiscard?: () => void;
@@ -2843,7 +2882,15 @@ export function WorkoutEditor({
   const [dateOpen, setDateOpen] = useState(false);
   const [returnToFinishAfterDate, setReturnToFinishAfterDate] = useState(false);
   const [returnToFinishAfterTemplate, setReturnToFinishAfterTemplate] = useState(false);
-  const [activityPickerOpen, setActivityPickerOpen] = useState(false);
+  const [pickerState, setPickerState] = useState<{ open: boolean; tab: PickerCategory; title: string }>({ open: false, tab: "Recent", title: "Add exercise" });
+  const [thumbPreview, setThumbPreview] = useState<{ name: string; svg?: string | null; subtitle?: string } | null>(null);
+  const [catalog, setCatalog] = useState<CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
+  useEffect(() => {
+    if (getCachedExerciseCatalog()) return;
+    let active = true;
+    void loadExerciseCatalog().then((items) => { if (active) setCatalog(items); });
+    return () => { active = false; };
+  }, []);
   const [collapsedBlockIds, setCollapsedBlockIds] = useState<string[]>([]);
   const [openActivityIds, setOpenActivityIds] = useState<string[]>(() => quickLogActivityId ? [quickLogActivityId] : []);
   const [focusMode, setFocusMode] = useState(false);
@@ -3291,6 +3338,14 @@ export function WorkoutEditor({
                   onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(latestWorkout.current, block.exercise.id)); toast.success(`Linked superset with ${nextExercise.name}`); } : undefined}
                   onUnlinkSuperset={block.exercise.supersetId ? () => { commitUpdate(unlinkSuperset(latestWorkout.current, block.exercise.id)); toast.success("Superset unlinked"); } : undefined}
                   swappedTo={swappedMap.get(block.exercise.id)}
+                  {...(() => {
+                    const match = findCatalogMatch(block.exercise.name, catalog, state.customExercises, state.exerciseAliases);
+                    return match ? {
+                      catalogSvg: match.svg,
+                      catalogSubtitle: `${match.category} · ${trackingShortLabel(match.trackingType)}`,
+                      onPreviewThumb: setThumbPreview,
+                    } : {};
+                  })()}
                   suggestedNames={[...new Set([
                     ...state.workouts.flatMap((w) => w.exercises.map((e) => e.name.trim())),
                     "Barbell Bench Press", "Barbell Squat", "Deadlift", "Overhead Press", "Barbell Row", "Pull-ups", "Romanian Deadlift", "Dumbbell Row",
@@ -3304,6 +3359,14 @@ export function WorkoutEditor({
               demoMode={demoMode}
               soundEnabled={soundEnabled}
               activity={block.activity}
+              {...(() => {
+                const match = findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases);
+                return match ? {
+                  catalogSvg: match.svg,
+                  catalogSubtitle: `${match.category} · ${trackingShortLabel(match.trackingType)}`,
+                  onPreviewThumb: setThumbPreview,
+                } : {};
+              })()}
               isQuickLog={quickLogActivityId === block.activity.id}
               initiallyOpen={quickLogActivityId === block.activity.id}
               openOverride={openActivityIds.includes(block.activity.id)}
@@ -3337,57 +3400,66 @@ export function WorkoutEditor({
         <div className="grid grid-cols-2 gap-3">
           <Button
             variant="outline"
-            onClick={() => {
-              const cur = latestWorkout.current;
-              const exercise = makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
-              commitUpdate({ ...cur, exercises: [...cur.exercises, exercise], blockOrder: [...cur.blockOrder, { type: "exercise", id: exercise.id }] });
-            }}
+            onClick={() => setPickerState({ open: true, tab: "Recent", title: "Add exercise" })}
             className="h-12 border-white/10 bg-white/[0.025] text-white hover:bg-white/6"
           ><Dumbbell /> Add exercise</Button>
           <Button
             variant="outline"
-            onClick={() => setActivityPickerOpen(true)}
+            onClick={() => setPickerState({ open: true, tab: "Activity", title: "Add activity" })}
             className="h-12 border-white/10 bg-white/[0.025] text-white hover:bg-white/6"
           ><Activity /> Add activity</Button>
         </div>
 
-        <Dialog open={activityPickerOpen} onOpenChange={setActivityPickerOpen}>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] text-white sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add activity</DialogTitle>
-              <DialogDescription className="text-white/60">Choose an activity type to add to this workout.</DialogDescription>
-            </DialogHeader>
-            <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
-              {[...QUICK_LOG_OPTIONS, { type: "other" as const, label: "Other activity" }].map((option) => (
-                <Button
-                  key={option.type}
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    const activity = makeCardio(option.type as CardioEntry["activityType"]);
-                    const cur = latestWorkout.current;
-                    const singleEx = cur.cardio.length === 0 && cur.exercises.length === 1 ? cur.exercises[0] : null;
-                    const isUntouchedPlaceholder = Boolean(
-                      singleEx &&
-                      (singleEx.name.trim() === "" || singleEx.name === "New exercise") &&
-                      !singleEx.notes.trim() &&
-                      !singleEx.coachNotes.trim() &&
-                      singleEx.sets.every((s) => !s.completed && !s.skipped && !s.actualReps.trim() && s.actualWeight === null && !s.plannedReps.trim() && s.plannedWeight === null),
-                    );
-                    const nextExercises = isUntouchedPlaceholder ? [] : cur.exercises;
-                    const nextOrder = isUntouchedPlaceholder
-                      ? cur.blockOrder.filter((b) => !(b.type === "exercise" && b.id === singleEx!.id))
-                      : cur.blockOrder;
-                    commitUpdate({ ...cur, exercises: nextExercises, cardio: [...cur.cardio, activity], blockOrder: [...nextOrder, { type: "activity", id: activity.id }] });
-                    setOpenActivityIds((ids) => ids.includes(activity.id) ? ids : [...ids, activity.id]);
-                    setActivityPickerOpen(false);
-                  }}
-                  className="min-h-11 justify-start border-white/12 bg-white/[0.03] px-3 text-left text-white hover:bg-white/10"
-                >{option.label}</Button>
-              ))}
-            </div>
-          </DialogContent>
-        </Dialog>
+        <ExerciseActivityPicker
+          open={pickerState.open}
+          onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
+          initialTab={pickerState.tab}
+          title={pickerState.title}
+          state={state}
+          onAddBlankExercise={() => {
+            const cur = latestWorkout.current;
+            const exercise = makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec);
+            commitUpdate({ ...cur, exercises: [...cur.exercises, exercise], blockOrder: [...cur.blockOrder, { type: "exercise", id: exercise.id }] });
+          }}
+          onSaveCustomExercise={(entry) => onSaveCustomExercise?.(entry)}
+          onAddItems={(items) => {
+            if (!items.length) return;
+            let cur = latestWorkout.current;
+            const built = items.map((item) => buildWorkoutItemFromCatalog(item, state.settings.defaultUnit, state.settings.defaultRestSec));
+            const addingActivity = built.some((b) => b.kind === "activity");
+            const singleEx = cur.cardio.length === 0 && cur.exercises.length === 1 ? cur.exercises[0] : null;
+            const isUntouchedPlaceholder = Boolean(
+              addingActivity &&
+              singleEx &&
+              (singleEx.name.trim() === "" || singleEx.name === "New exercise") &&
+              !singleEx.notes.trim() &&
+              !singleEx.coachNotes.trim() &&
+              singleEx.sets.every((s) => !s.completed && !s.skipped && !s.actualReps.trim() && s.actualWeight === null && !s.plannedReps.trim() && s.plannedWeight === null),
+            );
+            let nextExercises = isUntouchedPlaceholder ? [] : [...cur.exercises];
+            let nextCardio = [...cur.cardio];
+            let nextOrder = isUntouchedPlaceholder
+              ? cur.blockOrder.filter((b) => !(b.type === "exercise" && b.id === singleEx!.id))
+              : [...cur.blockOrder];
+            const addedActivityIds: string[] = [];
+            for (const entry of built) {
+              if (entry.kind === "exercise") {
+                nextExercises = [...nextExercises, entry.exercise];
+                nextOrder = [...nextOrder, { type: "exercise", id: entry.exercise.id }];
+              } else {
+                nextCardio = [...nextCardio, entry.activity];
+                nextOrder = [...nextOrder, { type: "activity", id: entry.activity.id }];
+                addedActivityIds.push(entry.activity.id);
+              }
+            }
+            cur = { ...cur, exercises: nextExercises, cardio: nextCardio, blockOrder: nextOrder };
+            commitUpdate(cur);
+            if (addedActivityIds.length) {
+              setOpenActivityIds((ids) => [...new Set([...ids, ...addedActivityIds])]);
+            }
+          }}
+        />
+        <ExerciseThumbPreviewDialog item={thumbPreview} onOpenChange={(open) => { if (!open) setThumbPreview(null); }} />
 
         <div className="flex items-center justify-between gap-3 pt-3">
           {onDiscard && <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>

@@ -341,13 +341,13 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v164**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v165**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Wave 1 (Storage & Undo safety):** Transactional IndexedDB revision guard, far-future timestamp clamping, local tombstone sanitization, `logEpochRef` Undo protection, and rest-only/all-skipped completion guards.
-- **Wave 2 (Coach, FITLOG & weekly cards):** Zero-leak all-off Coach briefs, edited-profile multi-day rewrites, `1–10` energy validation, `INTERVALS|` export parity, `canSerializeFitlogV3` cap checks, and `—` / bodyweight-only weekly card clarity.
-- **Wave 3 (Code-split, scale & iOS polish):** True lazy splitting of `workout-editor` & `hyrox-ui`, trimmed precache, faster cold-load validation, remembered Progress sub-tab, `visualViewport` dialog keyboard clearance, and `44px` mobile inputs.
+- **115-Exercise SVG Pack & Runtime Cache:** Lazy-loaded `64 × 64 px` faceless line-art SVGs in `public/assets/exercises/` with dark-mode inversion, initials-badge fallbacks, and a versioned Cache-First runtime cache (`exercise-art-v2`).
+- **Slidable Mobile Picker & Custom Exercises:** Unified bottom-sheet picker for `Add exercise` / `Add activity` with alias search, slidable category pills, 1-tap & multi-select adding, backup-safe `+ Custom` exercises, and tappable `32 × 32 px` live card thumbnails.
+- **Failure (`F`) & Drop (`D`) Sets:** Mark any working set as Failure and/or Drop set from the set `⋯` menu with editor/History badges and Coach brief context.
 
-See the [v164 release notes](docs/releases/V164-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v165 release notes](docs/releases/V165-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 

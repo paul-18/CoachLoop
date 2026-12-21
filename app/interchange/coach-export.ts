@@ -44,13 +44,17 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
     } else if (!set.completed) {
       text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (planned ${plannedSetLine(set)})`;
     } else {
-      const performed = formatPerformedSet(set);
+      const performedBase = formatPerformedSet(set);
+      const setModifiers = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
+      const performed = setModifiers.length ? `${performedBase} (${setModifiers.join(", ")})` : performedBase;
       const planned = plannedSetLine(set);
-      const actualMatchesPlan = set.completedAsPlanned || (
-        set.actualReps.trim() === set.plannedReps.trim()
-        && set.actualWeight === set.plannedWeight
-        && (!set.rpe || set.rpe === set.plannedRpe)
-        && (!set.rir || set.rir === set.plannedRir)
+      const actualMatchesPlan = !set.failure && !set.dropSet && (
+        set.completedAsPlanned || (
+          set.actualReps.trim() === set.plannedReps.trim()
+          && set.actualWeight === set.plannedWeight
+          && (!set.rpe || set.rpe === set.plannedRpe)
+          && (!set.rir || set.rir === set.plannedRir)
+        )
       );
       text = includePlanned && !actualMatchesPlan ? `actual ${performed}; planned ${planned}` : performed;
     }

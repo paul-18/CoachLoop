@@ -12,6 +12,7 @@ test("Step 18: focusing and typing weight and reps on a tall workout does not ju
   const addExercise = page.getByRole("button", { name: "Add exercise", exact: true });
   for (let i = 0; i < 5; i += 1) {
     await addExercise.click();
+    await page.getByRole("button", { name: /Blank exercise/i }).click();
   }
 
   // Scroll back to top so Exercise 1 & 2 are near the top/middle

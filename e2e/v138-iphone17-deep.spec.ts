@@ -72,7 +72,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
 
   // Add Custom activity and verify Single / Intervals / Efforts stay mutually exclusive.
   await page.getByRole("button", { name: "Add activity" }).click();
-  await page.getByRole("button", { name: "Other activity" }).click();
+  await page.getByRole("button", { name: /Other activity/i }).click();
   const chips = page.getByRole("group", { name: "Custom activity logging style" });
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
   await chips.getByRole("button", { name: "Intervals" }).click();
@@ -94,6 +94,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
 
   // Trigger Rest Timer and check timer controls fit cleanly without horizontal overflow.
   await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByRole("button", { name: /Blank exercise/i }).click();
   await page.getByLabel(/actual reps/).first().fill("8");
   await page.locator("button.set-check").first().click();
   await expect(page.locator(".rest-timer")).toBeVisible();

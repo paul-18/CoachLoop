@@ -61,6 +61,7 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
 
   await page.getByRole("button", { name: /Blank workout/i }).click();
   await page.getByRole("button", { name: /Add exercise/i }).click();
+  await page.getByRole("button", { name: /Blank exercise/i }).click();
   await page.getByLabel(/actual weight/i).first().fill("95");
   await page.getByLabel(/actual reps/i).first().fill("6");
   await page.locator("button.set-check").first().click();

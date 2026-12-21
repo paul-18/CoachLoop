@@ -48,6 +48,8 @@ test("Step 23: + Add exercise creates blank plannedReps ('') mid imported/templa
     await until(() => [...container.querySelectorAll("button")].some((b) => b.textContent?.includes("Add exercise")));
     const addBtn = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Add exercise"))!;
     addBtn.click();
+    await until(() => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent?.includes("Blank exercise")));
+    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.includes("Blank exercise")) as HTMLButtonElement).click();
 
     await until(() => updated.exercises.length === 2, "new exercise added");
     assert.equal(updated.exercises[1].sets[0].plannedReps, "");

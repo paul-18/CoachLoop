@@ -1,0 +1,16 @@
+Coach Loop 115-Exercise SVG Pack (v2) — License & Attribution
+=============================================================
+
+1. Open-Exercise-Art (99 SVGs)
+   Source: https://github.com/AlexMollard/Open-Exercise-Art
+   License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+   https://creativecommons.org/licenses/by-sa/4.0/
+   Note: #45 (side-lying-hip-circles.svg) is an adaptation of side-lying-hip-abduction.svg
+   from Open-Exercise-Art and inherits CC BY-SA 4.0.
+
+2. Custom Faceless Exercise SVGs (15 newly drawn SVGs)
+   Files: single-arm-lat-pulldown.svg, reverse-wrist-curl.svg, farmers-carry.svg,
+   suitcase-carry.svg, dumbbell-snatch.svg, medicine-ball-slams.svg, wall-ball.svg,
+   box-jumps.svg, sled-push-tank.svg, 20m-rush.svg, ruck-march.svg, dodgeball.svg,
+   sandbag-lift.svg, sandbag-carry.svg, backward-sled-drag.svg.
+   Free to use and modify in Coach Loop.

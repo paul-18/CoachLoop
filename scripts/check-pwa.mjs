@@ -55,7 +55,7 @@ const legacyTimestampTag = prefix+'1764000000000:0123456789abcdef0123';
 stores.set(olderVersionTag,new Map());stores.set(prevVersionTag,new Map());stores.set(legacyTimestampTag,new Map());stores.set('coach-loop-pages:%2FOther%2F:release',new Map());stores.set('coach-loop-pages-legacy',new Map());
 await run('activate');assert.ok(claimed);assert.ok(!stores.has(olderVersionTag));assert.ok(stores.has(prevVersionTag),'retains true previous version-tagged cache');assert.ok(!stores.has(legacyTimestampTag),'prunes legacy timestamp-tagged cache');assert.ok(stores.has('coach-loop-pages:%2FOther%2F:release'));assert.ok(stores.has('coach-loop-pages-legacy'));
 let readiness;await run('message',{data:{type:'COACH_LOOP_CHECK_OFFLINE'},ports:[{postMessage(v){readiness=v;}}]});assert.equal(readiness.ready,true);
-const fetchResponse=async(url,mode='cors')=>{let response;events.fetch({request:{method:'GET',url,mode},respondWith(p){response=p;}});return await response;};
+const fetchResponse=async(url,mode='cors')=>{let response;const waits=[];events.fetch({request:{method:'GET',url,mode},waitUntil(p){waits.push(p);},respondWith(p){response=p;}});const res=await response;await Promise.all(waits);return res;};
 online=false;for(const url of stores.get(current).keys())assert.ok(await fetchResponse(url,url===root.href?'navigate':'cors'));assert.ok(await fetchResponse(new URL('index.html',root).href,'navigate'),'index.html opens offline');assert.equal(network,0);
 // Missing shell repairs online and subsequently opens offline, without a deploy.
 const entry=[...stores.get(current).keys()].find(url=>url.endsWith('.js'));stores.get(current).delete(root.href);
@@ -119,4 +119,21 @@ assert.ok(!builtHtml.includes(`href="./assets/${editorChunk}"`), "index.html mus
 assert.ok(!builtHtml.includes(`href="./assets/${hyroxChunk}"`), "index.html must not modulepreload hyrox-ui chunk");
 assert.ok(!/\bfrom\s*["']\.\/workout-editor-[^"']+["']/.test(entryCode), "index chunk must not statically import workout-editor chunk");
 assert.ok(!/\bfrom\s*["']\.\/hyrox-ui-[^"']+["']/.test(entryCode), "index chunk must not statically import hyrox-ui chunk");
-console.log(`PWA checks passed: ${stores.get(current).size} cached files, offline cache repair, mixed-release rejection, release retention, subpath, code-split chunks, and deliberate update safety.`);
+// Exercise SVGs must NOT be precached, and must use the versioned runtime cache with 503 offline fallback.
+assert.ok(!firstWorker.toString("utf8").includes("bench-press.svg"), "115 exercise SVGs must not be precached");
+const artUrl = root.href + "assets/exercises/bench-press.svg";
+const artUncachedUrl = root.href + "assets/exercises/squat.svg";
+assetOverride = "<svg>bench</svg>";
+online = true;
+const artLive = await fetchResponse(artUrl);
+assert.equal(artLive.status, 200);
+assert.equal(await artLive.text(), "<svg>bench</svg>");
+assetOverride = null;
+online = false;
+const artCached = await fetchResponse(artUrl);
+assert.equal(artCached.status, 200);
+assert.equal(await artCached.text(), "<svg>bench</svg>");
+const artOfflineMiss = await fetchResponse(artUncachedUrl);
+assert.equal(artOfflineMiss.status, 503);
+online = true;
+console.log(`PWA checks passed: ${stores.get(current).size} cached files, offline cache repair, mixed-release rejection, release retention, subpath, code-split chunks, exercise-art runtime cache, and deliberate update safety.`);

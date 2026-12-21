@@ -10,7 +10,7 @@ const walk = async folder => (await Promise.all((await readdir(folder, { withFil
 }))).flat().sort((a, b) => a.replaceAll("\\", "/").localeCompare(b.replaceAll("\\", "/")));
 const files = (await walk(dist)).filter(path => {
   const rel = relative(dist, path).replaceAll("\\", "/");
-  return rel !== "sw.js" && rel !== "robots.txt" && rel !== "404.html" && !rel.startsWith("splash/") && !rel.startsWith("screenshot-");
+  return rel !== "sw.js" && rel !== "robots.txt" && rel !== "404.html" && !rel.startsWith("splash/") && !rel.startsWith("screenshot-") && !rel.startsWith("assets/exercises/");
 });
 const assets = files.map(path => relative(dist, path).replaceAll("\\", "/")).filter(path => path !== "index.html");
 const html = await readFile(join(dist, "index.html"), "utf8");
@@ -33,6 +33,7 @@ const release = digest.digest("hex").slice(0, 20);
 const worker = `const ROOT = new URL("./", self.registration.scope);
 const PREFIX = "coach-loop-pages:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + ${JSON.stringify(`${releaseTag}:`)} + ${JSON.stringify(release)};
+const ART_CACHE = PREFIX + "exercise-art-v2";
 const ASSETS = ${JSON.stringify(["./", ...assets.map(path => `./${path}`)])};
 const HASHES = ${JSON.stringify(assetHashes)};
 const ENTRY = ${JSON.stringify(entry)};
@@ -50,7 +51,9 @@ self.addEventListener("install", event => event.waitUntil((async () => {
   } catch (error) { await caches.delete(CACHE); throw error; }
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
-  const names = (await caches.keys()).filter(name => name.startsWith(PREFIX)).sort();
+  const allNames = await caches.keys();
+  const names = allNames.filter(name => name.startsWith(PREFIX) && !name.startsWith(PREFIX + "exercise-art-")).sort();
+  const staleArt = allNames.filter(name => name.startsWith(PREFIX + "exercise-art-") && name !== ART_CACHE);
   // Retain one preceding release during the deliberate controller-swap/reload.
   // Prefer a version-tagged cache (":00124:<digest>"): timestamp-tagged caches
   // from v123 and earlier sort after them lexicographically ("1..." > "0..."),
@@ -58,7 +61,7 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
   const tagged = names.filter(name => name !== CACHE && /:\\d{5}:[0-9a-f]{20}$/.test(name));
   const prior = tagged.length ? tagged.at(-1) : names.filter(name => name !== CACHE).at(-1);
   const keep = new Set([CACHE, ...(prior ? [prior] : [])]);
-  await Promise.all(names.filter(name => !keep.has(name)).map(name => caches.delete(name)));
+  await Promise.all([...names.filter(name => !keep.has(name)), ...staleArt].map(name => caches.delete(name)));
   await self.clients.claim();
 })()));
 self.addEventListener("message", event => {
@@ -140,6 +143,20 @@ self.addEventListener("fetch", event => {
       await cache.put(freshRequest, response.clone()).catch(() => undefined);
       return response;
     })());
+  } else if (url.pathname.startsWith(ROOT.pathname + "assets/exercises/") && (url.pathname.endsWith(".svg") || url.pathname.endsWith(".json"))) {
+    event.respondWith(
+      caches.open(ART_CACHE).then(async cache => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        try {
+          const res = await fetch(request);
+          if (res && res.ok) event.waitUntil(cache.put(request, res.clone()));
+          return res;
+        } catch {
+          return new Response("", { status: 503 });
+        }
+      }),
+    );
   } else if (url.pathname.startsWith(ROOT.pathname + "assets/") || ASSETS.some(path => new URL(path, ROOT).href === url.href)) {
     event.respondWith(assetResponse(request));
   }
