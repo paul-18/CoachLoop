@@ -1,7 +1,7 @@
 import { validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { supersetLabels } from "../domain/completion";
+import { supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -399,7 +399,21 @@ export const extractFitlogBlocks = (source: string): string[] => {
     }
     throw new Error(`Unsupported FITLOG version ${rawVer}. Use FITLOG:1, FITLOG:2, or FITLOG:3.`);
   }
-  const blocks = [...cleaned.matchAll(/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/gi)].map((match) => match[0]);
+  const blocks: string[] = [];
+  const lower = cleaned.toLowerCase();
+  let pos = 0;
+  while (pos < cleaned.length) {
+    const start1 = lower.indexOf("[fitlog:1]", pos);
+    const start2 = lower.indexOf("[fitlog:2]", pos);
+    const start3 = lower.indexOf("[fitlog:3]", pos);
+    const candidates = [start1, start2, start3].filter((idx) => idx >= 0);
+    if (!candidates.length) break;
+    const start = Math.min(...candidates);
+    const end = lower.indexOf("[/fitlog]", start + 10);
+    if (end < 0) break;
+    blocks.push(cleaned.slice(start, end + "[/fitlog]".length));
+    pos = end + "[/fitlog]".length;
+  }
   if (openingTags.length > 0 && blocks.length !== openingTags.length) {
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Check that every block finishes with [/FITLOG].");
   }
@@ -538,7 +552,7 @@ const parseFitlogV1 = (
   const cleanedSource = normalizedFitlogText(source);
   // Version dispatch applies only to new imports. Stored workouts are structured
   // evidence and must never be reparsed using this or a future FITLOG grammar.
-  const blocks = [...cleanedSource.matchAll(/\[FITLOG:1\]([\s\S]*?)\[\/FITLOG\]/gi)];
+  const blocks = [...cleanedSource.matchAll(/^[ \t]*\[FITLOG:1\]([\s\S]*?)\[\/FITLOG\]/gmi)];
   const versionSlice = blocks.length ? cleanedSource.slice(blocks[0].index!) : cleanedSource;
   const versions = [...versionSlice.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map((match) => match[1]);
   if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1, 2, or 3. Your saved history is unchanged.");
@@ -633,7 +647,7 @@ const parseFitlogV1 = (
         if (repRange && (Number(repRange[1]) < 1 || Number(repRange[2]) < Number(repRange[1]))) throw new Error("SET: use an increasing positive rep range, such as 6-8.");
         const highRep = repRange ? Number(repRange[2]) : Number(reps);
         if (highRep > 5000) throw new Error("SET: reps must not exceed 5000.");
-        if (currentExercise.sets.length >= 500) throw new Error("EXERCISE: maximum supported sets is 500.");
+        if (currentExercise.sets.length >= 100) throw new Error("EXERCISE: maximum supported sets is 100.");
         if (parts.length > 4 || (parts[3] && !/^warm[\s_-]*up$/i.test(parts[3]))) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP. Put instructions on a NOTES line.");
         const weightText = parts[1] || "";
         const effort = parts[2] || "";
@@ -1053,6 +1067,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   if (workout.coachNotes?.trim()) lines.push(`NOTES|${cleanFitlogText(workout.coachNotes)}`);
 
   const preferActuals = workout.status === "completed";
+  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Set<string>();
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
@@ -1061,9 +1076,10 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
       const exercise = exerciseById.get(block.id);
-      if (!exercise || exercise.sets.length === 0) continue;
+      if (!exercise || exercise.sets.length === 0 || swappedOriginals.has(exercise.id)) continue;
       const setLines: string[] = [];
       for (const set of exercise.sets) {
+        if (preferActuals && set.skipped) continue;
         const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
         const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
         const reps = preferActuals
@@ -1113,7 +1129,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     }
 
     const activity = activityById.get(block.id);
-    if (!activity) continue;
+    if (!activity || (preferActuals && activity.skipped)) continue;
     const activityName = cleanFitlogText(activity.name) || "Activity";
     lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
     lines.push(`TYPE|${activity.activityType}`);
@@ -1132,6 +1148,9 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     if (effortLines.length > 0) {
       if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
+      if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
+        lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
+      }
       if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
       lines.push(...effortLines);
       if ((activity.effortRestSec ?? 0) > 0 && activity.effortRestSec! <= 86400) {
@@ -1166,9 +1185,17 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
                 return iterItems.length === patternLines.length && iterItems.every((item, idx) => formatFitlogSegmentLine(item, preferActuals) === patternLines[idx]);
               });
               if (allMatch) {
-                lines.push(`REPEAT|${iterations.size}`);
-                for (const line of patternLines) lines.push(line);
-                lines.push("ENDREPEAT");
+                let remaining = iterations.size;
+                while (remaining >= 2) {
+                  const chunk = Math.min(50, remaining);
+                  lines.push(`REPEAT|${chunk}`);
+                  for (const line of patternLines) lines.push(line);
+                  lines.push("ENDREPEAT");
+                  remaining -= chunk;
+                }
+                if (remaining === 1) {
+                  for (const line of patternLines) lines.push(line);
+                }
                 i = end + 1;
                 continue;
               }
@@ -1195,7 +1222,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if (activity.activityType === "mobility") {
         if (activity.mobilityMoves.length > 0) {
           for (const move of activity.mobilityMoves) {
-            lines.push(`MOVE|${cleanFitlogText(move.name) || "Movement"}|${cleanFitlogText(move.prescription) || "as prescribed"}`);
+            lines.push(`MOVE|${cleanFitlogText(move.name) || "Movement"}|${cleanFitlogText(move.prescription)}`);
           }
         } else {
           lines.push(`MOVE|${activityName}|as prescribed`);

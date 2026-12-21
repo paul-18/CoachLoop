@@ -64,9 +64,18 @@ export function workoutPersonalRecords(
         const reps = parseExactReps(performedReps(set));
         if (reps === null) continue;
         if (set.loadType === "bodyweight") {
-          const bucket = getBucket(bucketKey(identity, "bodyweight", set.weightMode));
-          bucket.hasPrior = true;
-          if (reps > bucket.bestReps) bucket.bestReps = reps;
+          const addedWeight = set.weightMode === "added" ? performedWeight(set) : null;
+          if (addedWeight !== null && Number.isFinite(addedWeight) && addedWeight > 0) {
+            const normWeight = Number(convertWeight(addedWeight, set.unit, targetUnit).toFixed(4));
+            const bucket = getBucket(bucketKey(identity, "bodyweight", set.weightMode));
+            bucket.hasPrior = true;
+            if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
+            bucket.sets.push({ weight: normWeight, reps });
+          } else {
+            const bucket = getBucket(bucketKey(identity, "bodyweight", set.weightMode));
+            bucket.hasPrior = true;
+            if (reps > bucket.bestReps) bucket.bestReps = reps;
+          }
         } else if (set.loadType === "weighted") {
           const weight = performedWeight(set);
           if (weight === null || !Number.isFinite(weight) || weight <= 0) continue;
@@ -93,9 +102,31 @@ export function workoutPersonalRecords(
       const reps = parseExactReps(performedReps(set));
       if (reps === null) continue;
       if (set.loadType === "bodyweight") {
+        const addedWeight = set.weightMode === "added" ? performedWeight(set) : null;
         const bucket = buckets.get(bucketKey(identity, "bodyweight", set.weightMode));
         if (!bucket?.hasPrior) continue;
-        if (reps > bucket.bestReps) {
+        if (addedWeight !== null && Number.isFinite(addedWeight) && addedWeight > 0) {
+          const normWeight = Number(convertWeight(addedWeight, set.unit, targetUnit).toFixed(4));
+          const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
+          const maxRepsAtOrAbove = bucket.sets
+            .filter((item) => item.weight >= normWeight - 1e-6)
+            .reduce((max, item) => Math.max(max, item.reps), 0);
+          let kind: PersonalRecordKind | null = null;
+          if (normWeight > bucket.bestWeight + 1e-6) kind = "Load PR";
+          else if (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove) kind = "Rep PR";
+          if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
+          bucket.sets.push({ weight: normWeight, reps });
+          if (kind) {
+            result.set(set.id, {
+              setId: set.id,
+              exerciseId: exercise.id,
+              exerciseName: exercise.name,
+              kind,
+              label: "PR",
+              summary: `${exercise.name}: Bodyweight + ${addedWeight} ${set.unit} × ${reps} (${kind})`,
+            });
+          }
+        } else if (reps > bucket.bestReps) {
           bucket.bestReps = reps;
           result.set(set.id, {
             setId: set.id,

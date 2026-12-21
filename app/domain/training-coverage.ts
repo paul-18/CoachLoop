@@ -99,7 +99,7 @@ export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, to
   state.workouts
     .filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today))
     .flatMap((workout) => workout.exercises)
-    .filter((exercise) => exercise.sets.some((set) => set.completed && !set.warmup && parseExactReps(performedReps(set)) !== null) && !coverageTarget(state, exercise.name))
+    .filter((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null) && !coverageTarget(state, exercise.name))
     .forEach((exercise) => {
       const trimmed = exercise.name.trim();
       const key = exerciseKey(trimmed);
@@ -111,7 +111,7 @@ export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, to
 export const exerciseNamesNeedingCoverage = (state: TrainingState) => [...new Set(state.workouts
   .filter((workout) => workout.status === "completed")
   .flatMap((workout) => workout.exercises)
-  .filter((exercise) => exercise.sets.some((set) => set.completed && !set.warmup && parseExactReps(performedReps(set)) !== null))
+  .filter((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null))
   .map((exercise) => exercise.name.trim())
   .filter((name) => name && !coverageTarget(state, name)))].sort((a, b) => a.localeCompare(b));
 
@@ -133,7 +133,7 @@ export const exerciseMappingEntries = (state: TrainingState) => {
 
 export const coverageExerciseKey = exerciseKey;
 
-import { hasCompletedActivityWork, performedActivityMeasure } from "./completion";
+import { hasCompletedActivityWork, hasTrainingEvidence, performedActivityMeasure } from "./completion";
 type ActivityTotals = { sessions: number; minutes: number; distanceKm: number; dates: string[]; minutesIncomplete: boolean; distanceIncomplete: boolean };
 const emptyActivityTotals = (): ActivityTotals => ({ sessions: 0, minutes: 0, distanceKm: 0, dates: [], minutesIncomplete: false, distanceIncomplete: false });
 
@@ -169,7 +169,7 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
     });
     // A manually titled circuit still counts as a session when its movements
     // were logged as sets instead of as a circuit activity.
-    if (!loggedCircuit && /\bcircuit\b/i.test(workout.name) && !/\bforce\b/i.test(workout.name) && !workout.cardio.some((item) => item.completed && item.activityType === "force") && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed))) {
+    if (!loggedCircuit && hasTrainingEvidence(workout) && /\bcircuit\b/i.test(workout.name) && !/\bforce\b/i.test(workout.name) && !workout.cardio.some((item) => item.completed && item.activityType === "force") && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup))) {
       const seenCircuits = counted.get(result.circuits)!;
       if (!seenCircuits.has(workout.id)) {
         seenCircuits.add(workout.id);

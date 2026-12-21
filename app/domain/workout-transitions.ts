@@ -48,7 +48,7 @@ export function finishWorkoutState(state: TrainingState, workout: WorkoutSession
         },
       }
     : workout;
-  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, startedFromPlan: undefined, originPlannedDate: undefined, updatedAt: now };
+  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, originPlannedDate: undefined, updatedAt: now };
   const alreadyNoted = state.settings.firstWorkoutNote === "dismissed" || state.settings.firstWorkoutNote === "show";
   const firstReal = !alreadyNoted && hasGenuineTraining(completed) && !state.workouts.some(existing => existing.id !== completed.id && existing.status === "completed" && hasGenuineTraining(existing));
   const next = {

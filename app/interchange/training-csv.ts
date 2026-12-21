@@ -26,7 +26,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         record_status: w.hyrox.endedEarly ? "partial" : "completed",
         type: "hyrox",
         exercise_or_activity: w.name,
-        duration_min: formatMeasure(totalMs / 60000),
+        duration_min: "",
         notes: hyroxMeta,
         efforts: `${w.hyrox.segments.filter(s => s.splitMs !== null).length}/${w.hyrox.segments.length} segments`,
         hyrox_division: hyroxDivision,
@@ -34,7 +34,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         coach_cues: w.coachNotes ?? "",
       });
     }
-    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.skipped ? "skipped" : s.completed ? "completed" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: `${e.notes} ${s.notes}`.trim(), warmup: String(s.warmup), coach_cues: [w.coachNotes, e.coachNotes].filter(Boolean).join(" · ") })); });
+    w.exercises.forEach(e => { const numbers = setDisplayNumbers(e.sets); e.sets.forEach((s, i) => row({ date: w.date, workout: w.name, record_status: s.skipped ? "skipped" : s.completed ? "completed" : "incomplete", type: "strength", exercise_or_activity: e.name, set: numbers[i]?.short ?? String(i + 1), load_type: s.loadType, weight_mode: s.weightMode, planned_weight: s.plannedWeight?.toString() ?? "", actual_weight: s.actualWeight?.toString() ?? "", unit: s.unit, planned_reps: s.plannedReps, actual_reps: s.actualReps, completed_as_planned: String(s.completedAsPlanned), rpe_or_effort: csvSetEffort(s), notes: [w.notes, e.notes, s.notes].filter(Boolean).join(" · "), warmup: String(s.warmup), coach_cues: [w.coachNotes, e.coachNotes].filter(Boolean).join(" · ") })); });
     w.cardio.forEach(c => {
       const hasEvidence = hasCompletedActivityWork(c);
       const measure = hasEvidence ? performedActivityMeasure(c) : null;
@@ -50,8 +50,8 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         average_hr: hasEvidence ? c.averageHr?.toString() ?? "" : "",
         elevation_m: hasEvidence ? c.elevationM?.toString() ?? "" : "",
         pace: hasEvidence ? c.pace : "",
-        speed_kmh: hasEvidence && c.activityType === "bike" && c.speedKmh != null ? c.speedKmh.toString() : "",
-        notes: c.notes,
+        speed_kmh: hasEvidence && c.speedKmh != null ? c.speedKmh.toString() : "",
+        notes: [w.notes, c.notes].filter(Boolean).join(" · "),
         efforts: hasEvidence ? ((c.efforts ?? []).length ? (c.efforts ?? []).map((e, i) => `${i + 1}: ${e.completed ? "done" : "not done"}${e.completed && e.actualDistanceM !== null ? ` ${e.actualDistanceM} m` : ""}${e.completed && e.actualLoad !== null ? ` ${e.actualLoad} ${c.effortLoadUnit ?? "lb"}` : ""}${e.completed && e.actualDurationSec !== null ? ` ${e.actualDurationSec} sec` : ""}`).join("; ") : c.segments?.length ? segmentCountLabel(c.segments) : (c.roundsDone ?? 0) > 0 ? `${c.roundsDone} ${c.roundsDone === 1 ? "round" : "rounds"} done` : "") : "",
         hyrox_division: hyroxDivision,
         coach_cues: [w.coachNotes, c.coachNotes].filter(Boolean).join(" · "),

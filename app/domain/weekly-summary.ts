@@ -1,4 +1,4 @@
-import { isWorkoutFullySkipped, performedDistance, performedDuration } from "./completion";
+import { hasCompletedActivityWork, hasTrainingEvidence, isWorkoutFullySkipped, performedDistance, performedDuration } from "./completion";
 import { localDateDaysEarlier } from "./training-insights";
 import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
 
@@ -42,7 +42,7 @@ function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end
   let soccerMin = 0;
 
   for (const w of workouts) {
-    if (w.status !== "completed" || isWorkoutFullySkipped(w)) continue;
+    if (w.status !== "completed" || isWorkoutFullySkipped(w) || !hasTrainingEvidence(w)) continue;
     if (w.date < start || w.date > end) continue;
     sessions += 1;
     days.add(w.date);
@@ -53,14 +53,16 @@ function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end
       }
     }
 
-    for (const c of w.cardio) {
-      if (!c.completed || c.skipped) continue;
-      if (c.activityType === "run") {
-        const dist = performedDistance(c);
-        if (dist !== null && Number.isFinite(dist)) runKm += dist;
-      } else if (c.activityType === "soccer") {
-        const dur = performedDuration(c);
-        if (dur !== null && Number.isFinite(dur)) soccerMin += dur;
+    if (!w.hyrox) {
+      for (const c of w.cardio) {
+        if (!hasCompletedActivityWork(c)) continue;
+        if (c.activityType === "run") {
+          const dist = performedDistance(c);
+          if (dist !== null && Number.isFinite(dist)) runKm += dist;
+        } else if (c.activityType === "soccer") {
+          const dur = performedDuration(c);
+          if (dur !== null && Number.isFinite(dur)) soccerMin += dur;
+        }
       }
     }
   }
@@ -78,9 +80,10 @@ function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end
 
 export function weeklyProgressSummary(state: TrainingState, today = localDate()): WeeklyProgressSummary {
   const { start, end } = monSunBounds(today);
+  const currentEnd = end < today ? end : today;
   const prevEnd = localDateDaysEarlier(1, start);
   const prevStart = localDateDaysEarlier(6, prevEnd);
-  const current = summarizeWindow(state.workouts, start, end);
+  const current = summarizeWindow(state.workouts, start, currentEnd);
   const previous = summarizeWindow(state.workouts, prevStart, prevEnd);
   return {
     current,

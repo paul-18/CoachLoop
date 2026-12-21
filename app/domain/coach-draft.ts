@@ -146,10 +146,8 @@ export function clearCoachDraft(
   previous?: CoachDraft,
 ): CoachDraft {
   const cleared: CoachDraft = {
-    ...defaultCoachDraft(today),
-    ...(previous?.equipment !== undefined ? { equipment: previous.equipment } : {}),
-    ...(previous?.timeAvailable !== undefined ? { timeAvailable: previous.timeAvailable } : {}),
-    ...(previous?.includeSections ? { includeSections: previous.includeSections } : {}),
+    ...(previous ? { ...previous, date: today } : defaultCoachDraft(today)),
+    emphasis: "",
     energy: null,
     sleep: null,
     soreness: null,

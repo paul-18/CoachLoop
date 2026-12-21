@@ -2,7 +2,7 @@
 
 import { Flame, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatMeasure, performedDistance, performedDuration } from "../domain/completion";
+import { formatMeasure, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
@@ -62,28 +62,34 @@ export function SessionReceiptCard({
   const volume = workoutLiftingVolume(workout, unit);
   const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
   const isHyrox = Boolean(workout.hyrox);
-  const completedCardio = workout.cardio.filter((c) => c.completed && !c.skipped);
+  const completedCardio = workout.cardio.filter(hasCompletedActivityWork);
   const showCardioSummary = !isHyrox && completedSets === 0 && completedCardio.length > 0;
   const hasMixedCardio = !isHyrox && completedSets > 0 && completedCardio.length > 0;
-  const cardioMin = completedCardio.reduce((sum, c) => sum + (performedDuration(c) ?? 0), 0);
-  const cardioKm = completedCardio.reduce((sum, c) => sum + (performedDistance(c) ?? 0), 0);
+  const measures = completedCardio.map(performedActivityMeasure);
+  const hasAnyDuration = measures.some((m) => m.minutes !== null);
+  const hasAnyDistance = measures.some((m) => m.distanceKm !== null);
+  const cardioMin = measures.reduce((sum, m) => sum + (m.minutes ?? 0), 0);
+  const cardioKm = measures.reduce((sum, m) => sum + (m.distanceKm ?? 0), 0);
   const hyroxDone = workout.hyrox ? workout.hyrox.segments.filter((s) => s.splitMs !== null).length : 0;
+  const bodyweightOnly = !isHyrox && completedSets > 0 && volume.volume === 0 && volume.excludedSets > 0;
 
   const tile1 = isHyrox
     ? { label: "Total", value: hyroxTime(hyroxTotal(workout.hyrox!)) }
     : showCardioSummary
-      ? { label: "Duration", value: cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : "Logged" }
-      : { label: "Volume", value: `${Math.round(volume.volume).toLocaleString()} ${unit}` };
+      ? { label: "Duration", value: hasAnyDuration && cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : "Logged" }
+      : bodyweightOnly
+        ? { label: "Bodyweight", value: `${completedSets} ${completedSets === 1 ? "set" : "sets"}` }
+        : { label: "Volume", value: `${Math.round(volume.volume).toLocaleString()} ${unit}` };
   const tile2 = isHyrox
     ? { label: "Segments", value: `${hyroxDone}/${workout.hyrox!.segments.length} done` }
     : showCardioSummary
-      ? cardioKm > 0
+      ? hasAnyDistance && cardioKm > 0
         ? { label: "Distance", value: `${formatMeasure(cardioKm)} km` }
         : { label: "Activities", value: `${completedCardio.length} done` }
       : { label: "Sets", value: `${completedSets} done` };
   const mixedCardioSummary = [
-    cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : null,
-    cardioKm > 0 ? `${formatMeasure(cardioKm)} km` : null,
+    hasAnyDuration && cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : null,
+    hasAnyDistance && cardioKm > 0 ? `${formatMeasure(cardioKm)} km` : null,
   ]
     .filter(Boolean)
     .join(" · ") || `${completedCardio.length} ${completedCardio.length === 1 ? "activity" : "activities"}`;

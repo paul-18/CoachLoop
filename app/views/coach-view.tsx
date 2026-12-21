@@ -100,6 +100,8 @@ export function CoachView({
     resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
       planKind: "single",
       days: quickDays,
+      since: undefined,
+      sinceAt: undefined,
       emphasis: quickNote.trim(),
     }),
     localDate(),

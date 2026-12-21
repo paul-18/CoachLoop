@@ -725,7 +725,9 @@ export function CoachDialog({
         onDraftChange((current) => ({
           ...current,
           planKind: nextKind,
-          mode: nextKind === "templates" ? "new" : (current.mode ?? (state.settings.lastCoachBriefAt ? "continue" : "new")),
+          mode: nextKind === "templates"
+            ? "new"
+            : (state.settings.lastCoachBriefAt ? "continue" : "new"),
         }));
       } else if (!open) {
         prevInitialPlanKind.current = initialPlanKind;
@@ -1109,8 +1111,10 @@ export function CoachDialog({
         <DialogFooter className="shrink-0 border-t border-white/8 p-4 sm:p-5">
           <Button
             onClick={async () => {
-              onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
               if (await copyText(prompt)) {
+                if (!isTemplates) {
+                  onRemember({ date: localDate(), energy: options.energy, sleep: options.sleep, soreness: options.soreness, restrictions: options.restrictions, schedule: options.schedule, equipment: options.equipment, timeAvailable: options.timeAvailable });
+                }
                 const stampedAt = new Date().toISOString();
                 if (!isTemplates) onMarkSent(stampedAt);
                 setOptions((current) => ({
@@ -1122,7 +1126,7 @@ export function CoachDialog({
                 toast.success("Coach brief copied — paste it into your AI chat");
                 onOpenChange(false);
               } else {
-                toast.error("Could not copy the brief. Use Preview copied text to select and copy it.");
+                toast.error("Could not copy the brief. Use Preview exact text to select and copy it.");
               }
             }}
             className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"

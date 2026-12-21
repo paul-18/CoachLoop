@@ -1,4 +1,4 @@
-import { isWorkoutFullySkipped } from "./completion";
+import { isWorkoutFullySkipped, swappedOriginalExerciseMap } from "./completion";
 import { planDifferences } from "./plan-review";
 import { timestampMs, type WorkoutSession } from "./training-types";
 
@@ -40,7 +40,10 @@ export function workoutComplianceSummary(
     return { badge: null, detail: null, sessionOrdinal };
   }
 
-  const workingSets = workout.exercises.flatMap((ex) => ex.sets.filter((s) => !s.warmup));
+  const swappedOriginals = swappedOriginalExerciseMap(workout);
+  const workingSets = workout.exercises
+    .filter((ex) => !swappedOriginals.has(ex.id))
+    .flatMap((ex) => ex.sets.filter((s) => !s.warmup));
   const doneSets = workingSets.filter((s) => s.completed && !s.skipped).length;
   const skippedSets = workingSets.filter((s) => s.skipped).length;
   const totalSets = workingSets.length;

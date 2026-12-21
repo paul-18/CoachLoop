@@ -429,7 +429,7 @@ ${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "sing
     const existingTemplates = state.workouts
       .filter((workout) => workout.status === "planned" && workout.isTemplate === true)
       .map((workout) => `- ${workout.name}`);
-    const templateOpening = options.mode === "new" || Boolean(state.coachProfile.trim())
+    const templateOpening = options.mode === "new"
       ? (sections.profileAndPrs
         ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count, "templates")}`
         : `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.`)
@@ -481,10 +481,7 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
   return `${opening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || visiblePlanned.length ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}
-
-ACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED
-${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || visiblePlanned.length ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}
 
 TODAY
 ${todayLines}

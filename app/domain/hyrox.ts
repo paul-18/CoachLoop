@@ -56,7 +56,9 @@ export function makeHyroxWorkout(division: HyroxDivision, segments = hyroxPreset
 }
 export const hyroxCurrentIndex = (session: HyroxSession) => session.segments.findIndex((segment) => segment.splitMs === null);
 export const hyroxSegmentElapsed = (session: HyroxSession, now = Date.now()) => session.segmentElapsedMs + (session.runningSince === null ? 0 : Math.max(0, now - session.runningSince));
-export const hyroxTotal = (session: HyroxSession, now = Date.now()) => session.segments.reduce((sum, segment) => sum + (segment.splitMs ?? 0), 0) + hyroxSegmentElapsed(session, now);
+export const hyroxTotal = (session: HyroxSession, now = Date.now()) =>
+  session.segments.reduce((sum, segment) => sum + (segment.splitMs ?? 0), 0)
+  + (session.endedEarly ? 0 : hyroxSegmentElapsed(session, now));
 export const hyroxTime = (ms: number) => { const s = Math.floor(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2,"0")}`; };
 export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" | "complete" | "undo" | "end", now = Date.now()): WorkoutSession {
   if (!workout.hyrox) return workout;

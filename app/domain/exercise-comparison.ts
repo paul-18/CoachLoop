@@ -35,12 +35,12 @@ function loadFamilyLabel(loadType: LoadType, weightMode: WeightMode): string {
 function estimateSetScore(weight: number | null, reps: number, loadType: LoadType, weightMode: WeightMode): number {
   if (loadType === "bodyweight") {
     if (weightMode === "added" && weight !== null && weight > 0) {
-      return reps <= 1 ? weight : weight * (1 + reps / 30);
+      return reps <= 1 || reps > 10 ? weight : weight * (1 + reps / 30);
     }
     return reps;
   }
   if (weight === null || weight <= 0) return reps;
-  return reps <= 1 ? weight : weight * (1 + reps / 30);
+  return reps <= 1 || reps > 10 ? weight : weight * (1 + reps / 30);
 }
 
 function formatSetDisplay(
