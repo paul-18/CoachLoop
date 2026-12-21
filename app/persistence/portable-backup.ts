@@ -6,7 +6,9 @@ export function portableBackup(canonical: TrainingState, displayed: TrainingStat
   const backup = structuredClone(displayed);
   const newerThan = (original: unknown) => {
     const time = typeof original === "string" ? Date.parse(original) : 0;
-    return new Date(Math.max(Date.now(), Number.isFinite(time) ? time + 1 : 0)).toISOString();
+    const now = Date.now();
+    const bounded = Number.isFinite(time) ? Math.min(time + 1, now + 86_400_000) : 0;
+    return new Date(Math.max(now, bounded)).toISOString();
   };
   for (const conflict of canonical.pendingConflicts ?? []) {
     const path = conflict.fieldPath;
@@ -54,7 +56,10 @@ export function portableBackup(canonical: TrainingState, displayed: TrainingStat
       backup.exerciseMuscleOverrides[parts[1]].updatedAt = newerThan(canonical.exerciseMuscleOverrides[parts[1]]?.updatedAt);
     }
   }
-  backup.resolvedConflictIds = [...new Set([...(backup.resolvedConflictIds ?? []), ...(backup.pendingConflicts ?? []).map((item) => item.id)])];
-  backup.pendingConflicts = [];
+  const sameAsCanonical = JSON.stringify(canonical) === JSON.stringify(displayed);
+  if (!sameAsCanonical) {
+    backup.resolvedConflictIds = [...new Set([...(backup.resolvedConflictIds ?? []), ...(backup.pendingConflicts ?? []).map((item) => item.id)])];
+    backup.pendingConflicts = [];
+  }
   return backup;
 }

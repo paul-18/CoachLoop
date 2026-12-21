@@ -54,10 +54,12 @@ const cleanSettings = (rawSettings: TrainingState["settings"] | undefined): Trai
 };
 
 const normalizeLoadedState = (state: TrainingState): TrainingState => {
+  const deletedWorkoutIds = (Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : []).slice(-10_000);
   const rawWorkouts = Array.isArray(state.workouts) ? state.workouts : [];
   const workouts = dedupeByKey(rawWorkouts, (w) => w.id, (w) => w.updatedAt ?? w.completedAt ?? w.skippedAt ?? w.createdAt ?? "").map((workout) => {
     const rawExercises = Array.isArray(workout.exercises) ? workout.exercises : [];
     const exercises = dedupeByKey(rawExercises, (e) => e.id, (e) => e.updatedAt ?? "").map((exercise) => {
+      const deletedSetIds = (Array.isArray(exercise.deletedSetIds) ? exercise.deletedSetIds : []).slice(-10_000);
       const sets = dedupeByKey(Array.isArray(exercise.sets) ? exercise.sets : [], (s) => s.id, (s) => s.updatedAt ?? "").map((set) => {
         const nextSet = {
           ...makeSet(set.unit ?? state.settings?.defaultUnit ?? "lb"),
@@ -77,6 +79,7 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => {
       return {
         ...makeExercise(state.settings?.defaultUnit ?? "lb", exercise.restSec),
         ...exercise,
+        ...(deletedSetIds.length ? { deletedSetIds } : {}),
         coachNotes: exercise.coachNotes ?? "",
         updatedAt: exercise.updatedAt ?? workout.updatedAt ?? workout.completedAt ?? workout.createdAt,
         sets,
@@ -123,6 +126,7 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => {
       blockOrder: normalizedBlockOrder(normalizedWorkout),
     };
   });
+  const deletedBodyweightIds = (Array.isArray(state.deletedBodyweightIds) ? state.deletedBodyweightIds : []).slice(-10_000);
   const rawBodyweight = Array.isArray(state.bodyweightEntries)
     ? state.bodyweightEntries.map((entry) => ({ ...entry, updatedAt: entry.updatedAt ?? `${entry.date}T00:00:00.000Z` }))
     : [];
@@ -154,9 +158,10 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => {
     benchmarks,
     waistEntries,
     loadIncrements: state.loadIncrements ?? {},
-    deletedWorkoutIds: Array.isArray(state.deletedWorkoutIds) ? state.deletedWorkoutIds : [],
-    pendingConflicts: Array.isArray(state.pendingConflicts) ? state.pendingConflicts : [],
-    resolvedConflictIds: Array.isArray(state.resolvedConflictIds) ? state.resolvedConflictIds : [],
+    deletedWorkoutIds,
+    ...(deletedBodyweightIds.length ? { deletedBodyweightIds } : {}),
+    pendingConflicts: (Array.isArray(state.pendingConflicts) ? state.pendingConflicts : []).slice(-500),
+    resolvedConflictIds: (Array.isArray(state.resolvedConflictIds) ? state.resolvedConflictIds : []).slice(-10_000),
     exerciseAliases: state.exerciseAliases ?? defaultState().exerciseAliases,
     ...(typeof state.exerciseAliasesUpdatedAt === "string" ? { exerciseAliasesUpdatedAt: state.exerciseAliasesUpdatedAt } : {}),
     exerciseMuscleOverrides: normalizeExerciseMuscleOverrides(state.exerciseMuscleOverrides),

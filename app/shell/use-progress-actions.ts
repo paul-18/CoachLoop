@@ -21,7 +21,7 @@ export function restoreDeletedBodyweight(
   };
 }
 
-export function useProgressActions({ setState, demoActive = false }: Pick<ReturnType<typeof useTrainingPersistence>, "setState"> & { demoActive?: boolean }) {
+export function useProgressActions({ setState, demoActive = false, logEpochRef }: Pick<ReturnType<typeof useTrainingPersistence>, "setState"> & { demoActive?: boolean; logEpochRef?: { current: number } }) {
   const demoActiveRef = useRef(demoActive);
   demoActiveRef.current = demoActive;
   const logBodyweight = (weight: number, unit: Unit, date: string, editingId?: string) => {
@@ -47,6 +47,7 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
 
   const deleteBodyweight = (entry: BodyweightEntry) => {
     const wasDemo = demoActiveRef.current;
+    const epoch = logEpochRef?.current ?? 0;
     setState((current) => ({
       ...current,
       bodyweightEntries: current.bodyweightEntries.filter((item) => item.id !== entry.id),
@@ -59,6 +60,10 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
           toast.dismiss(toastId);
           if (demoActiveRef.current !== wasDemo) {
             toast.info("Demo session changed — Undo is no longer available");
+            return;
+          }
+          if ((logEpochRef?.current ?? 0) !== epoch) {
+            toast.info("Log was reset or replaced — Undo is no longer available");
             return;
           }
           let keptNewer = false;

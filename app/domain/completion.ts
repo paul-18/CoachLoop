@@ -646,7 +646,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
     cardio: workout.cardio.map((activity) => {
       if (!chosen.has(activity.id) || activity.skipped) return activity;
       if (activity.segments?.length) {
-        const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? preserveUneditedDualMetric({ ...segment, status: "modified" as const }) : segment);
+        const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? preserveUneditedDualMetric({ ...segment, status: "modified" as const, updatedAt: now }) : segment);
         const completed = segments.every(segment => segment.status !== "unknown");
         const segmentsHaveDurationTarget = segments.some(segment => segment.plannedDurationSec != null);
         const segmentsHaveDistanceTarget = segments.some(segment => segment.plannedDistanceM != null);
@@ -669,6 +669,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
           actualDurationSec: effort.actualDurationSec ?? effort.plannedDurationSec,
           actualLoad: effort.actualLoad ?? effort.plannedLoad,
           completed: true,
+          updatedAt: now,
         } : effort);
         return { ...activity, efforts, completed: efforts.length > 0 && efforts.every((effort) => effort.completed), completedAsPlanned: false, updatedAt: now };
       }

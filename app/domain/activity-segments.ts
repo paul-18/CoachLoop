@@ -238,10 +238,12 @@ export function completeActivity(activity: CardioEntry, now = new Date().toISOSt
   const hasSegments = Boolean(activity.segments?.length);
   const segments = hasSegments ? activity.segments!.map(segment => segment.status !== "unknown" ? segment
     : segment.actualDurationSec != null || segment.actualDistanceM != null
-      ? preserveUneditedDualMetric({ ...segment, status: "modified" as const })
-      : { ...segment, status: "completed" as const }) : activity.segments;
+      ? preserveUneditedDualMetric({ ...segment, status: "modified" as const, updatedAt: now })
+      : { ...segment, status: "completed" as const, updatedAt: now }) : activity.segments;
   const next = hasSegments ? { ...activity, segments } : activity;
-  const allAsPrescribed = hasSegmentPrescription(activity)
+  const hasRealCompletedSegment = !hasSegments || Boolean(segments?.some(segment => (segment.status === "completed" || segment.status === "modified") && segment.kind !== "rest"));
+  const allAsPrescribed = hasRealCompletedSegment
+    && hasSegmentPrescription(activity)
     && activity.actualDurationMin === null && activity.actualDistanceKm === null
     && (!segments?.length || segments.every(segment => segment.status === "completed"));
   const segmentsHaveDurationTarget = Boolean(segments?.some(segment => segment.plannedDurationSec != null));
@@ -250,7 +252,7 @@ export function completeActivity(activity: CardioEntry, now = new Date().toISOSt
   const copyPlannedDistance = !hasSegments || allAsPrescribed || !segmentsHaveDistanceTarget;
   return {
     ...next,
-    completed: true,
+    completed: hasRealCompletedSegment,
     completedAsPlanned: allAsPrescribed,
     actualDurationMin: activity.actualDurationMin ?? (copyPlannedDuration ? activity.plannedDurationMin : null),
     actualDistanceKm: activity.actualDistanceKm ?? (copyPlannedDistance ? activity.plannedDistanceKm : null),

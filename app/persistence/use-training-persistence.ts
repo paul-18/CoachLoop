@@ -10,7 +10,7 @@ import type { ReviewedRestore } from "./backup-review";
 import { prepareLoadedState } from "./migrations";
 import { resolveFieldConflict } from "./field-conflicts";
 import { validateLocalState, validateSyncedState, validatedState, validateStateEdit, type ValidatedState } from "./training-validation";
-import { loadTrainingState, resetTrainingData, saveSnapshot, saveValidatedState, clearQueuedState } from "./training-storage";
+import { loadTrainingState, loadTrainingStateWithRevision, resetTrainingData, saveSnapshot, saveValidatedState, clearQueuedState } from "./training-storage";
 
 export function clearDeviceSessionStorage(
   storage: Pick<Storage, "removeItem"> & { key?: (i: number) => string | null; length?: number },
@@ -51,6 +51,8 @@ export function useTrainingPersistence() {
   const exclusiveOperation = useRef(false);
   const pendingUpdatesRef = useRef<SetStateAction<TrainingState>[]>([]);
   const lastPersistedStateRef = useRef<ValidatedState | null>(null);
+  const expectedRevisionRef = useRef<number | null>(null);
+  const logEpochRef = useRef(0);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [localSaveStatus, setLocalSaveStatus] = useState<"saving" | "saved" | "error">("saving");
@@ -111,12 +113,41 @@ export function useTrainingPersistence() {
 
   useEffect(() => {
     let disposed = false;
-    void loadTrainingState().then(async (stored) => {
+    const readStateWithRevision = () =>
+      typeof loadTrainingStateWithRevision === "function"
+        ? loadTrainingStateWithRevision()
+        : loadTrainingState().then((state) => ({ state, revision: null }));
+    void readStateWithRevision().then(async ({ state: stored, revision }) => {
+      expectedRevisionRef.current = revision;
       if (stored && stored.evidenceVersion !== 2) {
         validateLocalState(stored);
         await saveSnapshot(stored, "before-evidence-migration");
       }
-      const next = validatedState(prepareLoadedState(stored ?? defaultState()));
+      const sanitizedStored = stored && typeof stored === "object" ? (() => {
+        const delW = new Set(Array.isArray(stored.deletedWorkoutIds) ? stored.deletedWorkoutIds : []);
+        const delBw = new Set(Array.isArray(stored.deletedBodyweightIds) ? stored.deletedBodyweightIds : []);
+        return {
+          ...stored,
+          workouts: Array.isArray(stored.workouts)
+            ? stored.workouts.filter((w) => !delW.has(w.id)).map((w) => {
+                const delE = new Set(Array.isArray(w.deletedExerciseIds) ? w.deletedExerciseIds : []);
+                const delA = new Set(Array.isArray(w.deletedActivityIds) ? w.deletedActivityIds : []);
+                return {
+                  ...w,
+                  exercises: Array.isArray(w.exercises)
+                    ? w.exercises.filter((e) => !delE.has(e.id)).map((e) => {
+                        const delS = new Set(Array.isArray(e.deletedSetIds) ? e.deletedSetIds : []);
+                        return { ...e, sets: Array.isArray(e.sets) ? e.sets.filter((s) => !delS.has(s.id)) : e.sets };
+                      })
+                    : w.exercises,
+                  cardio: Array.isArray(w.cardio) ? w.cardio.filter((a) => !delA.has(a.id)) : w.cardio,
+                };
+              })
+            : stored.workouts,
+          bodyweightEntries: Array.isArray(stored.bodyweightEntries) ? stored.bodyweightEntries.filter((b) => !delBw.has(b.id)) : stored.bodyweightEntries,
+        };
+      })() : stored;
+      const next = validatedState(prepareLoadedState(sanitizedStored ?? defaultState()));
       if (disposed) return;
       if (stored && stored.evidenceVersion === 2) lastPersistedStateRef.current = next;
       latestStateRef.current = next;
@@ -143,7 +174,9 @@ export function useTrainingPersistence() {
     setLocalSaveStatus("saving");
     void Promise.resolve().then(() => {
       if (!current || operation.current || demoRef.current) { skipped = true; return; }
-      return saveValidatedState(state);
+      return saveValidatedState(state, expectedRevisionRef.current, (nextRev) => {
+        expectedRevisionRef.current = nextRev;
+      });
     }).then(
       () => {
         if (!skipped && current && !operation.current) {
@@ -163,7 +196,9 @@ export function useTrainingPersistence() {
     const flush = () => {
       if (demoRef.current || operation.current || (!dirtyRef.current && localSaveStatusRef.current === "saved")) return;
       const target = latestStateRef.current;
-      void saveValidatedState(target).then(
+      void saveValidatedState(target, expectedRevisionRef.current, (nextRev) => {
+        expectedRevisionRef.current = nextRev;
+      }).then(
         () => {
           if (target === latestStateRef.current && !operation.current) {
             lastPersistedStateRef.current = target;
@@ -202,6 +237,11 @@ export function useTrainingPersistence() {
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
+      if (typeof loadTrainingStateWithRevision === "function") {
+        const { revision } = await loadTrainingStateWithRevision();
+        expectedRevisionRef.current = revision;
+      }
+      logEpochRef.current += 1;
       toast.dismiss?.();
       try {
         clearDeviceSessionStorage(localStorage, { includeRest: true });
@@ -220,7 +260,12 @@ export function useTrainingPersistence() {
     if (operation.current) throw new Error("Recovery is still running");
     try {
       let candidate: ValidatedState;
-      do { candidate = latestStateRef.current; await saveValidatedState(candidate); } while (candidate !== latestStateRef.current);
+      do {
+        candidate = latestStateRef.current;
+        await saveValidatedState(candidate, expectedRevisionRef.current, (nextRev) => {
+          expectedRevisionRef.current = nextRev;
+        });
+      } while (candidate !== latestStateRef.current);
       lastPersistedStateRef.current = candidate;
       dirtyRef.current = false; setLocalSaveError(null); setLocalSaveStatus("saved");
     } catch (error) { setLocalSaveError(error instanceof Error ? error.message : null); setLocalSaveStatus("error"); throw error; }
@@ -237,7 +282,9 @@ export function useTrainingPersistence() {
     operation.current = true; setCommitting(true); setLocalSaveStatus("saving");
     try {
       const next = validatedState(typeof update === "function" ? update(latestStateRef.current) : update);
-      await saveValidatedState(next);
+      await saveValidatedState(next, expectedRevisionRef.current, (nextRev) => {
+        expectedRevisionRef.current = nextRev;
+      });
       const queued = pendingUpdatesRef.current.splice(0);
       let resolved = next;
       if (queued.length > 0) {
@@ -305,11 +352,16 @@ export function useTrainingPersistence() {
       validateSyncedState(backup);
       if (reviewed && JSON.stringify(reviewed.base) !== JSON.stringify(latestStateRef.current)) throw new Error("Your log changed after preview. Review the restore again before applying it.");
       writingStorage = true;
-      await saveValidatedState(latestStateRef.current);
+      await saveValidatedState(latestStateRef.current, expectedRevisionRef.current, (nextRev) => {
+        expectedRevisionRef.current = nextRev;
+      });
       await saveSnapshot(latestStateRef.current, "before-restore");
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
-      await saveValidatedState(next);
+      await saveValidatedState(next, expectedRevisionRef.current, (nextRev) => {
+        expectedRevisionRef.current = nextRev;
+      });
       if (mode === "replace") {
+        logEpochRef.current += 1;
         toast.dismiss?.();
         try {
           clearDeviceSessionStorage(localStorage, { includeRest: false });
@@ -347,6 +399,6 @@ export function useTrainingPersistence() {
     resolveConflict, restoreBackup, saveRecoveryCopy,
     loadError, ready, syncFailure: null, localSaveStatus, localSaveError, setLocalSaveRetry,
     syncStatus: "synced" as const, lastSyncedAt: null, resetMismatch: false,
-    latestStateRef, retrySync: () => undefined, resetAll, openResetLog: async () => undefined,
+    latestStateRef, logEpochRef, retrySync: () => undefined, resetAll, openResetLog: async () => undefined,
   };
 }

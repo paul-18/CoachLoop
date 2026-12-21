@@ -68,9 +68,15 @@ export function useWorkoutController(
       if (latest && !hasSessionWork(latest, { allowFullySkipped: true })) {
         applyProjectedUpdate((current) => ({
           ...current,
-          workouts: current.workouts.map((item) => item.id === editingId ? preEditSnapshot : item),
+          workouts: current.workouts.map((item) => item.id === editingId ? {
+            ...preEditSnapshot,
+            name: item.name.trim() ? item.name : preEditSnapshot.name,
+            date: item.date || preEditSnapshot.date,
+            notes: item.notes,
+            updatedAt: new Date().toISOString(),
+          } : item),
         }));
-        toast.info("Restored original workout because all logged work was removed");
+        toast.info("Restored original workout work while keeping your notes/details");
       }
     }
     setEditingWorkoutId(null);
@@ -404,6 +410,7 @@ export function useWorkoutController(
         const snapshot = outcome.discarded;
         const insertAt = outcome.index;
         const wasDemo = demoActiveRef.current;
+        const epoch = persistence.logEpochRef?.current ?? 0;
         const toastId = toast("Workout discarded", {
           action: {
             label: "Undo",
@@ -411,6 +418,10 @@ export function useWorkoutController(
               toast.dismiss(toastId);
               if (demoActiveRef.current !== wasDemo) {
                 toast.info("Demo session changed — Undo is no longer available");
+                return;
+              }
+              if ((persistence.logEpochRef?.current ?? 0) !== epoch) {
+                toast.info("Log was reset or replaced — Undo is no longer available");
                 return;
               }
               void commitState((current) => {
@@ -548,6 +559,7 @@ export function useWorkoutController(
       setLastSessionReceipt((prev) => (prev?.workout.id === id ? null : prev));
       if (options?.showUndo !== false && deleted) {
         const wasDemo = demoActiveRef.current;
+        const epoch = persistence.logEpochRef?.current ?? 0;
         const toastId = toast(`Deleted “${deleted.name}”`, {
           action: {
             label: "Undo",
@@ -555,6 +567,10 @@ export function useWorkoutController(
               toast.dismiss(toastId);
               if (demoActiveRef.current !== wasDemo) {
                 toast.info("Demo session changed — Undo is no longer available");
+                return;
+              }
+              if ((persistence.logEpochRef?.current ?? 0) !== epoch) {
+                toast.info("Log was reset or replaced — Undo is no longer available");
                 return;
               }
               void commitState((current) => {

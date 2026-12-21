@@ -1214,7 +1214,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
   // Auto-complete circuit and swim when every unit resolves; Undo restores statuses AND reopens when any segment reverts to unknown.
   const finishDone = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
     const prevSummary = activitySummaryRef.current;
-    const completes = next.length > 0 && next.every(segment => segment.status !== "unknown") && next.some(s => s.status === "completed" || s.status === "modified");
+    const completes = next.length > 0 && next.every(segment => segment.status !== "unknown") && next.some(s => (s.status === "completed" || s.status === "modified") && s.kind !== "rest");
     if (completes) {
       const wasComplete = activityRefStatus.current && previous.length > 0 && previous.every(segment => segment.status !== "unknown");
       update(next, { completed: true });
@@ -1333,11 +1333,12 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
   );
   const buildFromPlan = () => {
     if (!parsedPlanSegments) return;
-    const previous = segmentsRef.current;
+    const prevIds = new Set(segmentsRef.current.map((item) => item.id));
+    const addedIds = new Set(parsedPlanSegments.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
     const builtUnits = segmentUnits(parsedPlanSegments).length;
     update(parsedPlanSegments);
     const toastId = toast(`Built ${builtUnits} ${builtUnits === 1 ? unitWord.toLowerCase() : unitWordPlural} from plan`, {
-      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous); } },
+      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
     });
   };
   const expandedPart = (segment: ActivitySegment, index: number, word: string) => {
@@ -1514,8 +1515,10 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const prevSummary = activitySummaryRef.current;
           const next = duplicateSegmentOrGroup(previous, firstUnitKey);
           if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
+          const prevIds = new Set(previous.map((item) => item.id));
+          const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
           update(next);
-          const toastId = toast("Copied as loose intervals", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
+          const toastId = toast("Copied as loose intervals", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
         }}>Copy loose</Button>}
         <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segmentsRef.current; const next = preserveUneditedDualMetrics(completeSegmentGroup(previous, groupId)); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
         <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
@@ -1723,7 +1726,7 @@ function ActivityStepper({
   const commitResolution = (previous: ActivitySegment[], next: ActivitySegment[], message: string) => {
     const prevSummary = activitySummaryRef.current;
     const allResolved = next.length > 0 && next.every(segment => segment.status !== "unknown");
-    const hasDone = next.some(segment => segment.status === "completed" || segment.status === "modified");
+    const hasDone = next.some(segment => (segment.status === "completed" || segment.status === "modified") && segment.kind !== "rest");
     const hadUnknown = previous.some(segment => segment.status === "unknown");
     if (allResolved && hasDone && (!activityCompletedRef.current || hadUnknown)) {
       const wasComplete = activityCompletedRef.current && !hadUnknown;
@@ -1818,10 +1821,11 @@ function ActivityStepper({
 
   const buildFromPlan = () => {
     if (!parsedPlanSegments) return;
-    const previous = segmentsRef.current;
+    const prevIds = new Set(segmentsRef.current.map((item) => item.id));
+    const addedIds = new Set(parsedPlanSegments.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
     update(parsedPlanSegments);
     const toastId = toast(`Built ${parsedPlanSegments.length} intervals from plan`, {
-      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous); } },
+      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
     });
   };
 
@@ -2677,7 +2681,7 @@ function CardioEditor({
             <div className="routine-rounds">
               <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Remove one round" disabled={(activity.roundsDone ?? 0) === 0} onClick={() => update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true)}><Minus /><span className="sr-only">Undo round</span></Button>
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
-              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: before }, true); } } }); }}><Check /><span className="sr-only">Done round</span></Button>
+              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true); } } }); }}><Check /><span className="sr-only">Done round</span></Button>
             </div>
             <span className="routine-rounds-helper block text-xs text-white/60">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
           </div>}

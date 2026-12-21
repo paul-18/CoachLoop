@@ -2,13 +2,20 @@ import type { CardioEntry, ExerciseBlock, ExerciseMuscleTarget, TrainingSet, Tra
 import { normalizedBlockOrder } from "../domain/block-order";
 export type SyncStatus = "connecting" | "synced" | "saving" | "offline" | "error";
 
-const timestampValue = (value?: string | null) => { const parsed = value ? Date.parse(value) : 0; return Number.isFinite(parsed) ? parsed : 0; };
+const MAX_FUTURE_SKEW_MS = 86_400_000;
+const timestampValue = (value?: string | null) => {
+  const parsed = value ? Date.parse(value) : 0;
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.min(parsed, Date.now() + MAX_FUTURE_SKEW_MS);
+};
 
 /** Tombstones are bare IDs with no age, so they cannot expire by date.
  * Bound them instead: 500 is far above any real log (tens of workouts),
  * and pruning keeps the newest additions. A pruned tombstone can only
  * resurrect an item from a backup older than its deletion. */
 const MAX_TOMBSTONES = 500;
+const MAX_PENDING_CONFLICTS = 500;
+const MAX_RESOLVED_CONFLICTS = 10_000;
 const compactTombstones = (ids: string[]) => ids.length > MAX_TOMBSTONES ? ids.slice(-MAX_TOMBSTONES) : ids;
 
 const workoutTime = (workout: WorkoutSession) =>
@@ -225,8 +232,8 @@ export const mergeTrainingStates = (
     waistEntries: waists,
     loadIncrements,
     workouts: deduped,
-    pendingConflicts: [...new Map([...(remote.pendingConflicts ?? []), ...(local.pendingConflicts ?? [])].map((item) => [item.id, item])).values()].filter((item) => !new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])]).has(item.id)),
-    resolvedConflictIds: [...new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])])],
+    pendingConflicts: [...new Map([...(remote.pendingConflicts ?? []), ...(local.pendingConflicts ?? [])].map((item) => [item.id, item])).values()].filter((item) => !new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])]).has(item.id)).slice(-MAX_PENDING_CONFLICTS),
+    resolvedConflictIds: [...new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])])].slice(-MAX_RESOLVED_CONFLICTS),
     deletedWorkoutIds,
     bodyweightEntries: bodyweights,
     ...(deletedBodyweightIds.length ? { deletedBodyweightIds } : {}),
