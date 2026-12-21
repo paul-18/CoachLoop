@@ -49,6 +49,7 @@ const skip = new Set([
   "sets", "exercises", "cardio", "events", "phases", "benchmarks", "blockOrder",
   "attempts", "deletedAttemptIds", "efforts", "segments", "mobilityMoves", "hyrox",
   "deletedSetIds", "deletedActivityIds", "deletedExerciseIds",
+  "deletedEffortIds", "deletedSegmentIds", "deletedMobilityMoveIds", "deletedBodyweightIds",
   "pendingConflicts", "resolvedConflictIds",
 ]);
 

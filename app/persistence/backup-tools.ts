@@ -169,7 +169,16 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
           e.substitutedForId = exerciseIdMap.get(e.substitutedForId);
         }
       });
-      workout.cardio.forEach(c => { const old = c.id; c.id = replace(old, local.deletedActivityIds); workout.blockOrder.forEach(b => { if (b.id === old) b.id = c.id; }); });
+      workout.cardio.forEach(c => {
+        const old = c.id; c.id = replace(old, local.deletedActivityIds);
+        workout.blockOrder.forEach(b => { if (b.id === old) b.id = c.id; });
+        const localCardio = local.cardio.find(x => x.id === old);
+        if (localCardio) {
+          c.segments?.forEach(seg => { seg.id = replace(seg.id, localCardio.deletedSegmentIds); });
+          c.efforts?.forEach(eff => { eff.id = replace(eff.id, localCardio.deletedEffortIds); });
+          c.mobilityMoves?.forEach(mv => { mv.id = replace(mv.id, localCardio.deletedMobilityMoveIds); });
+        }
+      });
     }
   }
   for (const workout of copy.workouts) {
@@ -184,6 +193,12 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
     }
   }
   const now = new Date().toISOString();
+  if (copy.bodyweightEntries && current.deletedBodyweightIds?.length) {
+    const deletedBw = new Set(current.deletedBodyweightIds);
+    copy.bodyweightEntries = copy.bodyweightEntries.map(bw =>
+      deletedBw.has(bw.id) ? { ...bw, id: uid("recovered"), updatedAt: now } : bw,
+    );
+  }
   if (copy.benchmarks && current.benchmarks) {
     const localDeleted = new Set(current.benchmarks.filter(b => b.deletedAt).map(b => b.id));
     copy.benchmarks = copy.benchmarks.map(b => {

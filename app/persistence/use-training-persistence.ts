@@ -18,7 +18,15 @@ export function clearDeviceSessionStorage(
 ) {
   try {
     storage.removeItem(COACH_DRAFT_STORAGE_KEY);
-    const keys = typeof Object.keys === "function" ? Object.keys(storage) : [];
+    const keys: string[] = [];
+    if (typeof storage.key === "function" && typeof storage.length === "number") {
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key !== null) keys.push(key);
+      }
+    } else if (typeof Object.keys === "function") {
+      keys.push(...Object.keys(storage));
+    }
     for (const key of keys) {
       if (key.startsWith("coach-loop-position-")) storage.removeItem(key);
       if (includeRest && key.startsWith("coach-loop-rest-")) storage.removeItem(key);
@@ -194,8 +202,10 @@ export function useTrainingPersistence() {
     const cleared = validatedState(defaultState());
     try {
       await resetTrainingData(cleared, undefined, latestStateRef.current);
+      toast.dismiss?.();
       try {
         clearDeviceSessionStorage(localStorage, { includeRest: true });
+        clearDeviceSessionStorage(sessionStorage, { includeRest: true });
         sessionStorage.removeItem("coach-loop-history-view");
       } catch { /* Optional browser preferences. */ }
       lastPersistedStateRef.current = cleared;
@@ -300,7 +310,12 @@ export function useTrainingPersistence() {
       const next = validatedState(reviewed ? reviewed.next : restoredState(latestStateRef.current, backup, mode, recover));
       await saveValidatedState(next);
       if (mode === "replace") {
-        try { clearDeviceSessionStorage(localStorage, { includeRest: false }); } catch { /* Optional browser preferences. */ }
+        toast.dismiss?.();
+        try {
+          clearDeviceSessionStorage(localStorage, { includeRest: false });
+          clearDeviceSessionStorage(sessionStorage, { includeRest: false });
+          sessionStorage.removeItem("coach-loop-history-view");
+        } catch { /* Optional browser preferences. */ }
       }
       lastPersistedStateRef.current = next;
       dirtyRef.current = false;

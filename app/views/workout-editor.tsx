@@ -21,7 +21,7 @@ import { moveBlock, moveBlockLater, substituteExercise, incrementKey, matchedPre
 import { workoutPersonalRecords, type SetPersonalRecord } from "../domain/personal-records";
 import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 
-import { completedSetValues, convertWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance } from "../domain/training-metrics";
+import { completedSetValues, convertWeight, roundConvertedWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance } from "../domain/training-metrics";
 
 import { makeBlankExercise, makeCardio, makeSet, QUICK_LOG_OPTIONS, uid, type CardioEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
@@ -542,7 +542,7 @@ function SetRow({
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onToggleWarmup}>{set.warmup ? "Mark as working set" : "Mark as warm-up"}</DropdownMenuItem>
-          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(2)); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
+          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -901,7 +901,7 @@ function ExerciseEditor({
                             updatedAt,
                             sets: exercise.sets.map((set) => {
                               if (set.completed || set.skipped) return set;
-                              const convert = (weight: number | null) => weight === null ? null : Number(convertWeight(weight, set.unit, unit).toFixed(2));
+                              const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit);
                               return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
                             }),
                           });
@@ -1400,8 +1400,10 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
               const prevSummary = activitySummaryRef.current;
               const next = duplicateSegmentOrGroup(previous, unitKey);
               if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
+              const prevIds = new Set(previous.map((item) => item.id));
+              const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
               update(next);
-              const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
+              const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
             }}>Duplicate</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx <= 0} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1)); }}>Move up</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx < 0 || blockIdx >= blockIds.length - 1} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1)); }}>Move down</Button>
@@ -2012,8 +2014,10 @@ function ActivityStepper({
                         const prevSummary = activitySummaryRef.current;
                         const next = duplicateSegmentOrGroup(previous, unitKey);
                         if (next.length === previous.length) { toast.error("Maximum 100 intervals per activity"); return; }
+                        const prevIds = new Set(previous.map((item) => item.id));
+                        const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
                         update(next);
-                        const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(previous, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
+                        const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
                       }}>Duplicate interval</DropdownMenuItem>
                       <DropdownMenuItem className="min-h-11" disabled={blockIdx <= 0} onSelect={() => {
                         update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1));
@@ -2387,12 +2391,32 @@ function CardioEditor({
       return changed ? { ...item, updatedAt: now } : item;
     });
   };
+  const trackDeletedIds = <T extends { id: string }>(
+    prev: T[] | undefined,
+    next: T[] | undefined,
+    existingDeleted: string[] | undefined,
+  ): string[] | undefined => {
+    if (next === undefined) return existingDeleted;
+    const nextIds = new Set(next.map((item) => item.id));
+    const removedIds = (prev ?? []).map((item) => item.id).filter((id) => !nextIds.has(id));
+    const combined = [...new Set([...(existingDeleted ?? []).filter((id) => !nextIds.has(id)), ...removedIds])];
+    return combined.length ? combined : undefined;
+  };
   const update = (changes: Partial<CardioEntry>, changesActual = false) => {
     const now = new Date().toISOString();
     const stamped: Partial<CardioEntry> = { ...changes };
-    if ("segments" in changes) stamped.segments = stampNestedList(activityRef.current.segments, changes.segments, now);
-    if ("efforts" in changes) stamped.efforts = stampNestedList(activityRef.current.efforts, changes.efforts, now);
-    if ("mobilityMoves" in changes) stamped.mobilityMoves = stampNestedList(activityRef.current.mobilityMoves, changes.mobilityMoves, now) ?? [];
+    if ("segments" in changes) {
+      stamped.segments = stampNestedList(activityRef.current.segments, changes.segments, now);
+      stamped.deletedSegmentIds = trackDeletedIds(activityRef.current.segments, stamped.segments, activityRef.current.deletedSegmentIds);
+    }
+    if ("efforts" in changes) {
+      stamped.efforts = stampNestedList(activityRef.current.efforts, changes.efforts, now);
+      stamped.deletedEffortIds = trackDeletedIds(activityRef.current.efforts, stamped.efforts, activityRef.current.deletedEffortIds);
+    }
+    if ("mobilityMoves" in changes) {
+      stamped.mobilityMoves = stampNestedList(activityRef.current.mobilityMoves, changes.mobilityMoves, now) ?? [];
+      stamped.deletedMobilityMoveIds = trackDeletedIds(activityRef.current.mobilityMoves, stamped.mobilityMoves, activityRef.current.deletedMobilityMoveIds);
+    }
     return onChange({
       ...activityRef.current,
       ...stamped,
@@ -2524,7 +2548,7 @@ function CardioEditor({
                   aria-label="Toggle ruck pack unit"
                   onClick={() => {
                     const nextUnit: Unit = activity.ruckLoadUnit === "lb" ? "kg" : "lb";
-                    update({ ruckLoadUnit: nextUnit, ruckLoad: activity.ruckLoad === null ? null : Number(convertWeight(activity.ruckLoad, activity.ruckLoadUnit, nextUnit).toFixed(2)) }, true);
+                    update({ ruckLoadUnit: nextUnit, ruckLoad: activity.ruckLoad === null ? null : roundConvertedWeight(activity.ruckLoad, activity.ruckLoadUnit, nextUnit) }, true);
                   }}
                   className="h-9 rounded-md border border-white/12 bg-black/25 px-2.5 text-xs font-bold text-white/85 hover:text-white"
                 >
@@ -2543,7 +2567,7 @@ function CardioEditor({
             {style === "efforts" && <><label className="field-label">Effort load unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
               const from = activityRef.current.effortLoadUnit ?? "lb";
               const to = event.target.value as Unit;
-              const convert = (value: number | null) => value === null ? null : Number(convertWeight(value, from, to).toFixed(2));
+              const convert = (value: number | null) => value === null ? null : roundConvertedWeight(value, from, to);
               update({ effortLoadUnit: to, efforts: (activityRef.current.efforts ?? []).map((item) => ({ ...item, plannedLoad: convert(item.plannedLoad), actualLoad: convert(item.actualLoad) })) });
             }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => { if (effortRestSec !== null) update({ effortRestSec }); }} /></label></>}
             {style === "single" && <label className="field-label">Intensity<Input value={activity.intensity} onChange={(event) => update({ intensity: event.target.value }, true)} placeholder="e.g. Easy" className="mt-1 border-white/8 bg-black/20" /></label>}
@@ -2821,6 +2845,7 @@ export function WorkoutEditor({
   const [focusMode, setFocusMode] = useState(false);
   const workoutOptionsRef = useRef<HTMLButtonElement>(null);
   const isEditingHistory = Boolean(workout.completedAt);
+  useEffect(() => () => { toast.dismiss?.(); }, []);
   const finishLabel = isEditingHistory ? "Finish editing" : "Finish workout";
   const restStorageKey = `coach-loop-rest-${workout.id}`;
   const restFromKey = `coach-loop-rest-from-${workout.id}`;

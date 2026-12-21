@@ -119,6 +119,7 @@ export const loadTrainingState = async (): Promise<TrainingState | null> => {
 let pendingSave: Promise<unknown> = Promise.resolve();
 let queuedState: TrainingState | null = null;
 let draining: Promise<void> | null = null;
+let storageEpoch = 0;
 export const clearQueuedState = () => {
   queuedState = null;
 };
@@ -232,8 +233,10 @@ const enqueueState = (snapshot: TrainingState): Promise<void> => {
 export const retryQueuedState = (): Promise<void> =>
   queuedState ? enqueueState(queuedState) : Promise.resolve();
 
-const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
+const writeSnapshotOnce = async (state: TrainingState, reason: string, expectedEpoch = storageEpoch) => {
+  if (expectedEpoch !== storageEpoch) return;
   const database = await openDatabase();
+  if (expectedEpoch !== storageEpoch) { database.close(); return; }
   await new Promise<void>((resolve, reject) => {
     let transaction: IDBTransaction | undefined;
     let settled = false;
@@ -256,6 +259,11 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
       allRequest.onerror = () => rememberRequestError(allRequest);
       allRequest.onsuccess = () => {
         try {
+          if (expectedEpoch !== storageEpoch) {
+            try { transaction?.abort(); } catch { /* Already inactive. */ }
+            if (!settled) { settled = true; database.close(); resolve(); }
+            return;
+          }
           const existing = (allRequest.result as SnapshotMetadata[]).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
           const checkpoints = existing.filter((item) => item.reason === "before-restore" || item.reason === "before-evidence-migration");
           const resetCopies = existing.filter((item) => item.reason === "before-reset");
@@ -291,9 +299,11 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string) => {
 };
 
 export const saveSnapshot = async (state: TrainingState, reason: string) => {
+  const epoch = storageEpoch;
   try {
-    await writeSnapshotOnce(state, reason);
+    await writeSnapshotOnce(state, reason, epoch);
   } catch (error) {
+    if (epoch !== storageEpoch) return;
     const isCritical = reason === "before-restore" || reason === "before-evidence-migration";
     const isQuota = error instanceof DOMException && error.name === "QuotaExceededError";
     if (isCritical && isQuota && routineSnapshotsPresent !== false) {
@@ -304,7 +314,7 @@ export const saveSnapshot = async (state: TrainingState, reason: string) => {
       } finally {
         database.close();
       }
-      await writeSnapshotOnce(state, reason);
+      await writeSnapshotOnce(state, reason, epoch);
       return;
     }
     throw error;
@@ -323,6 +333,7 @@ export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> 
   transact<TrainingSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(id));
 
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
+  storageEpoch += 1;
   queuedState = null;
   const snapshot = structuredClone(nextState);
   const retained = checkpoint ? structuredClone(checkpoint) : undefined;

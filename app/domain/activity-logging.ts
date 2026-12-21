@@ -25,6 +25,12 @@ export function sanitizeActivityForTypeChange(
   const prevDistance = clearingStructuredWork ? performedDistance(activity) : null;
   const hadCompletedWork = clearingStructuredWork && !activity.skipped && hasCompletedActivityWork(activity);
   const clearIntervals = SEGMENT_INCOMPATIBLE_TYPES.has(nextType) || nextType === "force";
+  const clearedEffortIds = !keepEfforts ? (activity.efforts ?? []).map((item) => item.id) : [];
+  const clearedSegmentIds = !keepSegments ? (activity.segments ?? []).map((item) => item.id) : [];
+  const clearedMoveIds = nextType !== "mobility" ? activity.mobilityMoves.map((item) => item.id) : [];
+  const deletedEffortIds = [...new Set([...(activity.deletedEffortIds ?? []), ...clearedEffortIds])];
+  const deletedSegmentIds = [...new Set([...(activity.deletedSegmentIds ?? []), ...clearedSegmentIds])];
+  const deletedMobilityMoveIds = [...new Set([...(activity.deletedMobilityMoveIds ?? []), ...clearedMoveIds])];
   return {
     ...activity,
     activityType: nextType,
@@ -37,6 +43,9 @@ export function sanitizeActivityForTypeChange(
     ...(hadCompletedWork ? { completed: true } : {}),
     efforts: keepEfforts ? activity.efforts : [],
     segments: keepSegments ? activity.segments : [],
+    ...(deletedEffortIds.length ? { deletedEffortIds } : {}),
+    ...(deletedSegmentIds.length ? { deletedSegmentIds } : {}),
+    ...(deletedMobilityMoveIds.length ? { deletedMobilityMoveIds } : {}),
     roundsDone: keepRoundsDone ? activity.roundsDone : undefined,
     mobilityMoves: nextType === "mobility" ? activity.mobilityMoves : [],
     ruckLoad: nextType === "ruck" ? activity.ruckLoad : null,

@@ -31,10 +31,15 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
       const existingByDate = current.bodyweightEntries.find((entry) => entry.date === date);
       const id = editingId ?? existingByDate?.id ?? uid("bodyweight");
       const entry = { id, date, weight, unit, updatedAt };
+      const replacedIds = current.bodyweightEntries
+        .filter((item) => item.id !== id && (item.id === editingId || item.date === date))
+        .map((item) => item.id);
       const filtered = current.bodyweightEntries.filter((item) => item.id !== editingId && item.date !== date);
+      const nextDeletedIds = [...new Set([...(current.deletedBodyweightIds ?? []).filter((d) => d !== id), ...replacedIds])];
       return {
         ...current,
         bodyweightEntries: [...filtered, entry],
+        ...(nextDeletedIds.length ? { deletedBodyweightIds: nextDeletedIds } : { deletedBodyweightIds: undefined }),
       };
     });
     toast.success(editingId ? `Bodyweight updated for ${formatDate(date)}` : `Bodyweight logged for ${formatDate(date)}`);
@@ -45,6 +50,7 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
     setState((current) => ({
       ...current,
       bodyweightEntries: current.bodyweightEntries.filter((item) => item.id !== entry.id),
+      deletedBodyweightIds: [...new Set([...(current.deletedBodyweightIds ?? []), entry.id])],
     }));
     const toastId = toast("Bodyweight entry removed", {
       action: {
@@ -59,9 +65,13 @@ export function useProgressActions({ setState, demoActive = false }: Pick<Return
           setState((current) => {
             const result = restoreDeletedBodyweight(current.bodyweightEntries, entry);
             keptNewer = !result.restored;
-            return result.restored
-              ? { ...current, bodyweightEntries: result.entries }
-              : current;
+            if (!result.restored) return current;
+            const nextDeletedIds = (current.deletedBodyweightIds ?? []).filter((id) => id !== entry.id);
+            return {
+              ...current,
+              bodyweightEntries: result.entries,
+              ...(nextDeletedIds.length ? { deletedBodyweightIds: nextDeletedIds } : { deletedBodyweightIds: undefined }),
+            };
           });
           queueMicrotask(() => {
             if (keptNewer) {

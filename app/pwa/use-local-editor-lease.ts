@@ -28,7 +28,11 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
       setLease(import.meta.env?.PROD ? "unsupported" : "owner");
       return;
     }
-    const onPageHide = () => { hiddenByPageHide = true; };
+    const onPageHide = () => {
+      hiddenByPageHide = true;
+      needsReacquireRef.current = true;
+      setLease((current) => (current === "owner" ? "checking" : current));
+    };
     window.addEventListener("pagehide", onPageHide);
 
     const tryAcquire = (busyRetryIndex: number) => {
@@ -56,6 +60,7 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
           // Released cleanly for background/bfcache without unmounting app state;
           // reacquire on return to foreground.
           needsReacquireRef.current = true;
+          setLease((current) => (current === "owner" ? "checking" : current));
           return;
         }
         if (leaseAfterFinish(settled, error, disposed) === "interrupted") {
@@ -81,6 +86,7 @@ export function useLocalEditorLease(): { lease: Lease; retry: () => void } {
         retry();
       } else if (needsReacquireRef.current) {
         needsReacquireRef.current = false;
+        setLease((current) => (current === "owner" ? "checking" : current));
         setAttempt((value) => value + 1);
       }
     };

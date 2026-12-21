@@ -127,9 +127,30 @@ export function setEvidenceError(set: TrainingSet): string | null {
   return null;
 }
 
-export function editedSet(set: TrainingSet, changes: Partial<TrainingSet>, updatedAt: string): TrainingSet {
+export function editedSet(
+  set: TrainingSet,
+  changes: Partial<TrainingSet>,
+  updatedAt: string,
+  options?: { preserveAsPlanned?: boolean },
+): TrainingSet {
+  const isPureUnitSwitch = "unit" in changes && changes.unit !== set.unit
+    && !("actualReps" in changes) && !("rpe" in changes) && !("rir" in changes)
+    && !("loadType" in changes) && !("weightMode" in changes);
   const changesActual = ["actualWeight", "actualReps", "rpe", "rir"].some(key => key in changes);
-  const next = { ...set, ...changes, updatedAt, completedAsPlanned: "completedAsPlanned" in changes ? Boolean(changes.completedAsPlanned) : changesActual ? false : set.completedAsPlanned };
+  const changesLoadMeta = ("loadType" in changes && changes.loadType !== set.loadType)
+    || ("weightMode" in changes && changes.weightMode !== set.weightMode);
+  const next = {
+    ...set,
+    ...changes,
+    updatedAt,
+    completedAsPlanned: "completedAsPlanned" in changes
+      ? Boolean(changes.completedAsPlanned)
+      : changesLoadMeta
+        ? false
+        : (changesActual && !options?.preserveAsPlanned && !isPureUnitSwitch)
+          ? false
+          : set.completedAsPlanned,
+  };
   // Clearing/typing an actual is allowed, but cannot remain credited as done.
   if (changesActual && next.completed && setEvidenceError(next)) {
     next.completed = false; next.completedAsPlanned = false;

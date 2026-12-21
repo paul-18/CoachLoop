@@ -160,7 +160,8 @@ test("v107: repeat and replan reset segments without carrying results", () => {
     const segments = draft.cardio[0]?.segments ?? [];
     assert.equal(segments.length, 2);
     assert.equal(segments.every(segment => segment.status === "unknown" && segment.actualDurationSec === null && segment.actualDistanceM === null), true);
-    assert.equal(segments[0]?.groupId, "g");
+    assert.notEqual(segments[0]?.groupId, "g");
+    assert.equal(segments[0]?.groupId, segments[1]?.groupId);
     assert.equal(segments[1]?.iteration, 2);
     assert.notEqual(segments[0]?.id, "a");
   }

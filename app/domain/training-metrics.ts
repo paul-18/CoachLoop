@@ -32,6 +32,15 @@ export const convertWeight = (weight: number, from: Unit, to: Unit) => {
   return to === "lb" ? weight * 2.2046226218 : weight / 2.2046226218;
 };
 
+/** Converts weight while snapping within 0.005 of standard 0.25 increments to prevent lb↔kg drift. */
+export const roundConvertedWeight = (weight: number, from: Unit, to: Unit): number => {
+  if (from === to) return weight;
+  const raw = convertWeight(weight, from, to);
+  const nearestQuarter = Math.round(raw * 4) / 4;
+  if (Math.abs(raw - nearestQuarter) <= 0.005) return nearestQuarter;
+  return Number(raw.toFixed(4));
+};
+
 /**
  * e1RM is only useful for low-rep, barbell-style strength work.  It is deliberately
  * not used for high-rep accessories or bodyweight conditioning.

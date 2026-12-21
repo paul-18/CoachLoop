@@ -64,7 +64,7 @@ const activitySchema = z.object({
   externalSourceId: shortText.optional(),
   activityType: z.enum(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"]),
   loggingStyle: z.enum(["single", "routine", "efforts"]).optional(),
-  efforts: z.array(effortSchema).max(500).optional(), segments: z.array(activitySegmentSchema).max(500).optional(), roundsDone: roundsNumber, effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
+  efforts: z.array(effortSchema).max(500).optional(), segments: z.array(activitySegmentSchema).max(500).optional(), deletedEffortIds: stringArray.optional(), deletedSegmentIds: stringArray.optional(), deletedMobilityMoveIds: stringArray.optional(), roundsDone: roundsNumber, effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
   plannedDurationMin: durationMinNumber, actualDurationMin: durationMinNumber,
   plannedDistanceKm: distanceKmNumber, actualDistanceKm: distanceKmNumber,
   ruckLoad: loadNumber, ruckLoadUnit: unit, averageHr: hrNumber,
@@ -111,6 +111,7 @@ const conflictSchema = z.object({
 export const storedStateBoundary = z.object({
   version: z.literal(1), evidenceVersion: z.literal(2).optional(), workouts: z.array(workoutSchema).max(5000),
   bodyweightEntries: z.array(z.object({ id: identifier, date, weight: bodyweightNumber, unit, updatedAt: timestamp })).max(5000),
+  deletedBodyweightIds: stringArray.optional(),
   benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), deletedAttemptIds: stringArray.optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
@@ -190,14 +191,18 @@ function validateWorkoutIntegrity(w: WorkoutSession) {
   for (const activity of w.cardio) {
     if (activity.completed && activity.skipped) throw new Error("An activity cannot be completed and skipped");
     unique((activity.efforts ?? []).map(e => e.id), "effort");
+    disjoint((activity.efforts ?? []).map(e => e.id), activity.deletedEffortIds, "Effort");
     const segments = activity.segments ?? [];
     unique(segments.map(segment => segment.id), "activity segment");
+    disjoint(segments.map(segment => segment.id), activity.deletedSegmentIds, "Activity segment");
+    disjoint(activity.mobilityMoves.map(m => m.id), activity.deletedMobilityMoveIds, "Mobility move");
   }
 }
 function validateStateIntegrity(state: TrainingState) {
   unique(state.workouts.map(w => w.id), "workout");
   disjoint(state.workouts.map(w => w.id), state.deletedWorkoutIds, "Workout");
   unique(state.bodyweightEntries.map(e => e.id), "bodyweight");
+  disjoint(state.bodyweightEntries.map(e => e.id), state.deletedBodyweightIds, "Bodyweight");
   unique(state.bodyweightEntries.map(e => e.date), "bodyweight date");
   unique((state.waistEntries ?? []).map(e => e.id), "waist");
   unique((state.benchmarks ?? []).map(e => e.id), "benchmark");

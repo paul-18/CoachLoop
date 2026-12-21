@@ -62,14 +62,29 @@ const mergeOptionalById = <T extends { id: string; updatedAt?: string }>(
 
 const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry => {
   const newer = timestampValue(right.updatedAt) >= timestampValue(left.updatedAt) ? right : left;
-  const segments = mergeOptionalById(left.segments, right.segments, left.updatedAt, right.updatedAt);
-  const efforts = mergeOptionalById(left.efforts, right.efforts, left.updatedAt, right.updatedAt);
-  const mobilityMoves = mergeOptionalById(left.mobilityMoves, right.mobilityMoves, left.updatedAt, right.updatedAt) ?? [];
+  const allDeletedSegments = [...new Set([...(left.deletedSegmentIds ?? []), ...(right.deletedSegmentIds ?? [])])];
+  const deletedSegmentSet = new Set(allDeletedSegments);
+  const deletedSegmentIds = compactTombstones(allDeletedSegments);
+  const allDeletedEfforts = [...new Set([...(left.deletedEffortIds ?? []), ...(right.deletedEffortIds ?? [])])];
+  const deletedEffortSet = new Set(allDeletedEfforts);
+  const deletedEffortIds = compactTombstones(allDeletedEfforts);
+  const allDeletedMoves = [...new Set([...(left.deletedMobilityMoveIds ?? []), ...(right.deletedMobilityMoveIds ?? [])])];
+  const deletedMoveSet = new Set(allDeletedMoves);
+  const deletedMobilityMoveIds = compactTombstones(allDeletedMoves);
+  const segments = mergeOptionalById(left.segments, right.segments, left.updatedAt, right.updatedAt)
+    ?.filter((s) => !deletedSegmentSet.has(s.id));
+  const efforts = mergeOptionalById(left.efforts, right.efforts, left.updatedAt, right.updatedAt)
+    ?.filter((e) => !deletedEffortSet.has(e.id));
+  const mobilityMoves = (mergeOptionalById(left.mobilityMoves, right.mobilityMoves, left.updatedAt, right.updatedAt) ?? [])
+    .filter((m) => !deletedMoveSet.has(m.id));
   return {
     ...newer,
     ...(segments !== undefined ? { segments } : {}),
     ...(efforts !== undefined ? { efforts } : {}),
     mobilityMoves,
+    ...(deletedSegmentIds.length ? { deletedSegmentIds } : { deletedSegmentIds: undefined }),
+    ...(deletedEffortIds.length ? { deletedEffortIds } : { deletedEffortIds: undefined }),
+    ...(deletedMobilityMoveIds.length ? { deletedMobilityMoveIds } : { deletedMobilityMoveIds: undefined }),
   };
 };
 
@@ -123,6 +138,12 @@ export const mergeTrainingStates = (
 
   // Provenance is not identity: distinct IDs must retain their own evidence.
   const deduped = [...workouts.values()];
+  const allDeletedBodyweightIds = [...new Set([
+    ...(local.deletedBodyweightIds ?? []),
+    ...(remote.deletedBodyweightIds ?? []),
+  ])];
+  const deletedBodyweightSet = new Set(allDeletedBodyweightIds);
+  const deletedBodyweightIds = compactTombstones(allDeletedBodyweightIds);
   const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
   const exerciseMuscleOverrides: Record<string, ExerciseMuscleTarget> = {};
   for (const [key, value] of Object.entries(remote.exerciseMuscleOverrides ?? {})) {
@@ -165,7 +186,8 @@ export const mergeTrainingStates = (
     }
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   };
-  const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries);
+  const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries)
+    .filter((entry) => !deletedBodyweightSet.has(entry.id));
   const waists = mergeDatedEntries(local.waistEntries, remote.waistEntries);
   const loadIncrements: NonNullable<TrainingState["loadIncrements"]> = {};
   for (const [key, value] of Object.entries(remote.loadIncrements ?? {})) {
@@ -207,6 +229,7 @@ export const mergeTrainingStates = (
     resolvedConflictIds: [...new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])])],
     deletedWorkoutIds,
     bodyweightEntries: bodyweights,
+    ...(deletedBodyweightIds.length ? { deletedBodyweightIds } : {}),
     benchmarks: mergeScheduleItems(local.benchmarks, remote.benchmarks).map((item) => {
       const left = local.benchmarks?.find((entry) => entry.id === item.id);
       const right = remote.benchmarks?.find((entry) => entry.id === item.id);

@@ -120,6 +120,9 @@ export interface CardioEntry {
   loggingStyle?: "single" | "routine" | "efforts";
   efforts?: ActivityEffort[];
   segments?: ActivitySegment[];
+  deletedEffortIds?: string[];
+  deletedSegmentIds?: string[];
+  deletedMobilityMoveIds?: string[];
   /** v111, segment-free routine circuits only: how many rounds the user tapped Done for. Optional, so old-shape activities load unchanged and older builds ignore it (activity schemas passthrough unknown fields). Never bumps evidenceVersion. */
   roundsDone?: number;
   effortRestSec?: number;
@@ -287,6 +290,7 @@ export interface TrainingState {
   version: 1;
   workouts: WorkoutSession[];
   bodyweightEntries: BodyweightEntry[];
+  deletedBodyweightIds?: string[];
   benchmarks?: PinnedBenchmark[];
   deletedWorkoutIds: string[];
   activeWorkoutId: string | null;

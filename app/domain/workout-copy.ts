@@ -191,46 +191,60 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
         updatedAt: now,
       })),
     })),
-    cardio: original.cardio.map((item) => ({
-      ...structuredClone(item),
-      id: activityIds.get(item.id)!,
-      externalSourceId: undefined,
-      plannedDurationMin: item.completed ? (roundedMeasure(performedDuration(item)) ?? item.plannedDurationMin) : item.plannedDurationMin,
-      plannedDistanceKm: item.completed ? (roundedMeasure(performedDistance(item)) ?? item.plannedDistanceKm) : item.plannedDistanceKm,
-      efforts: (item.efforts ?? []).map((entry) => ({
-        ...entry,
-        id: uid("effort"),
-        plannedDistanceM: entry.completed ? (entry.actualDistanceM ?? entry.plannedDistanceM) : entry.plannedDistanceM,
-        plannedDurationSec: entry.completed ? (entry.actualDurationSec ?? entry.plannedDurationSec) : entry.plannedDurationSec,
-        plannedLoad: entry.completed ? (entry.actualLoad ?? entry.plannedLoad) : entry.plannedLoad,
-        actualDistanceM: null,
-        actualDurationSec: null,
-        actualLoad: null,
+    cardio: original.cardio.map((item) => {
+      const groupIds = new Map<string, string>();
+      const remapGroupId = (id?: string) => {
+        if (!id) return undefined;
+        let next = groupIds.get(id);
+        if (!next) { next = uid("group"); groupIds.set(id, next); }
+        return next;
+      };
+      return {
+        ...structuredClone(item),
+        id: activityIds.get(item.id)!,
+        externalSourceId: undefined,
+        deletedEffortIds: undefined,
+        deletedSegmentIds: undefined,
+        deletedMobilityMoveIds: undefined,
+        plannedDurationMin: item.completed ? (roundedMeasure(performedDuration(item)) ?? item.plannedDurationMin) : item.plannedDurationMin,
+        plannedDistanceKm: item.completed ? (roundedMeasure(performedDistance(item)) ?? item.plannedDistanceKm) : item.plannedDistanceKm,
+        efforts: (item.efforts ?? []).map((entry) => ({
+          ...entry,
+          id: uid("effort"),
+          plannedDistanceM: entry.completed ? (entry.actualDistanceM ?? entry.plannedDistanceM) : entry.plannedDistanceM,
+          plannedDurationSec: entry.completed ? (entry.actualDurationSec ?? entry.plannedDurationSec) : entry.plannedDurationSec,
+          plannedLoad: entry.completed ? (entry.actualLoad ?? entry.plannedLoad) : entry.plannedLoad,
+          actualDistanceM: null,
+          actualDurationSec: null,
+          actualLoad: null,
+          completed: false,
+        })),
+        segments: (item.segments ?? []).map((segment) => ({
+          ...segment,
+          id: uid("segment"),
+          ...(segment.groupId ? { groupId: remapGroupId(segment.groupId) } : {}),
+          plannedDurationSec: (segment.status === "completed" || segment.status === "modified") && segment.actualDurationSec != null ? segment.actualDurationSec : segment.plannedDurationSec,
+          plannedDistanceM: (segment.status === "completed" || segment.status === "modified") && segment.actualDistanceM != null ? segment.actualDistanceM : segment.plannedDistanceM,
+          actualDurationSec: null,
+          actualDistanceM: null,
+          status: "unknown" as const,
+        })),
+        mobilityMoves: item.mobilityMoves.map((move) => ({ ...move, id: uid("move") })),
+        roundsDone: undefined,
+        actualDurationMin: null,
+        actualDistanceKm: null,
+        averageHr: null,
+        elevationM: null,
+        speedKmh: null,
+        pace: "",
+        effort: "",
         completed: false,
-      })),
-      segments: (item.segments ?? []).map((segment) => ({
-        ...segment,
-        id: uid("segment"),
-        plannedDurationSec: (segment.status === "completed" || segment.status === "modified") && segment.actualDurationSec != null ? segment.actualDurationSec : segment.plannedDurationSec,
-        plannedDistanceM: (segment.status === "completed" || segment.status === "modified") && segment.actualDistanceM != null ? segment.actualDistanceM : segment.plannedDistanceM,
-        actualDurationSec: null,
-        actualDistanceM: null,
-        status: "unknown" as const,
-      })),
-      roundsDone: undefined,
-      actualDurationMin: null,
-      actualDistanceKm: null,
-      averageHr: null,
-      elevationM: null,
-      speedKmh: null,
-      pace: "",
-      effort: "",
-      completed: false,
-      skipped: false,
-      completedAsPlanned: false,
-      notes: "",
-      updatedAt: now,
-    })),
+        skipped: false,
+        completedAsPlanned: false,
+        notes: "",
+        updatedAt: now,
+      };
+    }),
     blockOrder: collapsed.blockOrder.map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
   };
   return repeated;
@@ -297,26 +311,46 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
       notes: "",
       sets: item.sets.map((set) => ({ ...set, id: uid("set"), actualReps: "", actualWeight: null, rpe: "", rir: "", completed: false, skipped: false, completedAsPlanned: false, notes: "", updatedAt: now })),
     })),
-    cardio: original.cardio.map((item) => ({
-      ...structuredClone(item),
-      id: activityIds.get(item.id)!,
-      externalSourceId: undefined,
-      efforts: (item.efforts ?? []).map((entry) => ({ ...entry, id: uid("effort"), actualDistanceM: null, actualDurationSec: null, actualLoad: null, completed: false })),
-      segments: (item.segments ?? []).map((segment) => ({ ...segment, id: uid("segment"), actualDurationSec: null, actualDistanceM: null, status: "unknown" as const })),
-      roundsDone: undefined,
-      actualDurationMin: null,
-      actualDistanceKm: null,
-      averageHr: null,
-      elevationM: null,
-      speedKmh: null,
-      pace: "",
-      effort: "",
-      completed: false,
-      skipped: false,
-      completedAsPlanned: false,
-      notes: "",
-      updatedAt: now,
-    })),
+    cardio: original.cardio.map((item) => {
+      const groupIds = new Map<string, string>();
+      const remapGroupId = (id?: string) => {
+        if (!id) return undefined;
+        let next = groupIds.get(id);
+        if (!next) { next = uid("group"); groupIds.set(id, next); }
+        return next;
+      };
+      return {
+        ...structuredClone(item),
+        id: activityIds.get(item.id)!,
+        externalSourceId: undefined,
+        deletedEffortIds: undefined,
+        deletedSegmentIds: undefined,
+        deletedMobilityMoveIds: undefined,
+        efforts: (item.efforts ?? []).map((entry) => ({ ...entry, id: uid("effort"), actualDistanceM: null, actualDurationSec: null, actualLoad: null, completed: false })),
+        segments: (item.segments ?? []).map((segment) => ({
+          ...segment,
+          id: uid("segment"),
+          ...(segment.groupId ? { groupId: remapGroupId(segment.groupId) } : {}),
+          actualDurationSec: null,
+          actualDistanceM: null,
+          status: "unknown" as const,
+        })),
+        mobilityMoves: item.mobilityMoves.map((move) => ({ ...move, id: uid("move") })),
+        roundsDone: undefined,
+        actualDurationMin: null,
+        actualDistanceKm: null,
+        averageHr: null,
+        elevationM: null,
+        speedKmh: null,
+        pace: "",
+        effort: "",
+        completed: false,
+        skipped: false,
+        completedAsPlanned: false,
+        notes: "",
+        updatedAt: now,
+      };
+    }),
     blockOrder: collapsed.blockOrder.map((block) => ({ type: block.type, id: block.type === "exercise" ? exerciseIds.get(block.id)! : activityIds.get(block.id)! })),
   };
   return replanned;
@@ -346,7 +380,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
         sets: ex.sets.map((set, idx) => {
           const origSet = srcEx.sets[idx];
           if (!origSet || !origSet.completed) return set;
-          const isDefaultBlankReps = origSet.plannedWeight == null && origSet.loadType !== "bodyweight" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
+          const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.loadType !== "bodyweight" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
           const hasPlannedReps = Boolean(origSet.plannedReps.trim()) && !isDefaultBlankReps;
           const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
           const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;

@@ -585,7 +585,11 @@ export function useWorkoutController(
                     ...(restoreSettingsUpdatedAt ? { settings: nextSettings, settingsUpdatedAt: undoNow } : {}),
                   };
                 }
-                const restored = { ...deleted, updatedAt: undoNow };
+                const otherActiveExists = deleted.status === "active"
+                  && current.workouts.some((workout) => !workout.isTemplate && workout.status === "active" && workout.id !== deleted.id);
+                const restored = otherActiveExists
+                  ? { ...deleted, status: "planned" as const, updatedAt: undoNow }
+                  : { ...deleted, updatedAt: undoNow };
                 const nextWorkouts = [...current.workouts];
                 nextWorkouts.splice(Math.min(existingIndex, nextWorkouts.length), 0, restored);
                 return {
