@@ -318,7 +318,12 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
     [state.bodyweightEntries, state.settings.defaultUnit, today],
   );
 
-  const trendSeries = useMemo(() => buildExerciseTrends(state, today), [state, today]);
+  const trendSeries = useMemo(
+    () => buildExerciseTrends(state, today),
+    // Narrowed to workout/unit/alias changes so bodyweight/waist/settings edits do not rescan full history.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.workouts, state.settings.defaultUnit, state.exerciseAliases, today],
+  );
 
   const bench = trendSeries.find((series) => series.name.toLowerCase() === "barbell bench press")
     ?? trendSeries.find((series) => series.name.toLowerCase().includes("bench press"))
@@ -346,6 +351,8 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const progressPreferencesLoaded = useRef(false);
   const prevDemoActiveRef = useRef(demoActive);
   const skipNextPrefsSaveRef = useRef(false);
+  const calendarRequestRef = useRef(calendarRequest);
+  calendarRequestRef.current = calendarRequest;
   useEffect(() => {
     const exitedDemo = prevDemoActiveRef.current && !demoActive;
     prevDemoActiveRef.current = demoActive;
@@ -356,9 +363,10 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
     if (!progressPreferencesLoaded.current && !demoActive) {
       skipNextPrefsSaveRef.current = true;
       try {
-        const saved = JSON.parse(localStorage.getItem("coach-loop-progress") ?? "null") as { exercises?: string[]; range?: "30" | "90" | "180" | "all" } | null;
+        const saved = JSON.parse(localStorage.getItem("coach-loop-progress") ?? "null") as { exercises?: string[]; range?: "30" | "90" | "180" | "all"; tab?: ProgressTabId } | null;
         loadedExercises = saved?.exercises?.map((key) => trendSeries.find((series) => series.key === key || series.name === key)?.key ?? "").filter(Boolean).slice(0, 3) ?? null;
         if (saved?.range && ["30", "90", "180", "all"].includes(saved.range)) setRange(saved.range);
+        if (!calendarRequestRef.current && saved?.tab && ["all", "weekly", "strength", "body", "calendar"].includes(saved.tab)) setProgressTab(saved.tab);
       } catch { /* Optional preferences never block logging. */ }
       progressPreferencesLoaded.current = true;
     }
@@ -375,8 +383,8 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       skipNextPrefsSaveRef.current = false;
       return;
     }
-    try { localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: selectedExercises, range })); } catch { /* Optional preferences never block logging. */ }
-  }, [selectedExercises, range, demoActive]);
+    try { localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: selectedExercises, range, tab: progressTab })); } catch { /* Optional preferences never block logging. */ }
+  }, [selectedExercises, range, progressTab, demoActive]);
 
   const selectedSeries = selectedExercises.map((key) => trendSeries.find((series) => series.key === key)).filter((series): series is TrendSeries => Boolean(series));
   const selectedKey = selectedExercises[0];

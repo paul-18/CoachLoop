@@ -111,7 +111,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(page.locator(".workout-header")).toBeHidden();
   await expectNoHorizontalOverflow(page, "After Exit Demo");
   const savedProgressPrefs = await page.evaluate(() => localStorage.getItem("coach-loop-progress"));
-  expect(savedProgressPrefs).toBe(JSON.stringify({ exercises: [], range: "30" }));
+  expect(savedProgressPrefs).toBe(JSON.stringify({ exercises: [], range: "30", tab: "all" }));
 
   const resizeObserverErrors = consoleErrors.filter((msg) => msg.includes("ResizeObserver"));
   expect(resizeObserverErrors).toEqual([]);

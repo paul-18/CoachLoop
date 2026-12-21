@@ -1494,7 +1494,7 @@ export function TodayView({
               type="button"
               onClick={onOpenUpdate}
               className="today-version-update"
-              aria-label={`Published app version ${APP_RELEASE} — update available`}
+              aria-label={`Installed app version ${APP_RELEASE} — update available`}
               title="New update available — open Settings"
             >
               <span className="today-version-dot" aria-hidden="true" />

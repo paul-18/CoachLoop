@@ -9,7 +9,7 @@ import { restoredState, type RestoreMode } from "./backup-tools";
 import type { ReviewedRestore } from "./backup-review";
 import { prepareLoadedState } from "./migrations";
 import { resolveFieldConflict } from "./field-conflicts";
-import { validateLocalState, validateSyncedState, validatedState, validateStateEdit, type ValidatedState } from "./training-validation";
+import { admitValidatedState, validateLocalState, validateSyncedState, validatedState, validateStateEdit, type ValidatedState } from "./training-validation";
 import { loadTrainingState, loadTrainingStateWithRevision, resetTrainingData, saveSnapshot, saveValidatedState, clearQueuedState } from "./training-storage";
 
 export function clearDeviceSessionStorage(
@@ -147,7 +147,7 @@ export function useTrainingPersistence() {
           bodyweightEntries: Array.isArray(stored.bodyweightEntries) ? stored.bodyweightEntries.filter((b) => !delBw.has(b.id)) : stored.bodyweightEntries,
         };
       })() : stored;
-      const next = validatedState(prepareLoadedState(sanitizedStored ?? defaultState()));
+      const next = admitValidatedState(prepareLoadedState(sanitizedStored ?? defaultState()));
       if (disposed) return;
       if (stored && stored.evidenceVersion === 2) lastPersistedStateRef.current = next;
       latestStateRef.current = next;

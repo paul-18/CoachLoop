@@ -341,13 +341,13 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v163**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v164**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Wave 1 (Data integrity):** Tombstones & sync merge for bodyweight/segments/efforts/mobility moves, `storageEpoch` reset guard, lease re-check on resume, and safe Undo/copy ID handling.
-- **Wave 2 (Analytics & interchange):** Unified weekly summary, compliance/coverage guards, `SessionReceiptCard` & HYROX fixes, `1–10` rep e1RM cap, FITLOG v3 scanner/serializer hardening, and Coach brief/draft fixes.
-- **Wave 3 (Perf, iOS & a11y):** `allWorkoutPersonalRecordIds` History optimization, lazy-loaded HYROX setup/results, `16px`/`44px` iOS touch ergonomics, Progress keyboard tablist, and heading hierarchy fixes.
+- **Wave 1 (Storage & Undo safety):** Transactional IndexedDB revision guard, far-future timestamp clamping, local tombstone sanitization, `logEpochRef` Undo protection, and rest-only/all-skipped completion guards.
+- **Wave 2 (Coach, FITLOG & weekly cards):** Zero-leak all-off Coach briefs, edited-profile multi-day rewrites, `1–10` energy validation, `INTERVALS|` export parity, `canSerializeFitlogV3` cap checks, and `—` / bodyweight-only weekly card clarity.
+- **Wave 3 (Code-split, scale & iOS polish):** True lazy splitting of `workout-editor` & `hyrox-ui`, trimmed precache, faster cold-load validation, remembered Progress sub-tab, `visualViewport` dialog keyboard clearance, and `44px` mobile inputs.
 
-See the [v163 release notes](docs/releases/V163-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v164 release notes](docs/releases/V164-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 

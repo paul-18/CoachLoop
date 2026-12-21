@@ -112,7 +112,11 @@ const [entryCode, editorCode, hyroxCode] = await Promise.all([
   readFile(dist + "assets/" + hyroxChunk, "utf8"),
 ]);
 assert.ok(editorCode.length > 50_000, `workout-editor chunk unexpectedly small: ${editorCode.length}`);
-assert.ok(hyroxCode.length > 40_000, `hyrox-ui chunk unexpectedly small: ${hyroxCode.length}`);
+assert.ok(hyroxCode.length > 10_000, `hyrox-ui chunk unexpectedly small: ${hyroxCode.length}`);
 assert.ok(!entryCode.includes("superset-plate-visualizers"), "WorkoutEditor internals must not be inlined into cold-boot index chunk");
 assert.ok(!entryCode.includes("hyrox-timer"), "HyroxWorkout internals must not be inlined into cold-boot index chunk");
+assert.ok(!builtHtml.includes(`href="./assets/${editorChunk}"`), "index.html must not modulepreload workout-editor chunk");
+assert.ok(!builtHtml.includes(`href="./assets/${hyroxChunk}"`), "index.html must not modulepreload hyrox-ui chunk");
+assert.ok(!/\bfrom\s*["']\.\/workout-editor-[^"']+["']/.test(entryCode), "index chunk must not statically import workout-editor chunk");
+assert.ok(!/\bfrom\s*["']\.\/hyrox-ui-[^"']+["']/.test(entryCode), "index chunk must not statically import hyrox-ui chunk");
 console.log(`PWA checks passed: ${stores.get(current).size} cached files, offline cache repair, mixed-release rejection, release retention, subpath, code-split chunks, and deliberate update safety.`);

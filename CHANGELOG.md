@@ -1,5 +1,11 @@
 # Changelog
 
+## v164 — release
+
+- **Wave 1 (Storage, Merge & Undo Safety):** Added per-session transactional IndexedDB `state-revision` guard; clamped far-future timestamps in LWW merge/`portableBackup`; preserved `pendingConflicts` when `canonical === displayed`; compacted conflict caps; stripped tombstone-overlapping IDs on local load; guarded Undo closures with `logEpochRef`; blocked rest-only/all-skipped activity auto-completion; converted remaining interval/round Undos to ID/delta-safe; preserved metadata edits on empty-work History exit.
+- **Wave 2 (Coach Exports, FITLOG v3 & Weekly Cards):** Gated all-off Coach briefs (`SAVED PLANS`, templates, `TODAY`), broadened edited-profile multi-day rewrites, validated `1–10` energy, preserved `INTERVALS|` on segmented/efforts FITLOG exports, aligned `canSerializeFitlogV3` with parser caps, surfaced root-cause recovery errors, and showed `—` / accurate bodyweight-only labels in weekly cards.
+- **Wave 3 (Code-Split, Scale, Option B Progress Tab & iOS Polish):** Decoupled `workout-editor` & `hyrox-ui` from cold-boot `modulepreload`, trimmed `splash/`/`screenshot-*` from atomic precache, eliminated duplicate cold-load Zod parse, narrowed `buildExerciseTrends` deps, remembered the last-selected Progress sub-tab (`Option B`), added `visualViewport` `--kb-inset` dialog clearance, raised mobile `Input` to `44px`, and updated `public/screenshot-narrow.png` & Today update-badge `aria-label`.
+
 ## v163 — release
 
 - **Wave 1 (Data Integrity & Persistence):** Added tombstones for bodyweight, segments, efforts, and mobility moves (`recoverDeleted` re-IDing); added `storageEpoch` guard across `resetTrainingData`; swept browser session/local storage on reset/replace; guarded Waist Undo and dual-active `deleteWorkout` Undo; transitioned editor lease to `"checking"` on `pagehide`/`onResume`; added `roundConvertedWeight`, ID-based `Duplicate interval` Undo, and regenerated mobility/segment group IDs on workout copy.

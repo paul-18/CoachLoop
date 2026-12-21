@@ -262,6 +262,8 @@ export function assertValidatedState(state: TrainingState): asserts state is Val
   if (!admittedStates.has(state)) throw new Error("Internal save requires a validated immutable candidate");
 }
 export const validatedState = (raw: unknown): ValidatedState => admit(validateSyncedState(raw));
+/** Brand an already-validated state (e.g., returned by prepareLoadedState) without a second full-history parse. */
+export const admitValidatedState = (state: TrainingState): ValidatedState => admit(state);
 const workoutList = z.array(z.unknown()).max(5000);
 export function validateStateEdit(current: ValidatedState, candidate: TrainingState): ValidatedState {
   assertValidatedState(current);
