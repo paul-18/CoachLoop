@@ -271,11 +271,17 @@ export function ActivityBreakdown({ state }: { state: TrainingState }) {
   const cards = weeklyCards(state).map(card => ({ ...card, icon: icons[card.id as keyof typeof icons] ?? Activity, color: colors[card.id as keyof typeof colors] ?? "var(--lime)" }));
   const visibleCards = cards.filter(card => !card.empty);
   const loggedLabels = visibleCards.length === 0 && cards.length > 0 ? weeklyLoggedLabels(state) : [];
+  const bodyweightOnlyWithStrengthOn =
+    loggedLabels.length === 1
+    && loggedLabels[0] === "Bodyweight strength"
+    && cards.some((card) => card.id === "strength");
   const emptyMessage = !cards.length
     ? "No cards selected. Use Modify Progress below to choose what to show."
-    : loggedLabels.length > 0
-      ? `You trained in the last 7 days. No results match your selected cards (${loggedLabels.join(", ")}). Use Modify Progress below to turn matching cards on.`
-      : "Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.";
+    : bodyweightOnlyWithStrengthOn
+      ? "You logged bodyweight strength in the last 7 days. The Strength card tracks loaded sets only."
+      : loggedLabels.length > 0
+        ? `You trained in the last 7 days. No results match your selected cards (${loggedLabels.join(", ")}). Use Modify Progress below to turn matching cards on.`
+        : "Nothing in the last 7 days yet. Finish a workout and the cards you pick with Modify Progress will show up here. The strength card counts loaded sets only, so bodyweight-only work stays off it.";
   return <section className="progress-panel activity-breakdown"><div className="progress-heading"><h2>Last 7 days</h2></div>{visibleCards.length ? <div className="activity-cards">{visibleCards.map((card) => <div key={card.title} className="activity-summary-card" style={{ "--activity-color": card.color } as React.CSSProperties}><div className="activity-summary-icon"><card.icon size={18} /></div><div className="activity-summary-text"><span>{card.title}</span><strong>{card.value}</strong><small>{card.detail}</small></div><div className="activity-week" role="group" aria-label={`${card.title} logged on ${card.dates.length} day${card.dates.length === 1 ? "" : "s"}`}>{days.map((day) => <span key={day.date} title={day.date} className={card.dates.includes(day.date) ? "logged" : ""}>{day.label}</span>)}</div></div>)}</div> : <p className="text-sm text-white/60">{emptyMessage}</p>}{visibleCards.length > 0 && signals.overlap && <p className="weekly-overlap">Hard run or ruck and lower-body lifting logged within a day of each other.</p>}</section>;
 }
 

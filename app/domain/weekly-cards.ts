@@ -1,4 +1,5 @@
 import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
+import { hasCompletedActivityWork } from "./completion";
 import { dateInWindow, localDateDaysEarlier } from "./training-insights";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
@@ -48,7 +49,9 @@ export function weeklyCards(state: TrainingState) {
           ? `${sessions}`
           : flagMinutes
             ? "Not fully recorded"
-            : `${Math.round(minutes)} min`;
+            : minutes > 0
+              ? `${Math.round(minutes)} min`
+              : "—";
     const load = id === "ruck" && breakdown.rucks.loadDistance ? ` · ${Math.round(breakdown.rucks.loadDistance)} ${state.settings.defaultUnit}·km` : "";
     const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : (distanceTypes.includes(id) || id === "circuit" || id === "force") && !noRecordedDistance ? (minutes > 0 ? ` · ${Math.round(minutes)} min` : "") : "";
     const distText = flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${Number(distance.toFixed(2))} km` : "";
@@ -62,14 +65,18 @@ export function weeklyLoggedLabels(state: TrainingState, today = localDate()): s
   for (const workout of state.workouts) {
     if (workout.status !== "completed" || !dateInWindow(workout.date, 7, today)) continue;
     if (workout.hyrox && workout.hyrox.segments.some((s) => s.splitMs !== null)) labels.add("HYROX");
+    let hasAnyWorkingSet = false;
     for (const ex of workout.exercises) {
       if (ex.sets.some((s) => s.completed && !s.skipped && !s.warmup)) {
-        labels.add("Strength");
+        hasAnyWorkingSet = true;
         break;
       }
     }
+    if (hasAnyWorkingSet) {
+      labels.add(workoutLiftingVolume(workout, state.settings.defaultUnit).countedSets > 0 ? "Strength" : "Bodyweight strength");
+    }
     for (const c of workout.cardio) {
-      if (c.completed && !c.skipped) {
+      if (hasCompletedActivityWork(c)) {
         const option = WEEKLY_CARD_OPTIONS.find((o) => o.id === c.activityType);
         labels.add(option ? option.label : c.activityType.replace(/_/g, " "));
       }

@@ -509,10 +509,10 @@ export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb"
       } catch (err) {
         const message = err instanceof Error ? err.message : "";
         const match = /^Line (\d+)(?:\s*·[^:]*)?:\s*(.+)$/.exec(message);
-        if (!match) throw attempt === 0 ? initialError : err;
+        if (!match) throw initialError;
         const lineNum = Number(match[1]);
         if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > lines.length || removed.has(lineNum)) {
-          throw attempt === 0 ? initialError : err;
+          throw initialError;
         }
         if (/^(?:\[\/?FITLOG[^\]]*\]|(?:WORKOUT|EXERCISE|CARDIO|MOBILITY|REPEAT)\|)|^ENDREPEAT\b/i.test(lines[lineNum - 1].trim())) throw initialError;
         removed.add(lineNum);
@@ -1057,7 +1057,31 @@ const formatFitlogSegmentLine = (segment: ActivitySegment, preferActuals = false
 };
 
 export function canSerializeFitlogV3(workout: WorkoutSession): boolean {
-  return Boolean(!workout.hyrox && (workout.exercises.some((e) => e.sets.length > 0) || workout.cardio.length > 0));
+  if (workout.hyrox) return false;
+  const preferActuals = workout.status === "completed";
+  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Set<string>();
+  const validExercises = workout.exercises.filter((exercise) => {
+    if (swappedOriginals.has(exercise.id)) return false;
+    const validSets = exercise.sets.filter((set) => {
+      if (preferActuals && set.skipped) return false;
+      const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
+      const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
+      const reps = preferActuals
+        ? (validRepTarget(rawActual) ? rawActual : validRepTarget(rawPlanned) ? rawPlanned : "")
+        : (validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "");
+      return Boolean(reps);
+    });
+    return validSets.length > 0 && validSets.length <= 100;
+  });
+  const validActivities = workout.cardio.filter((activity) => {
+    if (preferActuals && activity.skipped) return false;
+    if ((activity.efforts?.length ?? 0) > 100) return false;
+    if ((activity.segments?.length ?? 0) > 100) return false;
+    if (activity.segments?.some((seg) => (seg.actualDurationSec ?? seg.plannedDurationSec ?? 0) > 86_400)) return false;
+    return true;
+  });
+  const totalBlocks = validExercises.length + validActivities.length;
+  return totalBlocks > 0 && totalBlocks <= 100;
 }
 
 export function workoutToFitlogV3(workout: WorkoutSession): string {
@@ -1152,6 +1176,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
         lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
       }
       if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
+      if (activity.intervals.trim()) lines.push(`INTERVALS|${cleanFitlogText(activity.intervals)}`);
       lines.push(...effortLines);
       if ((activity.effortRestSec ?? 0) > 0 && activity.effortRestSec! <= 86400) {
         lines.push(`REST|${Math.round(activity.effortRestSec!)}`);
@@ -1164,6 +1189,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
         lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
       }
       if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
+      if (activity.intervals.trim()) lines.push(`INTERVALS|${cleanFitlogText(activity.intervals)}`);
 
       const segments = activity.segments!;
       for (let i = 0; i < segments.length;) {

@@ -319,10 +319,12 @@ const profileForBlockCount = (
       );
   }
   if (blockCount > 1) {
-    updated = updated.replace(
-      /return exactly one importable FITLOG block and nothing else\.?/i,
-      `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
-    );
+    updated = updated
+      .replace(/\brecommend\s+(?:one|1)\s+next\s+session\b/i, `recommend the next ${blockCount} sessions`)
+      .replace(
+        /\breturn\s+(?:exactly\s+)?(?:one|1)\s+(?:importable\s+)?FITLOG\s+block(?:\s+and\s+nothing\s+else)?\.?/i,
+        `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
+      );
   }
   return updated;
 };
@@ -401,6 +403,7 @@ export const buildCoachPrompt = (
     return [`- ${item.name}${asOfAttempt.protocol ? ` (${asOfAttempt.protocol})` : ""}: ${asOfAttempt.result ? `${asOfAttempt.result} on ${asOfAttempt.date}` : "no result"}${due ? `; re-test ${due}` : ""}`];
   });
   const sections = { ...DEFAULT_COACH_BRIEF_SECTIONS, ...options.includeSections };
+  const anySectionEnabled = Object.values(sections).some(Boolean);
   const visiblePlanned = sections.futureSchedule ? planned : planned.filter((workout) => workout.date <= today);
   const blockCount = requestedBlockCount(options);
   const opening = options.mode === "new"
@@ -440,10 +443,7 @@ ${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "sing
     return `${templateOpening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}
-
-EXISTING SAVED TEMPLATES
-${existingTemplates.length ? existingTemplates.join("\n") : "- None saved"}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${anySectionEnabled ? `\n\nEXISTING SAVED TEMPLATES\n${existingTemplates.length ? existingTemplates.join("\n") : "- None saved"}` : ""}
 
 TEMPLATE REQUIREMENTS
 - Number of templates: ${count}
@@ -468,8 +468,11 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
   const recentTrainingSection = sections.recentTraining
     ? `\n\n${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}\n\n${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : "- None recorded"}`
     : "";
+  const validEnergy = options.energy && /^(?:10|[1-9])(?:\.\d+)?$/.test(options.energy.trim())
+    ? options.energy.trim()
+    : null;
   const todayLines = [
-    `- Energy: ${options.energy ? `${options.energy}/10` : "Not provided"}`,
+    `- Energy: ${validEnergy ? `${validEnergy}/10` : "Not provided"}`,
     `- Sleep: ${options.sleep || "Not provided"}`,
     `- Soreness: ${options.soreness || "Not provided"}`,
     `- Time available: ${options.timeAvailable || "Not provided"}`,
@@ -481,10 +484,7 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
   return `${opening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || visiblePlanned.length ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}
-
-TODAY
-${todayLines}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || (sections.recentTraining && visiblePlanned.length > 0) ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}${anySectionEnabled ? `\n\nTODAY\n${todayLines}` : ""}
 
 REQUEST
 ${coachRequestText(options)}
