@@ -1,7 +1,7 @@
 import { parseRepTarget, validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { hasCompletedActivityWork, performedDistance, performedDuration, setDisplayNumbers, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
+import { hasCompletedActivityWork, performedDistance, performedDuration, performedReps, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -122,6 +122,19 @@ const parseRestSeconds = (value: string) => {
 const loadPattern = /^(?:(?:body\s*weight|bw)\s*\+\s*)?(\d+(?:\.\d+)?)\s*(kg|lbs?)(?:\s+(total|combined|each|per hand|each hand|added))?$/i;
 const ruckLoadPattern = /^(\d+(?:\.\d+)?)\s*(kg|lbs?)$/i;
 
+/** The last SET column: blank, WARMUP, DROP, FAILURE, or DROP FAILURE. Null when it says anything else. */
+const parseSetType = (value: string): Partial<TrainingSet> | null => {
+  const text = value.trim().toLowerCase();
+  if (/^warm[\s_-]*up$/.test(text)) return { warmup: true };
+  const rest = text.replace(/\bdrop(?:[\s_-]*set)?\b/, "D").replace(/\b(?:to[\s_-]*)?failure\b/, "F").replace(/[\s,+&/]+/g, "");
+  if (!/^(?:D?F?|FD)$/.test(rest)) return null;
+  return {
+    warmup: false,
+    ...(rest.includes("D") ? { dropSet: true, plannedDropSet: true } : {}),
+    ...(rest.includes("F") ? { failure: true, plannedFailure: true } : {}),
+  };
+};
+
 const parseEffortTarget = (value: string) => {
   const text = value.trim();
   if (!text) return { plannedRpe: "", plannedRir: "" };
@@ -176,6 +189,7 @@ Common rules:
 - Make external loads explicit: 185 lb total, 40 lb each, or 25 lb added. Bodyweight means unweighted only. A blank load means unspecified.
 - Give short technique cues in NOTES directly under their exercise/activity. Optional workout-level NOTES (before the first block) become session coach cues. Both remain separate from the athlete's personal notes.
 - Keep warm-ups minimal and clearly lighter than working sets; mark them WARMUP. General warm-up can be handled independently.
+- Drop sets and sets to failure go in the same last SET column as WARMUP: DROP, FAILURE, or DROP FAILURE. A DROP set follows the set above it with less load and no rest. Use them only when they serve the goal, never on warm-ups, and give the effort column a value or leave it blank.
 
 Don't-miss-fields checklist — check every block against this list before responding:
 - Every EXERCISE needs a name and at least one SET line. Every SET needs reps (a positive whole number or increasing range, plus /side when unilateral), a load (explicit total, each, or added; Bodyweight; or blank if unspecified), and an RPE or RIR target or a blank effort column. Use one REST line per exercise; it applies to the whole block, not one set. Never prescribe conflicting REST values within a block; describe exceptions in NOTES. For paired exercises/supersets, add SUPERSET|A (or SUPERSET|B) to each paired EXERCISE block.
@@ -196,6 +210,7 @@ EXERCISE|Barbell Bench Press
 SET|5|135 lb total||WARMUP
 SET|6-8|185 lb total|RIR 2
 SET|6-8|185 lb total|RIR 2
+SET|10-12|135 lb total||DROP FAILURE
 REST|180
 NOTES|Keep the descent controlled.
 
@@ -248,7 +263,7 @@ export const FITLOG_V3_INSTRUCTIONS = fitlogV3Instructions(1);
 export function fitlogV3Reminder(blockCount = 1): string {
   return `${fitlogOutputRules(blockCount).replaceAll("FITLOG:1", "FITLOG:3")}
 Keep version 3 fields and separators. Blocks appear in performance order. The examples below describe separate lines, not a semicolon-separated paragraph.
-Strength: EXERCISE|consistent exact name; one SET|whole reps or range, /side if unilateral|explicit load|RPE 7-8 or RIR 2|optional WARMUP per set; one REST|seconds per exercise (whole-block target, not per-set rest; exceptions in NOTES). Loads: 185 lb total, 40 lb each, 25 lb added, Bodyweight, or blank if unspecified. Minimal lighter warm-ups. The athlete enters actual reps during logging.
+Strength: EXERCISE|consistent exact name; one SET|whole reps or range, /side if unilateral|explicit load|RPE 7-8 or RIR 2|optional WARMUP, DROP, FAILURE or DROP FAILURE per set (DROP = less load straight after the set above, no rest); one REST|seconds per exercise (whole-block target, not per-set rest; exceptions in NOTES). Loads: 185 lb total, 40 lb each, 25 lb added, Bodyweight, or blank if unspecified. Minimal lighter warm-ups. The athlete enters actual reps during logging.
 SET reps must be a positive whole number or increasing range (10 or 8-10), with /side added for unilateral work: SET|10/side|10 lb total|RPE 7. Never write other text in the reps column. Do not double per-side reps; the app counts both sides in volume.
 Activities: CARDIO|name; TYPE|run/ruck/bike/swim/water_polo/row/walk/hike/circuit/mobility/force/soccer/grappling/yoga/other; exactly one MODE|summary or MODE|segments per activity; optional DURATION|minutes, DISTANCE|km, INTENSITY|description. Mixed run/walk requires an explicit TYPE line, normally TYPE|run. Summary runs: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x. Segmented runs: MODE|segments with REPEAT. Segments: SEGMENT|kind|duration|distance|optional label, kind run/walk/rest/other, duration blank or with unit/clock, distance blank or with m/km, label never | or newlines; the 4-field form still parses. REPEAT|N ... ENDREPEAT, N from 2 to 50, no nesting, at most 100 expanded segments; one iteration is one round, set, or pattern repetition. Circuits: REPEAT rounds with labeled stations, kind rest for rests, blank duration for rep stations, session time in DURATION. AMRAP has no fixed rounds: MODE|summary with DURATION and NOTES, never REPEAT with an invented round count. Swim: REPEAT sets, distances in m. Ruck: RUCKLOAD|weight lb/kg. Repeated drags/carries/sprints: EFFORT|20 m|90 lb|10 sec, one line per effort; blank unused columns; same load unit; one REST|seconds per activity (whole-block target, not per-effort rest). Mobility: MOVE|name|prescription using N x .../side or N x ... sec, never SEGMENT lines. Yoga, grappling, soccer, and water polo are post-session only: MODE|summary with DURATION and NOTES, never SEGMENT lines.
 Omit unspecified targets instead of inventing them. Put short NOTES directly below their exercise/activity, or at workout level before the first block for session coach cues. Targets and coach cues never become actual results until accepted during logging.`;
@@ -648,7 +663,8 @@ const parseFitlogV1 = (
         const highRep = repTarget.high;
         if (highRep > 5000) throw new Error("SET: reps must not exceed 5000.");
         if (currentExercise.sets.length >= 100) throw new Error("EXERCISE: maximum supported sets is 100.");
-        if (parts.length > 4 || (parts[3] && !/^warm[\s_-]*up$/i.test(parts[3]))) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP. Put instructions on a NOTES line.");
+        const setType = parseSetType(parts[3] ?? "");
+        if (parts.length > 4 || !setType) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP, DROP or FAILURE. Put instructions on a NOTES line.");
         const weightText = parts[1] || "";
         const effort = parts[2] || "";
         const effortTarget = parseEffortTarget(effort);
@@ -686,7 +702,7 @@ const parseFitlogV1 = (
             loadType: isBodyweight ? "bodyweight" : numericWeight === null ? "unrecorded" : "weighted",
             weightMode,
             ...effortTarget,
-            warmup: !!parts[3] && /^warm[\s_-]*up$/i.test(parts[3]),
+            ...setType,
           }),
         );
       } else if (command === "REST" && (currentExercise || currentCardio)) {
@@ -1065,9 +1081,21 @@ const fitlogReps = (set: TrainingSet, preferActuals: boolean) => {
   const planned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
   const actual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
   // A recorded result that FITLOG cannot hold must not be replaced by the plan.
-  if (preferActuals && actual) return validRepTarget(actual) ? actual : "";
-  return [planned, actual].find(validRepTarget) ?? "";
+  const reps = preferActuals
+    ? validRepTarget(actual) ? performedReps({ ...set, actualReps: actual }) : ""
+    : [planned, actual].find(validRepTarget) ?? "";
+  return (parseRepTarget(reps)?.high ?? 0) > 5000 ? "" : reps;
 };
+
+/** Null when the load is outside what FITLOG accepts. */
+const fitlogWeight = (set: TrainingSet, preferActuals: boolean): { value: number | null } | null => {
+  const weight = preferActuals ? set.actualWeight : (set.plannedWeight ?? set.actualWeight);
+  if (weight === null) return { value: null };
+  return weight >= 0 && weight <= 5000 ? { value: Number(weight.toFixed(3)) } : null;
+};
+
+const canCopySet = (set: TrainingSet, preferActuals: boolean) =>
+  !set.skipped && (!preferActuals || set.completed) && Boolean(fitlogReps(set, preferActuals)) && fitlogWeight(set, preferActuals) !== null;
 
 /** A completed workout copies only what was done; a plan copies everything not skipped. */
 const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
@@ -1087,6 +1115,13 @@ const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
   };
 };
 
+/** Personal details that FITLOG leaves out by design. */
+export function fitlogKeepsPrivate(workout: WorkoutSession): boolean {
+  return Boolean(workout.notes.trim() || workout.sessionRpe.trim())
+    || workout.exercises.some((exercise) => exercise.notes.trim() || exercise.sets.some((set) => set.notes.trim()))
+    || workout.cardio.some((activity) => activity.notes.trim() || activity.effort.trim());
+}
+
 /** Everything the copied block cannot carry, in words the athlete can act on. */
 export function fitlogOmissions(workout: WorkoutSession): string[] {
   if (workout.status !== "completed" && workout.status !== "planned" && workout.status !== "active") return [];
@@ -1094,10 +1129,13 @@ export function fitlogOmissions(workout: WorkoutSession): string[] {
   const swapped = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
   const omitted: string[] = [];
   for (const exercise of workout.exercises) {
-    if (swapped.has(exercise.id)) continue;
+    if (!exercise.sets.length) omitted.push(`${exercise.name} (no sets)`);
     exercise.sets.forEach((set, index) => {
-      if (preferActuals && (set.skipped || !set.completed)) {
-        omitted.push(`${exercise.name}, set ${index + 1} (not done)`);
+      if (set.skipped || (preferActuals && !set.completed)) {
+        // Sets left behind by a swap were done under the new exercise.
+        if (!swapped.has(exercise.id)) omitted.push(`${exercise.name}, set ${index + 1} (${preferActuals ? "not done" : "skipped"})`);
+      } else if (fitlogWeight(set, preferActuals) === null) {
+        omitted.push(`${exercise.name}, set ${index + 1} (load out of range)`);
       } else if (!fitlogReps(set, preferActuals)) {
         const text = (set.actualReps.trim() || set.plannedReps.trim());
         omitted.push(`${exercise.name}, set ${index + 1} (${text ? `reps “${text}”` : "no reps"})`);
@@ -1118,10 +1156,8 @@ export function fitlogOmissions(workout: WorkoutSession): string[] {
 export function canSerializeFitlogV3(workout: WorkoutSession): boolean {
   if (workout.hyrox) return false;
   const preferActuals = workout.status === "completed";
-  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
   const validExercises = workout.exercises.filter((exercise) => {
-    if (swappedOriginals.has(exercise.id)) return false;
-    const validSets = exercise.sets.filter((set) => !(preferActuals && (set.skipped || !set.completed)) && Boolean(fitlogReps(set, preferActuals)));
+    const validSets = exercise.sets.filter((set) => canCopySet(set, preferActuals));
     return validSets.length > 0 && validSets.length <= 100;
   });
   const validActivities = workout.cardio.filter((activity) => {
@@ -1142,7 +1178,6 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   if (workout.coachNotes?.trim()) lines.push(`NOTES|${cleanFitlogText(workout.coachNotes)}`);
 
   const preferActuals = workout.status === "completed";
-  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
@@ -1151,15 +1186,12 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
       const exercise = exerciseById.get(block.id);
-      if (!exercise || exercise.sets.length === 0 || swappedOriginals.has(exercise.id)) continue;
+      if (!exercise || exercise.sets.length === 0) continue;
       const setLines: string[] = [];
-      const exported: TrainingSet[] = [];
       for (const set of exercise.sets) {
-        if (preferActuals && (set.skipped || !set.completed)) continue;
+        if (!canCopySet(set, preferActuals)) continue;
         const reps = fitlogReps(set, preferActuals);
-        if (!reps) continue;
-
-        const weight = preferActuals ? (set.actualWeight ?? set.plannedWeight) : (set.plannedWeight ?? set.actualWeight);
+        const weight = fitlogWeight(set, preferActuals)?.value ?? null;
         let load = "";
         if (set.loadType === "bodyweight") {
           load = set.weightMode === "added" && weight !== null ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight";
@@ -1168,8 +1200,9 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
           load = `${weight} ${set.unit} ${suffix}`;
         }
 
-        const rpeText = preferActuals ? (set.rpe.trim() || set.plannedRpe.trim()) : (set.plannedRpe.trim() || set.rpe.trim());
-        const rirText = preferActuals ? (set.rir.trim() || set.plannedRir.trim()) : (set.plannedRir.trim() || set.rir.trim());
+        // A completed copy carries logged effort only; a target is not a result.
+        const rpeText = preferActuals ? set.rpe.trim() : (set.plannedRpe.trim() || set.rpe.trim());
+        const rirText = preferActuals ? set.rir.trim() : (set.plannedRir.trim() || set.rir.trim());
         const candidateEffort = rpeText
           ? `RPE ${rpeText}`
           : rirText
@@ -1185,8 +1218,8 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
           }
         }
 
-        setLines.push(`SET|${reps}|${load}|${effort}${set.warmup ? "|WARMUP" : ""}`);
-        exported.push(set);
+        const setType = set.warmup ? "WARMUP" : [set.dropSet ? "DROP" : "", set.failure ? "FAILURE" : ""].filter(Boolean).join(" ");
+        setLines.push(`SET|${reps}|${load}|${effort}${setType ? `|${setType}` : ""}`);
       }
       if (setLines.length === 0) continue;
       lines.push(`EXERCISE|${cleanFitlogText(exercise.name) || "Exercise"}`);
@@ -1197,13 +1230,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if (Number.isFinite(exercise.restSec) && exercise.restSec >= 0 && exercise.restSec <= 86400) {
         lines.push(`REST|${Math.round(exercise.restSec)}`);
       }
-      // The SET line has no field for these, so they travel as a note instead of being lost.
-      const numbers = setDisplayNumbers(exported);
-      const tagged = exported.flatMap((set, index) => {
-        const tags = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
-        return preferActuals && tags.length ? [`set ${numbers[index]?.short ?? index + 1} ${tags.join(", ")}`] : [];
-      });
-      const notes = [cleanFitlogText(exercise.coachNotes), tagged.length ? `Logged: ${tagged.join("; ")}` : ""].filter(Boolean).join(" ");
+      const notes = cleanFitlogText(exercise.coachNotes);
       if (notes) lines.push(`NOTES|${notes}`);
       continue;
     }

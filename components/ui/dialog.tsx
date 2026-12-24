@@ -152,6 +152,9 @@ function DialogContent({
           const active = document.activeElement;
           returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : null;
           onOpenAutoFocus?.(event);
+          // Keeping the keyboard closed must not leave focus on the page behind the dialog.
+          const content = event.currentTarget;
+          if (event.defaultPrevented && content instanceof HTMLElement && !content.contains(document.activeElement)) content.focus({ preventScroll: true });
         }}
         onPointerDownOutside={event => {
           if (suppressForDatePicker(event, true)) {

@@ -11,6 +11,7 @@ import { CONTEXT_CATEGORIES, contextLabels, visibleContext } from "../domain/tra
 import { uid, type TrainingContextEntry } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { formatDate } from "./shared";
+import { readDecimalEntry } from "../domain/decimal-entry";
 
 const range = (entry: TrainingContextEntry) => entry.start === entry.end ? formatDate(entry.start) : `${formatDate(entry.start)} – ${formatDate(entry.end)}`;
 
@@ -24,11 +25,14 @@ export function TrainingContext({ entries, today, onSave }: { entries?: Training
   const set = (next: Partial<typeof draft>) => setDraft((value) => ({ ...value, ...next }));
 
   const save = () => {
-    const hours = draft.hours.trim() ? Number(draft.hours.trim()) : null;
+    const typedHours = draft.hours.trim() ? readDecimalEntry(draft.hours) : null;
+    if (typedHours && !typedHours.ok) return toast.error(typedHours.message);
+    const hours = typedHours?.ok ? typedHours.value : null;
     if (!draft.categories.length && !draft.note.trim()) return toast.error("Choose at least one type or add a note");
     if (!validMeasurementDate(draft.start) || !validMeasurementDate(draft.end) || draft.end < draft.start) return toast.error("Choose an end date on or after the start date");
     if (draft.start > today) return toast.error("Log this once it has started. Upcoming events go in Settings.");
-    if (hours !== null && (!/^\d+(\.\d+)?$/.test(draft.hours.trim()) || hours <= 0 || hours > 2000)) return toast.error("Enter hours as a number, such as 48");
+    if (new Date(draft.end).getTime() - new Date(today).getTime() > 92 * 86_400_000) return toast.error("Choose an end date within the next three months");
+    if (typedHours && (hours === null || hours <= 0 || hours > 2000)) return toast.error("Enter hours as a number, such as 48");
     onSave({ id: draft.id || uid("context"), start: draft.start, end: draft.end, categories: draft.categories, ...(hours !== null ? { hours } : {}), note: draft.note.trim(), updatedAt: new Date().toISOString() });
     toast.success(draft.id ? "Context updated" : "Context saved for your next Coach Brief");
     setOpen(false);

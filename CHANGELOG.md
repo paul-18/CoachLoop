@@ -1,5 +1,14 @@
 # Changelog
 
+## v173 — release
+
+- **AI can plan drop sets and sets to failure:** Your coach's workout can now mark a set `DROP`, `FAILURE` or both. You see it in the preview and while training, and the rest timer does not start before a drop set.
+- **Full exercise names:** The name has its own line on the workout card, with the buttons underneath.
+- **Deleted workouts stay deleted:** The app now remembers up to 10,000 deletions instead of 500, so merging an old backup does not bring them back.
+- **Safer merges:** Streak goals, finished workouts, waist entries and exercise links are no longer lost or undone when two copies are merged.
+- **Honest copies:** Copy as FITLOG no longer fills gaps in a finished workout with planned numbers, and keeps `/side`.
+- **Fairer weekly numbers:** Progress compares this week with the same days last week.
+
 ## v172 — release
 
 - **Your own streak goal:** Tap the streak at the top of Today and choose 1 to 7 days a week. Earlier weeks keep the goal they had.

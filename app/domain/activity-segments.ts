@@ -361,7 +361,7 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
 
 /** Interval redesign §3.1: Parse plain plan strings ("4 × (3 min run / 1 min walk)") into structured interval segments. Returns null when unparseable or single summary. */
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
-  const clean = planText.replace(/\r/g, "\n").trim();
+  const clean = planText.replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim();
   if (!clean) return null;
   if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean)) return null;
   const segments: ActivitySegment[] = [];
@@ -371,7 +371,8 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
     .map(c => c.trim())
     .filter(Boolean);
 
-  for (const clause of clauses) {
+  for (let index = 0; index < clauses.length; index += 1) {
+    const clause = clauses[index];
     const repeatMatch = /^(\d+)\s*[x×]\s*(?:\(([^)]+)\)|(.+))$/i.exec(clause);
     if (repeatMatch) {
       hasRepeatBlock = true;
@@ -381,10 +382,17 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
       const parts = body.split(/\s*(?:\/(?!\s*(?:km|mi|mile|100m|500m)\b)|[+|,])\s*|\s+with\s+|\s+then\s+/i).map(p => p.trim()).filter(Boolean);
       const pattern: ActivitySegment[] = [];
       for (const part of parts) {
-        const parsed = parseSingleStep(part);
-        if (!parsed) return null;
-        pattern.push(parsed);
+        // "3 x (4 x 100 m)" is twelve repeats. Deeper nesting stays as text instead of being guessed.
+        if (/[()]/.test(part)) return null;
+        const inner = /^(\d+)\s*[x×]\s*(.+)$/i.exec(part);
+        const parsed = parseSingleStep(inner ? inner[2] : part);
+        const innerCount = inner ? Number(inner[1]) : 1;
+        if (!parsed || innerCount < 1 || innerCount > 50) return null;
+        pattern.push(...Array.from({ length: innerCount }, () => ({ ...parsed, id: uid("segment") })));
       }
+      // "6 x 400 m, 90 s rest" rests after every repeat, not once at the end.
+      const following = repeatMatch[2] ? null : parseSingleStep(clauses[index + 1] ?? "");
+      if (following?.kind === "rest" && !pattern.some((item) => item.kind === "rest")) { pattern.push(following); index += 1; }
       if (!pattern.length || segments.length + pattern.length * count > 100) return null;
       segments.push(...repeatedSegments(pattern, count));
       continue;

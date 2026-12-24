@@ -128,7 +128,10 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
   stats.forEach(([label, value], index) => {
     const x = PAD + index * (tile + 24);
     panel(x, bottom, tile, 168);
-    font(900, 72); text(value, x + 36, bottom + 86, WHITE);
+    let size = 72;
+    font(900, size);
+    while (size > 34 && ctx.measureText(value).width > tile - 72) { size -= 4; font(900, size); }
+    text(wrap(ctx, value, tile - 72, 1)[0] ?? "", x + 36, bottom + 86, WHITE);
     font(600, 30); text(label, x + 36, bottom + 134, MUTED);
   });
 

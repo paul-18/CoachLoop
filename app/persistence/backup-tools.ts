@@ -228,6 +228,10 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
     const localDeleted = new Set(current.trainingContext.filter(e => e.deletedAt).map(e => e.id));
     copy.trainingContext = copy.trainingContext.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
   }
+  if (copy.customExercises && current.customExercises) {
+    const localDeleted = new Set(current.customExercises.filter(e => e.deletedAt).map(e => e.id));
+    copy.customExercises = copy.customExercises.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+  }
   if (copy.waistEntries && current.waistEntries) {
     const localDeleted = new Set(current.waistEntries.filter(w => w.deletedAt).map(w => w.id));
     copy.waistEntries = copy.waistEntries.map(w => (!w.deletedAt && localDeleted.has(w.id)) ? { ...w, id: uid("recovered"), updatedAt: now } : w);
@@ -258,11 +262,17 @@ const cleanDeleted = (w: WorkoutSession): WorkoutSession => ({
   })),
 });
 
+/** A list that was never used and an empty one are the same to the athlete. */
+const sectionText = (value: unknown) => {
+  const text = JSON.stringify(value) ?? "";
+  return text === "[]" || text === "{}" ? "" : text;
+};
+
 export function backupChanges(current: TrainingState, merged: TrainingState) {
   const currentById = new Map(current.workouts.map(w => [w.id, w]));
   return {
     changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
-    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
+    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "customExercises"] as const).filter(key => sectionText(current[key]) !== sectionText(merged[key])),
   };
 }
 
@@ -271,5 +281,14 @@ export type RestoreMode = "merge" | "replace";
 export function restoredState(current: TrainingState, backup: TrainingState, mode: RestoreMode = "merge", recover = false): TrainingState {
   const checked = validateSyncedState(backup);
   if (mode === "replace") return structuredClone(checked);
-  return validateSyncedState(mergeRestoredState(current, recover ? recoverDeleted(current, checked) : checked));
+  try {
+    return validateSyncedState(mergeRestoredState(current, recover ? recoverDeleted(current, checked) : checked));
+  } catch (error) {
+    const issue = error instanceof ZodError ? error.issues[0] : null;
+    if (!issue) throw error;
+    const place = issue.path.length ? String(issue.path[0]).replace(/([A-Z])/g, " $1").toLowerCase() : "the log";
+    throw new Error(issue.code === "too_big"
+      ? `Together the two logs hold more ${place} than one log can store${"maximum" in issue ? ` (${Number(issue.maximum).toLocaleString()})` : ""}. Nothing was changed. Choose Complete restore, or keep this log.`
+      : `The merged log would not be valid at ${place}. Nothing was changed.`, { cause: error });
+  }
 }

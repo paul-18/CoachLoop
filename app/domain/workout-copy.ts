@@ -187,7 +187,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
         completed: false,
         skipped: false,
         completedAsPlanned: false,
-        failure: undefined,
+        failure: set.plannedFailure,
         notes: "",
         updatedAt: now,
       })),
@@ -311,7 +311,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
       deletedSetIds: undefined,
       updatedAt: now,
       notes: "",
-      sets: item.sets.map((set) => ({ ...set, id: uid("set"), actualReps: "", actualWeight: null, rpe: "", rir: "", completed: false, skipped: false, completedAsPlanned: false, failure: undefined, notes: "", updatedAt: now })),
+      sets: item.sets.map((set) => ({ ...set, id: uid("set"), actualReps: "", actualWeight: null, rpe: "", rir: "", completed: false, skipped: false, completedAsPlanned: false, failure: set.plannedFailure, dropSet: set.plannedDropSet ?? set.dropSet, notes: "", updatedAt: now })),
     })),
     cardio: original.cardio.map((item) => {
       const groupIds = new Map<string, string>();

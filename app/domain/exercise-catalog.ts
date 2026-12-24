@@ -226,6 +226,10 @@ export function recentCatalogItems(
       seen.add(key);
       const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
       if (matched) {
+        // Two spellings of one exercise are one row.
+        const matchedKey = normalizeExerciseLookup(matched.name);
+        if (matchedKey !== key && seen.has(matchedKey)) continue;
+        seen.add(matchedKey);
         results.push(matched);
       } else {
         const isBw = ex.sets.some((s) => s.loadType === "bodyweight");

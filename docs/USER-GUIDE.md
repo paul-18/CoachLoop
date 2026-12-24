@@ -99,6 +99,8 @@ Use one `REST` line per exercise or repeated-effort activity. It applies to the 
 
 The SET reps column accepts numbers or ranges, such as `10` or `8-10`. For unilateral work, add `/side`: `SET|10/side|10 lb total|RPE 7`. Volume counts both sides, so `10/side` is 20 reps. If the target is `10/side` and you log `9`, that also means 9 per side. Per-hand loads (`40 lb each`) already count both hands and are not doubled again.
 
+The last SET column marks the kind of set: `WARMUP`, `DROP`, `FAILURE` or `DROP FAILURE`, for example `SET|10|70 lb total||DROP FAILURE`. A drop set follows the set above it with less load, so the rest timer does not start before it. If you did not reach failure, tap the set number and turn **F** off; the coach brief then shows both the plan and what you did.
+
 If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 ## Features
@@ -126,7 +128,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 ### Data
 
 - **JSON backup**: full, restorable copy of your data.
-- **Drop sets and sets to failure**: included in the coach brief, text export, CSV, and as a note when you use Copy as FITLOG.
+- **Drop sets and sets to failure**: included in the coach brief, text export, CSV and Copy as FITLOG. Your AI can plan them too.
 - **CSV export**: for spreadsheets and analysis, including warm-up labels, `coach_cues`, and actual activity results (view only, not restorable).
 - **FITLOG v3 export**: **Copy FITLOG** from Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
 - **Import safeguards**: FITLOG preview, readable validation errors and duplicate warnings with **Open existing** for matching plans or history. **Undo import** is available for the most recent saved import while it remains unstarted.

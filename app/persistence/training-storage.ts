@@ -404,7 +404,8 @@ export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> 
   transact<TrainingSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(id));
 
 const hasLoggedData = (state: TrainingState) =>
-  state.workouts.length > 0
+  // The untouched sample plan is not history.
+  state.workouts.some((workout) => !(workout.starterSeed && workout.status === "planned"))
   || state.bodyweightEntries.length > 0
   || (state.waistEntries?.length ?? 0) > 0
   || (state.benchmarks?.length ?? 0) > 0

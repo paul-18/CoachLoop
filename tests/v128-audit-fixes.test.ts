@@ -62,7 +62,7 @@ test("v128 M4/M5/M24: nested tombstones filter full set before compaction, alias
   const wRemote = structuredClone(wLocal);
   const oldDeletedSet = makeSet("lb", { id: "deleted-old-set", completed: true, actualReps: "5" });
   wRemote.exercises[0].sets = [oldDeletedSet];
-  wLocal.exercises[0].deletedSetIds = ["deleted-old-set", ...Array.from({ length: 505 }, (_, i) => `recent-set-${i}`)];
+  wLocal.exercises[0].deletedSetIds = ["deleted-old-set", ...Array.from({ length: 10_005 }, (_, i) => `recent-set-${i}`)];
 
   local.exerciseAliases = { "bench": "Flat Bench" };
   local.exerciseAliasesUpdatedAt = "2026-11-28T10:00:00.000Z";
@@ -74,7 +74,7 @@ test("v128 M4/M5/M24: nested tombstones filter full set before compaction, alias
   remote.workouts = [wRemote];
   const merged = mergeTrainingStates(local, remote);
   assert.equal(merged.workouts[0].exercises[0].sets.some((s) => s.id === "deleted-old-set"), false);
-  assert.equal(merged.workouts[0].exercises[0].deletedSetIds?.length, 500);
+  assert.equal(merged.workouts[0].exercises[0].deletedSetIds?.length, 10_000);
   assert.equal(merged.exerciseAliases.bench, "Pause Bench");
   assert.equal(Object.hasOwn(merged.exerciseAliases, "constructor"), false);
   assert.equal(Object.hasOwn(merged.exerciseAliases, "__proto__"), false);

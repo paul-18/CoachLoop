@@ -81,8 +81,9 @@ function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end
 export function weeklyProgressSummary(state: TrainingState, today = localDate()): WeeklyProgressSummary {
   const { start, end } = monSunBounds(today);
   const currentEnd = end < today ? end : today;
-  const prevEnd = localDateDaysEarlier(1, start);
-  const prevStart = localDateDaysEarlier(6, prevEnd);
+  // Same point last week: a Tuesday is compared with Monday and Tuesday, not with seven full days.
+  const prevStart = localDateDaysEarlier(7, start);
+  const prevEnd = localDateDaysEarlier(7, currentEnd);
   const current = summarizeWindow(state.workouts, start, currentEnd);
   const previous = summarizeWindow(state.workouts, prevStart, prevEnd);
   return {

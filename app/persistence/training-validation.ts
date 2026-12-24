@@ -35,7 +35,7 @@ const setSchema = z.object({
   plannedRpe: shortText, plannedRir: shortText, actualReps: shortText,
   actualWeight: loadNumber, loadType, weightMode, unit,
   rpe: shortText, rir: shortText, completed: z.boolean(),
-  completedAsPlanned: z.boolean(), warmup: z.boolean(), failure: z.boolean().optional(), dropSet: z.boolean().optional(), notes: noteText,
+  completedAsPlanned: z.boolean(), warmup: z.boolean(), failure: z.boolean().optional(), dropSet: z.boolean().optional(), plannedFailure: z.boolean().optional(), plannedDropSet: z.boolean().optional(), notes: noteText,
   updatedAt: timestamp, skipped: z.boolean().optional(),
 }).passthrough();
 const exerciseSchema = z.object({

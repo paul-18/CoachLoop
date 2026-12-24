@@ -69,7 +69,8 @@ for (const width of [320, 402]) test(`v172: the exercise drawing never covers th
   const chip = page.getByRole("button", { name: "Last session" });
   const art = page.getByRole("button", { name: /^Preview illustration/ });
   await expect(chip).toContainText("127.5");
-  const [left, right] = [(await chip.boundingBox())!, (await art.boundingBox())!];
-  expect(left.x + left.width).toBeLessThanOrEqual(right.x + 0.5);
+  const [a, b] = [(await chip.boundingBox())!, (await art.boundingBox())!];
+  const apart = a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
+  expect(apart, "the drawing and the last result overlap").toBe(true);
   await noOverflow(page);
 });

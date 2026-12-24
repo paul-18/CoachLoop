@@ -73,6 +73,13 @@ export function swapPreservesLoad(fromName: string, toName: string): boolean {
 }
 
 // Keep the original prescription and performed sets; replacements get their own identity.
+const setTags = (set: TrainingSet) => ({
+  ...(set.failure ? { failure: true } : {}),
+  ...(set.dropSet ? { dropSet: true } : {}),
+  ...(set.plannedFailure ? { plannedFailure: true } : {}),
+  ...(set.plannedDropSet ? { plannedDropSet: true } : {}),
+});
+
 export function substituteExercise(
   workout: WorkoutSession,
   id: string,
@@ -110,6 +117,7 @@ export function substituteExercise(
           plannedRpe: s.plannedRpe,
           plannedRir: s.plannedRir,
           warmup: s.warmup,
+          ...setTags(s),
         });
       }
       const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
@@ -124,6 +132,7 @@ export function substituteExercise(
         plannedRpe: s.plannedRpe,
         plannedRir: s.plannedRir,
         warmup: s.warmup,
+        ...setTags(s),
       });
     }),
     updatedAt: now,

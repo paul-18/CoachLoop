@@ -22,6 +22,13 @@ export function nameMatchesQuery(text: string, query: string): boolean {
     || (!/\p{N}/u.test(wanted) && folded.replaceAll(" ", "").includes(wanted.replaceAll(" ", "")));
 }
 
+/** True when every query word starts a word of the name, so "row" ranks Barbell Row above Throw. */
+export function nameStartsWithQuery(text: string, query: string): boolean {
+  const words = foldedName(text).split(" ");
+  const wanted = foldedName(query);
+  return wanted.split(" ").every((part) => words.some((word) => word.startsWith(part))) || words.join("").startsWith(wanted.replaceAll(" ", ""));
+}
+
 const aliasLookupCache = new WeakMap<Record<string, string>, Map<string, string>>();
 
 function aliasLookupFor(aliases: Record<string, string>): Map<string, string> {

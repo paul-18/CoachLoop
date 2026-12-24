@@ -827,7 +827,6 @@ function ExerciseEditor({
   return (
     <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
       <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
-        <div className="min-w-0">
           <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
             onChange={(event) => handleNameChange(event.target.value)}
@@ -835,7 +834,18 @@ function ExerciseEditor({
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
             className="exercise-name-input h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
-          />
+          /></div>
+          <div className="exercise-control-line">
+            {catalogSvg && (
+              <button
+                type="button"
+                aria-label={`Preview illustration for ${exercise.name}`}
+                onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
+                className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+              >
+                <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
+              </button>
+            )}
           <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
             <div className="col-span-2 flex flex-wrap items-center gap-1.5">
               {[30, 60, 90, 120, 180].map((sec) => (
@@ -865,58 +875,7 @@ function ExerciseEditor({
               <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.min(3600, cur.restSec + 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
             </div>
             <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
-          </div></details></div>
-          {(exercise.name === "New exercise" || !exercise.name.trim()) && quickPickNames.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Exercise quick picks">
-              {quickPickNames.map((pick) => (
-                <button
-                  key={pick}
-                  type="button"
-                  onPointerDown={(e) => e.preventDefault()}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => { handleNameChange(pick); onNameBlur?.(); }}
-                  className="min-h-11 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 hover:border-[var(--lime)]/40 hover:text-[var(--lime)]"
-                >
-                  {pick}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="mt-1.5 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
-              {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
-              {recentHistory.rows.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setHistoryOpen((open) => !open)}
-                  aria-expanded={historyOpen}
-                  aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
-                  aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
-                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
-                >
-                  <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
-                  <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>
-                </button>
-              ) : previous ? (
-                <p className="previous-result text-xs text-white/55">Last: {previous}</p>
-              ) : (
-                <p className="previous-result text-xs text-white/55">No previous result</p>
-              )}
-            </div>
-            {catalogSvg && (
-              <button
-                type="button"
-                aria-label={`Preview illustration for ${exercise.name}`}
-                onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
-                className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
-              >
-                <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
-              </button>
-            )}
-          </div>
-
-        </div>
+          </div></details>
         <div className="exercise-header-actions flex items-center gap-0">
           {exercise.sets.some((set) => !set.completed && !set.skipped) && (
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
@@ -1010,6 +969,46 @@ function ExerciseEditor({
             </DialogContent>
           </Dialog>
         </div>
+          </div>
+          {(exercise.name === "New exercise" || !exercise.name.trim()) && quickPickNames.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Exercise quick picks">
+              {quickPickNames.map((pick) => (
+                <button
+                  key={pick}
+                  type="button"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { handleNameChange(pick); onNameBlur?.(); }}
+                  className="min-h-11 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 hover:border-[var(--lime)]/40 hover:text-[var(--lime)]"
+                >
+                  {pick}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
+              {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
+              {recentHistory.rows.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen((open) => !open)}
+                  aria-expanded={historyOpen}
+                  aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
+                  aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
+                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                >
+                  <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
+                  <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>
+                </button>
+              ) : previous ? (
+                <p className="previous-result text-xs text-white/55">Last: {previous}</p>
+              ) : (
+                <p className="previous-result text-xs text-white/55">No previous result</p>
+              )}
+            </div>
+          </div>
       </CardHeader>
       {historyOpen && recentHistory.rows.length > 0 && <ExerciseMemoryCard id={`memory-${exercise.id}`} name={exercise.name} memory={recentHistory} />}
       <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>

@@ -48,7 +48,7 @@ test("v172: a chosen weekly goal reaches the coach brief", () => {
   assert.match(buildCoachPrompt({ ...state, settings: withStreakGoal(state.settings, 3, "2026-12-16") }, options, "2026-12-16"), /Weekly training goal: 3 days/);
 });
 
-test("v172: Copy as FITLOG keeps drop sets and failure as a note that imports again", () => {
+test("v172: Copy as FITLOG keeps drop sets and failure and they import again", () => {
   const workout = trained("2026-12-16");
   workout.exercises[0].coachNotes = "Brace hard.";
   workout.exercises[0].sets = [
@@ -57,9 +57,8 @@ test("v172: Copy as FITLOG keeps drop sets and failure as a note that imports ag
     makeSet("lb", { completed: true, loadType: "weighted", actualReps: "10", actualWeight: 150, failure: true, dropSet: true }),
   ];
   const text = workoutToFitlogV3(workout);
-  assert.match(text, /NOTES\|Brace hard\. Logged: set 1 to failure; set 2 drop set, to failure/);
+  assert.match(text, /SET\|8\|200 lb total\|\|FAILURE\nSET\|10\|150 lb total\|\|DROP FAILURE\n[\s\S]*NOTES\|Brace hard\.\n/);
   assert.equal(parseFitlog(text).exercises[0].sets.length, 3);
-  assert.doesNotMatch(workoutToFitlogV3({ ...workout, status: "planned" }), /Logged:/);
 });
 
 test("v172: a damaged backup names the record in plain words", () => {

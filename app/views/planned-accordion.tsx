@@ -25,7 +25,10 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
   onDelete?: (workout: WorkoutSession) => void;
 }) {
   const baseId = useId();
-  const [openId, setOpenId] = useState<string | null>(() => workouts[0]?.date === today ? workouts[0].id : null);
+  // A tap wins until midnight or until that workout leaves the list; then today's plan opens by itself again.
+  const [choice, setChoice] = useState<{ day: string; id: string | null } | null>(null);
+  const keepsChoice = choice !== null && choice.day === today && (choice.id === null || workouts.some((workout) => workout.id === choice.id));
+  const openId = keepsChoice ? choice.id : workouts[0]?.date === today ? workouts[0].id : null;
   const nextUpId = workouts.find((workout) => workout.date >= today)?.id;
 
   return (
@@ -45,7 +48,7 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
         return (
           <li key={workout.id} className={`planned-row${open ? " is-open" : ""}`}>
             <h3>
-              <button type="button" className="planned-row-header" aria-expanded={open} aria-controls={panelId} onClick={() => setOpenId(open ? null : workout.id)}>
+              <button type="button" className="planned-row-header" aria-expanded={open} aria-controls={panelId} onClick={() => setChoice({ day: today, id: open ? null : workout.id })}>
                 <span className={`planned-date${overdue ? " is-overdue" : workout.id === nextUpId ? " is-next" : ""}`} aria-hidden="true"><small>{date.month}</small><strong>{date.day}</strong></span>
                 <span className="planned-row-copy">
                   <span className="planned-row-title">{workout.name}</span>

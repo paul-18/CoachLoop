@@ -22,7 +22,7 @@ test("Step 15: header and finish review report completed/total warm-ups accurate
   ];
   assert.equal(exerciseProgressCopy(w0.exercises[0].sets), "1/2 working · 0/1 warm-up done");
   assert.equal(workoutProgressCopy(w0), "1/2 working · 0/1 warm-up done");
-  assert.equal(workoutCompletionSummary(w0), "1/2 working · 0/1 warm-up done complete.");
+  assert.equal(workoutCompletionSummary(w0), "1/2 working · 0/1 warm-up done.");
 
   // 1 of 2 warm-ups completed
   w0.exercises[0].sets.unshift(

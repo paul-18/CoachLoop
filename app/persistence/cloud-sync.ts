@@ -1,20 +1,22 @@
 import type { CardioEntry, ExerciseBlock, ExerciseMuscleTarget, TrainingSet, TrainingState, WorkoutSession } from "../domain/training-types";
 import { normalizedBlockOrder } from "../domain/block-order";
+import { canonicalExerciseName, exerciseKey } from "../domain/exercise-identity";
 export type SyncStatus = "connecting" | "synced" | "saving" | "offline" | "error";
 
 const MAX_FUTURE_SKEW_MS = 86_400_000;
 const timestampValue = (value?: string | null) => {
   const parsed = value ? Date.parse(value) : 0;
   if (!Number.isFinite(parsed)) return 0;
-  // A stamp beyond clock skew is a broken clock, not a newer edit: any real edit outranks it.
-  return parsed > Date.now() + MAX_FUTURE_SKEW_MS ? 0 : parsed;
+  // A stamp beyond clock skew is a broken clock, not a newer edit: any real edit outranks it,
+  // but it is still an edit, so it outranks the untouched defaults of a fresh log (0).
+  return parsed > Date.now() + MAX_FUTURE_SKEW_MS ? 1 : parsed;
 };
 
 /** Tombstones are bare IDs with no age, so they cannot expire by date.
- * Bound them instead: 500 is far above any real log (tens of workouts),
- * and pruning keeps the newest additions. A pruned tombstone can only
- * resurrect an item from a backup older than its deletion. */
-const MAX_TOMBSTONES = 500;
+ * Bound them instead, at the most the stored log accepts, and keep the newest.
+ * A pruned tombstone lets a merge bring the deleted item back, and real logs
+ * passed 280 within weeks because deleted plans count too. */
+const MAX_TOMBSTONES = 10_000;
 const MAX_PENDING_CONFLICTS = 500;
 const MAX_RESOLVED_CONFLICTS = 10_000;
 const compactTombstones = (ids: string[]) => ids.length > MAX_TOMBSTONES ? ids.slice(-MAX_TOMBSTONES) : ids;
@@ -120,6 +122,10 @@ const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSessi
     ...newer,
     ...(deletedExerciseIds.length ? { deletedExerciseIds } : {}),
     ...(deletedActivityIds.length ? { deletedActivityIds } : {}),
+    // A workout finished on either copy stays finished, even when the other copy was edited later.
+    ...(newer.status === "active" && (left.status === "completed" || right.status === "completed")
+      ? { status: "completed" as const, completedAt: (left.status === "completed" ? left : right).completedAt }
+      : {}),
     exercises: [...exercises.values()],
     cardio: [...cardio.values()],
   };
@@ -197,7 +203,10 @@ export const mergeTrainingStates = (
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   };
   const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries, deletedBodyweightSet);
-  const waists = mergeDatedEntries(local.waistEntries, remote.waistEntries);
+  // Deleted waist entries stay in the log so the deletion travels, but must not compete for a date.
+  const deletedWaists = mergeScheduleItems(local.waistEntries, remote.waistEntries).filter((entry) => entry.deletedAt);
+  const waists = [...mergeDatedEntries(local.waistEntries, remote.waistEntries, new Set(deletedWaists.map((entry) => entry.id))), ...deletedWaists]
+    .sort((a, b) => a.date.localeCompare(b.date));
   const loadIncrements: NonNullable<TrainingState["loadIncrements"]> = {};
   for (const [key, value] of Object.entries(remote.loadIncrements ?? {})) {
     if (!UNSAFE_KEYS.has(key) && Object.hasOwn(remote.loadIncrements ?? {}, key)) loadIncrements[key] = value;
@@ -209,23 +218,28 @@ export const mergeTrainingStates = (
   }
   const goals = pickNewestSection(local.goals, remote.goals, local.goalsUpdatedAt, remote.goalsUpdatedAt);
   const coachProfile = pickNewestSection(local.coachProfile, remote.coachProfile, local.coachProfileUpdatedAt, remote.coachProfileUpdatedAt);
-  const settings = pickNewestSection(local.settings, remote.settings, local.settingsUpdatedAt, remote.settingsUpdatedAt);
+  const newestSettings = pickNewestSection(local.settings, remote.settings, local.settingsUpdatedAt, remote.settingsUpdatedAt);
+  // Streak goals are dated entries, so an unrelated settings change on the other copy must not erase them.
+  const streakGoals = [...new Map([local.settings, remote.settings, newestSettings].flatMap((source) => source.streakGoals ?? []).map((goal) => [goal.from, goal])).values()]
+    .sort((a, b) => a.from.localeCompare(b.from));
+  const settings = streakGoals.length ? { ...newestSettings, streakGoals } : newestSettings;
   const localAliasTime = timestampValue(local.exerciseAliasesUpdatedAt);
   const remoteAliasTime = timestampValue(remote.exerciseAliasesUpdatedAt);
   const exerciseAliases: Record<string, string> = {};
-  const copyAliases = (source?: Record<string, string>) => {
-    if (!source) return;
-    for (const key of Object.keys(source)) {
-      if (!UNSAFE_KEYS.has(key) && Object.hasOwn(source, key)) exerciseAliases[key] = source[key];
-    }
-  };
   // Both sides' links are kept and the newer side wins per name. Unlinked names are stored as self-links, so they survive this.
-  if (remoteAliasTime > localAliasTime) {
-    copyAliases(local.exerciseAliases);
-    copyAliases(remote.exerciseAliases);
-  } else {
-    copyAliases(remote.exerciseAliases);
-    copyAliases(local.exerciseAliases);
+  const [newerAliases, olderAliases] = remoteAliasTime > localAliasTime
+    ? [remote.exerciseAliases ?? {}, local.exerciseAliases ?? {}]
+    : [local.exerciseAliases ?? {}, remote.exerciseAliases ?? {}];
+  for (const key of Object.keys(newerAliases)) if (!UNSAFE_KEYS.has(key)) exerciseAliases[key] = newerAliases[key];
+  const linkedNames = new Set(Object.keys(exerciseAliases).map(exerciseKey));
+  for (const key of Object.keys(olderAliases)) {
+    if (UNSAFE_KEYS.has(key) || linkedNames.has(exerciseKey(key))) continue;
+    // A link reversed on the newer side would point back here and split the exercise in two.
+    const closesLoop = exerciseKey(olderAliases[key]) !== exerciseKey(key)
+      && exerciseKey(canonicalExerciseName(olderAliases[key], { ...exerciseAliases })) === exerciseKey(key);
+    if (closesLoop) continue;
+    exerciseAliases[key] = olderAliases[key];
+    linkedNames.add(exerciseKey(key));
   }
   const exerciseAliasesUpdatedAt = pickNewestSection(local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt, local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt);
   const customExercises = mergeScheduleItems(local.customExercises, remote.customExercises);

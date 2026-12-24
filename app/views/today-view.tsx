@@ -47,7 +47,7 @@ import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotatio
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { nextOpenBlock, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { nextOpenBlock, setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 
@@ -397,7 +397,7 @@ export function ImportWorkoutDialog({
                   <div className="mt-3 flex flex-wrap gap-2">
                     {block.exercise.sets.map((set) => (
                       <span key={set.id} className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs text-white/65">
-                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : ""}
+                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : ""}
                       </span>
                     ))}
                   </div>
@@ -1168,7 +1168,7 @@ export function PlanPreviewExercise({ exercise, supersetLabel }: { exercise: Wor
   const numbers = setDisplayNumbers(exercise.sets);
   return <section className="plan-preview-block">
     <h3>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</h3><p className="text-sm text-white/60">{countLabel(exercise.sets.length, "set")} · {exercise.restSec}s rest</p>
-    <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps || "—"}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}</strong></li>)}</ol>
+    <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps || "—"}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}</strong></li>)}</ol>
     {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}{exercise.notes && <p>{exercise.notes}</p>}
   </section>;
 }

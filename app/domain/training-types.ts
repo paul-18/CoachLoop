@@ -51,6 +51,9 @@ export interface TrainingSet {
   warmup: boolean;
   failure?: boolean;
   dropSet?: boolean;
+  /** What the plan asked for. `failure` and `dropSet` hold what was done. */
+  plannedFailure?: boolean;
+  plannedDropSet?: boolean;
   notes: string;
   updatedAt: string;
 }

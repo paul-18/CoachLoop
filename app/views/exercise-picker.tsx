@@ -21,7 +21,7 @@ import {
   type CatalogExercise,
   type PickerCategory,
 } from "../domain/exercise-catalog";
-import { nameMatchesQuery } from "../domain/exercise-identity";
+import { nameMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
 import {
   uid,
   type CustomExerciseEntry,
@@ -209,9 +209,11 @@ function ExerciseActivityPickerContent({
   const filteredItems = useMemo(() => {
     const q = normalizeExerciseLookup(query);
     if (q) {
-      return allItems.filter((item) =>
+      const matches = allItems.filter((item) =>
         nameMatchesQuery(item.name, query) || item.aliases.some((alias) => nameMatchesQuery(alias, query)),
       );
+      const isClose = (item: CatalogExercise) => [item.name, ...item.aliases].some((name) => nameStartsWithQuery(name, query));
+      return [...matches.filter(isClose), ...matches.filter((item) => !isClose(item))];
     }
     if (activeTab === "Recent") {
       return recentItems.length > 0 ? recentItems : allItems.slice(0, 12);

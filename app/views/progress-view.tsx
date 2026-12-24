@@ -216,8 +216,8 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
 export function WeeklyComparisonCard({ state, today }: { state: TrainingState; today: string }) {
   const summary = useMemo(() => weeklyProgressSummary(state, today), [state, today]);
   const formatDelta = (delta: number, suffix = "") => {
-    if (delta === 0) return "same vs last wk";
-    return `${delta > 0 ? "+" : ""}${delta}${suffix} vs last wk`;
+    if (delta === 0) return "same as last week so far";
+    return `${delta > 0 ? "+" : ""}${delta}${suffix} vs last week so far`;
   };
   return (
     <section className="progress-panel" data-v156="weekly-comparison" aria-label="This week summary">

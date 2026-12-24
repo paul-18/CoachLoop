@@ -230,8 +230,16 @@ export const hasSessionWork = (workout: WorkoutSession, { allowFullySkipped = fa
   return false;
 };
 
-export const performedReps = (set: TrainingSet) =>
-  set.actualReps;
+/** "Drop set · To failure" for plans and results alike; empty for a plain set. */
+export const setTypeText = (set: Pick<TrainingSet, "dropSet" | "failure" | "plannedDropSet" | "plannedFailure" | "completed">) =>
+  [
+    set.dropSet || (!set.completed && set.plannedDropSet) ? "Drop set" : "",
+    set.failure || (!set.completed && set.plannedFailure) ? "To failure" : "",
+  ].filter(Boolean).join(" · ");
+
+/** The recorded result as text. A plain 10 logged against 12/side means 10 per side, so it says so. */
+export const performedReps = (set: Pick<TrainingSet, "actualReps" | "plannedReps">) =>
+  repEvidence(set)?.perSide && !parseRepTarget(set.actualReps)?.perSide ? `${set.actualReps.trim()}/side` : set.actualReps;
 
 export const performedWeight = (set: TrainingSet) =>
   set.actualWeight;
@@ -249,7 +257,7 @@ export const completedSetValues = (set: TrainingSet) => {
   const error = setEvidenceError({ ...set, actualReps });
   if (error) throw new Error(error);
   return {
-    completedAsPlanned: !enteredReps && set.actualWeight === null && !set.rpe.trim() && !set.rir.trim() && !set.failure && !set.dropSet,
+    completedAsPlanned: !enteredReps && set.actualWeight === null && !set.rpe.trim() && !set.rir.trim() && Boolean(set.failure) === Boolean(set.plannedFailure) && Boolean(set.dropSet) === Boolean(set.plannedDropSet),
     actualReps,
     actualWeight: set.actualWeight ?? set.plannedWeight,
   };
@@ -558,7 +566,7 @@ export function workoutCompletionSummary(workout: WorkoutSession): string {
     .reduce((sum, activity) => sum + segmentCounts(activity.segments ?? []).done, 0);
   const anyDone = doneSets > 0 || doneEfforts > 0 || doneSingles > 0 || doneSegments > 0;
   if (!anyDone) return "Nothing is marked complete yet.";
-  return `${progress} complete.`;
+  return /done$/.test(progress) ? `${progress}.` : `${progress} complete.`;
 }
 
 /** Names used by more than one exercise in a workout, by canonical identity. Blank names and the "New exercise" placeholder are not counted. */
@@ -727,5 +735,8 @@ export function shouldAutoStartRestForSet(
       partner.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped),
     );
   }
+  // A drop set follows straight on, so no rest comes before it.
+  const next = exercise.sets[exercise.sets.indexOf(target) + 1];
+  if (next?.dropSet && !next.completed && !next.skipped) return false;
   return exercise.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped);
 }

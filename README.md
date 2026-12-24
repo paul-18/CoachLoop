@@ -87,15 +87,16 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v172**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v173**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Your own streak goal:** Tap the streak at the top of Today and choose 1 to 7 days a week. Earlier weeks keep the goal they had.
-- **Share card preview fixed:** The card now appears as soon as it opens, and it uses your accent colour.
-- **Colours follow your theme:** The next planned date uses your accent, and calendar dots and chart lines no longer share a colour in some themes.
-- **Clearer workout cards:** The exercise drawing no longer covers your last result, and long names end neatly.
-- **Drop sets and failure in FITLOG:** Copy as FITLOG now includes them as a note.
+- **AI can plan drop sets and sets to failure:** Your coach's workout can now mark a set `DROP`, `FAILURE` or both. You see it in the preview and while training, and the rest timer does not start before a drop set.
+- **Full exercise names:** The name has its own line on the workout card, with the buttons underneath.
+- **Deleted workouts stay deleted:** The app now remembers up to 10,000 deletions instead of 500, so merging an old backup does not bring them back.
+- **Safer merges:** Streak goals, finished workouts, waist entries and exercise links are no longer lost or undone when two copies are merged.
+- **Honest copies:** Copy as FITLOG no longer fills gaps in a finished workout with planned numbers, and keeps `/side`.
+- **Fairer weekly numbers:** Progress compares this week with the same days last week.
 
-See the [v172 release notes](docs/releases/V172-UPDATE-NOTES.md) for details.
+See the [v173 release notes](docs/releases/V173-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

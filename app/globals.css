@@ -233,7 +233,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .range-switch button.active { background: rgba(var(--theme-accent-rgb),.12); color: var(--lime); }
 .trend-controls { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .trend-controls > [data-slot="native-select-wrapper"] { flex:0 1 220px; min-width:0; max-width:100%; width:220px; }
-.trend-controls select { min-width:0; max-width:100%; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; width:100%; border-color: rgba(255,255,255,.56); background: rgba(0,0,0,.16); }
+.trend-controls select { min-width:0; max-width:100%; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; width:100%; border-color: rgba(255,255,255,.2); background: rgba(0,0,0,.16); }
 .trend-legend { display: flex; flex-wrap:wrap; min-width: 0; max-width:100%; flex: 1; gap: 6px; scrollbar-width: none; }
 .trend-legend button { max-width:100%; flex:0 1 auto; display: flex; min-width: 0; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb,var(--series-color) 20%,transparent); border-radius: 999px; background: color-mix(in srgb,var(--series-color) 7%,transparent); padding: 6px 9px; color: rgba(255,255,255,.64); font-size: .68rem; font-weight: 800; white-space: nowrap; }
 .trend-legend .trend-series-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--series-color); }
@@ -346,7 +346,6 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 @media (min-width: 640px) { .rest-timer-inner { padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px)); } }
 .workout-shell.in-demo .rest-timer { top: calc(var(--workout-content-offset) + var(--banner-height)); }
 .rest-timer-progress, .workout-header-progress-bar { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--lime); transition: width .25s linear; pointer-events: none; }
-.exercise-card [data-slot="card-header"] { grid-template-columns: minmax(0,1fr) auto; }
 .activity-card.is-complete { border-color: rgba(var(--theme-accent-rgb),.30); background: linear-gradient(125deg, rgba(var(--theme-accent-rgb),.09), rgba(23,25,22,.96) 45%); box-shadow: inset 4px 0 0 var(--lime); }
 .activity-card.is-complete [data-slot="card-header"] { border-bottom-color: rgba(var(--theme-accent-rgb),.14); }
 .activity-complete-badge { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(var(--theme-accent-rgb),.24); background: rgba(var(--theme-accent-rgb),.14); color: var(--lime); font-size: .72rem; font-weight: 850; }
@@ -500,7 +499,6 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .planned-cell small { font-size: .58rem; margin: 0; }
   .planned-cell strong { font-size: .68rem; white-space: normal; }
   .exercise-card [data-slot="card-header"] { gap: 10px; padding: 12px; }
-  .exercise-card [data-slot="card-header"] > div:last-child { align-self: start; }
   .activity-card [data-slot="card-header"] { padding: 10px 12px; }
   .activity-editor { padding: 10px 12px; gap: 7px; }
   .activity-basics { gap: 8px; }
@@ -689,13 +687,13 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .exercise-title-line { display: flex; min-width: 0; align-items: center; gap: 4px; position: static; }
 .exercise-title-line > input[aria-label="Exercise name"] { min-width: 0; flex: 1; min-height: 34px; }
 .exercise-setup { min-width: 0; flex: 0 0 auto; }
-.exercise-title-line .exercise-setup > summary { display: flex; min-height: 44px; align-items: center; gap: 2px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 0 5px; white-space: nowrap; }
-.exercise-title-line .exercise-setup > summary strong { color: rgba(255,255,255,.84); font-size: .76rem; font-variant-numeric: tabular-nums; }
-.exercise-title-line .exercise-setup > summary small { color: rgba(255,255,255,.65); font-size: .66rem; }
-.exercise-title-line .exercise-setup > summary svg { width: 12px; height: 12px; color: rgba(255,255,255,.65); }
+.exercise-control-line .exercise-setup > summary { display: flex; min-height: 44px; align-items: center; gap: 2px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 0 5px; white-space: nowrap; }
+.exercise-control-line .exercise-setup > summary strong { color: rgba(255,255,255,.84); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.exercise-control-line .exercise-setup > summary small { color: rgba(255,255,255,.65); font-size: .66rem; }
+.exercise-control-line .exercise-setup > summary svg { width: 12px; height: 12px; color: rgba(255,255,255,.65); }
 .exercise-card [data-slot="card-header"] { position: relative; gap: 4px; }
 .exercise-setup[open] > .exercise-options-row,
-.exercise-title-line .exercise-setup[open] > .exercise-options-row {
+.exercise-control-line .exercise-setup[open] > .exercise-options-row {
   position: absolute;
   z-index: 30;
   top: calc(100% + 2px);
@@ -716,7 +714,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .activity-title-input,
 .activity-card input[aria-label="Activity name"] { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; }
 .exercise-card .previous-result { margin-top: 0; }
-.exercise-title-line .exercise-setup > summary { min-height: 44px; }
+.exercise-control-line .exercise-setup > summary { min-height: 44px; }
 
 /* Main logging uses four columns; optional effort stays out of the way. */
 .compact-set-row, .set-table-heading { grid-template-columns: 44px minmax(0,1.2fr) minmax(0,1fr) 44px; }
@@ -1652,9 +1650,9 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   }
   .exercise-card [data-slot="card-header"] {
     gap: 0;
-    padding: 8px 0 8px 8px;
+    padding: 6px 8px 8px 12px;
   }
-  .exercise-title-line .exercise-setup > summary {
+  .exercise-control-line .exercise-setup > summary {
     padding: 0 4px;
   }
   .exercise-card [data-slot="card-header"] .exercise-header-actions button {
@@ -2068,3 +2066,12 @@ html[data-coach-theme="amber"] .planned-date.is-overdue { background: rgba(255, 
 .exercise-name-input:not(:focus) { text-overflow: ellipsis; }
 .history-exercise > summary { margin: -14px; padding: 14px; }
 @media (pointer: coarse) { [data-slot="input"], select[data-slot="native-select"] { min-height: 44px; } .mobile-tab { min-height: 44px; } }
+
+/* v173: the exercise name has its own full line, with the controls underneath */
+.exercise-card .exercise-title-line, .exercise-control-line { min-width: 0; width: 100%; }
+.exercise-control-line { display: flex; align-items: center; gap: 8px; }
+.exercise-control-line > .exercise-header-actions { margin-left: auto; margin-right: -8px; }
+.exercise-title-line > .exercise-name-input { font-size: 1.06rem; font-weight: 800; letter-spacing: -.02em; }
+.hyrox-scroll > .field-label:not(:first-child) { margin-top: 14px; }
+/* Date text sits in the middle of its box, as in every other field */
+input[type="date"][data-slot="input"] { display: flex; align-items: center; }

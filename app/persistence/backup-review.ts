@@ -53,8 +53,9 @@ export function workoutDifferences(before: WorkoutSession, after: WorkoutSession
 }
 
 export function restoreDetails(base: TrainingState, next: TrainingState) {
-  return [...new Set([...base.workouts, ...next.workouts].map(w => w.id))].flatMap(id => {
-    const before = base.workouts.find(w => w.id === id), after = next.workouts.find(w => w.id === id);
+  const befores = new Map(base.workouts.map(w => [w.id, w])), afters = new Map(next.workouts.map(w => [w.id, w]));
+  return [...new Set([...befores.keys(), ...afters.keys()])].flatMap(id => {
+    const before = befores.get(id), after = afters.get(id);
     const lines = before && after ? workoutDifferences(before, after) : [`${before ? "Removed" : "Added"} workout: ${display(before ?? after)}`];
     return lines.length ? [{ id, name: (after ?? before)!.name, date: (after ?? before)!.date, lines }] : [];
   });
