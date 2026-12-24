@@ -28,9 +28,9 @@ test("× closes the Build your coach brief modal", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Ask your AI chat" }).click();
-  await expect(page.getByRole("dialog", { name: "Build your coach brief" })).toBeVisible();
-  await page.getByRole("dialog", { name: "Build your coach brief" }).getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Build your coach brief" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Summary for your AI" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Summary for your AI" }).getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Summary for your AI" })).toBeHidden();
 
   expect(pageErrors).toEqual([]);
 });

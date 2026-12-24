@@ -89,7 +89,7 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
 
   await page.goto("/");
   const completed = makeSeedWorkout("Push Strength", 2, "Barbell Bench Press");
-  const active = { ...makeSeedWorkout("Active Session", 0, "Romanian Deadlift"), status: "active", completedAt: null as string | null };
+  const active = { ...makeSeedWorkout("Active Session", 0, "Romanian Deadlift"), status: "active", completedAt: null as string | null, startedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   const base = makeSeedState([completed, active as unknown as typeof completed]);
   const state = {
     ...base,

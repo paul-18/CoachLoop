@@ -87,13 +87,13 @@ test("V152-3: SessionReceiptCard renders hero stat and PR spotlight chips", () =
         workout,
         unit: "lb",
         prCount: 2,
-        prLabels: ["Barbell Bench Press · e1RM PR", "Barbell Row · Load PR"],
+        prLabels: ["Barbell Bench Press · Estimated best PR", "Barbell Row · Load PR"],
         streakWeeks: 3,
       },
       onDismiss: () => {},
     }),
   );
   assert.match(html, /data-v152="session-receipt"/);
-  assert.match(html, /Barbell Bench Press · e1RM PR/);
+  assert.match(html, /Barbell Bench Press · Estimated best PR/);
   assert.match(html, /Barbell Row · Load PR/);
 });

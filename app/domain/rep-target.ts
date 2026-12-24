@@ -21,6 +21,19 @@ export function parseRepTarget(value: string): RepTarget | null {
   return { kind: match[5] ? "total" : match[3] ? "time" : "reps", low, high, perSide: Boolean(match[4]) };
 }
 
+/** A plank, wall sit or hang is counted in time when a target or result says so, or when nothing planned it in reps. */
+export function isTimedHold(sets: ReadonlyArray<{ plannedReps: string; actualReps: string }>, knownHold: boolean): boolean {
+  if (sets.some((set) => parseRepTarget(set.plannedReps)?.kind === "time" || parseRepTarget(set.actualReps)?.kind === "time")) return true;
+  return knownHold && !sets.some((set) => set.plannedReps.trim());
+}
+
+/** What was typed for a hold, saved so it can never be read as reps: 45 becomes 45 sec. The set's own target decides the unit and side. */
+export function asHoldResult(typed: string, plannedReps: string): string {
+  const text = typed.trim(), planned = parseRepTarget(plannedReps);
+  if (!/^[1-9]\d*$/.test(text) || (plannedReps.trim() && planned?.kind !== "time")) return text;
+  return `${text} ${/\d\s*m/i.test(plannedReps) ? "min" : "sec"}${planned?.perSide ? "/side" : ""}`;
+}
+
 export const validRepTarget = (value: string) => parseRepTarget(value) !== null;
 
 /** A single recorded result such as 12, 12/side or 30 sec. Ranges and AMRAP are targets, not results. */

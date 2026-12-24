@@ -34,7 +34,7 @@ export function TrainingContext({ entries, today, onSave }: { entries?: Training
     if (new Date(draft.end).getTime() - new Date(today).getTime() > 92 * 86_400_000) return toast.error("Choose an end date within the next three months");
     if (typedHours && (hours === null || hours <= 0 || hours > 2000)) return toast.error("Enter hours as a number, such as 48");
     onSave({ id: draft.id || uid("context"), start: draft.start, end: draft.end, categories: draft.categories, ...(hours !== null ? { hours } : {}), note: draft.note.trim(), updatedAt: new Date().toISOString() });
-    toast.success(draft.id ? "Context updated" : "Context saved for your next Coach Brief");
+    toast.success(draft.id ? "Context updated" : "Context saved for your next AI summary");
     setOpen(false);
   };
   const remove = (entry: TrainingContextEntry) => {
@@ -51,7 +51,7 @@ export function TrainingContext({ entries, today, onSave }: { entries?: Training
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-[92dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md">
-          <DialogHeader className="text-left"><DialogTitle>{draft.id ? "Edit context" : "Log training context"}</DialogTitle><DialogDescription className="text-white/65">Included in your Coach Brief. It does not count as a workout, volume or a streak day.</DialogDescription></DialogHeader>
+          <DialogHeader className="text-left"><DialogTitle>{draft.id ? "Edit context" : "Log training context"}</DialogTitle><DialogDescription className="text-white/65">Included in the summary for your AI. It does not count as a workout, volume or a streak day.</DialogDescription></DialogHeader>
           <div role="group" aria-label="Type, choose any" className="flex flex-wrap gap-2">
             {CONTEXT_CATEGORIES.map(([id, label]) => {
               const on = draft.categories.includes(id);

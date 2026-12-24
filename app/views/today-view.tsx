@@ -50,7 +50,7 @@ import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotatio
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, type CardioEntry, type CoachOptions, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { nextOpenBlock, setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
+import { leftRunningCopy, nextOpenBlock, setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 
@@ -338,7 +338,7 @@ export function ImportWorkoutDialog({
               value={text}
               onChange={(event) => onTextChange(event.target.value)}
               aria-label="FITLOG workout text"
-              placeholder="Paste one or more [FITLOG:3]...[/FITLOG] blocks here…"
+              placeholder="Paste one or more [FITLOG:3]...[/FITLOG] workouts here…"
               className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-base leading-6 text-white placeholder:text-white/25`}
             />
           </div>
@@ -824,7 +824,7 @@ export function CoachDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
         <DialogHeader className="shrink-0 border-b border-white/8 p-4 pr-12 pb-3 text-left">
-          <DialogTitle className="text-lg font-black tracking-[-0.035em]">Build your coach brief</DialogTitle>
+          <DialogTitle className="text-lg font-black tracking-[-0.035em]">Summary for your AI</DialogTitle>
           <DialogDescription className="text-xs leading-5 text-white/75">
             {isTemplates
               ? "Tailored for reusable splits: focuses on goals, benchmarks, equipment, and schedule—no daily readiness noise."
@@ -834,7 +834,7 @@ export function CoachDialog({
         <div className="grid min-h-0 flex-1 min-w-0 grid-cols-2 gap-3 overflow-y-auto p-4">
           <div className="col-span-2 space-y-2.5">
             <span className="field-label">What to request</span>
-            <div className="import-mode-tabs" role="group" aria-label="Coach brief request type">
+            <div className="import-mode-tabs" role="group" aria-label="What to ask for">
               {([
                 { value: "single", label: "Next workout" },
                 { value: "multi_day", label: "Next 2–5 workouts" },
@@ -1074,7 +1074,7 @@ export function CoachDialog({
                       <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
                       <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
                     </NativeSelect>
-                    {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-bold text-[var(--lime)]" : "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last brief ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
+                    {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-bold text-[var(--lime)]" : "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last summary ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
                   </label>
                   <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder={planKind === "multi_day" ? "Plan my next 2–5 workouts based on my recent training, recovery, and goals." : "Recommend my next workout based on my recent training, recovery, and goals."} className="mt-1.5 min-h-16 border-white/10 bg-black/20" /></label>
                   <Button
@@ -1088,7 +1088,7 @@ export function CoachDialog({
                       if (options.since) {
                         setOptions((current) => ({ ...current, since: localDate(new Date(stampedAt)), sinceAt: stampedAt }));
                       }
-                      toast.success("Marked as sent — next brief can filter to newer sessions");
+                      toast.success("Marked as sent — the next summary can start from here");
                     }}
                     className="min-h-11 justify-start border-white/10 bg-transparent text-white hover:bg-white/8"
                   >
@@ -1100,7 +1100,7 @@ export function CoachDialog({
           )}
           <details className="col-span-2 rounded-xl border border-white/8 bg-black/15 p-3">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/85">
-              <span>Included in brief</span>
+              <span>What is included</span>
               <span className="text-white/55">
                 {COACH_BRIEF_SECTION_ITEMS.filter(({ key }) => (options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS)[key]).length}/{COACH_BRIEF_SECTION_ITEMS.length} · {(options.includeSections ?? DEFAULT_COACH_BRIEF_SECTIONS).coachCues ? "includes coach cues" : "omits coach cues"}
               </span>
@@ -1151,15 +1151,15 @@ export function CoachDialog({
                   request: "",
                   ...(current.since ? { since: localDate(new Date(stampedAt)), sinceAt: stampedAt } : {}),
                 }));
-                toast.success("Coach brief copied — paste it into your AI chat");
+                toast.success("Copied. Paste it into your AI chat");
                 onOpenChange(false);
               } else {
-                toast.error("Could not copy the brief. Use Preview exact text to select and copy it.");
+                toast.error("Could not copy the summary. Use Preview exact text to select and copy it.");
               }
             }}
             className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
           >
-            <Copy /> {isTemplates ? "Copy template brief" : options.mode === "new" ? "Copy full context" : "Copy recent update"}
+            <Copy /> {isTemplates ? "Copy template request" : options.mode === "new" ? "Copy full context" : "Copy recent update"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1464,6 +1464,7 @@ export function TodayView({
   const todayCompleted = sortCompletedWorkoutsNewestFirst(todayEntries);
   const todayCompletedCount = todayCompleted.length;
   const latestTodayCompleted = latestCompletedWorkout(todayCompleted);
+  const leftRunning = active ? leftRunningCopy(active, today) : null;
   const activeProgress = useMemo(() => {
     if (!active) return null;
     if (active.hyrox) {
@@ -1569,7 +1570,7 @@ export function TodayView({
 
       {!demoActive && starterRemovable(state) && <section className="starter-guide"><p className="mb-2 text-sm text-white/60">Remove starter plan to start from blank.</p><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" className="starter-remove">Remove starter</Button></AlertDialogTrigger><AlertDialogContent className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Remove starter setup?</AlertDialogTitle><AlertDialogDescription className="text-white/60">{starterRemovalDescription(state)}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Keep starter</AlertDialogCancel><AlertDialogAction onClick={onRemoveStarter}>Remove starter</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></section>}
 
-      {!active && !blankStartReversible(state) && coachingPromptVisible(state) && <section className="starter-guide"><p>{state.settings.welcomeChoice === "blank" ? "Add coaching preferences in Settings to include them in AI briefs." : "Update your starter coach profile before asking an AI."}</p><div className="first-steps-actions"><Button type="button" variant="outline" onClick={onOpenCoachingPreferences}>Set coaching preferences</Button><Button type="button" variant="ghost" onClick={onDismissCoachingPrompt}>Not now</Button></div></section>}
+      {!active && !blankStartReversible(state) && coachingPromptVisible(state) && <section className="starter-guide"><p>{state.settings.welcomeChoice === "blank" ? "Add coaching preferences in Settings to include them in the summary for your AI." : "Update your starter coach profile before asking an AI."}</p><div className="first-steps-actions"><Button type="button" variant="outline" onClick={onOpenCoachingPreferences}>Set coaching preferences</Button><Button type="button" variant="ghost" onClick={onDismissCoachingPrompt}>Not now</Button></div></section>}
 
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
@@ -1682,11 +1683,11 @@ export function TodayView({
       {/* [V152-1: TODAY-STATE] State 1: Active workout with live progress bar */}
       {active && (
         <button type="button" onClick={onResume} className="active-workout-card">
-          <span className="today-hero-label"><span className="pulse-dot" aria-hidden="true" />Workout in progress</span>
+          <span className="today-hero-label"><span className="pulse-dot" aria-hidden="true" />{leftRunning ? "Still going?" : "Workout in progress"}</span>
           <h2>{active.name}</h2>
-          <span className="today-hero-meta">{[activeProgress && activeProgress.total > 0 ? `${activeProgress.done}/${activeProgress.total} done` : "", nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"].filter(Boolean).join(" · ")}</span>
+          <span className="today-hero-meta">{[leftRunning, activeProgress && activeProgress.total > 0 ? `${activeProgress.done}/${activeProgress.total} done` : "", nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"].filter(Boolean).join(" · ")}</span>
           {activeProgress && activeProgress.total > 0 && <span className="active-progress-track" aria-hidden="true"><span className="active-progress-fill" style={{ width: `${activeProgress.percent}%` }} /></span>}
-          <span className="today-main-button"><Play aria-hidden="true" /> Resume</span>
+          <span className="today-main-button"><Play aria-hidden="true" /> {leftRunning ? "Open to finish or discard" : "Resume"}</span>
         </button>
       )}
 

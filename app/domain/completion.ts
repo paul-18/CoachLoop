@@ -1,5 +1,5 @@
 import { isRecordedRepResult, parseRepTarget } from "./rep-target";
-import type { ActivityEffort, CardioEntry, ExerciseBlock, TrainingSet, WorkoutSession } from "./training-types";
+import { localDate, type ActivityEffort, type CardioEntry, type ExerciseBlock, type TrainingSet, type WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
 import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
@@ -122,6 +122,18 @@ export const parseExactReps = (value: string) => {
   const number = Number(trimmed);
   return Number.isFinite(number) && number > 0 && number <= 5000 ? number : null;
 };
+
+const LEFT_RUNNING_MS = 5 * 60 * 60 * 1000;
+/** "Started 7 hours ago" or "Started yesterday" once a workout has been open for five hours without a change; null before that. */
+export function leftRunningCopy(workout: Pick<WorkoutSession, "startedAt" | "updatedAt">, today: string, now = Date.now()): string | null {
+  const started = Date.parse(workout.startedAt ?? ""), touched = Date.parse(workout.updatedAt ?? "");
+  const last = Math.max(Number.isFinite(started) ? started : 0, Number.isFinite(touched) ? touched : 0);
+  if (!last || !Number.isFinite(started) || now - last < LEFT_RUNNING_MS) return null;
+  const day = localDate(new Date(started));
+  if (day === today) return `Started ${Math.floor((now - started) / 3600000)} hours ago`;
+  const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86400000);
+  return days === 1 ? "Started yesterday" : `Started ${days} days ago`;
+}
 
 const MAX_REPS = 5000;
 

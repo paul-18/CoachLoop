@@ -14,7 +14,7 @@ test("Modal close button meets 44x44 touch target and Coach tab shows Build coac
   await expect(buildBtn).toBeVisible();
   await buildBtn.click();
 
-  const dialog = page.getByRole("dialog", { name: "Build your coach brief" });
+  const dialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await expect(dialog).toBeVisible();
   const closeBtn = dialog.getByRole("button", { name: "Close", exact: true });
   const box = await closeBtn.boundingBox();

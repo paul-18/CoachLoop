@@ -79,7 +79,7 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   await page.locator(".coach-change > summary").click();
   await page.getByRole("button", { name: "All options", exact: true }).click();
 
-  const templateDialog = page.getByRole("dialog", { name: "Build your coach brief" });
+  const templateDialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await expect(templateDialog).toBeVisible();
   await expect(templateDialog.getByRole("button", { name: "Workout templates", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(templateDialog.getByLabel("Energy (1–10)")).toBeHidden();

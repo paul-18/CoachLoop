@@ -28,7 +28,7 @@ test("v167: number boxes, Coach typing and custom exercises", async ({ page }) =
 
   // Coach note keeps its spaces.
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
-  const quickNote = page.getByLabel("Optional note for quick brief");
+  const quickNote = page.getByLabel("Anything to add for your AI");
   await quickNote.pressSequentially("emphasize on this today");
   await expect(quickNote).toHaveValue("emphasize on this today");
 

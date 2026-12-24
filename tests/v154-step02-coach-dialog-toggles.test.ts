@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { environment, until } = require("./helpers/dom-environment.cjs");
 
-test("Step 2: CoachDialog Included in brief toggles persist includeSections to draft and preview across modes", async () => {
+test("Step 2: CoachDialog What is included toggles persist includeSections to draft and preview across modes", async () => {
   for (const planKind of ["single", "multi_day", "templates"] as const) {
     const dom = environment();
     const React = await import("react");

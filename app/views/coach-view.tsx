@@ -128,7 +128,7 @@ export function CoachView({
           value={quickNote}
           onChange={(event) => setQuickNote(event.target.value)}
           placeholder="Anything to add? 45 min, sore legs"
-          aria-label="Optional note for quick brief"
+          aria-label="Anything to add for your AI"
           className="h-12 border-0 bg-white/[0.07] text-base text-white placeholder:text-white/55"
         />
         <Button

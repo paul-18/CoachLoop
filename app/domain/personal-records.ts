@@ -3,7 +3,7 @@ import { performedWeight, repEvidence } from "./completion";
 import { convertWeight, estimatedOneRepMax, formatLoad, hasAddedLoad, isPrimaryStrengthExercise } from "./training-metrics";
 import { timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
 
-export type PersonalRecordKind = "Load PR" | "e1RM PR" | "Rep PR";
+export type PersonalRecordKind = "Load PR" | "Estimated best PR" | "Rep PR";
 
 export interface SetPersonalRecord {
   setId: string;
@@ -73,7 +73,7 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
         const load = Number(convertWeight(weight!, set.unit, targetUnit).toFixed(4));
         const e1rm = primary && family === "total" && !perSide ? estimatedOneRepMax(load, reps) : null;
         if (load > bucket.bestWeight + SAME_LOAD) kind = "Load PR";
-        else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) kind = "e1RM PR";
+        else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) kind = "Estimated best PR";
         else {
           // More reps than ever at this load or heavier, and this load has been done before.
           let sameLoad = false;

@@ -100,7 +100,7 @@ test("v185: Coach is two steps, and the copied text matches what was asked for",
   await page.getByRole("group", { name: "How many workouts" }).getByRole("button", { name: "4", exact: true }).click();
   await expect.poll(text).not.toBe(single);
   expect(await text()).toMatch(/4 (separate |distinct |planned )?(workouts|\[?FITLOG|blocks|training)/i);
-  await page.getByLabel("Optional note for quick brief").fill("sore legs");
+  await page.getByLabel("Anything to add for your AI").fill("sore legs");
   await expect.poll(text).toContain("sore legs");
   await noOverflow(page);
   await page.getByRole("button", { name: "Paste workout" }).click();

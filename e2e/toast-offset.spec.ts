@@ -21,7 +21,7 @@ test("bottom toasts stay below the Undo-import bar and clear mobile navigation",
   // Trigger a live toast while the Last imported plan bar stays mounted.
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /Ask your AI chat/ }).click();
-  const coach = page.getByRole("dialog", { name: "Build your coach brief" });
+  const coach = page.getByRole("dialog", { name: "Summary for your AI" });
   await coach.locator("summary", { hasText: "More options" }).click();
   await coach.getByRole("button", { name: /Mark sent without copying/ }).click();
   await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();

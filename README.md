@@ -4,7 +4,7 @@
 
 **A private training log that works with any AI coach.**
 
-Log your training. Copy a brief to your AI. Import the workout it writes.
+Log your training. Copy a summary to your AI. Import the workout it writes.
 
 [![Open the app](https://img.shields.io/badge/Open-Coach%20Loop-brightgreen?style=for-the-badge)](https://paul-18.github.io/CoachLoop/)
 
@@ -18,7 +18,7 @@ Free · No account · Works offline · Your log stays on your device
   <img src="docs/screenshots/03-progress.png" width="260" alt="Progress screen with a muscle coverage map" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/04-coach.png" width="260" alt="Coach screen for building and copying a brief" />
+  <img src="docs/screenshots/04-coach.png" width="260" alt="Coach screen for copying a summary for your AI" />
   <img src="docs/screenshots/05-history.png" width="260" alt="History screen with one workout open" />
   <img src="docs/screenshots/06-share-card.png" width="260" alt="Share card preview for a completed workout" />
 </p>
@@ -28,7 +28,7 @@ Free · No account · Works offline · Your log stays on your device
 ## What it does
 
 - **Logs strength, cardio, circuits, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, plate maths and rest timers.
-- **Works with the AI you already use.** Coach Loop writes a brief from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
+- **Works with the AI you already use.** Coach Loop writes a summary from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
 - **Shows your progress.** Personal records, strength trends, muscle coverage, bodyweight, benchmarks and a training calendar.
 - **Fits your week.** Choose a streak goal from 1 to 7 days, save templates, and log field work, travel or poor sleep as context for your coach.
 - **Makes a share card.** Turn a strength workout into an image for a story or post.
@@ -39,7 +39,7 @@ Coach Loop has no built-in AI and never sends your training anywhere. You choose
 
 1. Open **[paul-18.github.io/CoachLoop](https://paul-18.github.io/CoachLoop/)**.
 2. Add your goals and coach profile in **Settings**, or explore the sample log first.
-3. In **Coach**, copy your brief and paste it into your AI chat.
+3. In **Coach**, copy your summary and paste it into your AI chat.
 4. Copy the workout it returns, then use **Today → Import workout**.
 
 You can also skip the AI and start a blank workout.
@@ -59,7 +59,7 @@ Use **Save** at the top of **Settings** regularly and keep the file in Files or 
 
 ## FITLOG
 
-FITLOG is the plain-text format your AI uses to send a workout back. The app includes the full instructions in your brief.
+FITLOG is the plain-text format your AI uses to send a workout back. The app includes the full instructions in your summary.
 
 ```text
 [FITLOG:3]
@@ -87,17 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v186**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v187**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **One look everywhere:** Cards, buttons, boxes and small labels now match on Today, History, Coach, Progress, Settings and in a workout.
-- **A fresher workout editor:** Everything is where it was. Sets are easier to read, checks are round, and the set you are on is highlighted.
-- **Coach cues you can read:** Each cue shows two lines. More appears only when there is more to read.
-- **Full workout names:** Long names no longer get cut off on the running workout card, and the editor header shows two lines.
-- **Finish is a full-width button:** Discard sits quietly under it.
-- **Your week stays on screen:** The row of days on Today is there during a workout too.
-- **Bigger labels:** The bar at the bottom uses larger text.
+- **Simpler words:** "Brief" is now the summary for your AI, and "e1RM" is your estimated best. FITLOG, RPE and RIR stay as they are.
+- **Planks, wall sits and hangs are in seconds:** The box says Seconds, and 45 is saved as 45 sec. Exercises planned in reps are not touched.
+- **Still going?** If a workout has been open for five hours with no changes, Today says when it started and asks you to finish or discard it.
 
-See the [v186 release notes](docs/releases/V186-UPDATE-NOTES.md) for details.
+See the [v187 release notes](docs/releases/V187-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -167,7 +167,7 @@ SET|8|185 lb total|RIR 2
 
   // Coach Brief multi-day & templates request options
   await page.getByRole("button", { name: /Ask your AI chat/ }).click();
-  const coachDialog = page.getByRole("dialog", { name: "Build your coach brief" });
+  const coachDialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await coachDialog.getByRole("button", { name: "Next 2–5 workouts", exact: true }).click();
   await coachDialog.getByLabel("How many workouts").selectOption("3");
   await coachDialog.locator("details", { hasText: "Preview exact text" }).locator("summary").click();

@@ -31,6 +31,7 @@ import type { ActivitySegment } from "../domain/training-types";
 
 import { MobilityMoves, DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { insertExerciseSet } from "../domain/exercise-sets";
+import { asHoldResult, isTimedHold } from "../domain/rep-target";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { WorkoutDateDialog } from "./workout-date-dialog";
@@ -504,7 +505,10 @@ function SetRow({
   onSkip,
   onRemove,
   showMixedUnit = false,
+  timed = false,
 }: {
+  /** A hold such as a plank: a plain 45 is saved as 45 sec. */
+  timed?: boolean;
   exerciseName: string;
   isNext: boolean;
   numberLabel: string;
@@ -611,14 +615,14 @@ function SetRow({
         <span>Reps</span>
         <Input
           id={`reps-${set.id}`}
-          aria-label={`${context}, actual reps`}
+          aria-label={`${context}, actual ${timed ? "time" : "reps"}`}
           aria-invalid={Boolean(evidenceError)}
           aria-describedby={evidenceError ? errorId : undefined}
           inputMode="numeric"
           pattern="[0-9]*"
           value={set.actualReps}
           onChange={(event) => onChange({ actualReps: event.target.value })}
-          onBlur={() => { const trimmed = set.actualReps.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
+          onBlur={() => { const trimmed = timed ? asHoldResult(set.actualReps, set.plannedReps) : set.actualReps.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
           placeholder={set.plannedReps || "—"}
           className={set.actualReps.trim() ? "has-actual" : "is-target"}
         />
@@ -644,7 +648,7 @@ function SetRow({
       onApply={(weight) => onChange({ actualWeight: weight, loadType: "weighted" })}
     />
     {evidenceError && <p id={errorId} className="px-3 text-xs text-amber-100" role="status" aria-live="polite">{context}: {set.completed ? "Older result needs review; its original text is preserved. " : "Incomplete draft: "}{evidenceError}</p>}
-    <Dialog open={noteOpen} onOpenChange={setNoteOpen}><DialogContent onCloseAutoFocus={event => { event.preventDefault(); optionsTrigger.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm"><DialogHeader><DialogTitle>{context} note</DialogTitle><DialogDescription className="text-white/50">Only for this set. Included in History and the coach brief.</DialogDescription></DialogHeader><Textarea aria-label={`Note for ${context}`} value={set.notes} onChange={(event) => onChange({ notes: event.target.value })} placeholder="Technique, pain, or what changed…" className="min-h-20 border-white/10 bg-black/20" /><Button type="button" onClick={() => setNoteOpen(false)} className="bg-[var(--lime)] text-[#11140d]">Done</Button></DialogContent></Dialog>
+    <Dialog open={noteOpen} onOpenChange={setNoteOpen}><DialogContent onCloseAutoFocus={event => { event.preventDefault(); optionsTrigger.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm"><DialogHeader><DialogTitle>{context} note</DialogTitle><DialogDescription className="text-white/50">Only for this set. Included in History and the summary for your AI.</DialogDescription></DialogHeader><Textarea aria-label={`Note for ${context}`} value={set.notes} onChange={(event) => onChange({ notes: event.target.value })} placeholder="Technique, pain, or what changed…" className="min-h-20 border-white/10 bg-black/20" /><Button type="button" onClick={() => setNoteOpen(false)} className="bg-[var(--lime)] text-[#11140d]">Done</Button></DialogContent></Dialog>
     </>
   );
 }
@@ -684,6 +688,7 @@ function ExerciseEditor({
   suggestedNames = [],
   catalogSvg,
   catalogSubtitle,
+  timedHold = false,
   iconStyle = "light",
   onPreviewThumb,
 }: {
@@ -723,6 +728,7 @@ function ExerciseEditor({
   suggestedNames?: string[];
   catalogSvg?: string | null;
   catalogSubtitle?: string;
+  timedHold?: boolean;
   iconStyle?: "light" | "dark";
   onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
@@ -785,6 +791,7 @@ function ExerciseEditor({
       .slice(0, 6);
   })();
   const refSet = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0];
+  const timed = isTimedHold(exercise.sets, timedHold);
   const setupRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -833,6 +840,7 @@ function ExerciseEditor({
             onBlur={handleNameBlur}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
+            data-long={exercise.name.length > 30 || undefined}
             className="exercise-name-input h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
           /></div>
           <div className="exercise-control-line">
@@ -881,7 +889,7 @@ function ExerciseEditor({
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
             <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
               <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
@@ -1014,7 +1022,7 @@ function ExerciseEditor({
       <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
         {/* [V152-2: SET-CARD-GRID] */}
-        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span><span>Reps</span><span>Done</span></div>
+        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span><span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
             <SetRow
@@ -1024,6 +1032,7 @@ function ExerciseEditor({
               numberShort={setNumbers[index].short}
               set={set}
               showMixedUnit={hasMixedUnits}
+              timed={timed}
               pr={personalRecords?.get(set.id)}
               barWeightLb={barWeightLb}
               barWeightKg={barWeightKg}
@@ -2662,7 +2671,7 @@ function CardioEditor({
           {activity.skipped && <Button type="button" variant="ghost" size="sm" onClick={() => update({ skipped: false })} className="min-h-11 px-2 text-xs text-amber-200/90 hover:bg-amber-300/10">Restore</Button>}
           {isActivityComplete && <Badge className="activity-complete-badge"><Check /> Complete</Badge>}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${activity.name}`} onClick={() => { if (isActivityComplete) setShowCompleted(false); else setCardOpen(false); }}><ChevronUp /><span className="sr-only">{isActivityComplete ? "Complete · Collapse" : "Collapse"}</span></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${activity.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Collapse other blocks</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => update({ skipped: !activity.skipped, completed: false, completedAsPlanned: false })}>{activity.skipped ? "Restore activity" : "Skip activity"}</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove activity</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${activity.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => update({ skipped: !activity.skipped, completed: false, completedAsPlanned: false })}>{activity.skipped ? "Restore activity" : "Skip activity"}</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove activity</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </div>
       </CardHeader>
       <CardContent className="activity-editor px-4 py-3 sm:px-5">
@@ -3111,8 +3120,11 @@ export function WorkoutEditor({
     const updateOffsets = () => {
       // Measure content offsets, never the CSS variable sizing the header itself.
       // Otherwise the first orientation's pixel height freezes its safe-area sizing.
-      shell.style.setProperty("--measured-header-height", `${Math.ceil(header.getBoundingClientRect().height)}px`);
-      shell.style.setProperty("--live-rest-height", `${Math.ceil(restTimerRef.current?.getBoundingClientRect().height ?? 0)}px`);
+      const headerHeight = Math.ceil(header.getBoundingClientRect().height), restHeight = Math.ceil(restTimerRef.current?.getBoundingClientRect().height ?? 0);
+      shell.style.setProperty("--measured-header-height", `${headerHeight}px`);
+      shell.style.setProperty("--live-rest-height", `${restHeight}px`);
+      // The save warning sits outside this screen and has to clear both bars, however tall larger text makes them.
+      document.documentElement.style.setProperty("--workout-bars-height", `${headerHeight + restHeight}px`);
     };
     const scheduleOffsets = () => {
       if (raf) return;
@@ -3130,6 +3142,7 @@ export function WorkoutEditor({
       if (raf) cancelAnimationFrame(raf);
       observer?.disconnect();
       window.removeEventListener("resize", scheduleOffsets);
+      document.documentElement.style.removeProperty("--workout-bars-height");
     };
   }, [restUntil]);
   const priorWorkouts = useMemo(() => {
@@ -3452,6 +3465,7 @@ export function WorkoutEditor({
                     const match = findCatalogMatch(block.exercise.name, catalog, state.customExercises, state.exerciseAliases);
                     return match ? {
                       catalogSvg: match.svg,
+                      timedHold: match.trackingType === "bodyweight_optional_load_time",
                       catalogSubtitle: `${match.category} · ${trackingShortLabel(match.trackingType)}`,
                       onPreviewThumb: setThumbPreview,
                     } : {};

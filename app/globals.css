@@ -1902,10 +1902,10 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 
 /* v167: the save warning sits below the workout header, so Back and Finish stay reachable. */
 .save-error-banner {
-  top: calc(var(--app-safe-top, 0px) + 88px);
+  top: max(calc(var(--app-safe-top, 0px) + 88px), calc(var(--workout-bars-height, 0px) + 8px));
   max-height: calc(100dvh - var(--app-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 190px);
 }
-.save-error-banner:has(~ div .workout-shell.has-rest-timer) { top: calc(var(--app-safe-top, 0px) + 148px); }
+.save-error-banner:has(~ div .workout-shell.has-rest-timer) { top: max(calc(var(--app-safe-top, 0px) + 148px), calc(var(--workout-bars-height, 0px) + 8px)); }
 
 /* v169: two or more planned workouts share one card */
 .planned-accordion { overflow: hidden; margin: 0; border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; background: rgba(255, 255, 255, .025); padding: 0; list-style: none; }
@@ -2391,6 +2391,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .workout-main .exercise-card [data-slot="card-header"], .workout-main .activity-card [data-slot="card-header"] { border-bottom:0; }
 .workout-main .exercise-card [data-slot="card-header"] { padding:14px 10px 4px 16px; }
 .workout-main .exercise-title-line > .exercise-name-input, .workout-main .activity-title-input { font-size:1.22rem; }
+.workout-main .exercise-title-line > .exercise-name-input[data-long] { letter-spacing:-.048em; }
 .exercise-card .exercise-card-progress { border-radius:999px; padding:4px 11px; background:var(--field-fill); font-size:.86rem; }
 .workout-main .completed-block { border:0; border-radius:20px; background:rgba(var(--theme-accent-rgb),.09); }
 .workout-main .completed-block-copy strong { font-size:1.05rem; }
@@ -2447,3 +2448,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
   .workout-header-actions > button { min-width:40px; padding-inline:4px; }
   .workout-header-actions > button:last-child { padding-inline:12px; font-size:.95rem; }
 }
+
+/* v187: nothing shows through the bars at the top of a workout. */
+.workout-header { background:#10120f; }
+.rest-timer { background:#171a15; }

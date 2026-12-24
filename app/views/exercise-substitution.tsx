@@ -113,7 +113,7 @@ export function ExerciseSubstitution({
 
             <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3 text-sm text-white/85">
               <Checkbox checked={gymBusy} onCheckedChange={(checked) => setGymBusy(checked === true)} className="mt-0.5" />
-              <span>Flag as busy-machine gym swap in Coach brief (keep {exercise.name} in future plans)</span>
+              <span>Tell your AI the machine was busy (keep {exercise.name} in future plans)</span>
             </label>
 
             <Button

@@ -103,7 +103,7 @@ test("v151: Coach Preview exact text has zero horizontal scroll at 390x844", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
-  await page.getByLabel("Optional note for quick brief").fill("VeryLongUnbrokenTokenWithoutSpaces_1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ_1234567890");
+  await page.getByLabel("Anything to add for your AI").fill("VeryLongUnbrokenTokenWithoutSpaces_1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ_1234567890");
   await page.locator(".coach-change > summary").click();
   await page.getByText("Preview exact text", { exact: true }).click();
   const metrics = await page.evaluate(() => {
