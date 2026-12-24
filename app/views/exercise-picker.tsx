@@ -245,6 +245,8 @@ function ExerciseActivityPickerContent({
 
   const openCustomWithQuery = (prefill: string) => {
     setCustomName(prefill);
+    // The form only shows with an empty search.
+    setQuery("");
     setCustomCategory(initialTab === "Activity" ? "Activity" : "Chest");
     setCustomTracking(initialTab === "Activity" ? "time" : "weight_reps");
     setActiveTab("+ Custom");

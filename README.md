@@ -341,13 +341,13 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v166**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v167**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Light / Dark Exercise Icons:** Crisp black-on-light default tile (`#f2f3ee`) with a `Light` / `Dark` toggle in `Settings → Appearance & quick log`.
-- **Cleaner Card Layout & Set Badges:** Moved exercise thumbnails to `48 × 48 px` on the right of the progress / `Last 2 sessions ▸` row so long names fit; simplified set boxes to `W1`, `F1`, `D2`, `DF3` (no `…` or redundant `@` targets) with a compact `Set type` chip bar (`Norm` · `W` · `F` · `D`).
-- **No Keyboard Autofocus & 1-Tap Import Paste:** Opening `Add exercise` / `Add activity` or `Import workout` keeps the iOS keyboard closed until you tap a field, and `Import workout` adds a compact **Paste** button for 1-tap clipboard import.
+- **Numbers keep their meaning:** `92,5` is read as 92.5, and pasted text in another unit (`100 kg` in a lb box) or an ambiguous `1,000` is refused with a message instead of saved wrong.
+- **Honest FITLOG copy:** `12/side`, `8 each leg`, `30 sec` and similar reps now copy and import. Only finished work is copied, and anything left out is named.
+- **Safer saving and recovery:** Retry repeats the action that failed, the save warning no longer covers Back, a log that cannot be opened can be restored from that screen, and erasing twice keeps your good recovery copy.
 
-See the [v166 release notes](docs/releases/V166-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v167 release notes](docs/releases/V167-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 

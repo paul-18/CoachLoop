@@ -11,8 +11,9 @@ test("guided unilateral SET example imports numeric reps and retains per-side in
   assert.equal(workout.exercises[0].sets[0].actualReps, "");
   assert.match(workout.exercises[0].coachNotes, /10 reps per side/);
   assert.equal(workout.exercises[0].sets[0].completed, false);
+  // v167: per-side and timed targets import as written so a copied workout round-trips.
   for (const annotated of ["10 each side", "10/side", "10 sec"]) {
-    assert.throws(() => parseFitlog(text.replace("SET|10|", `SET|${annotated}|`), "lb", {}), /rep target/);
+    assert.equal(parseFitlog(text.replace("SET|10|", `SET|${annotated}|`), "lb", {}).exercises[0].sets[0].plannedReps, annotated);
   }
 });
 

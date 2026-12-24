@@ -16,7 +16,7 @@
       "name": "prose in the reps column is rejected",
       "valid": false,
       "error": "positive whole reps or an increasing range",
-      "text": "[FITLOG:1]\nWORKOUT|Example|2026-10-31\nEXERCISE|Pallof press\nSET|10/side|10 lb total\n[/FITLOG]"
+      "text": "[FITLOG:1]\nWORKOUT|Example|2026-10-31\nEXERCISE|Pallof press\nSET|10 slow reps|10 lb total\n[/FITLOG]"
     },
     {
       "name": "two complete workout blocks are rejected",

@@ -9,6 +9,8 @@ import {
   type Unit,
 } from "./training-types";
 
+import { canonicalExerciseName } from "./exercise-identity";
+
 export const PICKER_CATEGORIES = [
   "Recent",
   "All",
@@ -147,7 +149,9 @@ export function findCatalogMatch(
 ): CatalogExercise | null {
   const norm = normalizeExerciseLookup(name);
   if (!norm) return null;
-  const aliasedTarget = aliases[name] ? normalizeExerciseLookup(aliases[name]) : null;
+  // Same resolver as history and PRs: ignores case and never reads inherited keys such as "constructor".
+  const canonical = normalizeExerciseLookup(canonicalExerciseName(name, aliases));
+  const aliasedTarget = canonical !== norm ? canonical : null;
 
   for (const custom of customExercises) {
     if (custom.deletedAt) continue;

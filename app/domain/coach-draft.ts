@@ -196,7 +196,7 @@ export function resolveCoachOptionsFromDraft(
     equipment: overrides.equipment !== undefined ? overrides.equipment : (draft.equipment !== undefined ? draft.equipment : (saved.equipment ?? "")),
     timeAvailable: overrides.timeAvailable !== undefined ? overrides.timeAvailable : (draft.timeAvailable !== undefined ? draft.timeAvailable : (saved.timeAvailable ?? "")),
     request: overrides.request !== undefined ? overrides.request : draft.request,
-    emphasis: overrides.emphasis !== undefined ? overrides.emphasis : draft.emphasis.trim(),
+    emphasis: overrides.emphasis !== undefined ? overrides.emphasis : draft.emphasis,
     planKind,
     planCount: overrides.planCount ?? draft.planCount,
     planSchedule: overrides.planSchedule !== undefined ? overrides.planSchedule : draft.planSchedule,

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
@@ -25,7 +26,7 @@ test("theme names are short without changing saved identifiers",()=>{
 import { SaveErrorBanner } from "../app/views/save-error-banner";
 test("fixed save-failure warning clears top and landscape side safe areas without losing retry",()=>{
  let retries=0;const tree=SaveErrorBanner({onRetry:()=>retries++});
- assert.equal(tree.props.role,"alert");assert.equal(tree.props.style.top,"calc(var(--app-safe-top, 0px) + 8px)");
+ assert.equal(tree.props.role,"alert");assert.match(tree.props.className,/save-error-banner/);assert.match(readFileSync("app/globals.css","utf8"),/\.save-error-banner \{\s*top: calc\(var\(--app-safe-top, 0px\) \+ 88px\)/);
  assert.match(tree.props.style.left,/safe-area-inset-left/);assert.match(tree.props.style.right,/safe-area-inset-right/);
  const retry=tree.props.children[1];retry.props.onClick();assert.equal(retries,1);
  const html=renderToStaticMarkup(tree);assert.match(html,/Latest changes are not saved/);assert.match(html,/Retry save/);assert.doesNotMatch(html,/top-2/);

@@ -60,6 +60,10 @@ export function useTrainingPersistence() {
   const localSaveStatusRef = useRef(localSaveStatus);
   localSaveStatusRef.current = localSaveStatus;
   const dirtyRef = useRef(false);
+  /** A confirmed action whose write failed, with the log it was meant for. */
+  const failedActionRef = useRef<{ update: (current: TrainingState) => TrainingState; base: ValidatedState } | null>(null);
+  const [failedAction, setFailedAction] = useState(false);
+  const clearFailedAction = useCallback(() => { failedActionRef.current = null; setFailedAction(false); }, []);
   const [localSaveRetry, setLocalSaveRetry] = useState(0);
   const demoRef = useRef<ValidatedState | null>(null);
   const [demoState, setDemoState] = useState<ValidatedState | null>(null);
@@ -99,9 +103,11 @@ export function useTrainingPersistence() {
     }
     latestStateRef.current = checked;
     dirtyRef.current = true;
+    // The athlete moved on; replaying the older action could undo this edit.
+    clearFailedAction();
     setLocalSaveStatus("saving");
     setReactState(checked);
-  }, []);
+  }, [clearFailedAction]);
   const applyProjectedUpdate = useCallback((update: SetStateAction<TrainingState>) => {
     if (demoRef.current) {
       try { rememberDemo(projectDemoUpdate(latestStateRef.current, demoRef.current, update).demo!); }
@@ -242,6 +248,7 @@ export function useTrainingPersistence() {
         expectedRevisionRef.current = revision;
       }
       logEpochRef.current += 1;
+      clearFailedAction();
       toast.dismiss?.();
       try {
         clearDeviceSessionStorage(localStorage, { includeRest: true });
@@ -280,11 +287,15 @@ export function useTrainingPersistence() {
     }
     if (operation.current) throw new Error("A save or recovery operation is already running");
     operation.current = true; setCommitting(true); setLocalSaveStatus("saving");
+    let writing = false;
+    clearFailedAction();
     try {
       const next = validatedState(typeof update === "function" ? update(latestStateRef.current) : update);
+      writing = true;
       await saveValidatedState(next, expectedRevisionRef.current, (nextRev) => {
         expectedRevisionRef.current = nextRev;
       });
+      writing = false;
       const queued = pendingUpdatesRef.current.splice(0);
       let resolved = next;
       if (queued.length > 0) {
@@ -336,11 +347,31 @@ export function useTrainingPersistence() {
             : "Save failed and queued edits could not be applied; your saved log was kept",
         );
       }
+      // Edits queued behind a failed action mean the log moved on, so only a clean failure can be replayed.
+      if (writing && queued.length === 0 && typeof update === "function") {
+        failedActionRef.current = { update, base: latestStateRef.current };
+        setFailedAction(true);
+      }
       setLocalSaveError(error instanceof Error ? error.message : null);
       setLocalSaveStatus("error");
       throw error;
     }
     finally { operation.current = false; setCommitting(false); }
+  };
+  /** Retry repeats the failed action itself. Saving the unchanged log would only hide that it was lost. */
+  const retrySave = async (): Promise<boolean> => {
+    const failed = failedActionRef.current;
+    if (!failed || demoRef.current) { setLocalSaveRetry((value) => value + 1); return false; }
+    if (failed.base !== latestStateRef.current) {
+      clearFailedAction();
+      toast.info("Your log changed since then. Repeat the action if you still want it.");
+      setLocalSaveRetry((value) => value + 1);
+      return false;
+    }
+    try { await commitState(failed.update); }
+    catch { return false; /* commitState keeps the banner and the action for another try. */ }
+    toast.success("Your last action is now saved");
+    return true;
   };
   const restoreBackup = async (backup: TrainingState, recover = false, mode: RestoreMode = "merge", reviewed?: ReviewedRestore) => {
     if (demoRef.current) throw new Error("Exit demo before restoring a backup");
@@ -360,6 +391,7 @@ export function useTrainingPersistence() {
       await saveValidatedState(next, expectedRevisionRef.current, (nextRev) => {
         expectedRevisionRef.current = nextRev;
       });
+      clearFailedAction();
       if (mode === "replace") {
         logEpochRef.current += 1;
         toast.dismiss?.();
@@ -397,7 +429,8 @@ export function useTrainingPersistence() {
     state, setState: applyProjectedUpdate, busy, committing, commitState, flushLatest, displayedState: demoState ?? state, applyProjectedUpdate,
     demoActive: demoState !== null, enterDemo, exitDemo, liveStateRef,
     resolveConflict, restoreBackup, saveRecoveryCopy,
-    loadError, ready, syncFailure: null, localSaveStatus, localSaveError, setLocalSaveRetry,
+    loadError, ready, syncFailure: null, localSaveStatus, localSaveError, setLocalSaveRetry, retrySave,
+    failedAction: failedAction && demoState === null, dismissFailedAction: clearFailedAction,
     syncStatus: "synced" as const, lastSyncedAt: null, resetMismatch: false,
     latestStateRef, logEpochRef, retrySync: () => undefined, resetAll, openResetLog: async () => undefined,
   };

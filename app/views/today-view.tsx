@@ -27,7 +27,8 @@ import { COACH_BRIEF_SECTION_ITEMS, resolveCoachOptionsFromDraft, type CoachDraf
 import { buildCoachPrompt } from "../interchange/coach-export";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
-import { canSerializeFitlogV3, exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix, workoutToFitlogV3 } from "../interchange/fitlog";
+import { canSerializeFitlogV3, exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { copyWorkoutFitlog } from "./copy-fitlog";
 
 import { validMeasurementDate } from "../domain/training-workflow";
 
@@ -1197,7 +1198,7 @@ function SavedPlanPreview({ workout, active, onClose, onStart, onReschedule, onS
         <Button disabled={active} className="bg-[var(--lime)] font-black text-[#11140d]" onClick={() => { if (workout) { onClose(); onStart(workout.id); } }}><Play /> Start workout</Button>
       )}
       <div className="plan-preview-secondary-row">
-        {workout && canSerializeFitlogV3(workout) && <Button variant="outline" aria-label="Copy FITLOG" onClick={async () => { if (await copyText(workoutToFitlogV3(workout))) toast.success("FITLOG copied"); else toast.error("Could not copy FITLOG."); }}><Copy className="size-4" /> Copy</Button>}
+        {workout && canSerializeFitlogV3(workout) && <Button variant="outline" aria-label="Copy FITLOG" onClick={() => void copyWorkoutFitlog(workout)}><Copy className="size-4" /> Copy</Button>}
         {workout && !workout.isTemplate && onSaveTemplate && <Button variant="outline" aria-label="Save as template" onClick={() => setConfirmTemplateOpen(true)}><Save className="size-4" /> Template</Button>}
         {workout && workout.isTemplate && onQueueTemplate && <Button variant="outline" aria-label="Queue for Today" onClick={() => { onClose(); onQueueTemplate(workout.id); }}><Plus className="size-4" /> Today</Button>}
         {workout && !workout.isTemplate && onDeletePlan && <Button variant="outline" aria-label="Delete" className="border-white/10 text-[var(--destructive-text)] hover:bg-destructive/10 hover:text-[var(--destructive-text)]" onClick={() => { onClose(); onDeletePlan(workout); }}><Trash2 className="size-4" /> Delete</Button>}

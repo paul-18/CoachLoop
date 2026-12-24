@@ -187,6 +187,7 @@ export function QuickActivityReview({
               <DecimalInput
                 min={0}
                 max={1440}
+                entryUnit="min"
                 value={activity.actualDurationMin}
                 placeholder={activity.plannedDurationMin !== null ? String(activity.plannedDurationMin) : "30"}
                 onValueChange={(actualDurationMin) => patchActivity({ actualDurationMin })}
@@ -200,6 +201,7 @@ export function QuickActivityReview({
                 <DecimalInput
                   min={0}
                   max={usesMetres ? 200000 : 500}
+                  entryUnit={usesMetres ? "m" : "km"}
                   value={distanceValue}
                   placeholder={activity.plannedDistanceKm !== null ? String(usesMetres ? Math.round(activity.plannedDistanceKm * 1000) : activity.plannedDistanceKm) : "0"}
                   onValueChange={(val) => patchActivity({
@@ -216,6 +218,7 @@ export function QuickActivityReview({
                 <DecimalInput
                   min={0}
                   max={500}
+                  entryUnit={activity.ruckLoadUnit}
                   value={activity.ruckLoad}
                   placeholder="35"
                   onValueChange={(ruckLoad) => patchActivity({ ruckLoad })}

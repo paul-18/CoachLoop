@@ -1,3 +1,4 @@
+import { isRecordedRepResult } from "./rep-target";
 import type { ActivityEffort, CardioEntry, ExerciseBlock, TrainingSet, WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
 import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
@@ -117,8 +118,8 @@ export const parseExactReps = (value: string) => {
 /** Validation for actual evidence, not editable prescription ranges. Legacy
  * records remain readable; an invalid new edit becomes an incomplete draft. */
 export function setEvidenceError(set: TrainingSet): string | null {
-  if (!/^[1-9]\d*$/.test(set.actualReps.trim())) return "Enter actual reps as a positive whole number";
-  if (Number(set.actualReps) > 5000) return "Actual reps must not exceed 5,000";
+  if (!isRecordedRepResult(set.actualReps)) return "Enter actual reps as a positive whole number";
+  if (Number.parseInt(set.actualReps, 10) > 5000) return "Actual reps must not exceed 5,000";
   if (set.actualWeight !== null && (set.actualWeight < 0 || set.actualWeight > 5000 || Number.isNaN(set.actualWeight))) return "Actual load must be between 0 and 5,000";
   if (set.rpe.trim() && set.rir.trim()) return "Use either RPE or RIR, not both";
   const effort = (text: string, min: number, max: number) => !text.trim() || (/^\d+(?:\.\d+)?$/.test(text.trim()) && Number(text) >= min && Number(text) <= max);
@@ -222,11 +223,11 @@ export const performedWeight = (set: TrainingSet) =>
 // reps/load when the user checks the set, including when they only edited RPE.
 export const completedSetValues = (set: TrainingSet) => {
   const enteredReps = set.actualReps.trim();
-  if (enteredReps && !/^[1-9]\d*$/.test(enteredReps)) throw new Error("Enter the reps you performed as a positive whole number");
-  if (/^\d+(?:\.\d+)?\s*[-–]\s*\d+(?:\.\d+)?$/.test(set.plannedReps.trim()) && !/^[1-9]\d*$/.test(enteredReps)) {
+  if (enteredReps && !isRecordedRepResult(enteredReps)) throw new Error("Enter the reps you performed as a positive whole number");
+  if (/^\d+(?:\.\d+)?\s*[-–]\s*\d+(?:\.\d+)?/.test(set.plannedReps.trim()) && !enteredReps) {
     throw new Error(`Enter the reps you performed for the ${set.plannedReps} rep target.`);
   }
-  if (!enteredReps && !/^[1-9]\d*$/.test(set.plannedReps.trim())) throw new Error("Enter the reps you performed for this target");
+  if (!enteredReps && !isRecordedRepResult(set.plannedReps)) throw new Error("Enter the reps you performed for this target");
   const actualReps = enteredReps ? set.actualReps : set.plannedReps;
   const error = setEvidenceError({ ...set, actualReps });
   if (error) throw new Error(error);

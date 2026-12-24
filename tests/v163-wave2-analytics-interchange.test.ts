@@ -109,7 +109,7 @@ test("Wave 2 (F4, BUG-09, BUG-FITLOG-01/03, BUG-CSV-01): FITLOG linear scan, [FI
     ruckLoadUnit: "lb" as const,
     efforts: [{ id: "e1", plannedDistanceM: 400, actualDistanceM: 400, plannedDurationSec: null, actualDurationSec: null, plannedLoad: 45, actualLoad: 45, completed: true }],
   };
-  const mob = { ...makeCardio("mobility", "Mob"), mobilityMoves: [{ id: "m1", name: "Cat-Cow", prescription: "" }] };
+  const mob = { ...makeCardio("mobility", "Mob"), completed: true, mobilityMoves: [{ id: "m1", name: "Cat-Cow", prescription: "" }] };
   const segs = Array.from({ length: 51 }, (_, i) => ({ id: `s-${i}`, kind: "run" as const, plannedDurationSec: 30, actualDurationSec: 30, status: "completed" as const, groupId: "g1", iteration: i + 1 }));
   const longRun = { ...makeCardio("run", "51x30s"), segments: segs };
   const ex = { ...makeExercise("lb", 120, "Squat"), sets: [makeSet("lb", { actualWeight: 205, actualReps: "5", completed: true, loadType: "weighted" }), makeSet("lb", { actualWeight: 205, actualReps: "5", skipped: true, loadType: "weighted" })] };

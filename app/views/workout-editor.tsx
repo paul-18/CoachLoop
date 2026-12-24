@@ -591,7 +591,7 @@ function SetRow({
       </DropdownMenu>
       <label className="set-input">
         <span>Weight{showMixedUnit && set.loadType !== "bodyweight" ? ` (${set.unit})` : ""}{set.completed && set.completedAsPlanned ? " · Suggested" : ""}</span>
-        <DecimalInput
+        <DecimalInput entryUnit={set.unit}
           min={0}
           max={5000}
           aria-label={`${context}, actual weight in ${set.unit === "lb" ? "pounds" : "kilograms"}${set.weightMode === "per_hand" ? " per hand" : set.weightMode === "added" ? " added" : " total"}${set.loadType === "bodyweight" ? ", bodyweight only" : ""}`}
@@ -846,7 +846,7 @@ function ExerciseEditor({
             </div>
             <div className="col-span-2 flex items-center gap-1.5">
               <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.max(0, cur.restSec - 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
-              <DecimalInput
+              <DecimalInput entryUnit="s"
                 min={0}
                 max={3600}
                 aria-label="Custom rest seconds"
@@ -1410,7 +1410,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     <div className="stepper-plan-fields">
       <label className="field-label">Kind<NativeSelect aria-label={`${word} ${index + 1} kind`} value={segment.kind} onChange={event => updateOne(segment.id, { kind: event.target.value as ActivitySegment["kind"] })}><NativeSelectOption value="run">Run</NativeSelectOption><NativeSelectOption value="walk">Walk</NativeSelectOption><NativeSelectOption value="rest">Rest</NativeSelectOption><NativeSelectOption value="other">Other</NativeSelectOption></NativeSelect></label>
       <label className="field-label">Plan m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} plan time`} valueSec={segment.plannedDurationSec} onCommit={(sec) => updateOne(segment.id, { plannedDurationSec: sec })} /></label>
-      {segment.kind !== "rest" && <label className="field-label">Plan m<DecimalInput min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>}
+      {segment.kind !== "rest" && <label className="field-label">Plan m<DecimalInput entryUnit="m" min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>}
       <label className="field-label">Label · optional<Input aria-label={`${word} ${index + 1} label`} value={segment.label ?? ""} placeholder="Tempo, Freestyle…" onChange={event => {
         const value = event.target.value;
         const error = segmentLabelError(value);
@@ -1435,7 +1435,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           ...(isCompleted ? { status: "modified" as const } : {}),
         });
       }} /></label>
-      {segment.kind !== "rest" && <label className="field-label">Actual m<DecimalInput min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, {
+      {segment.kind !== "rest" && <label className="field-label">Actual m<DecimalInput entryUnit="m" min={0} max={1000000} value={segment.actualDistanceM ?? null} onValueChange={actualDistanceM => updateOne(segment.id, {
         actualDistanceM,
         ...(isCompleted ? { status: actualDistanceM == null && segment.actualDurationSec == null ? ("completed" as const) : ("modified" as const) } : {}),
       })} /></label>}
@@ -1959,7 +1959,7 @@ function ActivityStepper({
           {segment.kind !== "rest" && (
             <label className="field-label">
               Plan (m)
-              <DecimalInput
+              <DecimalInput entryUnit="m"
                 aria-label={`Interval ${index + 1} plan metres`}
                 min={0}
                 max={1000000}
@@ -2018,7 +2018,7 @@ function ActivityStepper({
           {segment.kind !== "rest" && (
             <label className="field-label">
               Actual (m)
-              <DecimalInput
+              <DecimalInput entryUnit="m"
                 aria-label={`Interval ${index + 1} actual metres`}
                 min={0}
                 max={1000000}
@@ -2275,7 +2275,7 @@ function ActivityStepper({
                             </div>
                             {slot.kind !== "rest" && (
                               <div className="w-24">
-                                <DecimalInput
+                                <DecimalInput entryUnit="m"
                                   aria-label={`Group step ${slotIdx + 1} distance metres`}
                                   min={0}
                                   max={1000000}
@@ -2622,14 +2622,14 @@ function CardioEditor({
         )}
         <div className="activity-basics-row">
         {style !== "efforts" && <div className="activity-basics">
-          <label className="field-label">Minutes<DecimalInput min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 h-9 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
-          {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
+          <label className="field-label">Minutes<DecimalInput entryUnit="min" min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 h-9 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
+          {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput entryUnit={distanceUnit} min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
           {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
           {activity.activityType === "ruck" && style === "single" && (
             <label className="field-label">
               Pack load
               <div className="mt-1 flex items-center gap-1.5">
-                <DecimalInput min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="h-9 flex-1 border-white/8 bg-black/20" />
+                <DecimalInput entryUnit={activity.ruckLoadUnit} min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="h-9 flex-1 border-white/8 bg-black/20" />
                 <button
                   type="button"
                   aria-label="Toggle ruck pack unit"
@@ -2656,12 +2656,12 @@ function CardioEditor({
               const to = event.target.value as Unit;
               const convert = (value: number | null) => value === null ? null : roundConvertedWeight(value, from, to);
               update({ effortLoadUnit: to, efforts: (activityRef.current.efforts ?? []).map((item) => ({ ...item, plannedLoad: convert(item.plannedLoad), actualLoad: convert(item.actualLoad) })) });
-            }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => { if (effortRestSec !== null) update({ effortRestSec }); }} /></label></>}
+            }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} entryUnit="s" value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => { if (effortRestSec !== null) update({ effortRestSec }); }} /></label></>}
             {style === "single" && <label className="field-label">Intensity<Input value={activity.intensity} onChange={(event) => update({ intensity: event.target.value }, true)} placeholder="e.g. Easy" className="mt-1 border-white/8 bg-black/20" /></label>}
             {showPerformanceDetails && <>
               {activity.activityType !== "bike" && <label className="field-label">Pace<Input value={activity.pace} onChange={(event) => update({ pace: event.target.value }, true)} placeholder={activity.activityType === "swim" ? "e.g. 2:00/100 m" : activity.activityType === "row" ? "e.g. 2:00/500 m" : "e.g. 5:30/km"} className="mt-1 border-white/8 bg-black/20" /></label>}
               <label className="field-label">Average HR<DecimalInput min={0} max={300} value={activity.averageHr} onValueChange={(averageHr) => update({ averageHr }, true)} placeholder="bpm" className="mt-1 border-white/8 bg-black/20" /></label>
-              {["run", "ruck", "hike", "walk", "bike"].includes(activity.activityType) && <label className="field-label">Total ascent (m)<DecimalInput min={0} max={10000} value={activity.elevationM} onValueChange={(elevationM) => update({ elevationM }, true)} placeholder="Elevation gained" className="mt-1 border-white/8 bg-black/20" /></label>}
+              {["run", "ruck", "hike", "walk", "bike"].includes(activity.activityType) && <label className="field-label">Total ascent (m)<DecimalInput entryUnit="m" min={0} max={10000} value={activity.elevationM} onValueChange={(elevationM) => update({ elevationM }, true)} placeholder="Elevation gained" className="mt-1 border-white/8 bg-black/20" /></label>}
             </>}
             {activity.activityType !== "mobility" && <label className="field-label col-span-2">Plan / intervals<Textarea value={activity.intervals} onChange={(event) => update({ intervals: event.target.value })} placeholder="4 × (3 min run / 1 min walk) or optional instructions…" className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
           </div>
@@ -2749,15 +2749,15 @@ function CardioEditor({
                 <Button type="button" variant="ghost" className="activity-effort-edit" onClick={() => setExpandedEffortId(value => value === effort.id ? null : effort.id)} aria-expanded={expandedEffortId === effort.id}><Pencil /><span className="sr-only">Did different</span></Button>
               </div>
               {expandedEffortId === effort.id && <div className="activity-effort-actuals">
-                <label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.actualDistanceM} onValueChange={(actualDistanceM) => changeEffort({ actualDistanceM })} placeholder={effort.plannedDistanceM?.toString() ?? "—"} /></label>
-                <label className="field-label">Load <span className="text-white/60">{activity.effortLoadUnit ?? "lb"}</span><DecimalInput min={0} max={5000} value={effort.actualLoad} onValueChange={(actualLoad) => changeEffort({ actualLoad })} placeholder={effort.plannedLoad?.toString() ?? "—"} /></label>
-                <label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.actualDurationSec} onValueChange={(actualDurationSec) => changeEffort({ actualDurationSec })} placeholder={effort.plannedDurationSec?.toString() ?? "—"} /></label>
+                <label className="field-label">Metres<DecimalInput entryUnit="m" min={0} max={1000000} value={effort.actualDistanceM} onValueChange={(actualDistanceM) => changeEffort({ actualDistanceM })} placeholder={effort.plannedDistanceM?.toString() ?? "—"} /></label>
+                <label className="field-label">Load <span className="text-white/60">{activity.effortLoadUnit ?? "lb"}</span><DecimalInput entryUnit={activity.effortLoadUnit ?? "lb"} min={0} max={5000} value={effort.actualLoad} onValueChange={(actualLoad) => changeEffort({ actualLoad })} placeholder={effort.plannedLoad?.toString() ?? "—"} /></label>
+                <label className="field-label">Seconds<DecimalInput entryUnit="s" min={0} max={86400} value={effort.actualDurationSec} onValueChange={(actualDurationSec) => changeEffort({ actualDurationSec })} placeholder={effort.plannedDurationSec?.toString() ?? "—"} /></label>
                 <span className="text-xs text-white/50">Enter what differed, then tap ✓.</span>
               </div>}
             </div>;
           })}
           <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => { const currentEfforts = activityRef.current.efforts ?? []; const nextEfforts = [...currentEfforts, makeActivityEffort()]; update({ efforts: nextEfforts, completed: false, completedAsPlanned: false }, true); }}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); if (removedEffort) { const toastId = toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } }); } else { toast(`Effort ${index + 1} removed`); } }}><X /></Button></div>)}</div></details>}
+          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput entryUnit="m" min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput entryUnit={activity.effortLoadUnit ?? "lb"} min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput entryUnit="s" min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); if (removedEffort) { const toastId = toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } }); } else { toast(`Effort ${index + 1} removed`); } }}><X /></Button></div>)}</div></details>}
         </div>}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {activity.activityType === "circuit" && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">

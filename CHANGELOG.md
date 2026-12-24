@@ -1,5 +1,12 @@
 # Changelog
 
+## v167 — release
+
+- **Numbers keep their meaning:** `92,5` is read as 92.5, and pasted text in another unit (`100 kg` in a lb box) or an ambiguous `1,000` is refused with a message instead of saved wrong.
+- **Honest FITLOG copy:** `12/side`, `8 each leg`, `30 sec` and similar reps now copy and import. Only finished work is copied, and anything left out is named.
+- **Safer saving and recovery:** Retry repeats the action that failed, the save warning no longer covers Back, a log that cannot be opened can be restored from that screen, and erasing twice keeps your good recovery copy.
+- **Merge and custom-exercise fixes:** Deleted weigh-ins cannot displace valid ones, far-future timestamps lose to real edits, **Create as Custom** works from search, and names such as `constructor` no longer crash the app.
+
 ## v166 — release
 
 - **Light / Dark Exercise Icon Style:** Defaulted exercise SVGs to crisp black lines on a soft light tile (`#f2f3ee`), with a `Settings → Appearance & quick log → Exercise icons` toggle (`Light` / `Dark`) persisted in IndexedDB and JSON backups.

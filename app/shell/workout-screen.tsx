@@ -2,23 +2,30 @@ import { lazy, Suspense, useState } from "react";
 import { SaveErrorBanner } from "../views/save-error-banner";
 import { isSimpleQuickActivityWorkout, QuickActivityReview } from "../views/quick-activity-review";
 import { ViewErrorBoundary } from "./view-error-boundary";
+import { exportCurrentLog } from "./export-current-log";
 import type { ShellModel } from "./use-shell-model";
 
 const HyroxWorkout = lazy(() => import("../views/hyrox-ui").then((m) => ({ default: m.HyroxWorkout })));
 const WorkoutEditor = lazy(() => import("../views/workout-editor").then((m) => ({ default: m.WorkoutEditor })));
 
 export function WorkoutScreen({ model }: { model: ShellModel }) {
-  const { displayedState, localSaveStatus, localSaveError, setLocalSaveRetry, committing, demoActive } = model.persistence;
+  const { displayedState, localSaveStatus, localSaveError, retrySave, failedAction, dismissFailedAction, latestStateRef, committing, demoActive } = model.persistence;
   const { displayedWorkout, editingWorkoutId, quickLogActivityId, putWorkout, finishEditor, discardWorkout, leaveEditor } = model.workouts;
   const { isOffline } = model.offline;
   const [fullEditorWorkoutId, setFullEditorWorkoutId] = useState<string | null>(null);
 
   if (!displayedWorkout) return null;
+  const retry = async () => {
+    const openId = displayedWorkout.id;
+    if (!await retrySave() || editingWorkoutId) return;
+    // A retried Finish or Discard leaves nothing to edit; bring the tabs back.
+    if (!latestStateRef.current.workouts.some((item) => item.id === openId && item.status === "active")) model.workouts.closeEditor({ skipHistoryRestore: true });
+  };
   const forceFullEditor = fullEditorWorkoutId === displayedWorkout.id;
   const showQuickReview = !editingWorkoutId && !forceFullEditor && isSimpleQuickActivityWorkout(displayedWorkout, quickLogActivityId);
 
   return <>
-    {localSaveStatus === "error" && <SaveErrorBanner message={localSaveError} onRetry={() => setLocalSaveRetry(value => value + 1)} />}
+    {(localSaveStatus === "error" || failedAction) && <SaveErrorBanner message={localSaveError} actionFailed={failedAction} onRetry={() => void retry()} onExport={() => exportCurrentLog(latestStateRef.current)} onDismiss={dismissFailedAction} />}
     <div inert={committing} aria-busy={committing}>
     <ViewErrorBoundary onReload={model.restart} label="This workout" resetKey={displayedWorkout.id}>
       {showQuickReview ? (

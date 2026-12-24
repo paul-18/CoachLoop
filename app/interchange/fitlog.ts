@@ -1,7 +1,7 @@
-import { validRepTarget } from "../domain/rep-target";
+import { parseRepTarget, validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
+import { hasCompletedActivityWork, performedDistance, performedDuration, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -13,6 +13,7 @@ import {
   type CardioEntry,
   type ActivitySegment,
   type ExerciseBlock,
+  type TrainingSet,
   type Unit,
   type WorkoutSession,
 } from "../domain/training-types";
@@ -539,7 +540,7 @@ export const suggestFitlogFix = (message: string): string | null => {
   if (/MODE must be summary or segments/i.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
   if (/RPE.*from 1 to 10/i.test(message)) return "Set RPE or target RPE to a number from 1 to 10 (e.g. RPE|8).";
   if (/pipe-separated|pipe characters/i.test(message)) return "Remove the | inside a name or note — use a comma instead, and keep one command per line.";
-  if (/SET:.*rep target/i.test(message)) return "Reps take only a positive whole number or range (6 or 6-8); put per-side instructions in NOTES (e.g. 10 each side) and use 40 lb each for per-hand weight.";
+  if (/SET:.*rep target/i.test(message)) return "Reps take a whole number, a range (6-8), a per-side target (10 each side) or a time (30 sec). Put other instructions in NOTES and use 40 lb each for per-hand weight.";
   return null;
 };
 
@@ -642,10 +643,9 @@ const parseFitlogV1 = (
           throw new Error("A SET line appeared before an EXERCISE line.");
         }
         const reps = parts[0] || "";
-        if (!validRepTarget(reps)) throw new Error("SET: enter a rep target with positive whole reps or an increasing range, such as 6 or 6-8.");
-        const repRange = /^(\d+)\s*-\s*(\d+)$/.exec(reps);
-        if (repRange && (Number(repRange[1]) < 1 || Number(repRange[2]) < Number(repRange[1]))) throw new Error("SET: use an increasing positive rep range, such as 6-8.");
-        const highRep = repRange ? Number(repRange[2]) : Number(reps);
+        const repTarget = parseRepTarget(reps);
+        if (!repTarget) throw new Error("SET: enter a rep target with positive whole reps or an increasing range, such as 6 or 6-8. Per-side and timed targets such as 12/side or 30 sec also work.");
+        const highRep = repTarget.high;
         if (highRep > 5000) throw new Error("SET: reps must not exceed 5000.");
         if (currentExercise.sets.length >= 100) throw new Error("EXERCISE: maximum supported sets is 100.");
         if (parts.length > 4 || (parts[3] && !/^warm[\s_-]*up$/i.test(parts[3]))) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP. Put instructions on a NOTES line.");
@@ -1032,7 +1032,12 @@ function parseFitlogV3(source: string, defaultUnit: Unit, aliases: Record<string
   return parseFitlogSegmented(source, defaultUnit, aliases, 3);
 }
 
-const cleanFitlogText = (value: string) => value.replace(/\|/g, ",").replace(/\r?\n+/g, " ").trim();
+const cleanFitlogText = (value: string) => value
+  .replace(/\|/g, ",")
+  .replace(/\r?\n+/g, " ")
+  // A tag inside a note would end or restart the block on re-import.
+  .replace(/\[(\/?FITLOG(?::[^\]]*)?)\]/gi, "($1)")
+  .trim();
 
 const formatFitlogSegmentDuration = (seconds: number | null) => {
   if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "";
@@ -1056,25 +1061,71 @@ const formatFitlogSegmentLine = (segment: ActivitySegment, preferActuals = false
   return `SEGMENT|${segment.kind}|${durText}|${distText}|${labelText}`;
 };
 
+const fitlogReps = (set: TrainingSet, preferActuals: boolean) => {
+  const planned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
+  const actual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
+  // A recorded result that FITLOG cannot hold must not be replaced by the plan.
+  if (preferActuals && actual) return validRepTarget(actual) ? actual : "";
+  return [planned, actual].find(validRepTarget) ?? "";
+};
+
+/** A completed workout copies only what was done; a plan copies everything not skipped. */
+const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
+  if (!hasCompletedActivityWork(activity)) return null;
+  const segments = activity.segments?.filter((segment) => segment.status === "completed" || segment.status === "modified");
+  const efforts = activity.efforts?.filter((effort) => effort.completed);
+  const partial = (segments?.length ?? 0) < (activity.segments?.length ?? 0)
+    || (efforts?.length ?? 0) < (activity.efforts?.length ?? 0)
+    || !activity.completed;
+  return {
+    ...activity,
+    ...(segments ? { segments } : {}),
+    ...(efforts ? { efforts } : {}),
+    actualDurationMin: performedDuration(activity) ?? (partial ? null : activity.plannedDurationMin),
+    actualDistanceKm: performedDistance(activity) ?? (partial ? null : activity.plannedDistanceKm),
+    ...(partial ? { plannedDurationMin: null, plannedDistanceKm: null } : {}),
+  };
+};
+
+/** Everything the copied block cannot carry, in words the athlete can act on. */
+export function fitlogOmissions(workout: WorkoutSession): string[] {
+  if (workout.status !== "completed" && workout.status !== "planned" && workout.status !== "active") return [];
+  const preferActuals = workout.status === "completed";
+  const swapped = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
+  const omitted: string[] = [];
+  for (const exercise of workout.exercises) {
+    if (swapped.has(exercise.id)) continue;
+    exercise.sets.forEach((set, index) => {
+      if (preferActuals && (set.skipped || !set.completed)) {
+        omitted.push(`${exercise.name}, set ${index + 1} (not done)`);
+      } else if (!fitlogReps(set, preferActuals)) {
+        const text = (set.actualReps.trim() || set.plannedReps.trim());
+        omitted.push(`${exercise.name}, set ${index + 1} (${text ? `reps “${text}”` : "no reps"})`);
+      }
+    });
+  }
+  if (preferActuals) for (const activity of workout.cardio) {
+    const done = performedForFitlog(activity);
+    const dropped = done
+      ? (activity.segments?.length ?? 0) - (done.segments?.length ?? 0) + (activity.efforts?.length ?? 0) - (done.efforts?.length ?? 0)
+      : 0;
+    if (!done) omitted.push(`${activity.name} (not done)`);
+    else if (dropped > 0) omitted.push(`${activity.name}, ${dropped} unfinished ${dropped === 1 ? "part" : "parts"}`);
+  }
+  return omitted;
+}
+
 export function canSerializeFitlogV3(workout: WorkoutSession): boolean {
   if (workout.hyrox) return false;
   const preferActuals = workout.status === "completed";
-  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Set<string>();
+  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
   const validExercises = workout.exercises.filter((exercise) => {
     if (swappedOriginals.has(exercise.id)) return false;
-    const validSets = exercise.sets.filter((set) => {
-      if (preferActuals && set.skipped) return false;
-      const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
-      const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
-      const reps = preferActuals
-        ? (validRepTarget(rawActual) ? rawActual : validRepTarget(rawPlanned) ? rawPlanned : "")
-        : (validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "");
-      return Boolean(reps);
-    });
+    const validSets = exercise.sets.filter((set) => !(preferActuals && (set.skipped || !set.completed)) && Boolean(fitlogReps(set, preferActuals)));
     return validSets.length > 0 && validSets.length <= 100;
   });
   const validActivities = workout.cardio.filter((activity) => {
-    if (preferActuals && activity.skipped) return false;
+    if (preferActuals && !hasCompletedActivityWork(activity)) return false;
     if ((activity.efforts?.length ?? 0) > 100) return false;
     if ((activity.segments?.length ?? 0) > 100) return false;
     if (activity.segments?.some((seg) => (seg.actualDurationSec ?? seg.plannedDurationSec ?? 0) > 86_400)) return false;
@@ -1091,7 +1142,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   if (workout.coachNotes?.trim()) lines.push(`NOTES|${cleanFitlogText(workout.coachNotes)}`);
 
   const preferActuals = workout.status === "completed";
-  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Set<string>();
+  const swappedOriginals = preferActuals ? swappedOriginalExerciseMap(workout) : new Map<string, string>();
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
@@ -1103,12 +1154,8 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if (!exercise || exercise.sets.length === 0 || swappedOriginals.has(exercise.id)) continue;
       const setLines: string[] = [];
       for (const set of exercise.sets) {
-        if (preferActuals && set.skipped) continue;
-        const rawPlanned = set.plannedReps.replace(/[\u2013\u2014]/g, "-").trim();
-        const rawActual = set.actualReps.replace(/[\u2013\u2014]/g, "-").trim();
-        const reps = preferActuals
-          ? (validRepTarget(rawActual) ? rawActual : validRepTarget(rawPlanned) ? rawPlanned : "")
-          : (validRepTarget(rawPlanned) ? rawPlanned : validRepTarget(rawActual) ? rawActual : "");
+        if (preferActuals && (set.skipped || !set.completed)) continue;
+        const reps = fitlogReps(set, preferActuals);
         if (!reps) continue;
 
         const weight = preferActuals ? (set.actualWeight ?? set.plannedWeight) : (set.plannedWeight ?? set.actualWeight);
@@ -1152,8 +1199,9 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       continue;
     }
 
-    const activity = activityById.get(block.id);
-    if (!activity || (preferActuals && activity.skipped)) continue;
+    const stored = activityById.get(block.id);
+    const activity = stored && preferActuals ? performedForFitlog(stored) : stored;
+    if (!activity) continue;
     const activityName = cleanFitlogText(activity.name) || "Activity";
     lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
     lines.push(`TYPE|${activity.activityType}`);

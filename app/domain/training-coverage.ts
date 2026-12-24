@@ -24,9 +24,13 @@ export const normalizeExerciseMuscleOverrides = (value: unknown): Record<string,
   }));
 };
 
+/** Exercise names are free text, so "constructor" must not reach Object.prototype. */
+const ownOverride = (overrides: Record<string, ExerciseMuscleTarget>, key: string): ExerciseMuscleTarget | undefined =>
+  Object.hasOwn(overrides, key) ? overrides[key] : undefined;
+
 export const targetForCoverage = (exerciseName: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
   const legacyKey = exerciseName.trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  const custom = overrides[exerciseKey(exerciseName)] ?? overrides[legacyKey];
+  const custom = ownOverride(overrides, exerciseKey(exerciseName)) ?? ownOverride(overrides, legacyKey);
   if (custom?.primary.length && !custom.deletedAt) return custom;
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
   if (/\b(?:bench press|push ?ups?|chest press|chest fly(?:es|s)?|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
@@ -50,7 +54,7 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
 
 const customOverrideFor = (name: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
   const legacyKey = name.trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  const custom = overrides[exerciseKey(name)] ?? overrides[legacyKey];
+  const custom = ownOverride(overrides, exerciseKey(name)) ?? ownOverride(overrides, legacyKey);
   return custom?.primary.length && !custom.deletedAt ? custom : null;
 };
 
@@ -126,7 +130,7 @@ export const exerciseMappingEntries = (state: TrainingState) => {
     if (target.primary.length && !target.deletedAt && !names.has(key)) names.set(key, key);
   });
   return [...names].map(([key, name]) => ({ key, name,
-    reviewed: Boolean(state.exerciseMuscleOverrides[key]?.primary.length && !state.exerciseMuscleOverrides[key]?.deletedAt),
+    reviewed: Boolean(ownOverride(state.exerciseMuscleOverrides, key)?.primary.length && !ownOverride(state.exerciseMuscleOverrides, key)?.deletedAt),
     target: coverageTarget(state, name),
   })).sort((a, b) => a.name.localeCompare(b.name));
 };

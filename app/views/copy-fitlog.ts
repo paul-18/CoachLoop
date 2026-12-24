@@ -1,0 +1,16 @@
+import { toast } from "sonner";
+import type { WorkoutSession } from "../domain/training-types";
+import { fitlogOmissions, workoutToFitlogV3 } from "../interchange/fitlog";
+import { copyText } from "./shared";
+
+/** Says exactly what the copied block left out instead of reporting plain success. */
+export async function copyWorkoutFitlog(workout: WorkoutSession) {
+  if (!await copyText(workoutToFitlogV3(workout))) { toast.error("Could not copy FITLOG."); return; }
+  const omitted = fitlogOmissions(workout);
+  if (!omitted.length) { toast.success("FITLOG copied"); return; }
+  const shown = omitted.slice(0, 3).join("; ");
+  toast.warning(`FITLOG copied without ${omitted.length === 1 ? "1 item" : `${omitted.length} items`}`, {
+    description: `${shown}${omitted.length > 3 ? `; and ${omitted.length - 3} more` : ""}. Your saved workout still has everything.`,
+    duration: 10_000,
+  });
+}

@@ -4,7 +4,10 @@ import { APP_RELEASE } from "../app-release";
 import { Activity, BarChart3, Bot, Dumbbell, History, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { toast } from "sonner";
+
 import { Input } from "@/components/ui/input";
+import { readDecimalEntry, type EntryUnit } from "../domain/decimal-entry";
 
 import { hyroxSummary } from "../domain/hyrox";
 
@@ -41,9 +44,12 @@ export const copyText = async (text: string) => {
 export function DecimalInput({
   value,
   onValueChange,
+  entryUnit,
   ...props
 }: Omit<React.ComponentProps<typeof Input>, "value" | "onChange"> & {
   value: number | null;
+  /** The unit this box stores. Pasted text in any other unit is refused, never relabelled. */
+  entryUnit?: EntryUnit;
   onValueChange: (value: number | null) => void;
 }) {
   const [raw, setRaw] = useState(value === null ? "" : String(value));
@@ -51,6 +57,9 @@ export function DecimalInput({
   const dirty = useRef(false);
   const lastSubmitted = useRef<number | null | undefined>(undefined);
   const baseline = useRef(value);
+  const valueAtFocus = useRef(value);
+  const parseRaw = (text: string) => { const entry = readDecimalEntry(text, entryUnit); return entry.ok ? entry.value : null; };
+  const refuse = (message: string) => toast.error(message, { id: "number-entry" });
   const clamp = (candidate: number) => {
     const min = typeof props.min === "number" ? props.min : typeof props.min === "string" ? Number(props.min) : -Infinity;
     const max = typeof props.max === "number" ? props.max : typeof props.max === "string" ? Number(props.max) : Infinity;
@@ -63,7 +72,7 @@ export function DecimalInput({
     }
     baseline.current = value;
   }, [value]);
-    const parsedCurrent = raw === "" || raw === "." || raw === "-" ? null : Number(raw);
+    const parsedCurrent = parseRaw(raw);
     const outOfRange = parsedCurrent !== null && Number.isFinite(parsedCurrent) && parsedCurrent !== clamp(parsedCurrent);
     return (
       <Input
@@ -74,16 +83,18 @@ export function DecimalInput({
       onFocus={(event) => {
         focused.current = true;
         baseline.current = value;
+        valueAtFocus.current = value;
         props.onFocus?.(event);
       }}
       onBlur={(event) => {
         focused.current = false;
-        const parsed = raw === "" || raw === "." || raw === "-" ? null : Number(raw);
+        const parsed = parseRaw(raw);
         if (parsed !== null && !Number.isFinite(parsed)) {
           setRaw(value === null ? "" : String(value));
         } else if (dirty.current) {
           const bounded = parsed === null ? null : clamp(parsed);
           if (bounded !== lastSubmitted.current) onValueChange(bounded);
+          if (bounded !== parsed) refuse(`${parsed} is outside the allowed range, so ${bounded} was saved.`);
           setRaw(bounded === null ? "" : String(bounded));
         }
         dirty.current = false;
@@ -91,11 +102,21 @@ export function DecimalInput({
         props.onBlur?.(event);
       }}
       onChange={(event) => {
-        const next = event.target.value.trim().replace(/\s*(?:lbs?|kgs?|km|mi|m|cm|in|min|secs?|s)\s*$/i, "");
-        if (!/^-?\d*\.?\d*$/.test(next)) return;
-        setRaw(next);
+        const entry = readDecimalEntry(event.target.value, entryUnit);
+        if (!entry.ok) {
+          refuse(entry.message);
+          // Typing 1,000 passes through 1,0 and 1,00; put back what was there before.
+          if (dirty.current && /^-?\d{1,3},\d{3}$/.test(event.target.value.trim())) {
+            dirty.current = false;
+            lastSubmitted.current = undefined;
+            setRaw(valueAtFocus.current === null ? "" : String(valueAtFocus.current));
+            onValueChange(valueAtFocus.current);
+          }
+          return;
+        }
+        setRaw(entry.raw);
         dirty.current = true;
-        const parsed = next === "" || next === "." || next === "-" ? null : Number(next);
+        const parsed = entry.value;
         if (parsed === null || Number.isFinite(parsed)) {
           const bounded = parsed === null ? null : clamp(parsed);
           lastSubmitted.current = bounded;

@@ -100,8 +100,9 @@ export function CoachView({
     resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
       planKind: "single",
       days: quickDays,
-      since: undefined,
-      sinceAt: undefined,
+      // null clears a saved dialog cutoff; undefined would silently keep it.
+      since: null,
+      sinceAt: null,
       emphasis: quickNote.trim(),
     }),
     localDate(),

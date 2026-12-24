@@ -1993,3 +1993,10 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .compact-set-row[data-v152="set-card"] .set-check {
   border-radius: 11px;
 }
+
+/* v167: the save warning sits below the workout header, so Back and Finish stay reachable. */
+.save-error-banner {
+  top: calc(var(--app-safe-top, 0px) + 88px);
+  max-height: calc(100dvh - var(--app-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 190px);
+}
+.save-error-banner:has(~ div .workout-shell.has-rest-timer) { top: calc(var(--app-safe-top, 0px) + 148px); }

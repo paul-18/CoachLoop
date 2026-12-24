@@ -29,8 +29,8 @@ test("fenced multiline FITLOG imports; flattened and joined commands give action
   }
 });
 
-test("per-side text stays in notes; reps remain positive whole numbers or increasing ranges", () => {
-  for (const reps of ["10 each side", "10/side", "10 reps", "0", "8-6", "2.5"]) {
+test("free text stays in notes; reps remain positive whole numbers or increasing ranges", () => {
+  for (const reps of ["10 reps", "10 slow", "0", "8-6", "2.5"]) {
     assert.throws(() => parseFitlog(plan.replace("SET|10|40", `SET|${reps}|40`), "lb", {}), /positive whole reps or an increasing range/);
   }
   assert.equal(parseFitlog(plan.replace("SET|10|40", "SET|8-10|40"), "lb", {}).exercises[1].sets[0].plannedReps, "8-10");

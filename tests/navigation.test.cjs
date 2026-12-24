@@ -51,13 +51,14 @@ test('all real tab screens open repeatedly with offline network state and unique
   try{
    const blank=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Blank workout'));assert.ok(blank);blank.click();
    for(let i=0;i<50&&!document.querySelector('[role="alert"]');i++)await wait(20);
-   const warning=[...document.querySelectorAll('[role="alert"]')].find(e=>e.textContent.includes('Latest changes are not saved'));assert.ok(warning,'failed workout write displays its warning');
+   const warning=[...document.querySelectorAll('[role="alert"]')].find(e=>e.textContent.includes('Your last action was not saved'));assert.ok(warning,'failed workout write displays its warning');
    assert.ok(document.querySelector('.app-main').contains(warning),'failed start warning stays inside the safe-area-padded shell');
    assert.equal(document.querySelector('.workout-shell'),null,'failed start must not open an unsaved workout');
    assert.equal((await require('../app/persistence/training-storage.ts').loadTrainingState()).workouts.length,1,'saved history remains unchanged');
    IDBObjectStore.prototype.put=put;warning.querySelector('button').click();
-   for(let i=0;i<50&&document.body.textContent.includes('Latest changes are not saved');i++)await wait(20);
-   assert.equal(document.body.textContent.includes('Latest changes are not saved'),false,'successful retry dismisses warning');
+   for(let i=0;i<50&&document.body.textContent.includes('Your last action was not saved');i++)await wait(20);
+   assert.equal(document.body.textContent.includes('Your last action was not saved'),false,'successful retry dismisses warning');
+   const retried=await require('../app/persistence/training-storage.ts').loadTrainingState();assert.equal(retried.workouts.length,2,'retry performs the start that failed');assert.ok(retried.activeWorkoutId);
   }finally{IDBObjectStore.prototype.put=put;}
 
  }finally{app.unmount();await wait(30);dom.window.close();}

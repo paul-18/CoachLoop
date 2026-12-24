@@ -6,7 +6,8 @@ const MAX_FUTURE_SKEW_MS = 86_400_000;
 const timestampValue = (value?: string | null) => {
   const parsed = value ? Date.parse(value) : 0;
   if (!Number.isFinite(parsed)) return 0;
-  return Math.min(parsed, Date.now() + MAX_FUTURE_SKEW_MS);
+  // A stamp beyond clock skew is a broken clock, not a newer edit: any real edit outranks it.
+  return parsed > Date.now() + MAX_FUTURE_SKEW_MS ? 0 : parsed;
 };
 
 /** Tombstones are bare IDs with no age, so they cannot expire by date.
@@ -180,7 +181,7 @@ export const mergeTrainingStates = (
     .find((id): id is string => typeof id === "string" && activeIds.has(id))
     ?? (activeIds.size === 1 ? [...activeIds][0] : null);
 
-  const mergeDatedEntries = <T extends { id: string; date: string; updatedAt: string }>(localItems: T[] = [], remoteItems: T[] = []) => {
+  const mergeDatedEntries = <T extends { id: string; date: string; updatedAt: string }>(localItems: T[] = [], remoteItems: T[] = [], deletedIds: ReadonlySet<string> = new Set()) => {
     const byId = new Map<string, T>();
     for (const entry of [...remoteItems, ...localItems]) {
       const current = byId.get(entry.id);
@@ -188,13 +189,14 @@ export const mergeTrainingStates = (
     }
     const byDate = new Map<string, T>();
     for (const entry of byId.values()) {
+      // Drop deleted entries before choosing one per date, or they can displace a valid one.
+      if (deletedIds.has(entry.id)) continue;
       const current = byDate.get(entry.date);
       if (!current || timestampValue(entry.updatedAt) >= timestampValue(current.updatedAt)) byDate.set(entry.date, entry);
     }
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   };
-  const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries)
-    .filter((entry) => !deletedBodyweightSet.has(entry.id));
+  const bodyweights = mergeDatedEntries(local.bodyweightEntries, remote.bodyweightEntries, deletedBodyweightSet);
   const waists = mergeDatedEntries(local.waistEntries, remote.waistEntries);
   const loadIncrements: NonNullable<TrainingState["loadIncrements"]> = {};
   for (const [key, value] of Object.entries(remote.loadIncrements ?? {})) {

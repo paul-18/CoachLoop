@@ -403,11 +403,22 @@ export const loadAllSnapshots = async (): Promise<TrainingSnapshot[]> =>
 export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> =>
   transact<TrainingSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(id));
 
+const hasLoggedData = (state: TrainingState) =>
+  state.workouts.length > 0
+  || state.bodyweightEntries.length > 0
+  || (state.waistEntries?.length ?? 0) > 0
+  || (state.benchmarks?.length ?? 0) > 0
+  || (state.customExercises?.length ?? 0) > 0
+  || state.goals.some((goal) => goal.trim())
+  || Boolean(state.coachProfile.trim());
+
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
   storageEpoch += 1;
   queuedState = null;
   const snapshot = structuredClone(nextState);
-  const retained = checkpoint ? structuredClone(checkpoint) : undefined;
+  // Erasing an already empty log must not replace the copy that holds the real history.
+  const keepsEarlierCopy = checkpoint !== undefined && !hasLoggedData(checkpoint);
+  const retained = checkpoint && !keepsEarlierCopy ? structuredClone(checkpoint) : undefined;
   const reset = pendingSave.catch(() => undefined).then(async () => {
     queuedState = null;
     const database = await openDatabase();
@@ -436,8 +447,21 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
             failWith(error);
           }
         };
-        transaction.objectStore(SNAPSHOT_STORE).clear();
-        transaction.objectStore(SNAPSHOT_META_STORE).clear();
+        const snapshotStore = transaction.objectStore(SNAPSHOT_STORE);
+        const metaStore = transaction.objectStore(SNAPSHOT_META_STORE);
+        if (keepsEarlierCopy) {
+          const metaRequest = metaStore.getAll();
+          metaRequest.onsuccess = () => {
+            for (const item of metaRequest.result as SnapshotMetadata[]) {
+              if (item.reason === "before-reset") continue;
+              snapshotStore.delete(item.id);
+              metaStore.delete(item.id);
+            }
+          };
+        } else {
+          snapshotStore.clear();
+          metaStore.clear();
+        }
         if (retained) {
           const info: SnapshotMetadata = { id: uid("snapshot"), createdAt: new Date().toISOString(), reason: "before-reset" };
           transaction.objectStore(SNAPSHOT_STORE).add({ ...info, state: retained });

@@ -11,7 +11,7 @@ import { WorkoutEditor } from "../app/views/workout-editor";
 import { Toaster } from "../components/ui/sonner";
 
 test("v162: release is v162 and Toaster is configured as top-center single-pill without expand", () => {
-  assert.equal(APP_RELEASE, "v166");
+  assert.equal(APP_RELEASE, "v167");
   const element = Toaster({ position: "top-center" });
   assert.equal(element.props.visibleToasts, 1);
   assert.equal(element.props.duration, 3500);
