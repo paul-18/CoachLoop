@@ -293,7 +293,25 @@ export function useWorkoutController(
         return next;
       });
       if (!didSkip) return false;
-      toast.success("Workout marked skipped");
+      const original = beforeSkip.workouts.find((workout) => workout.id === id)!;
+      const wasDemo = demoActiveRef.current;
+      const epoch = persistence.logEpochRef?.current ?? 0;
+      const toastId = toast.success("Workout marked skipped", { duration: 5000, action: { label: "Undo", onClick: () => {
+        toast.dismiss(toastId);
+        if (demoActiveRef.current !== wasDemo || (persistence.logEpochRef?.current ?? 0) !== epoch) {
+          toast.info("Log changed — Undo is no longer available");
+          return;
+        }
+        let restored = false;
+        void commitState((current) => {
+          // Only the skip made here: a later replan, edit or delete is newer than this Undo.
+          restored = current.workouts.some((workout) => workout.id === id && workout.status === "skipped" && workout.updatedAt === skippedAt);
+          return restored ? { ...current, workouts: current.workouts.map((workout) => workout.id === id ? { ...original, updatedAt: new Date().toISOString() } : workout) } : current;
+        }).then(() => {
+          if (restored) toast.success(`“${original.name}” is planned again`);
+          else toast.info("This workout changed since — Undo is no longer available");
+        }).catch(saveFailure);
+      } } });
       if (importReplacement) window.setTimeout(() => setImportOpen(true), 0);
       return true;
     } catch (error) {

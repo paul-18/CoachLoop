@@ -57,7 +57,7 @@ REST|150
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();
   await dialog.getByRole("button", { name: "Schedule 2 workouts" }).click();
 
-  await expect(page.locator(".plan-card")).toHaveCount(2);
+  await expect(page.locator(".planned-row")).toHaveCount(2);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);

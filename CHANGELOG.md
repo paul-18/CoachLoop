@@ -1,5 +1,12 @@
 # Changelog
 
+## v169 — release
+
+- **Shorter Today screen:** Two or more planned workouts share one card. Tap a row for Preview, Skip and Delete. Skip can be undone.
+- **Rest timer on return:** A rest that ended while the phone was locked shows how long ago it finished, and leaving the workout no longer loses it.
+- **Safer taps:** Double-tapping the last HYROX segment no longer saves the session, and changing an activity's type can be undone.
+- **Artwork for every activity:** Five new drawings, a picture for activities with their own names, and more exercise spellings recognised.
+
 ## v168 — release
 
 - **Both sides count:** `12/side` is 24 reps in lifting volume, and per-side or timed sets now count toward muscle coverage and training days. Per-hand dumbbell loads were already doubled and are not doubled again. **Past volume totals go up** if you logged per-side sets.

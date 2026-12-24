@@ -341,14 +341,14 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v168**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v169**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Both sides count:** `12/side` is 24 reps in lifting volume, and per-side or timed sets now count toward muscle coverage and training days. Per-hand dumbbell loads were already doubled and are not doubled again. **Past volume totals go up** if you logged per-side sets.
-- **One set of PR rules:** History, the workout and the finish card always agree. A Rep PR now means more reps than ever at that weight or heavier, and a first session is a baseline, not a PR.
-- **Exports that match your log:** Coach Brief shows `Bodyweight + 25 lb`, RIR and notes on unfinished work. CSV lists every set of a skipped workout.
-- **Restore on a new phone:** Choosing **Start blank** or the starter setup no longer beats the goals, profile and settings in your backup.
+- **Shorter Today screen:** Two or more planned workouts share one card. Tap a row for Preview, Skip and Delete. Skip can be undone.
+- **Rest timer on return:** A rest that ended while the phone was locked shows how long ago it finished, and leaving the workout no longer loses it.
+- **Safer taps:** Double-tapping the last HYROX segment no longer saves the session, and changing an activity's type can be undone.
+- **Artwork for every activity:** Five new drawings, a picture for activities with their own names, and more exercise spellings recognised.
 
-See the [v168 release notes](docs/releases/V168-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v169 release notes](docs/releases/V169-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 

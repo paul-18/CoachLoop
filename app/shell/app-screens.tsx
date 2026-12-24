@@ -17,6 +17,7 @@ import { addSamplePlan, blankStartState, dismissCoachingPrompt, exampleSetupStat
 import { ViewErrorBoundary } from "./view-error-boundary";
 import { WorkoutScreen } from "./workout-screen";
 import { DEFAULT_QUICK_LOG_ACTIVITIES } from "../domain/training-types";
+import { useBackgroundRest } from "./use-background-rest";
 import type { ShellModel } from "./use-shell-model";
 
 /** Eager screens retain offline navigation and the established tab/DOM layout. */
@@ -199,6 +200,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
       vv?.removeEventListener("scroll", onVisualViewportScroll);
     };
   }, [workoutOpen, view]);
+  useBackgroundRest(!demoActive && !workoutOpen ? activeWorkout?.id ?? null : null, state.settings.restTimerSound !== false);
   const showingWorkoutScreen = Boolean(
     workoutOpen && displayedWorkout && (
       (view === "today" && !editingWorkoutId && !sampleOpen) ||

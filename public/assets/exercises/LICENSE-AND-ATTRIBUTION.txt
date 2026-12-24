@@ -14,3 +14,7 @@ Coach Loop 115-Exercise SVG Pack (v2) — License & Attribution
    box-jumps.svg, sled-push-tank.svg, 20m-rush.svg, ruck-march.svg, dodgeball.svg,
    sandbag-lift.svg, sandbag-carry.svg, backward-sled-drag.svg.
    Free to use and modify in Coach Loop.
+
+3. Coach Loop activity artwork added in v169 (5 SVGs)
+   Files: hike.svg, grappling.svg, circuit.svg, other-activity.svg, back-extension-90.svg.
+   Supplied by the project owner for use in Coach Loop.

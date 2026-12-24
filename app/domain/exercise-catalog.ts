@@ -65,12 +65,22 @@ export interface CatalogExercise {
 }
 
 const CORE_EXTRA_ACTIVITIES: CatalogExercise[] = [
-  { id: "core-hike", slug: "hike", name: "Hike", category: "Activity", svg: "", trackingType: "distance_time", aliases: ["Hiking", "Trail hike"], activityType: "hike" },
-  { id: "core-grappling", slug: "grappling", name: "Grappling", category: "Activity", svg: "", trackingType: "time", aliases: ["BJJ", "Jiu-Jitsu", "Wrestling"], activityType: "grappling" },
-  { id: "core-circuit", slug: "circuit", name: "Circuit", category: "Activity", svg: "", trackingType: "time", aliases: ["Conditioning circuit", "AMRAP", "EMOM"], activityType: "circuit" },
+  { id: "core-hike", slug: "hike", name: "Hike", category: "Activity", svg: "svgs/hike.svg", trackingType: "distance_time", aliases: ["Hiking", "Trail hike"], activityType: "hike" },
+  { id: "core-grappling", slug: "grappling", name: "Grappling", category: "Activity", svg: "svgs/grappling.svg", trackingType: "time", aliases: ["BJJ", "Jiu-Jitsu", "Wrestling"], activityType: "grappling" },
+  { id: "core-circuit", slug: "circuit", name: "Circuit", category: "Activity", svg: "svgs/circuit.svg", trackingType: "time", aliases: ["Conditioning circuit", "AMRAP", "EMOM"], activityType: "circuit" },
   { id: "core-mobility", slug: "mobility", name: "Mobility", category: "Activity", svg: "svgs/stretching.svg", trackingType: "time", aliases: ["Stretching", "Mobility drills", "Recovery"], activityType: "mobility" },
-  { id: "core-other", slug: "other-activity", name: "Other activity", category: "Activity", svg: "", trackingType: "time", aliases: ["Custom activity", "Sport"], activityType: "other" },
+  { id: "core-other", slug: "other-activity", name: "Other activity", category: "Activity", svg: "svgs/other-activity.svg", trackingType: "time", aliases: ["Custom activity", "Sport"], activityType: "other" },
 ];
+
+/* Kept in code, not in exercises.json: phones that already cached that file would never see the change. */
+const EXTRA_EXERCISES: CatalogExercise[] = [
+  { id: "core-back-extension-90", slug: "back-extension-90", name: "90-Degree Back Extension Machine", category: "Core", svg: "svgs/back-extension-90.svg", trackingType: "bodyweight_optional_load", aliases: ["90 Degree Back Extension Machine"] },
+];
+const EXTRA_ALIASES = new Map([
+  ["triceps-pushdown", ["Rope Triceps Pushdown", "Rope Tricep Pushdown"]],
+  ["farmers-carry", ["Farmer Carry", "Farmers Carry"]],
+  ["dumbbell-romanian-deadlift", ["Dumbbell Romanian Dead Lift", "DB Romanian Deadlift"]],
+]);
 
 const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
   { id: "fb-run", slug: "running", name: "Running / Intervals / Treadmill", category: "Activity", svg: "svgs/running.svg", trackingType: "distance_time", aliases: ["Run"], activityType: "run" },
@@ -85,6 +95,10 @@ const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
   { id: "fb-yoga", slug: "yoga", name: "Yoga", category: "Activity", svg: "svgs/yoga.svg", trackingType: "time", aliases: [], activityType: "yoga" },
   ...CORE_EXTRA_ACTIVITIES,
 ];
+
+/** Artwork for an activity whose name has no picture of its own, such as "Easy aerobic run". */
+export const activityTypeSvg = (type: CardioEntry["activityType"]): string =>
+  FALLBACK_CORE_ACTIVITIES.find((item) => item.activityType === type)?.svg ?? "";
 
 let cachedCatalogPromise: Promise<CatalogExercise[]> | null = null;
 let cachedCatalogList: CatalogExercise[] | null = null;
@@ -103,7 +117,10 @@ export async function loadExerciseCatalog(): Promise<CatalogExercise[]> {
         const raw = (await res.json()) as CatalogExercise[];
         const base = Array.isArray(raw) ? raw : [];
         const slugs = new Set(base.map((item) => item.slug));
-        const merged = [...base, ...CORE_EXTRA_ACTIVITIES.filter((extra) => !slugs.has(extra.slug))];
+        const merged = [
+          ...base.map((item) => ({ ...item, aliases: [...item.aliases, ...(EXTRA_ALIASES.get(item.slug) ?? [])] })),
+          ...[...EXTRA_EXERCISES, ...CORE_EXTRA_ACTIVITIES].filter((extra) => !slugs.has(extra.slug)),
+        ];
         cachedCatalogList = merged;
         return merged;
       } catch {
@@ -227,7 +244,7 @@ export function recentCatalogItems(
           slug: "",
           name,
           category: "Activity",
-          svg: "",
+          svg: activityTypeSvg(act.activityType),
           trackingType: act.activityType === "ruck" || act.activityType === "force" ? "weight_distance_time" : "time",
           aliases: [],
           activityType: act.activityType,
@@ -280,7 +297,8 @@ export function buildWorkoutItemFromCatalog(
 
   const mappedType: CardioEntry["activityType"] =
     item.activityType
-    ?? SLUG_ACTIVITY_MAP[item.slug]
+    // A custom Time activity only borrows the picture; the icon must not turn it into that sport.
+    ?? (item.isCustom && tt === "time" ? undefined : SLUG_ACTIVITY_MAP[item.slug])
     ?? (tt === "weight_distance_time" ? "force" : "other");
 
   const activity = makeCardio(mappedType, item.name);

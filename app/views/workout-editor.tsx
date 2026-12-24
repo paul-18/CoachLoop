@@ -3,7 +3,7 @@
 import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
 import { ExerciseActivityPicker, ExerciseThumb, ExerciseThumbPreviewDialog } from "./exercise-picker";
-import { buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
+import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -39,6 +39,7 @@ import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
+import { announceRestComplete, restDeadlineKey, restSourceKey } from "../pwa/rest-notice";
 import { addGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentBlock, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, preserveUneditedDualMetrics, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
 type SegmentSummarySnapshot = {
@@ -216,10 +217,8 @@ function RestTimer({
       if (time >= restUntil && document.visibilityState === "visible") {
         if (firedForDeadlineRef.current !== restUntil) {
           firedForDeadlineRef.current = restUntil;
-          toast.success("Rest complete");
-          if (soundEnabled) {
-            playRestChime();
-          } else if (visualCueEnabled) {
+          announceRestComplete(restUntil, soundEnabled, time);
+          if (!soundEnabled && visualCueEnabled) {
             if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
               try { navigator.vibrate([120, 80, 180]); } catch { /* Best-effort tactile cue. */ }
             }
@@ -2384,6 +2383,13 @@ function amrapParts(text: string): { head: string; items: string[] } | null {
   return items.length >= 2 ? { head: match[1]!.trim(), items } : null;
 }
 
+/** Content of an activity without its edit stamps, to tell whether anything changed since.
+ * Keys are sorted because saving rebuilds the object in the order of the schema. */
+const activitySignature = (activity: CardioEntry) => JSON.stringify(activity, (key, value: unknown) =>
+  key === "updatedAt" ? undefined
+    : value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1))
+    : value);
+
 function CardioEditor({
   isNext,
   isQuickLog: _isQuickLog = false,
@@ -2649,7 +2655,26 @@ function CardioEditor({
           <div className="activity-option-grid"><label className="field-label">Activity effort / 10<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
             <label className="field-label">Type<NativeSelect value={activity.activityType} onChange={(event) => {
               const nextType = event.target.value as CardioEntry["activityType"];
-              onChange(sanitizeActivityForTypeChange(activityRef.current, nextType));
+              const before = activityRef.current;
+              if (nextType === before.activityType) return;
+              const after = sanitizeActivityForTypeChange(before, nextType);
+              onChange(after);
+              const cleared = [
+                before.segments?.length && !after.segments?.length ? "intervals" : "",
+                before.efforts?.length && !after.efforts?.length ? "efforts" : "",
+                before.mobilityMoves.length && !after.mobilityMoves.length ? "moves" : "",
+                before.intervals && !after.intervals ? "plan text" : "",
+              ].filter(Boolean);
+              const signature = activitySignature(after);
+              const toastId = toast("Activity type changed", {
+                description: cleared.length ? `Removed ${cleared.join(", ")} that do not fit the new type.` : undefined,
+                duration: 8000,
+                action: { label: "Undo", onClick: () => {
+                  toast.dismiss(toastId);
+                  if (activitySignature(activityRef.current) !== signature) { toast.info("This activity changed since — Undo is no longer available"); return; }
+                  onChange({ ...before, updatedAt: new Date().toISOString() });
+                } },
+              });
             }} aria-label="Activity type" className="mt-1 w-full border-white/8 bg-black/20">{(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type === "other" ? "Custom activity" : type === "force" ? "Sled / FORCE" : type === "water_polo" ? "Water Polo" : type.charAt(0).toUpperCase() + type.slice(1)}</NativeSelectOption>)}</NativeSelect></label>
             {style === "efforts" && <><label className="field-label">Effort load unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
               const from = activityRef.current.effortLoadUnit ?? "lb";
@@ -2945,8 +2970,8 @@ export function WorkoutEditor({
   const isEditingHistory = Boolean(workout.completedAt);
   useEffect(() => () => { toast.dismiss?.(); }, []);
   const finishLabel = isEditingHistory ? "Finish editing" : "Finish workout";
-  const restStorageKey = `coach-loop-rest-${workout.id}`;
-  const restFromKey = `coach-loop-rest-from-${workout.id}`;
+  const restStorageKey = restDeadlineKey(workout.id);
+  const restFromKey = restSourceKey(workout.id);
   const [restUntil, updateRestUntil] = useState<number | null>(() => {
     if (demoMode) return null;
     try {
@@ -3410,11 +3435,11 @@ export function WorkoutEditor({
               activity={block.activity}
               {...(() => {
                 const match = findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases);
-                return match ? {
-                  catalogSvg: match.svg,
-                  catalogSubtitle: `${match.category} · ${trackingShortLabel(match.trackingType)}`,
+                return {
+                  catalogSvg: match?.svg || activityTypeSvg(block.activity.activityType),
+                  catalogSubtitle: match ? `${match.category} · ${trackingShortLabel(match.trackingType)}` : "Activity",
                   onPreviewThumb: setThumbPreview,
-                } : {};
+                };
               })()}
               isQuickLog={quickLogActivityId === block.activity.id}
               initiallyOpen={quickLogActivityId === block.activity.id}

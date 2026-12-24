@@ -1,0 +1,72 @@
+import { useId, useState } from "react";
+import { ChevronRight, Play, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import type { WorkoutSession } from "../domain/training-types";
+
+const countLabel = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const dateParts = (date: string) => {
+  const day = new Date(`${date}T12:00:00`);
+  return {
+    month: day.toLocaleDateString(undefined, { month: "short" }),
+    day: String(day.getDate()),
+    full: day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
+  };
+};
+
+/** Two or more queued workouts in one card, one row open at a time. Skip and Delete stay inside the open row. */
+export function PlannedAccordion({ workouts, today, committing, onStart, onPreview, onSkip, onDelete }: {
+  workouts: WorkoutSession[];
+  today: string;
+  committing: boolean;
+  onStart: (workout: WorkoutSession) => void;
+  onPreview: (id: string) => void;
+  onSkip: (id: string) => void;
+  onDelete?: (workout: WorkoutSession) => void;
+}) {
+  const baseId = useId();
+  const [openId, setOpenId] = useState<string | null>(() => workouts[0]?.date === today ? workouts[0].id : null);
+  const nextUpId = workouts.find((workout) => workout.date >= today)?.id;
+
+  return (
+    <ul className="planned-accordion">
+      {workouts.map((workout) => {
+        const open = workout.id === openId;
+        const overdue = workout.date < today;
+        const date = dateParts(workout.date);
+        const sets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
+        const panelId = `${baseId}-${workout.id}`;
+        const meta = [
+          overdue ? "Overdue" : workout.date === today ? "Today" : "",
+          workout.starterSeed ? "Starter" : "",
+          countLabel(workout.exercises.length + workout.cardio.length, "block"),
+          sets ? countLabel(sets, "set") : "",
+        ].filter(Boolean).join(" · ");
+        return (
+          <li key={workout.id} className={`planned-row${open ? " is-open" : ""}`}>
+            <h3>
+              <button type="button" className="planned-row-header" aria-expanded={open} aria-controls={panelId} onClick={() => setOpenId(open ? null : workout.id)}>
+                <span className={`planned-date${overdue ? " is-overdue" : workout.id === nextUpId ? " is-next" : ""}`} aria-hidden="true"><small>{date.month}</small><strong>{date.day}</strong></span>
+                <span className="planned-row-copy">
+                  <span className="planned-row-title">{workout.name}</span>
+                  <span className="planned-row-meta"><span className="sr-only">{date.full}. </span>{meta}</span>
+                </span>
+                <ChevronRight className="planned-row-chevron" aria-hidden="true" />
+              </button>
+            </h3>
+            <div id={panelId} className="planned-row-panel" inert={!open}>
+              <div>
+                <div className="planned-row-actions">
+                  {workout.date <= today && <Button size="sm" variant="outline" disabled={committing} aria-label={`Start ${workout.name}`} onClick={() => onStart(workout)} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"><Play /> Start</Button>}
+                  <Button size="sm" variant="outline" aria-label={`Preview ${workout.name}`} onClick={() => onPreview(workout.id)} className="min-h-11 flex-1 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
+                  <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkip(workout.id)} className="min-h-11 min-w-11 px-3 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
+                  {onDelete && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => onDelete(workout)} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+                </div>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

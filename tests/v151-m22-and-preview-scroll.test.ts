@@ -10,7 +10,7 @@ import { canSerializeFitlogV3, parseFitlog, workoutToFitlogV3 } from "../app/int
 import { trainingCsvRows } from "../app/interchange/training-csv";
 
 test("v151: APP_RELEASE is v151", () => {
-  assert.equal(APP_RELEASE, "v168");
+  assert.equal(APP_RELEASE, "v169");
 });
 
 test("v151 M22: workoutToFitlogV3 round-trips strength, supersets, segmented run, mobility, force, and coachNotes", () => {

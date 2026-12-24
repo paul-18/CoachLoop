@@ -34,6 +34,7 @@ import { validMeasurementDate } from "../domain/training-workflow";
 
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
+import { PlannedAccordion } from "./planned-accordion";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
@@ -1694,7 +1695,7 @@ export function TodayView({
             </div>
             <Badge variant="outline" className="border-white/10 text-white/60">{otherPlanned.length}</Badge>
           </div>
-          <div className="space-y-2">
+          {otherPlanned.length > 1 ? <PlannedAccordion workouts={otherPlanned} today={today} committing={committing} onStart={(workout) => workout.date < today ? setOverduePrompt(workout) : onStartPlan(workout.id)} onPreview={setPreviewId} onSkip={onSkipPlan} onDelete={onDeletePlan ? (workout) => setPendingPlanDelete({ id: workout.id, name: workout.name }) : undefined} /> : <div className="space-y-2">
             {otherPlanned.map((workout) => {
                 const exerciseSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
                 const isFuture = !workout.isTemplate && workout.date > today;
@@ -1719,17 +1720,17 @@ export function TodayView({
                           variant="outline"
                           disabled={committing}
                           onClick={() => isOverdue ? setOverduePrompt(workout) : onStartPlan(workout.id)}
-                          className="plan-card-start min-h-10 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"
+                          className="plan-card-start min-h-11 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"
                         ><Play /> Start</Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-10 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
-                      <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-10 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
-                      {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-10 min-w-10 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
+                      <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-11 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
+                      <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
+                      {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
                     </div>
                   </article>
                 );
               })}
-          </div>
+          </div>}
         </section>
       )}
 
