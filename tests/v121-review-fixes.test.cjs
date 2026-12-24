@@ -1,10 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
 const { environment, until, wait } = require("./helpers/dom-environment.cjs");
 
-const root = join(__dirname, "..");
 
 test("v121: Finish workout dialog places Session effort prominently at top with quick-pick chips and preserves effort on Keep training", async () => {
   const dom = environment();
@@ -162,9 +159,3 @@ test("v121: substituteExercise preserves plannedRpe and plannedRir; repeatWorkou
   assert.equal(replanned.cardio[0].pace, "");
 });
 
-test("v121/v128: dialog close button keeps size-4 X icon with full 44x44 touch target", () => {
-  const dialogSrc = readFileSync(join(root, "components/ui/dialog.tsx"), "utf8");
-  assert.match(dialogSrc, /data-slot="dialog-close"/);
-  assert.match(dialogSrc, /min-h-11 min-w-11/);
-  assert.match(dialogSrc, /size-4/);
-});

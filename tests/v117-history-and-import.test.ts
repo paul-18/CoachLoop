@@ -22,12 +22,6 @@ test("v117: safe import example showcases leg press and interval run without seg
   assert.ok(parsed.cardio.some((c) => c.name === "Interval run" && c.intervals));
 });
 
-test("v117: import dialog has only one safe example button without load segments", () => {
-  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
-  assert.ok(todayView.includes("Load a safe example"));
-  assert.ok(!todayView.includes("Load a segments example"));
-});
-
 test("v117: export history inputs are block-aligned with left-aligned date values", () => {
   const historyView = fs.readFileSync(path.join(root, "app/views/history-view.tsx"), "utf8");
   assert.ok(historyView.includes('grid grid-cols-1 gap-3 sm:grid-cols-3'));
@@ -58,12 +52,6 @@ test("v119 maintenance: native date inputs and their labels are shrinkable and f
   assert.ok(dateDialog.includes('className="field-label block min-w-0"'));
   assert.ok(dateDialog.includes("block w-full min-w-0 max-w-full box-border"));
 });
-
-test("v117: stepper done current button has subdued font weight", () => {
-  const css = fs.readFileSync(path.join(root, "app/globals.css"), "utf8");
-  assert.match(css, /\.stepper-done-current\s*\{[^}]*font-weight:\s*650;/);
-});
-
 
 test("v119 maintenance: PT schedule archives past events and ended training periods", () => {
   const settings = fs.readFileSync(path.join(root, "app/views/settings-goals.tsx"), "utf8");

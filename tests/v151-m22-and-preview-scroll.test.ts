@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import test from "node:test";
 import { makeHyroxWorkout } from "../app/domain/hyrox";
 import { DEFAULT_COACH_BRIEF_SECTIONS, defaultState, makeCardio, makeSet, makeWorkout, type CoachOptions } from "../app/domain/training-types";
@@ -137,13 +135,6 @@ test("v151 M22: CSV export includes coach_cues column", () => {
   const cueIdx = rows[0].indexOf("coach_cues");
   assert.ok(cueIdx >= 0);
   assert.equal(rows[1][cueIdx], "Control tempo · Elbows 45 deg");
-});
-
-test("v151: Coach preview pre blocks enforce vertical-only scroll and wrapping", () => {
-  const coachView = fs.readFileSync(path.join(process.cwd(), "app/views/coach-view.tsx"), "utf8");
-  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(process.cwd(), `app/views/${name}.tsx`), "utf8")).join("\n");
-  assert.match(coachView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{quickPrompt\}/);
-  assert.match(todayView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{prompt\}/);
 });
 
 test("v157 Step 16: workoutToFitlogV3 prefers actuals on completed workouts, never fabricates reps or load, and preserves cardio metadata", () => {

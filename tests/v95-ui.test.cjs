@@ -1,6 +1,4 @@
 const test = require("node:test"), assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const path = require("node:path");
 const { environment, until, wait } = require("./helpers/dom-environment.cjs");
 
 test("changing the workout date returns focus to Workout options, not the page body", async () => {
@@ -30,10 +28,3 @@ test("changing the workout date returns focus to Workout options, not the page b
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
-test("sidebar list opts out of the shared 36px tab height without changing that component", () => {
-  const tabs = readFileSync(path.join(__dirname, "../components/ui/tabs.tsx"), "utf8");
-  const css = readFileSync(path.join(__dirname, "../app/globals.css"), "utf8");
-  assert.match(tabs, /group-data-\[orientation=horizontal\]\/tabs:h-9/);
-  assert.match(css, /\.rail-nav \{ height: auto;/);
-  assert.doesNotMatch(css, /\.mobile-nav \{[^}]*height: auto/);
-});

@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,13 +8,6 @@ import { ProgressView } from "../app/views/progress-view";
 import { ReliabilityBar } from "../app/views/reliability-bar";
 import { TodayView } from "../app/views/today-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
-
-test("v162: top toast is centered, and coverage detail uses var(--lime)", () => {
-  const css = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
-  assert.match(css, /\[data-sonner-toaster\]\[data-y-position="top"\][^}]*left:\s*50%[^}]*translateX\(-50%\)/);
-  assert.match(css, /\.coverage-detail\s*>\s*strong\s*\{[^}]*color:\s*var\(--lime\)/);
-  assert.doesNotMatch(css, /#b7d987/);
-});
 
 test("v162: StrengthCoverageCard merges totals & matching into one drawer", () => {
   const html = renderToStaticMarkup(

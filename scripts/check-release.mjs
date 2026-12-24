@@ -19,6 +19,8 @@ const stages = [
   ["Prod audit", ["pnpm", "audit", "--prod"]],
   ["WebKit smoke", ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.config.ts", "--project=webkit", "--project=webkit-iphone17"]],
 ];
+// GitHub runs the browser tests on their own machines at the same time; publishing waits for both.
+if (process.argv.includes("--skip-browser")) stages.splice(stages.findIndex(([name]) => name === "WebKit smoke"), 1);
 const results = [];
 for (const [name, args] of stages) {
   console.log(`\nChecking ${name}…`);

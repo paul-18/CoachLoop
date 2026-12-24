@@ -58,5 +58,6 @@ git status --short
 
 An AI with repository access can prepare a branch/pull request. Inspect the diff
 and require green checks before merging `main`. The release gate includes a
-Playwright WebKit smoke check; CI installs WebKit before running it. Keep private
+Playwright WebKit smoke check. CI installs WebKit before running it. New e2e
+specs run by themselves; nothing needs registering. Keep private
 backups out of AI workspaces; use synthetic data for failure tests.
