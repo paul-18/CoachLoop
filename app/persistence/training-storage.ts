@@ -1,4 +1,4 @@
-import { uid, type TrainingState } from "../domain/training-types";
+import { defaultState, uid, type TrainingState } from "../domain/training-types";
 
 import { assertValidatedState, validateSyncedState, type ValidatedState } from "./training-validation";
 import { localScopeSuffix } from "./local-scope";
@@ -403,6 +403,12 @@ export const loadAllSnapshots = async (): Promise<TrainingSnapshot[]> =>
 export const loadSnapshot = (id: string): Promise<TrainingSnapshot | undefined> =>
   transact<TrainingSnapshot | undefined>(SNAPSHOT_STORE, "readonly", (store) => store.get(id));
 
+/** A new log already links a few common spellings; only links the person changed count as theirs. */
+const hasOwnNameLinks = (aliases: Record<string, string>) => {
+  const builtIn = defaultState().exerciseAliases;
+  return [...new Set([...Object.keys(aliases), ...Object.keys(builtIn)])].some((key) => aliases[key] !== builtIn[key]);
+};
+
 const hasLoggedData = (state: TrainingState) =>
   // The untouched sample plan is not history.
   state.workouts.some((workout) => !(workout.starterSeed && workout.status === "planned"))
@@ -412,7 +418,9 @@ const hasLoggedData = (state: TrainingState) =>
   || (state.customExercises?.length ?? 0) > 0
   || (state.trainingContext?.length ?? 0) > 0
   || state.goals.some((goal) => goal.trim())
-  || Boolean(state.coachProfile.trim());
+  || Boolean(state.coachProfile.trim())
+  || hasOwnNameLinks(state.exerciseAliases)
+  || state.scheduleContext.events.length + state.scheduleContext.phases.length > 0;
 
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
   storageEpoch += 1;
@@ -449,6 +457,7 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
             failWith(error);
           }
         };
+        const info: SnapshotMetadata | null = retained ? { id: uid("snapshot"), createdAt: new Date().toISOString(), reason: "before-reset" } : null;
         const snapshotStore = transaction.objectStore(SNAPSHOT_STORE);
         const metaStore = transaction.objectStore(SNAPSHOT_META_STORE);
         if (keepsEarlierCopy) {
@@ -461,11 +470,19 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
             }
           };
         } else {
-          snapshotStore.clear();
-          metaStore.clear();
+          // Erasing a nearly empty log must not cost the copy that holds the real history: keep the fullest earlier one too.
+          const earlier = snapshotStore.getAll();
+          earlier.onsuccess = () => {
+            const fullest = (earlier.result as TrainingSnapshot[])
+              .filter((item) => item.reason === "before-reset" && item.id !== info?.id && (item.state?.workouts?.length ?? 0) > (retained?.workouts.length ?? 0))
+              .sort((a, b) => b.state.workouts.length - a.state.workouts.length)[0];
+            for (const item of earlier.result as TrainingSnapshot[]) if (item.id !== fullest?.id && item.id !== info?.id) {
+              snapshotStore.delete(item.id);
+              metaStore.delete(item.id);
+            }
+          };
         }
-        if (retained) {
-          const info: SnapshotMetadata = { id: uid("snapshot"), createdAt: new Date().toISOString(), reason: "before-reset" };
+        if (retained && info) {
           transaction.objectStore(SNAPSHOT_STORE).add({ ...info, state: retained });
           transaction.objectStore(SNAPSHOT_META_STORE).add(info);
         }

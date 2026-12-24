@@ -223,6 +223,9 @@ function compactNamesOf(item: CatalogExercise): string[] {
   return names;
 }
 
+/** One key per pickable exercise. A borrowed picture keeps its own name, so the name is part of the key. */
+export const catalogItemKey = (item: CatalogExercise) => `${item.isCustom ? "c" : "b"}:${item.slug}:${normalizeExerciseLookup(item.name)}`;
+
 export function recentCatalogItems(
   state: Pick<TrainingState, "workouts" | "customExercises" | "exerciseAliases">,
   catalog: readonly CatalogExercise[],
@@ -236,6 +239,8 @@ export function recentCatalogItems(
   const seen = new Set<string>();
   const results: CatalogExercise[] = [];
   const customList = state.customExercises ?? [];
+  /** Two spellings of one exercise are one row, whether they were logged as an exercise or an activity. */
+  const add = (item: CatalogExercise) => { if (!results.some((shown) => catalogItemKey(shown) === catalogItemKey(item))) results.push(item); };
 
   for (const workout of sorted) {
     for (const ex of workout.exercises) {
@@ -246,11 +251,7 @@ export function recentCatalogItems(
       seen.add(key);
       const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
       if (matched) {
-        // Two spellings of one exercise are one row.
-        const matchedKey = normalizeExerciseLookup(matched.name);
-        if (matchedKey !== key && seen.has(matchedKey)) continue;
-        seen.add(matchedKey);
-        results.push(matched);
+        add(matched);
       } else {
         const isBw = ex.sets.some((s) => s.loadType === "bodyweight");
         const isAdded = ex.sets.some((s) => s.weightMode === "added");
@@ -274,7 +275,7 @@ export function recentCatalogItems(
       seen.add(key);
       const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
       if (matched) {
-        results.push(matched);
+        add(matched);
       } else {
         results.push({
           id: `recent-${key}`,

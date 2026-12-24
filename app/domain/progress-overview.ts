@@ -1,9 +1,10 @@
 import { performedActivityMeasure } from "./completion";
+import { exerciseIdentity } from "./exercise-identity";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
 import { localDateDaysEarlier, type TrendSeries } from "./training-insights";
 import type { MuscleCoverage } from "./training-coverage";
-import { workoutPersonalRecords } from "./personal-records";
+import { allWorkoutPersonalRecords } from "./personal-records";
 import { shareCardData } from "./share-card";
 import { weekWindows, type WeeklyProgressSummary } from "./weekly-summary";
 import type { CardioEntry, TrainingState, Unit } from "./training-types";
@@ -95,9 +96,12 @@ export function monthSummary(state: TrainingState, month: string, today: string)
   const minutes = activityTotals(rows).minutes;
   const bests = new Set<string>();
   let moment: MonthSummary["moment"] = null;
+  const records = allWorkoutPersonalRecords(state);
   for (const workout of workouts) {
-    for (const record of workoutPersonalRecords(state, workout).values()) bests.add(record.exerciseName.toLowerCase());
-    const top = shareCardData(state, workout)?.topLift;
+    const own = records.get(workout.id);
+    if (!own) continue;
+    for (const record of own) bests.add(exerciseIdentity(record.exerciseName, state.exerciseAliases));
+    const top = shareCardData(state, workout, own)?.topLift;
     if (top?.isPr) moment = { label: "Latest best", text: `${top.name} ${top.result}` };
   }
   if (!moment) {

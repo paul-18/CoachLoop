@@ -344,8 +344,8 @@ export function useTrainingPersistence() {
         }
         toast.error(
           applied > 0
-            ? `Save failed — kept ${applied} pending edit${applied === 1 ? "" : "s"} to retry${dropped ? ` (${dropped} invalid skipped)` : ""}`
-            : "Save failed and queued edits could not be applied; your saved log was kept",
+            ? `Your last action was not saved. Repeat it once saving works again. ${applied === 1 ? "1 later edit is" : `${applied} later edits are`} kept${dropped ? ` and ${dropped} could not be used` : ""}.`
+            : "Your last action was not saved, and neither were the edits after it. Your saved log is unchanged.",
         );
       }
       // Edits queued behind a failed action mean the log moved on, so only a clean failure can be replayed.

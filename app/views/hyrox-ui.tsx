@@ -59,7 +59,7 @@ export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }
 function SplitEdit({ workout, segment, onUpdate }: { workout: WorkoutSession; segment: HyroxSegment; onUpdate: (workout: WorkoutSession) => void }) {
   const [value, setValue] = useState(hyroxTime(segment.splitMs ?? 0));
   useEffect(() => setValue(hyroxTime(segment.splitMs ?? 0)), [segment.splitMs]);
-  return <details className="hyrox-adjust"><summary>Correct split</summary><div className="hyrox-actions"><Input aria-label={`Time for ${segment.name} in minutes:seconds`} value={value} placeholder="mm:ss" onChange={(event) => setValue(event.target.value)} /><Button variant="outline" onClick={() => { const ms = parseHyroxTime(value); if (!ms) return toast.error("Enter a time such as 4:35"); onUpdate(correctHyroxSplit(workout, segment.id, ms)); toast.success("Split corrected; total updated"); }}>Save</Button></div></details>;
+  return <details className="hyrox-adjust"><summary>Correct split</summary><div className="hyrox-actions"><Input aria-label={`Time for ${segment.name} such as 4:35`} value={value} placeholder="4:35" onChange={(event) => setValue(event.target.value)} /><Button variant="outline" onClick={() => { const ms = parseHyroxTime(value); if (!ms || ms > 6 * 3_600_000) return toast.error("Enter a time such as 4:35 or 1:05:30"); onUpdate(correctHyroxSplit(workout, segment.id, ms)); toast.success("Split corrected; total updated"); }}>Save</Button></div></details>;
 }
 
 export function HyroxResults({ workout, onUpdate, unit = "kg", history = [] }: { workout: WorkoutSession; history?: WorkoutSession[]; onUpdate?: (workout: WorkoutSession) => void; unit?: Unit }) {

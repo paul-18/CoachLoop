@@ -11,6 +11,7 @@ import {
   CUSTOM_CATEGORIES,
   PICKER_CATEGORIES,
   TRACKING_TYPE_OPTIONS,
+  catalogItemKey,
   customEntryToCatalog,
   exerciseSvgUrl,
   getCachedExerciseCatalog,
@@ -233,16 +234,14 @@ function ExerciseActivityPickerContent({
     );
   }, [query, allItems]);
 
-  const itemKey = (item: CatalogExercise) => `${item.isCustom ? "c" : "b"}:${item.slug || normalizeExerciseLookup(item.name)}`;
-
   const selectedItems = useMemo(() => {
     // Added in the order they were tapped.
-    const byKey = new Map(allItems.map((item) => [itemKey(item), item]));
+    const byKey = new Map([...recentItems, ...allItems].map((item) => [catalogItemKey(item), item]));
     return selectedKeys.flatMap((key) => byKey.get(key) ?? []);
-  }, [selectedKeys, allItems]);
+  }, [selectedKeys, recentItems, allItems]);
 
   const toggleSelect = (item: CatalogExercise) => {
-    const key = itemKey(item);
+    const key = catalogItemKey(item);
     setSelectedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   };
 
@@ -479,7 +478,7 @@ function ExerciseActivityPickerContent({
           ) : (
             <div className="space-y-2">
               {filteredItems.map((item) => {
-                const key = itemKey(item);
+                const key = catalogItemKey(item);
                 const isSelected = selectedKeys.includes(key);
                 return (
                   <div

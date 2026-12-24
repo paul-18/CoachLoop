@@ -1,5 +1,5 @@
 import { isRecordedWorkingSet, performedReps, performedWeight, repEvidence } from "./completion";
-import { workoutPersonalRecords } from "./personal-records";
+import { workoutPersonalRecords, type SetPersonalRecord } from "./personal-records";
 import { coverageTarget, type MuscleGroup } from "./training-coverage";
 import { convertWeight, formatLoad, hasAddedLoad, workoutLiftingVolume } from "./training-metrics";
 import type { TrainingSet, TrainingState, Unit, WorkoutSession } from "./training-types";
@@ -24,10 +24,10 @@ const loadText = (set: TrainingSet) => {
 };
 
 /** Everything on the card comes from recorded working sets, through the same helpers as History. Null without strength work. */
-export function shareCardData(state: TrainingState, workout: WorkoutSession): ShareCardData | null {
+export function shareCardData(state: TrainingState, workout: WorkoutSession, known?: readonly SetPersonalRecord[]): ShareCardData | null {
   if (workout.status !== "completed") return null;
   const unit = state.settings.defaultUnit;
-  const records = workoutPersonalRecords(state, workout);
+  const records = known ? new Map(known.map((record) => [record.setId, record])) : workoutPersonalRecords(state, workout);
   const primary = new Set<MuscleGroup>();
   const secondary = new Set<MuscleGroup>();
   const lifts: Array<{ name: string; set: TrainingSet; load: number; isPr: boolean }> = [];

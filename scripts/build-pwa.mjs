@@ -33,7 +33,7 @@ const release = digest.digest("hex").slice(0, 20);
 const worker = `const ROOT = new URL("./", self.registration.scope);
 const PREFIX = "coach-loop-pages:" + encodeURIComponent(ROOT.pathname) + ":";
 const CACHE = PREFIX + ${JSON.stringify(`${releaseTag}:`)} + ${JSON.stringify(release)};
-const ART_CACHE = PREFIX + "exercise-art-v2";
+const ART_CACHE = PREFIX + "exercise-art-v3";
 const ASSETS = ${JSON.stringify(["./", ...assets.map(path => `./${path}`)])};
 const HASHES = ${JSON.stringify(assetHashes)};
 const ENTRY = ${JSON.stringify(entry)};

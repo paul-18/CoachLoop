@@ -29,11 +29,18 @@ export const normalizeExerciseMuscleOverrides = (value: unknown): Record<string,
 const ownOverride = (overrides: Record<string, ExerciseMuscleTarget>, key: string): ExerciseMuscleTarget | undefined =>
   Object.hasOwn(overrides, key) ? overrides[key] : undefined;
 
+/** Forearms, grip and inner thighs have no place on the body map, so these are neither counted nor asked about. */
+const NO_TRACKED_MUSCLE = /\bwrist curls?\b|\bdead hangs?\b|\bhip adduct(?:ions?|ors?)\b|\badductor machines?\b/;
+
 export const targetForCoverage = (exerciseName: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
   const legacyKey = exerciseName.trim().toLocaleLowerCase().replace(/\s+/g, " ");
   const custom = ownOverride(overrides, exerciseKey(exerciseName)) ?? ownOverride(overrides, legacyKey);
   if (custom?.primary.length && !custom.deletedAt) return custom;
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
+  if (/\breverse pec deck\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
+  if (NO_TRACKED_MUSCLE.test(name)) return null;
+  if (/\b(?:cleans?|snatch(?:es)?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Quads", "Upper back"] };
+  if (/\b(?:hip )?abduct(?:ions?|ors?)\b|\bhip circles?\b/.test(name)) return { primary: ["Glutes"] };
   if (/\b(?:bench press|push ?ups?|chest press|chest fly(?:es|s)?|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
   if (/\b(?:weighted )?dips?\b/.test(name)) return { primary: ["Chest", "Triceps"], secondary: ["Front delts"] };
   if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:downs?)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back"] };
@@ -109,7 +116,7 @@ export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, to
   state.workouts
     .filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today))
     .flatMap((workout) => workout.exercises)
-    .filter((exercise) => exercise.sets.some(isRecordedWorkingSet) && !coverageTarget(state, exercise.name))
+    .filter((exercise) => exercise.sets.some(isRecordedWorkingSet) && !coverageTarget(state, exercise.name) && !NO_TRACKED_MUSCLE.test(exercise.name.toLowerCase().replace(/[-_]/g, " ")))
     .forEach((exercise) => {
       const trimmed = exercise.name.trim();
       const key = exerciseKey(trimmed);

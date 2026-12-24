@@ -36,7 +36,8 @@ test("v172: going from 2 to 3 days keeps the streak, and 1 day only counts from 
 test("v172: changing the goal twice in one week keeps one entry, and it survives a backup", () => {
   const settings = withStreakGoal(withStreakGoal(defaultState().settings, 3, "2026-12-15"), 6, "2026-12-17");
   assert.deepEqual(settings.streakGoals, [{ from: "2026-12-14", days: 6 }]);
-  assert.deepEqual(withStreakGoal(settings, 5, "2026-12-18").streakGoals, [], "the default needs no entry");
+  assert.deepEqual(withStreakGoal(settings, 5, "2026-12-18").streakGoals, [{ from: "2026-12-14", days: 5 }], "going back is written down");
+  assert.deepEqual(withStreakGoal(defaultState().settings, 5, "2026-12-18").streakGoals, [], "the default needs no entry");
   assert.deepEqual(parseBackup(serializeBackup({ ...log(), settings })).settings.streakGoals, settings.streakGoals);
   assert.throws(() => parseBackup(JSON.stringify({ ...log(), settings: { ...settings, streakGoals: [{ from: "2026-12-14", days: 9 }] } })), /Backup contains invalid data/);
 });

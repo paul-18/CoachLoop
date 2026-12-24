@@ -8,12 +8,12 @@ import { downloadText } from "../views/shared";
 
 function downloadSavedLog() {
   void loadTrainingState()
-    .then(raw => {
+    .then(async raw => {
       if (!raw) {
         toast.error("No saved log found on this device yet");
         return;
       }
-      downloadText(JSON.stringify(raw, null, 2), "coach-loop-saved-log.json", "application/json");
+      if (!await downloadText(JSON.stringify(raw, null, 2), "coach-loop-saved-log.json", "application/json")) toast("No file saved");
     })
     .catch(() => toast.error("Could not read the saved log"));
 }

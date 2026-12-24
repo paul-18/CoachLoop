@@ -20,7 +20,8 @@ interface BaselineBucket {
   bestWeight: number;
   bestE1rm: number;
   bestReps: number;
-  sets: Array<{ weight: number; reps: number }>;
+  /** Best reps per load: a lift has few loads, however long the log is. */
+  sets: Map<number, number>;
 }
 
 /** Absorbs lb/kg rounding only; real plate jumps are far larger. */
@@ -60,7 +61,7 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
       const key = `${identity}|${family}|${perSide ? "side" : "all"}`;
       let bucket = buckets.get(key);
       if (!bucket) {
-        bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: [] };
+        bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: new Map() };
         buckets.set(key, bucket);
       }
       touched.add(bucket);
@@ -77,16 +78,16 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
           // More reps than ever at this load or heavier, and this load has been done before.
           let sameLoad = false;
           let bestReps = 0;
-          for (const item of bucket.sets) {
-            if (item.weight < load - SAME_LOAD) continue;
-            if (item.weight <= load + SAME_LOAD) sameLoad = true;
-            if (item.reps > bestReps) bestReps = item.reps;
+          for (const [weight, best] of bucket.sets) {
+            if (weight < load - SAME_LOAD) continue;
+            if (weight <= load + SAME_LOAD) sameLoad = true;
+            if (best > bestReps) bestReps = best;
           }
           if (sameLoad && reps > bestReps) kind = "Rep PR";
         }
         bucket.bestWeight = Math.max(bucket.bestWeight, load);
         if (e1rm !== null) bucket.bestE1rm = Math.max(bucket.bestE1rm, e1rm);
-        bucket.sets.push({ weight: load, reps });
+        bucket.sets.set(load, Math.max(reps, bucket.sets.get(load) ?? 0));
       }
       if (!kind || !bucket.hasPrior) continue;
       const loadText = bodyweight ? "Bodyweight" : added ? `Bodyweight + ${weight} ${set.unit}` : formatLoad(set.loadType, weight, set.unit, set.weightMode);
@@ -111,12 +112,15 @@ export function workoutPersonalRecords(state: TrainingState, workout: WorkoutSes
   return new Map(scoreWorkout(state, workout, buckets).map((record) => [record.setId, record]));
 }
 
-/** One chronological pass returning every completed workout that holds a PR. */
-export function allWorkoutPersonalRecordIds(state: TrainingState): Set<string> {
+/** One chronological pass: the records of every completed workout that holds one. */
+export function allWorkoutPersonalRecords(state: TrainingState): Map<string, SetPersonalRecord[]> {
   const buckets = new Map<string, BaselineBucket>();
-  const ids = new Set<string>();
+  const found = new Map<string, SetPersonalRecord[]>();
   for (const workout of state.workouts.filter((item) => item.status === "completed").sort(compareSessions)) {
-    if (scoreWorkout(state, workout, buckets).length) ids.add(workout.id);
+    const records = scoreWorkout(state, workout, buckets);
+    if (records.length) found.set(workout.id, records);
   }
-  return ids;
+  return found;
 }
+
+export const allWorkoutPersonalRecordIds = (state: TrainingState): Set<string> => new Set(allWorkoutPersonalRecords(state).keys());

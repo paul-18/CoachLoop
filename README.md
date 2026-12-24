@@ -87,17 +87,20 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v180**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v181**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A calmer Progress:** It opens on a short overview: this week in one line, a bar for each of the last 8 weeks, and your last 7 days. Everything else is one tap away.
-- **A page each for Lifts, Cardio and Body:** Lifts has your chart, best lifts, muscles and tests. Cardio is new and shows any activity week by week. Body has bodyweight and waist.
-- **Your month on one page:** The days you trained, what you lifted and ran, and your latest best. Look back at earlier months, or share it as a picture made on your phone.
-- **Calendar and choices moved to the top:** The two round buttons next to the title open the calendar and Modify Progress.
-- **Sections you hid stay hidden,** on every page.
-- **Easier chart:** Tap Change to pick another lift. The big number is your estimated best, with how much it moved in the period you picked.
-- **Muscles in plain words:** The three muscles with the fewest sets are named under the map, and bodyweight shows its trend once instead of twice.
+- **Recent shows each exercise once:** Two spellings of one lift no longer appear as two rows in Add exercise, and ticking a Recent exercise that is not in the library now adds it.
+- **Muscle map corrected:** Reverse Pec Deck counts for rear delts instead of chest, and wrist curls no longer count for biceps. Power Clean, Clean and Jerk, Snatch and hip abduction now count, so past weeks may change a little. Your own muscle choices still win.
+- **Seconds stay seconds:** Logging 25 against a "30 sec each side" target is kept as 25 seconds per side, not 25 reps.
+- **Copying a workout is more honest:** If an effort or a tiny load cannot be copied, the message names the set, and it still says when your own notes stay in the app.
+- **Safer erase:** Erasing a nearly empty log no longer replaces the recovery copy that holds your real history.
+- **Clearer when a save fails:** The app says that your last action was not saved, and what happened to the edits after it.
+- **Backups on iPhone:** If the share sheet cannot open, the app no longer says your backup was saved.
+- **Long logs stay fast:** Records are found in one pass, and a restore lists its changes 50 at a time.
+- **Your streak goal sticks:** Going back to 5 days is no longer undone by restoring an older backup.
+- **Lighter drawings for everyone:** Phones that still kept the older, heavier exercise pictures now get the new ones.
 
-See the [v180 release notes](docs/releases/V180-UPDATE-NOTES.md) for details.
+See the [v181 release notes](docs/releases/V181-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

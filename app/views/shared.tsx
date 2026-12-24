@@ -131,14 +131,16 @@ export function DecimalInput({
 export const savesWithShareSheet = () => (navigator as Navigator & { standalone?: boolean }).standalone === true
   && Boolean(navigator.share) && Boolean(navigator.canShare?.({ files: [new File(["{}"], "log.json", { type: "application/json" })] }));
 
-/** Resolves false only when the person closes the iPhone share sheet without saving. */
+/** Resolves false when nothing was saved: the iPhone share sheet was closed, or it did not open. */
 export const downloadText = async (text: string, filename: string, type: string): Promise<boolean> => {
+  let opened = true;
   if (savesWithShareSheet()) {
     try { await navigator.share({ files: [new File([text], filename, { type })] }); return true; }
     catch (error) {
       // Closed without saving, or a second tap while the sheet is already open.
       if (error instanceof Error && (error.name === "AbortError" || error.name === "InvalidStateError")) return false;
-      // Otherwise the sheet did not open, and the preview page below still offers the file.
+      // The sheet did not open. The page below only previews the file, so this never counts as a backup.
+      opened = false;
     }
   }
   const blob = new Blob([text], { type });
@@ -150,7 +152,7 @@ export const downloadText = async (text: string, filename: string, type: string)
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return true;
+  return opened;
 };
 
 export async function shareTextFile(text: string, filename: string, type: string) {

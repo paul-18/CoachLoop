@@ -1070,11 +1070,23 @@ const fitlogReps = (set: TrainingSet, preferActuals: boolean) => {
 const fitlogWeight = (set: TrainingSet, preferActuals: boolean): { value: number | null } | null => {
   const weight = preferActuals ? set.actualWeight : (set.plannedWeight ?? set.actualWeight);
   if (weight === null) return { value: null };
-  return weight >= 0 && weight <= 5000 ? { value: Number(weight.toFixed(3)) } : null;
+  // A load too small for three decimals would be copied as 0, which is a different result.
+  return weight === 0 || (weight >= 0.001 && weight <= 5000) ? { value: Number(weight.toFixed(3)) } : null;
 };
 
 const canCopySet = (set: TrainingSet, preferActuals: boolean) =>
   !set.skipped && (!preferActuals || set.completed) && Boolean(fitlogReps(set, preferActuals)) && fitlogWeight(set, preferActuals) !== null;
+
+const isEffort = (text: string) => { try { parseEffortTarget(text); return true; } catch { return false; } };
+
+/** A completed copy carries logged effort only; a target is not a result. One effort fits on a line, so the rest is reported. */
+const fitlogEffort = (set: TrainingSet, preferActuals: boolean): { copied: string; left: string[] } => {
+  const rpe = preferActuals ? set.rpe.trim() : (set.plannedRpe.trim() || set.rpe.trim());
+  const rir = preferActuals ? set.rir.trim() : (set.plannedRir.trim() || set.rir.trim());
+  const written = [rpe && `RPE ${rpe}`, rir && `RIR ${rir}`].filter(Boolean);
+  const copied = written.find(isEffort) ?? "";
+  return { copied, left: written.filter((text) => text !== copied) };
+};
 
 /** A completed workout copies only what was done; a plan copies everything not skipped. */
 const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
@@ -1118,6 +1130,9 @@ export function fitlogOmissions(workout: WorkoutSession): string[] {
       } else if (!fitlogReps(set, preferActuals)) {
         const text = (set.actualReps.trim() || set.plannedReps.trim());
         omitted.push(`${exercise.name}, set ${index + 1} (${text ? `reps “${text}”` : "no reps"})`);
+      } else {
+        const { left } = fitlogEffort(set, preferActuals);
+        if (left.length) omitted.push(`${exercise.name}, set ${index + 1} (${left.join(", ")})`);
       }
     });
   }
@@ -1179,23 +1194,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
           load = `${weight} ${set.unit} ${suffix}`;
         }
 
-        // A completed copy carries logged effort only; a target is not a result.
-        const rpeText = preferActuals ? set.rpe.trim() : (set.plannedRpe.trim() || set.rpe.trim());
-        const rirText = preferActuals ? set.rir.trim() : (set.plannedRir.trim() || set.rir.trim());
-        const candidateEffort = rpeText
-          ? `RPE ${rpeText}`
-          : rirText
-            ? `RIR ${rirText}`
-            : "";
-        let effort = "";
-        if (candidateEffort) {
-          try {
-            parseEffortTarget(candidateEffort);
-            effort = candidateEffort;
-          } catch {
-            effort = "";
-          }
-        }
+        const { copied: effort } = fitlogEffort(set, preferActuals);
 
         const setType = set.warmup ? "WARMUP" : [set.dropSet ? "DROP" : "", set.failure ? "FAILURE" : ""].filter(Boolean).join(" ");
         setLines.push(`SET|${reps}|${load}|${effort}${setType ? `|${setType}` : ""}`);

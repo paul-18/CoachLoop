@@ -3,6 +3,8 @@ import { hasTrainingEvidence } from "./completion";
 import { validMeasurementDate } from "./training-workflow";
 
 export const DEFAULT_STREAK_DAYS = 5;
+/** The most entries a backup may hold; the oldest go first. */
+export const MAX_STREAK_GOALS = 1000;
 export const STREAK_DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 function monday(date: string) {
@@ -28,7 +30,9 @@ function goalForWeek(goals: AppSettings["streakGoals"], week: string) {
 export function withStreakGoal(settings: AppSettings, days: number, today = localDate()): AppSettings {
   const from = monday(today);
   const kept = (settings.streakGoals ?? []).filter((goal) => goal.from < from).sort((a, b) => a.from.localeCompare(b.from));
-  return { ...settings, streakGoals: goalForWeek(kept, from) === days ? kept : [...kept, { from, days }] };
+  // Once a goal was ever set, going back is written down too: an older backup must not bring the other goal back.
+  const isPlainDefault = !settings.streakGoals?.length && days === DEFAULT_STREAK_DAYS;
+  return { ...settings, streakGoals: isPlainDefault ? [] : [...kept, { from, days }].slice(-MAX_STREAK_GOALS) };
 }
 
 /** Completed calendar days, not sessions; a planned rest day does not break a streak. */

@@ -48,7 +48,9 @@ test("v173: a finished workout copies only what was logged", () => {
   const huge = session([{}, { actualWeight: 6000 }]);
   assert.equal(setLines(huge).length, 1);
   assert.match(fitlogOmissions(huge).join(), /set 2 \(load out of range\)/);
-  parseFitlog(workoutToFitlogV3(session([{ actualWeight: 1e-7 }])));
+  const tiny = session([{}, { actualWeight: 1e-7 }]);
+  assert.equal(parseFitlog(workoutToFitlogV3(tiny), "lb").exercises[0]!.sets.length, 1);
+  assert.match(fitlogOmissions(tiny).join(), /set 2 \(load out of range\)/);
   const planned = { ...session([{ completed: false }, { completed: false, skipped: true }]), status: "planned" as const };
   assert.equal(setLines(planned).length, 1);
   assert.match(fitlogOmissions(planned).join(), /set 2 \(skipped\)/);

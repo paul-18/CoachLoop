@@ -131,6 +131,8 @@ export const repEvidence = (set: Pick<TrainingSet, "actualReps" | "plannedReps">
   const actual = isRecordedRepResult(set.actualReps) ? parseRepTarget(set.actualReps) : null;
   if (!actual || actual.kind === "time" || actual.low > MAX_REPS) return null;
   const planned = actual.kind === "reps" && !actual.perSide ? parseRepTarget(set.plannedReps) : null;
+  // A plain 25 logged against "30 sec" is 25 seconds, not 25 reps.
+  if (planned?.kind === "time") return null;
   return { reps: actual.low, perSide: actual.perSide || (planned?.kind === "reps" && planned.perSide) };
 };
 
@@ -246,8 +248,13 @@ export const setTypeText = (set: Pick<TrainingSet, "dropSet" | "failure" | "plan
   ].filter(Boolean).join(" · ");
 
 /** The recorded result as text. A plain 10 logged against 12/side means 10 per side, so it says so. */
-export const performedReps = (set: Pick<TrainingSet, "actualReps" | "plannedReps">) =>
-  repEvidence(set)?.perSide && !parseRepTarget(set.actualReps)?.perSide ? `${set.actualReps.trim()}/side` : set.actualReps;
+export const performedReps = (set: Pick<TrainingSet, "actualReps" | "plannedReps">) => {
+  const actual = parseRepTarget(set.actualReps), planned = parseRepTarget(set.plannedReps);
+  if (actual?.kind === "reps" && !actual.perSide && planned?.kind === "time") {
+    return `${set.actualReps.trim()} ${/\dm| m/i.test(set.plannedReps) ? "min" : "sec"}${planned.perSide ? "/side" : ""}`;
+  }
+  return repEvidence(set)?.perSide && !parseRepTarget(set.actualReps)?.perSide ? `${set.actualReps.trim()}/side` : set.actualReps;
+};
 
 export const performedWeight = (set: TrainingSet) =>
   set.actualWeight;
