@@ -34,6 +34,7 @@ import { exerciseHistoryFor } from "../domain/exercise-history";
 
 import { DEFAULT_PROGRESS_SECTIONS, PROGRESS_SECTION_OPTIONS, type ProgressSection } from "../domain/display-preferences";
 import { weeklyCards, weeklyLoggedLabels } from "../domain/weekly-cards";
+import { BodyweightChart } from "./bodyweight-chart";
 import { bodyweightTrendSeries } from "../domain/progress-trends";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
 import { localDate, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
@@ -391,8 +392,6 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
   const bodyY = (value: number) => chart.top + (1 - (value - bodyFloor) / Math.max(1, bodyMax - bodyFloor)) * (chart.height - chart.top - chart.bottom);
   const latestBodyweight = [...state.bodyweightEntries].filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
   const currentBodyweight = latestBodyweight ? convertWeight(latestBodyweight.weight, latestBodyweight.unit, state.settings.defaultUnit) : null;
-  const priorMonthWeight = [...state.bodyweightEntries].filter((entry) => entry.date >= localDateDaysEarlier(29, today) && entry.date <= today).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const monthWeightDelta = priorMonthWeight && latestBodyweight && priorMonthWeight.id !== latestBodyweight.id ? currentBodyweight! - convertWeight(priorMonthWeight.weight, priorMonthWeight.unit, state.settings.defaultUnit) : null;
   const latestWaist = [...(state.waistEntries ?? [])].filter((entry) => !entry.deletedAt && entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
   const openBodyweightDialog = (initialDate?: string) => {
     setEditingBodyweightId(null);
@@ -475,7 +474,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       overviewRows.push({ id: "lift", icon: Dumbbell, title: primary.name, note: `Best: ${summary.best}`, value: summary.change ? `${summary.change}${summary.change === "Steady" ? "" : " in 90 days"}` : undefined, accent: Boolean(summary.change?.startsWith("+")), onOpen: () => openTab("strength") });
     } else if (show("trends") || show("balance")) overviewRows.push({ id: "lift", icon: Dumbbell, title: "Lifts", note: trendSeries.length ? "Your best sets" : "Starts with your first finished set", onOpen: () => openTab("strength") });
     if (show("coverage")) overviewRows.push({ id: "muscles", icon: PersonStanding, title: "Muscles", note: overviewCoverage.length ? `Fewest sets in 7 days: ${overviewCoverage.join(", ").toLowerCase()}` : "Which muscles you trained", onOpen: () => openTab("strength") });
-    if (show("bodyweight")) overviewRows.push({ id: "bodyweight", icon: Scale, title: "Bodyweight", note: bwTrend.delta7d ? `${bwTrend.delta7d > 0 ? "Up" : "Down"} ${Math.abs(bwTrend.delta7d)} ${state.settings.defaultUnit} in 7 days` : latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log your first one", value: latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : undefined, onOpen: () => openTab("body") });
+    if (show("bodyweight")) overviewRows.push({ id: "bodyweight", icon: Scale, title: "Bodyweight", note: bwTrend.delta7d ? `${bwTrend.delta7d > 0 ? "Up" : "Down"} ${Math.abs(bwTrend.delta7d)} ${state.settings.defaultUnit} in ${bwTrend.deltaDays} ${bwTrend.deltaDays === 1 ? "day" : "days"}` : latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log your first one", value: latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : undefined, onOpen: () => openTab("body") });
     else if (show("waist")) overviewRows.push({ id: "waist", icon: Scale, title: "Waist", note: latestWaist ? `Last logged ${dateLabel(latestWaist.date)}` : "Log your first one", onOpen: () => openTab("body") });
     if (show("benchmarks") && (state.benchmarks ?? []).some((item) => !item.deletedAt)) overviewRows.push({ id: "tests", icon: Trophy, title: "Tests", note: (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => item.name).slice(0, 3).join(", "), onOpen: () => openTab("strength") });
     if (show("activities")) overviewRows.push({ id: "activities", icon: Footprints, title: "Activity history", note: "Runs, rides, circuits and more", onOpen: () => openTab("cardio") });
@@ -514,47 +513,8 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
       {progressTab === "cardio" && show("weekly") && <CardioWeeksCard state={state} today={today} />}
       {onPage("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={() => openBodyweightDialog()} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
-        {(monthWeightDelta !== null || latestWaist) && (
-          <p className="body-composition-line">
-            {monthWeightDelta !== null ? `${monthWeightDelta > 0 ? "+" : ""}${Number(monthWeightDelta.toFixed(1))} ${state.settings.defaultUnit} in 30 days` : ""}
-            {monthWeightDelta !== null && latestWaist ? " · " : ""}
-            {latestWaist ? `Waist ${Number(latestWaist.cm.toFixed(1))} cm (${dateLabel(latestWaist.date)})` : ""}
-          </p>
-        )}
-        {bwTrend.points.length >= 2 && (() => {
-          const pts = bwTrend.points.slice(-14);
-          const vals = pts.flatMap((p) => [p.raw, p.ema]);
-          const min = Math.min(...vals);
-          const max = Math.max(...vals);
-          const span = Math.max(0.5, max - min);
-          const w = 240;
-          const h = 44;
-          const px = (i: number) => 6 + (i / Math.max(1, pts.length - 1)) * (w - 12);
-          const py = (v: number) => h - 6 - ((v - min) / span) * (h - 12);
-          const rawPath = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(p.raw).toFixed(1)}`).join(" ");
-          const emaPath = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(p.ema).toFixed(1)}`).join(" ");
-          return (
-            <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/8 bg-black/20 px-3 py-2">
-              <svg viewBox={`0 0 ${w} ${h}`} className="h-11 w-36 shrink-0" aria-label="Bodyweight 7-day EMA trend">
-                <path d={rawPath} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d={emaPath} fill="none" stroke="var(--lime)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <div className="min-w-0">
-                {bwTrend.latestEma !== null && (
-                  <p className="text-sm font-black tabular-nums text-[var(--lime)]">
-                    {bwTrend.latestEma} {state.settings.defaultUnit}
-                    {bwTrend.delta7d !== null && bwTrend.delta7d !== 0 && (
-                      <span className="ml-1.5 text-xs font-bold text-white/65">
-                        ({bwTrend.delta7d > 0 ? "+" : ""}{bwTrend.delta7d})
-                      </span>
-                    )}
-                  </p>
-                )}
-                <span className="text-[11px] text-white/55">Trend, change in 7 days</span>
-              </div>
-            </div>
-          );
-        })()}
+        <BodyweightChart points={bwTrend.points} unit={state.settings.defaultUnit} today={today} width={compactChart ? 360 : 760} />
+        {latestWaist && <p className="body-composition-line">Waist {Number(latestWaist.cm.toFixed(1))} cm ({dateLabel(latestWaist.date)})</p>}
         {sortedBodyweights.length > 0 && (
           <details className="bodyweight-history">
             <summary>

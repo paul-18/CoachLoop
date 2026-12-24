@@ -1905,7 +1905,7 @@ export function TodayView({
               </strong>
               <span className={`mt-0.5 text-xs font-semibold tabular-nums ${bwTrend.delta7d !== null ? "text-[var(--lime)]" : "text-white/55"}`}>
                 {bwTrend.delta7d !== null
-                  ? `${bwTrend.delta7d > 0 ? "+" : ""}${bwTrend.delta7d} ${unit} · 7d`
+                  ? `${bwTrend.delta7d > 0 ? "+" : ""}${bwTrend.delta7d} ${unit} · ${bwTrend.deltaDays}d`
                   : formatDate(latestBwPoint.date)}
               </span>
             </button>

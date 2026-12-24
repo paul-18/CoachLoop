@@ -87,20 +87,14 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v181**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v182**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Recent shows each exercise once:** Two spellings of one lift no longer appear as two rows in Add exercise, and ticking a Recent exercise that is not in the library now adds it.
-- **Muscle map corrected:** Reverse Pec Deck counts for rear delts instead of chest, and wrist curls no longer count for biceps. Power Clean, Clean and Jerk, Snatch and hip abduction now count, so past weeks may change a little. Your own muscle choices still win.
-- **Seconds stay seconds:** Logging 25 against a "30 sec each side" target is kept as 25 seconds per side, not 25 reps.
-- **Copying a workout is more honest:** If an effort or a tiny load cannot be copied, the message names the set, and it still says when your own notes stay in the app.
-- **Safer erase:** Erasing a nearly empty log no longer replaces the recovery copy that holds your real history.
-- **Clearer when a save fails:** The app says that your last action was not saved, and what happened to the edits after it.
-- **Backups on iPhone:** If the share sheet cannot open, the app no longer says your backup was saved.
-- **Long logs stay fast:** Records are found in one pass, and a restore lists its changes 50 at a time.
-- **Your streak goal sticks:** Going back to 5 days is no longer undone by restoring an older backup.
-- **Lighter drawings for everyone:** Phones that still kept the older, heavier exercise pictures now get the new ones.
+- **A real bodyweight chart:** Progress, Body now shows a full-width line with dates and a scale. Faint dots are your weigh-ins and the line is your trend. Pick 30 days, 90 days or All, and tap or drag to read any day.
+- **The change in plain words:** One line says how your trend moved and over how many days, for example "Trend down 1.2 lb in 28 days".
+- **A fairer trend:** It now follows calendar days instead of counting weigh-ins, so weighing in weekly works as well as daily. Your trend number may shift a little; your saved weigh-ins do not change.
+- **Honest days on Today and Overview:** They show the real number of days between weigh-ins instead of always saying 7.
 
-See the [v181 release notes](docs/releases/V181-UPDATE-NOTES.md) for details.
+See the [v182 release notes](docs/releases/V182-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -16,8 +16,9 @@ test("v149: bodyweightTrendSeries computes 7-day EMA and 7d delta in target unit
   assert.equal(trend.points.length, 3);
   assert.equal(trend.points[0].raw, 180);
   assert.equal(trend.points[0].ema, 180);
-  assert.equal(trend.latestEma, 179.3);
-  assert.equal(trend.delta7d, -0.7);
+  assert.equal(trend.latestEma, 178.9);
+  assert.equal(trend.delta7d, -1.1);
+  assert.equal(trend.deltaDays, 4, "the text says the days it really covers");
 });
 
 test("v149: workoutDisplayTitle auto-titles generic Training session without mutating custom names", () => {
