@@ -5,8 +5,8 @@ import { hasVisibleSectionsForProgressTab } from "../app/views/progress-view";
 
 test("FIX-09: Calendar tab with calendar section enabled is not treated as empty", () => {
   assert.equal(hasVisibleSectionsForProgressTab(["calendar"], "calendar"), true);
-  assert.equal(hasVisibleSectionsForProgressTab(["activities"], "calendar"), true);
-  assert.equal(hasVisibleSectionsForProgressTab(["monthly"], "weekly"), true);
+  assert.equal(hasVisibleSectionsForProgressTab(["activities"], "cardio"), true);
+  assert.equal(hasVisibleSectionsForProgressTab(["monthly"], "all"), true);
   assert.equal(hasVisibleSectionsForProgressTab(["balance"], "strength"), true);
   assert.equal(hasVisibleSectionsForProgressTab(["benchmarks"], "strength"), true);
   assert.equal(hasVisibleSectionsForProgressTab(["waist"], "body"), true);

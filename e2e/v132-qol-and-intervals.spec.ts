@@ -24,8 +24,9 @@ test("v132 QoL: auto-preview import, 15-type activity picker, inline split toggl
 
   // Check Progress -> Best lifts (42d/All, xBW, All lifts)
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Best lifts" })).toBeVisible();
-  await page.getByRole("button", { name: "All", exact: true }).last().click();
+  await page.getByRole("group", { name: "Best lifts range" }).getByRole("button", { name: "All", exact: true }).click();
   await page.locator("summary", { hasText: /All lifts/ }).click();
   await expect(page.locator(".record-card")).toHaveCount(1);
 

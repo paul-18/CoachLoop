@@ -11,7 +11,7 @@ test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 a
 
   // 1. Progress -> Calendar day cells >= 44x44 at 390px without overflow
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress" }).click();
-  await page.getByRole("tab", { name: "Calendar" }).click();
+  await page.getByRole("button", { name: "Training calendar", exact: true }).click();
   const calMetrics = await page.evaluate(() => {
     const days = Array.from(document.querySelectorAll<HTMLElement>(".calendar-day"));
     const rects = days.map((el) => el.getBoundingClientRect());

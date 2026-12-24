@@ -28,8 +28,9 @@ test('all real tab screens open repeatedly with offline network state and unique
   const coach=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Coach');coach.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);
   const goals=document.querySelector('details.coach-goals');assert.ok(goals);assert.equal(goals.open,false,'goals start collapsed');goals.querySelector('summary').click();await wait(20);assert.equal(goals.open,true,'goals expand');goals.querySelector('summary').click();assert.equal(goals.open,false,'goals collapse');
   const progress=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Progress');progress.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);
+  assert.ok(document.body.textContent.includes('Tap for more'));document.getElementById('progress-tab-strength').click();for(let i=0;i<100&&!document.querySelector('.anatomy-muscle');i++)await wait(20);
   assert.equal(document.querySelectorAll('.anatomy-muscle.selected').length,0,'coverage starts with no muscle selected');
-  assert.ok(document.body.textContent.includes('Tap a muscle to see its effective sets'));
+  assert.ok(document.body.textContent.includes('Tap a muscle to see its sets and exercises'));
   const chest=document.querySelector('.anatomy-muscle[aria-label="Show Chest coverage"]');assert.ok(chest);const originalFill=chest.getAttribute('fill');chest.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(40);
   assert.equal(chest.getAttribute('fill'),originalFill,'selecting a muscle preserves its data colour');assert.equal(chest.getAttribute('aria-pressed'),'true');assert.ok(document.querySelector('.coverage-detail').textContent.includes('Chest'));
   const trendName=document.querySelector('.trend-series-name');assert.ok(trendName);assert.equal(trendName.textContent,longExerciseName);assert.equal(trendName.title,longExerciseName,'full name remains accessible');

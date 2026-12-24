@@ -93,6 +93,7 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
 
   // Progress -> Bodyweight history view, edit, and remove + Undo
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Body", exact: true }).click();
   await page.locator(".bodyweight-history > summary").click();
   await expect(page.locator(".bodyweight-history-row")).toHaveCount(2);
 

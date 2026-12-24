@@ -87,18 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v179**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v180**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A new screen for interval runs:** Tap Start run and the whole run shows as one bar: tall orange is hard, short blue is easy, and the current part is outlined. The distance or the time left is big enough to read while moving.
-- **It moves on by itself:** Timed parts count down and the next one begins. A distance waits for you to tap Done, and the app measures how long it took.
-- **Back, pause, and close:** Tapped too early? Back opens the last part again and its time carries on. Closing the screen or restarting the app keeps the run's clock.
-- **Compare your rounds:** After the last part you see each round's time, the average and the pace. Nothing is saved until you tap Save run.
-- **No runaway clocks:** A run left alone for a long time is paused instead of being counted for hours.
-- **Build a run in five rows:** Warm-up, hard, easy, rounds and cool-down, each with plus and minus.
-- **Calmer interval list:** The current part is no longer listed twice, and the list uses the same colors as the bar. Every editing tool is still under Edit intervals.
-- **Times you can read:** A measured run shows 19:37 instead of 19.62 min.
+- **A calmer Progress:** It opens on a short overview: this week in one line, a bar for each of the last 8 weeks, and your last 7 days. Everything else is one tap away.
+- **A page each for Lifts, Cardio and Body:** Lifts has your chart, best lifts, muscles and tests. Cardio is new and shows any activity week by week. Body has bodyweight and waist.
+- **Your month on one page:** The days you trained, what you lifted and ran, and your latest best. Look back at earlier months, or share it as a picture made on your phone.
+- **Calendar and choices moved to the top:** The two round buttons next to the title open the calendar and Modify Progress.
+- **Sections you hid stay hidden,** on every page.
+- **Easier chart:** Tap Change to pick another lift. The big number is your estimated best, with how much it moved in the period you picked.
+- **Muscles in plain words:** The three muscles with the fewest sets are named under the map, and bodyweight shows its trend once instead of twice.
 
-See the [v179 release notes](docs/releases/V179-UPDATE-NOTES.md) for details.
+See the [v180 release notes](docs/releases/V180-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

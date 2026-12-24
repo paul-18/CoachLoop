@@ -118,7 +118,7 @@ test("v140 E-M2: zero document or inner card overflow across views", async ({ pa
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
   await assertNoHorizontalOverflow(page, "Progress");
-  await page.locator(".training-calendar-disclosure > summary").click();
+  await page.getByRole("button", { name: "Training calendar", exact: true }).click();
   await assertNoHorizontalOverflow(page, "Progress Calendar");
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();

@@ -88,6 +88,8 @@ test("v170: chart has one tab stop per line, a removed goal can be restored, and
     const small = await page.locator("#panel-progress button:visible").evaluateAll((nodes) => nodes.map((node) => ({ label: node.getAttribute("aria-label") ?? node.textContent, height: node.getBoundingClientRect().height })).filter((item) => item.height > 0 && item.height < 36));
     expect.soft(small).toEqual([]);
   }
+  await page.locator("#mobile-tab-progress").click();
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   const points = page.locator('.trend-chart circle[role="button"]');
   if (await points.count()) {
     await expect(page.locator('.trend-chart circle[role="button"][tabindex="0"]')).toHaveCount(1);

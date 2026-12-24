@@ -11,6 +11,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
 
     // Navigate to Progress via Calendar or Today bodyweight nudge if visible, and verify Progress bodyweight delete + Exit demo isolation
     await page.getByRole("tab", { name: "Progress" }).click();
+    await page.getByRole("tab", { name: "Body", exact: true }).click();
     const deleteButtons = page.getByRole("button", { name: /remove bodyweight/i });
     if ((await deleteButtons.count()) > 0) {
       await deleteButtons.first().click();

@@ -49,10 +49,10 @@ export function WaistTracking({state,onSave,demoActive=false}:{state:TrainingSta
 }
 const numRaw=(n:number)=>Number(n.toFixed(2));
 
-function MonthlyReviewContent({state}:{state:TrainingState}){
+export function MonthlyReviewContent({state,initialMonth}:{state:TrainingState;initialMonth?:string}){
  const today = useLocalDay();
  const [manualCopy,setManualCopy]=useState(false);
- const [month,setMonth]=useState(today.slice(0,7));
+ const [month,setMonth]=useState(initialMonth??today.slice(0,7));
  const months=[...new Set([today.slice(0,7),...state.workouts.filter(w=>w.status==='completed').map(w=>w.date.slice(0,7)),...state.bodyweightEntries.map(e=>e.date.slice(0,7)),...(state.waistEntries??[]).filter(e=>!e.deletedAt).map(e=>e.date.slice(0,7))])].filter(Boolean).sort().reverse();
  const selectedMonth=months.includes(month)?month:(months[0]??today.slice(0,7));
  const workouts=state.workouts.filter(w=>w.status==='completed'&&w.date.startsWith(selectedMonth)&&w.date<=today);
@@ -77,9 +77,5 @@ function MonthlyReviewContent({state}:{state:TrainingState}){
 // panel mounted after its first opening so its date/filter choices survive closing.
 export function ActivityHistory(props: Parameters<typeof ActivityHistoryContent>[0]) {
  const [loaded,setLoaded]=useState(false);
- return <details className="page-disclosure" onToggle={event=>{if(event.currentTarget.open)setLoaded(true);}}><summary><span>Activity histories<small>Runs, rucks, bike, circuits and more</small></span><ChevronDown/></summary>{loaded&&<ActivityHistoryContent {...props}/>}</details>;
-}
-export function MonthlyReview(props: Parameters<typeof MonthlyReviewContent>[0]) {
- const [loaded,setLoaded]=useState(false);
- return <details className="page-disclosure monthly-review" onToggle={event=>{if(event.currentTarget.open)setLoaded(true);}}><summary><span>Monthly review<small>Completed training · copyable summary</small></span><ChevronDown/></summary>{loaded&&<MonthlyReviewContent {...props}/>}</details>;
+ return <details className="page-disclosure" onToggle={event=>{if(event.currentTarget.open)setLoaded(true);}}><summary><span>Activity history<small>Runs, rucks, bike, circuits and more</small></span><ChevronDown/></summary>{loaded&&<ActivityHistoryContent {...props}/>}</details>;
 }

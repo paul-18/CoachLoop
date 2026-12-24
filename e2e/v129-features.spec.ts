@@ -160,6 +160,7 @@ test("One-tap muscle mapping from Progress and quiet 14-day backup nudge with di
 
   // Navigate to Progress and map the unmapped exercise directly inside Strength coverage
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   const chip = page.locator(".coverage-unmapped-chip", { hasText: "Zercher Custom Move" });
   await expect(chip).toBeVisible();
   await chip.click();

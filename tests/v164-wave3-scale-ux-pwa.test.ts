@@ -31,14 +31,14 @@ test("Wave 3: TodayView update badge uses Installed wording", () => {
     }),
   );
 
-  assert.match(html, /aria-label="Installed app version v179 — update available"/);
+  assert.match(html, /aria-label="Installed app version v180 — update available"/);
   assert.doesNotMatch(html, /Published app version/);
 });
 
 test("Wave 3 (Option B, BUG-03, UX3-03): ProgressView persists tab, WorkoutApp sets --kb-inset, and Input uses min-h-11 on mobile", () => {
   const progressSrc = fs.readFileSync(path.join(process.cwd(), "app/views/progress-view.tsx"), "utf8");
-  assert.match(progressSrc, /JSON\.stringify\(\{\s*exercises:\s*selectedExercises,\s*range,\s*tab:\s*progressTab\s*\}\)/);
-  assert.match(progressSrc, /saved\?\.tab\s*&&\s*\["all",\s*"weekly",\s*"strength",\s*"body",\s*"calendar"\]\.includes\(saved\.tab\)/);
+  assert.match(progressSrc, /JSON\.stringify\(\{\s*exercises:\s*selectedExercises,\s*range,\s*tab:\s*progressTab === "calendar" \? "all" : progressTab\s*\}\)/);
+  assert.match(progressSrc, /saved\?\.tab\s*&&\s*PROGRESS_TABS\.some\(\(\[key\]\) => key === saved\.tab\)/);
 
   const appSrc = fs.readFileSync(path.join(process.cwd(), "app/workout-app.tsx"), "utf8");
   assert.match(appSrc, /window\.visualViewport/);

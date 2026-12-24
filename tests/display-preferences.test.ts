@@ -52,13 +52,14 @@ test("additional weekly activity cards use completed evidence only and exclude f
 
 test("hidden Progress sections disappear while Modify Progress always remains available", () => {
   const state=defaultState();
-  const draw=()=>renderToStaticMarkup(createElement(ProgressView,{state,onUpdateSettings:noop,onLogBodyweight:noop,onSaveWaist:noop,onChangeActivityType:noop}));
+  const draw=(initialTab:"all"|"strength"="strength")=>renderToStaticMarkup(createElement(ProgressView,{state,initialTab,onUpdateSettings:noop,onLogBodyweight:noop,onSaveWaist:noop,onChangeActivityType:noop}));
   assert.doesNotMatch(draw(),/Best lifts/);
   state.settings.progressSections=["balance"];
   assert.match(draw(),/Best lifts/);
   state.settings.progressSections=["weekly"];
-  let html=draw();assert.doesNotMatch(html,/Best lifts|Strength coverage|Exercise trend|Waist tracking|Monthly review/);assert.match(html,/Modify Progress/);
-  state.settings.progressSections=[];html=draw();assert.match(html,/Modify Progress/);assert.doesNotMatch(html,/Last 7 days/);
+  let html=draw();assert.doesNotMatch(html,/Best lifts|Muscles, last 7 days|Exercise trend|Waist|summary/);assert.match(html,/Modify Progress/);
+  html=draw("all");assert.match(html,/This week/);assert.doesNotMatch(html,/Muscles|Bodyweight|summary<\/strong>/);
+  state.settings.progressSections=[];html=draw("all");assert.match(html,/Modify Progress/);assert.doesNotMatch(html,/Last 7 days/);
 });
 
 test("theme and display selections round-trip through backups including intentionally empty lists", () => {

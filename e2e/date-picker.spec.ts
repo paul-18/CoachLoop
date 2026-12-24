@@ -15,6 +15,7 @@ test("date picker day click does not dismiss the Log bodyweight dialog", async (
   const navigation = page.locator(".mobile-nav");
   await expect(navigation).toBeVisible();
   await navigation.getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Body", exact: true }).click();
   await page.getByRole("button", { name: "Log bodyweight", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Log bodyweight" })).toBeVisible();
 

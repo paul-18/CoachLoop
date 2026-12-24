@@ -98,3 +98,17 @@ export function weeklyProgressSummary(state: TrainingState, today = localDate())
     },
   };
 }
+
+/** Monday-to-Sunday weeks, oldest first; the last one is the current week. */
+export function weekWindows(today: string, weeks: number): Array<{ start: string; end: string }> {
+  const { start } = monSunBounds(today);
+  return Array.from({ length: weeks }, (_, index) => {
+    const monday = localDateDaysEarlier((weeks - 1 - index) * 7, start);
+    const sunday = new Date(`${monday}T12:00:00`);
+    sunday.setDate(sunday.getDate() + 6);
+    return { start: monday, end: localDate(sunday) };
+  });
+}
+
+export const weeklySessions = (state: TrainingState, today: string, weeks = 8) =>
+  weekWindows(today, weeks).map(({ start, end }) => summarizeWindow(state.workouts, start, end < today ? end : today).sessions);

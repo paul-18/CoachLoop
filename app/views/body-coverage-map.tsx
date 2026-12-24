@@ -108,19 +108,6 @@ export function BodyCoverageMap({ coverage, selected, onSelect, bodyDiagram = "m
         {draw(bodyDiagram === "female" ? TONED_FRONT : MALE_FRONT, front, 10, "FRONT")}
         {draw(bodyDiagram === "female" ? TONED_BACK : MALE_BACK, back, 186, "BACK")}
       </svg>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Select muscle group">
-        {coverage.map((entry) => (
-          <button
-            key={entry.muscle}
-            type="button"
-            aria-pressed={selected === entry.muscle}
-            onClick={() => onSelect(entry.muscle)}
-            className={`min-h-11 rounded-full border px-3 text-xs font-bold ${selected === entry.muscle ? "border-[var(--lime)] bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/12 bg-white/[0.03] text-white/75 hover:text-white"}`}
-          >
-            {entry.muscle}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

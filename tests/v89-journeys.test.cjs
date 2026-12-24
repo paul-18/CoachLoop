@@ -19,7 +19,7 @@ test('bodyweight unit selection converts the prefilled draft and durable saved m
   const root = createRoot(document.getElementById('root'));
   try {
     root.render(React.createElement(App)); await until(() => document.querySelector('[role="tab"]'), 'opens');
-    tab('Progress'); await until(() => document.querySelector('[aria-label="Log bodyweight"]'), 'bodyweight action'); document.querySelector('[aria-label="Log bodyweight"]').click();
+    tab('Progress'); await until(() => document.getElementById('progress-tab-body'), 'Progress opens'); document.getElementById('progress-tab-body').click(); await until(() => document.querySelector('[aria-label="Log bodyweight"]'), 'bodyweight action'); document.querySelector('[aria-label="Log bodyweight"]').click();
     await until(() => document.querySelector('[role="dialog"]'), 'dialog opens');
     const dialog = document.querySelector('[role="dialog"]'), weight = dialog.querySelector('input'), unit = dialog.querySelector('select');
     assert.equal(weight.value, '180');

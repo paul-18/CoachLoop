@@ -131,6 +131,7 @@ test("iPhone 17 width 402px: Best lifts cards keep 16px bottom padding", async (
   await seedTrainingState(page, state);
   await page.reload();
   await page.getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   const note = page.locator(".strength-result-note").first();
   await expect(note).toBeVisible();
   const measurements = await note.evaluate((element) => {

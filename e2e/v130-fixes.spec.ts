@@ -178,6 +178,7 @@ SET|8|185 lb total|RIR 2
 
   // P0: MuscleMappingDialog closes immediately on Save reviewed
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   await page.locator(".coverage-unmapped-chip", { hasText: "Cable Zercher Press" }).click();
   const mapDialog = page.getByRole("dialog", { name: "Cable Zercher Press" });
   await mapDialog.locator("fieldset").first().getByText("Chest", { exact: true }).click();

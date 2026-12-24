@@ -22,6 +22,7 @@ test("v162: StrengthCoverageCard merges totals & matching into one drawer", () =
   const html = renderToStaticMarkup(
     createElement(ProgressView, {
       state: defaultState(),
+      initialTab: "strength",
       onUpdateSettings: () => {},
       onSaveWaist: () => {},
       onLogBodyweight: () => {},

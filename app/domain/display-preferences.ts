@@ -22,11 +22,11 @@ export const WEEKLY_CARD_OPTIONS = [
 export type WeeklyCard = (typeof WEEKLY_CARD_OPTIONS)[number]["id"];
 export const DEFAULT_WEEKLY_CARDS: WeeklyCard[] = ["strength", "run", "ruck", "circuit"];
 export const PROGRESS_SECTION_OPTIONS = [
-  { id: "weekly", label: "Last 7 days" }, { id: "coverage", label: "Strength coverage" },
+  { id: "weekly", label: "Last 7 days" }, { id: "coverage", label: "Muscles" },
   { id: "balance", label: "Best lifts" }, { id: "bodyweight", label: "Bodyweight" },
-  { id: "trends", label: "Exercise trends" }, { id: "benchmarks", label: "Pinned benchmarks" },
-  { id: "activities", label: "Activity histories" }, { id: "waist", label: "Waist tracking" },
-  { id: "monthly", label: "Monthly review" }, { id: "calendar", label: "Training calendar" },
+  { id: "trends", label: "Exercise trends" }, { id: "benchmarks", label: "Tests" },
+  { id: "activities", label: "Activity history" }, { id: "waist", label: "Waist tracking" },
+  { id: "monthly", label: "Month summary" }, { id: "calendar", label: "Training calendar" },
 ] as const;
 export type ProgressSection = (typeof PROGRESS_SECTION_OPTIONS)[number]["id"];
 export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = ["weekly", "coverage", "bodyweight", "trends"];

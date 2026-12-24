@@ -202,7 +202,7 @@ test("an empty last-seven-days hides zero cards, and a logged run keeps its card
   const markup = renderToStaticMarkup(createElement(ActivityBreakdown, { state }));
   assert.match(markup, /Runs/);
   assert.match(markup, /5 km/);
-  assert.match(markup, /kg × reps/);
+  assert.match(markup, /<strong>227 kg<\/strong>/);
 });
 
 test("goal list keys follow the text when unique goals are reordered", () => {

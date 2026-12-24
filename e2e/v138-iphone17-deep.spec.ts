@@ -51,8 +51,8 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   }
 
   // Training Calendar: Today button & past day + Log workout.
-  const calendarDisclosure = page.locator(".training-calendar-disclosure");
-  await calendarDisclosure.locator("summary").click();
+  const calendarDisclosure = page.locator("#progress-tabpanel");
+  await page.getByRole("button", { name: "Training calendar", exact: true }).click();
   await expect(calendarDisclosure.getByRole("button", { name: "Today", exact: true })).toBeVisible();
   await calendarDisclosure.getByRole("button", { name: "Today", exact: true }).click();
   await expect(calendarDisclosure.getByRole("button", { name: "+ Log workout" })).toBeVisible();
@@ -106,6 +106,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(page.locator(".mobile-nav")).toBeVisible();
   await mobileNav.getByRole("tab", { name: "Progress", exact: true }).click();
   await expect(page.locator("#panel-progress")).toHaveAttribute("data-state", "active");
+  await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   await page.getByRole("group", { name: "Date range" }).getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("button", { name: "Exit demo" }).click();
   await expect(page.locator(".demo-bar")).toBeHidden();

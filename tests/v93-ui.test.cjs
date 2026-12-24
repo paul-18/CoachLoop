@@ -5,15 +5,16 @@ const change = (dom, el, value) => { Object.getOwnPropertyDescriptor(el.tagName 
 
 test('controlled Coach dialog returns focus; collapsed reviews defer work and failed copy exposes complete selectable text', async () => {
   const dom = environment(), React = require('react'), { createRoot } = require('react-dom/client');
-  const { CoachDialog } = require('../app/views/today-view.tsx'), { MonthlyReview } = require('../app/views/training-review.tsx');
+  const { CoachDialog } = require('../app/views/today-view.tsx'), { MonthSummaryDialog } = require('../app/views/month-summary.tsx');
   const { defaultState } = require('../app/domain/training-types.ts');
   const state = defaultState(), root = createRoot(document.getElementById('root'));
   function Harness() {
-    const [open, setOpen] = React.useState(false);
+    const [open, setOpen] = React.useState(false), [month, setMonth] = React.useState(false);
     return React.createElement(React.Fragment, null,
       React.createElement('button', { onClick: () => setOpen(true) }, 'Open Coach'),
       React.createElement(CoachDialog, { open, onOpenChange: setOpen, state, onRemember() {}, onMarkSent() {} }),
-      React.createElement(MonthlyReview, { state }));
+      React.createElement('button', { onClick: () => setMonth(true) }, 'Open month'),
+      month && React.createElement(MonthSummaryDialog, { state, today: '2026-12-24', onClose: () => setMonth(false) }));
   }
   try {
     root.render(React.createElement(Harness)); await until(() => button('Open Coach'), 'rendered');
@@ -22,7 +23,9 @@ test('controlled Coach dialog returns focus; collapsed reviews defer work and fa
     await until(() => document.querySelector('[role="dialog"]'), 'Coach opens');
     button('Close').click(); await until(() => !document.querySelector('[role="dialog"]'), 'closed');
     await until(() => document.activeElement === trigger, 'focus restored to Coach opener');
-    const details = document.querySelector('.monthly-review'); details.open = true; details.dispatchEvent(new Event('toggle'));
+    button('Open month').click(); await until(() => document.querySelector('.month-summary-more'), 'month opens');
+    assert.equal(document.querySelector('.monthly-review-panel'), null, 'all numbers not calculated until opened');
+    const details = document.querySelector('.month-summary-more'); details.open = true; details.dispatchEvent(new Event('toggle'));
     await until(() => button('Copy'), 'review calculated on opening');
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } });
     document.execCommand = () => false;
@@ -79,7 +82,7 @@ test('exercise history remains reachable after deferral and renders 30-session b
   const { ProgressView } = require('../app/views/progress-view.tsx'), { syntheticHistory } = require('../scripts/qc-history-data.ts');
   const state = syntheticHistory(65), root = createRoot(document.getElementById('root'));
   try {
-    root.render(React.createElement(ProgressView, { state, onUpdateSettings() {}, onChangeActivityType() {}, onLogBodyweight() {}, onSaveWaist() {} }));
+    root.render(React.createElement(ProgressView, { state, initialTab: 'strength', onUpdateSettings() {}, onChangeActivityType() {}, onLogBodyweight() {}, onSaveWaist() {} }));
     await until(() => button('View exercise history'), 'history button available before calculating full history');
     button('View exercise history').click();
     await until(() => document.querySelector('[role="dialog"] section'), 'history opened');
