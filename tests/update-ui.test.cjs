@@ -54,7 +54,7 @@ test('update UI blocks active workouts and failed saves; successful restart comm
     const retained = await storage.loadTrainingState();
     assert.deepEqual(retained.goals, finished.goals); assert.equal(retained.coachProfile, finished.coachProfile);
     assert.equal(retained.workouts[0].id, workout.id); assert.equal(retained.workouts[0].status, 'completed');
-    assert.ok(document.body.textContent.includes(require('../app/app-release.ts').APP_RELEASE));
+    assert.ok(document.body.textContent.includes(require('../app/app-release.ts').APP_VERSION));
   } finally {
     IDBObjectStore.prototype.put = put; root.unmount(); await wait(30); dom.window.close();
     if (previousModule) require.cache[offlinePath] = previousModule; else delete require.cache[offlinePath];

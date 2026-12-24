@@ -32,7 +32,7 @@ export function ActiveWorkoutCard({ workout, progress, leftRunning, demo, onResu
   const at = sets.findIndex((set) => !set.completed && !set.skipped);
   const set = sets[at];
   const working = sets.filter((item) => !item.warmup).length;
-  const setLabel = set ? `${setDisplayNumbers(sets)[at]?.label ?? `Set ${at + 1}`}${set.warmup ? "" : ` of ${working}`}` : "";
+  const setLabel = set ? set.warmup ? "Warm-up" : `${setDisplayNumbers(sets)[at]?.label ?? `Set ${at + 1}`} of ${working}` : "";
   const name = block?.type === "exercise" ? block.exercise.name : block?.activity.name;
   return (
     <button type="button" onClick={onResume} className="active-workout-card">

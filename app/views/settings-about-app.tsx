@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, FlaskConical, HardDrive, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { APP_RELEASE } from "../app-release";
+import { APP_RELEASE, APP_VERSION } from "../app-release";
 import { clearRedownloadableFiles } from "../pwa/free-space";
 import { useStorageHealth } from "../pwa/use-storage-health";
 import { SettingsGroup } from "./settings-parts";
@@ -31,8 +31,8 @@ export function SettingsAboutApp({ offlineReady, updateReady, release, updateSta
   };
   return <>
       <section className="settings-panel">
-        <h2 className="settings-page-title">Coach Loop {APP_RELEASE}</h2>
-        <p className="text-sm text-white/60">{offlineReady === "ready" ? "Ready to use offline." : offlineReady === "failed" ? "Offline files could not be prepared yet. Open the app while online and try again." : "Preparing offline files…"}{release ? ` Build ${release.split(":").at(-1)?.slice(0, 8)}.` : ""}</p>
+        <h2 className="settings-page-title">Coach Loop {APP_VERSION}</h2>
+        <p className="text-sm text-white/60">{offlineReady === "ready" ? "Ready to use offline." : offlineReady === "failed" ? "Offline files could not be prepared yet. Open the app while online and try again." : "Preparing offline files…"}{release ? ` Build ${APP_RELEASE.slice(1)} (${release.split(":").at(-1)?.slice(0, 8)}).` : ""}</p>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" disabled={!onCheckUpdates} title={!onCheckUpdates ? (demoActive ? "Updates are managed from your real log" : "Update checking unavailable") : undefined} onClick={() => void onCheckUpdates?.().then(result => setUpdateNotice(result === "update-ready" || (result === undefined && updateReady) ? "Update downloaded — use Restart to update" : "You're up to date")).catch(() => setUpdateNotice("Update check failed; try again while online."))}>Check updates</Button>{updateReady && <Button disabled={updateBlocked || !onApplyUpdate} onClick={() => void onApplyUpdate?.().catch(error => toast.error(error instanceof Error ? error.message : "Update failed; try again"))}>Restart to update</Button>}</div>
         {updateNotice && <p role="status" aria-live="polite" className="mt-2 text-sm text-white/65">{updateNotice}</p>}
         {updateReady && <p className="mt-2 text-sm text-white/65">Update downloaded. Finish your workout, save and close any editor, then restart here. Close any other Coach Loop copy in Safari or the Home Screen app first.</p>}

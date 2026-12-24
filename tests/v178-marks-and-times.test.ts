@@ -109,7 +109,7 @@ test("v178: the six new exercises have a drawing, are found by name and stay cre
 test("v178: common lifts count toward the right muscles, and your own mapping still wins", () => {
   for (const [name, muscle] of [["Incline Dumbbell Press", "Chest"], ["Incline Press", "Chest"], ["Cable Fly", "Chest"], ["Cable Flies", "Chest"], ["Reverse Fly", "Rear delts"], ["Rear Delt Cable Fly", "Rear delts"], ["Straight-Arm Cable Pulldown", "Lats"], ["Dumbbell Shrug", "Upper back"], ["Dumbbell Front Raise", "Front delts"], ["Arnold Press", "Front delts"], ["Kettlebell Swing", "Glutes"], ["Russian Twist", "Abs"], ["Captain's Chair Knee Raise", "Abs"], ["Leg Press", "Quads"], ["Lateral Raise", "Side delts"], ["Triceps Pushdown", "Triceps"]] as const)
     assert.equal(targetForCoverage(name)?.primary[0], muscle, name);
-  assert.equal(targetForCoverage("Farmer's Carry"), null, "unclear ones are still left for the user to choose");
+  assert.equal(targetForCoverage("Turkish Get-Up"), null, "unclear ones are still left for the user to choose");
   assert.deepEqual(targetForCoverage("Cable Fly", { "cable fly": { primary: ["Triceps"] } })?.primary, ["Triceps"]);
 });
 

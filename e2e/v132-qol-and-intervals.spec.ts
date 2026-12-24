@@ -22,13 +22,13 @@ test("v132 QoL: auto-preview import, 15-type activity picker, inline split toggl
   await seedTrainingState(page, state);
   await page.reload();
 
-  // Check Progress -> Best lifts (42d/All, xBW, All lifts)
+  // Check Progress -> Best lifts (42d/All)
   await page.locator(".mobile-nav").getByRole("tab", { name: "Progress", exact: true }).click();
   await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Best lifts" })).toBeVisible();
   await page.getByRole("group", { name: "Best lifts range" }).getByRole("button", { name: "All", exact: true }).click();
-  await page.locator("summary", { hasText: /All lifts/ }).click();
-  await expect(page.locator(".record-card")).toHaveCount(1);
+  await expect(page.locator(".best-lift")).toHaveCount(1);
+  await expect(page.locator(".best-lift")).toContainText("Barbell Bench Press");
 
   // Check Today -> Templates inline split toggle & Import auto-preview without Review button
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();

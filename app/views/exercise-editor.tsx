@@ -17,6 +17,7 @@ import { matchedPreviousSetValues } from "../domain/training-workflow";
 import { type SetPersonalRecord } from "../domain/personal-records";
 import { completedSetValues, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit, type WeightMode } from "../domain/training-types";
+import { withCopiedSets, type SetsToCopy } from "../domain/copy-sets";
 import { withLadder } from "../domain/rep-ladder";
 import { LadderDialog } from "./ladder-dialog";
 import { DecimalInput } from "./shared";
@@ -319,7 +320,7 @@ function SetRow({
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
           <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
-            <span className="block px-1 pb-1.5 text-[11px] font-bold tracking-wider text-white/50 uppercase">Set type</span>
+            <span className="block px-1 pb-1.5 text-xs font-bold tracking-wider text-white/50 uppercase">Set type</span>
             <div className="grid grid-cols-4 gap-1">
               <button
                 type="button"
@@ -449,6 +450,7 @@ export function ExerciseEditor({
   onLater,
   onMoveUp,
   onMoveDown,
+  copyChoices,
   canMoveUp,
   canMoveDown,
   onSubstitute,
@@ -487,6 +489,8 @@ export function ExerciseEditor({
   onLater: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  /** Only for an exercise with nothing planned or logged yet. */
+  copyChoices?: SetsToCopy[];
   canMoveUp: boolean;
   canMoveDown: boolean;
   onSubstitute: (anchor: HTMLButtonElement | null) => void;
@@ -613,6 +617,26 @@ export function ExerciseEditor({
   if (collapsed && !allDone) {
     return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
   }
+  /** Swaps the sets not started yet for new ones, with an Undo that keeps whatever was done in between. */
+  const replaceOpenSets = (change: (before: ExerciseBlock) => ExerciseBlock, message: string) => {
+    const before = latestExercise.current;
+    const next = change(before);
+    latestExercise.current = next;
+    onChange(next);
+    const added = new Set(next.sets.map((set) => set.id).filter((id) => !before.sets.some((set) => set.id === id)));
+    const toastId = toast(message, { action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      const latest = latestExercise.current;
+      // Sets already done stay; only untouched ones go, and the old sets come back.
+      const kept = latest.sets.filter((set) => !added.has(set.id) || set.completed || set.skipped || set.actualReps.trim());
+      const back = before.sets.filter((set) => next.deletedSetIds?.includes(set.id) && !kept.some((item) => item.id === set.id));
+      const gone = latest.sets.filter((set) => !kept.includes(set)).map((set) => set.id);
+      const now = new Date().toISOString();
+      const restored = { ...latest, updatedAt: now, sets: [...kept, ...back.map((set) => ({ ...set, updatedAt: now }))], deletedSetIds: [...(latest.deletedSetIds ?? []).filter((id) => !back.some((set) => set.id === id)), ...gone] };
+      latestExercise.current = restored;
+      onChange(restored);
+    } } });
+  };
   return (
     <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
       <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
@@ -672,25 +696,7 @@ export function ExerciseEditor({
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
           <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-          {ladderOpen && <LadderDialog exerciseName={exercise.name} onOpenChange={setLadderOpen} onAdd={(reps) => {
-            const before = latestExercise.current;
-            const next = withLadder(before, reps, defaultUnit);
-            latestExercise.current = next;
-            onChange(next);
-            const added = new Set(next.sets.map((set) => set.id).filter((id) => !before.sets.some((set) => set.id === id)));
-            const toastId = toast(`Ladder added: ${reps.length} sets`, { action: { label: "Undo", onClick: () => {
-              toast.dismiss(toastId);
-              const latest = latestExercise.current;
-              // Ladder sets already done stay; only untouched ones go, and the old sets come back.
-              const kept = latest.sets.filter((set) => !added.has(set.id) || set.completed || set.skipped || set.actualReps.trim());
-              const back = before.sets.filter((set) => next.deletedSetIds?.includes(set.id) && !kept.some((item) => item.id === set.id));
-              const gone = latest.sets.filter((set) => !kept.includes(set)).map((set) => set.id);
-              const now = new Date().toISOString();
-              const restored = { ...latest, updatedAt: now, sets: [...kept, ...back.map((set) => ({ ...set, updatedAt: now }))], deletedSetIds: [...(latest.deletedSetIds ?? []).filter((id) => !back.some((set) => set.id === id)), ...gone] };
-              latestExercise.current = restored;
-              onChange(restored);
-            } } });
-          }} />}
+          {ladderOpen && <LadderDialog exerciseName={exercise.name} onOpenChange={setLadderOpen} onAdd={(reps) => replaceOpenSets((before) => withLadder(before, reps, defaultUnit), `Ladder added: ${reps.length} sets`)} />}
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
             <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
               <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
@@ -822,6 +828,9 @@ export function ExerciseEditor({
       {historyOpen && recentHistory.rows.length > 0 && <ExerciseMemoryCard id={`memory-${exercise.id}`} name={exercise.name} memory={recentHistory} />}
       <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
+        {copyChoices && copyChoices.length > 0 && <div className="copy-sets" role="group" aria-label={`Start ${exercise.name || "this exercise"} from`}>
+          {copyChoices.map((choice) => <button key={choice.from} type="button" onClick={() => replaceOpenSets((before) => withCopiedSets(before, choice, defaultUnit), "Sets copied. Change any of them.")}><CopyPlus aria-hidden="true" /><span><strong>{choice.from}</strong><small>{choice.label}</small></span></button>)}
+        </div>}
         {/* [V152-2: SET-CARD-GRID] */}
         <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (

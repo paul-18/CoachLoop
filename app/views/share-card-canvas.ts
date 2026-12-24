@@ -1,13 +1,14 @@
 import type { BodyDiagram } from "@musclemap/assets";
 
 import type { ShareCardData } from "../domain/share-card";
+import type { WholeWorkout } from "./share-lines";
 import type { MuscleGroup } from "../domain/training-coverage";
 import { bodyDiagrams } from "./body-coverage-map";
 
-export type ShareFormat = "story" | "square" | "overlay";
+export type ShareFormat = "workout" | "story" | "square" | "overlay";
 export interface ShareOptions { format: ShareFormat; muscles: boolean; topLift: boolean; volume: boolean; rpe: boolean; brand: boolean; body: "male" | "female"; accent: { color: string; rgb: string }; }
 
-export const SHARE_SIZES: Record<ShareFormat, { width: number; height: number }> = {
+export const SHARE_SIZES: Record<Exclude<ShareFormat, "workout">, { width: number; height: number }> = {
   story: { width: 1080, height: 1920 },
   square: { width: 1080, height: 1080 },
   overlay: { width: 1080, height: 1920 },
@@ -74,8 +75,64 @@ function drawBody(ctx: CanvasRenderingContext2D, diagram: BodyDiagram, mapping: 
   ctx.restore();
 }
 
+const WHOLE_MIN = 1350;
+
+/** The whole workout as one picture. It grows with the workout instead of leaving anything out. */
+export function drawWholeWorkout(canvas: HTMLCanvasElement, whole: WholeWorkout, options: ShareOptions & { summary: string }) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser cannot draw the card");
+  const width = 1080, inner = width - PAD * 2, accent = options.accent.color;
+  // Long workouts use slightly smaller text, so the picture stays easy to post.
+  const small = whole.lines.length > 9;
+  const nameSize = small ? 38 : 44, detailSize = small ? 32 : 36, padding = small ? 24 : 32, indent = 78;
+  const font = (weight: number, size: number) => { ctx.font = `${weight} ${size}px ${FONT}`; };
+  font(900, 84); const title = wrap(ctx, whole.title, inner, 3);
+  font(600, 38); const summary = wrap(ctx, options.summary, inner, 3);
+  const rows = whole.lines.map((line) => {
+    font(750, nameSize); const name = wrap(ctx, line.name, inner - indent - (line.pr ? 96 : 0), 2);
+    font(550, detailSize); const detail = line.detail ? wrap(ctx, line.detail, inner - indent, 4) : [];
+    return { line, name, detail, height: padding * 2 + name.length * nameSize * 1.18 + (detail.length ? 8 : 0) + detail.length * detailSize * 1.3 };
+  });
+  const head = PAD + (options.brand ? 118 : 24) + title.length * 94 + summary.length * 50 + 40;
+  const body = rows.reduce((sum, row) => sum + row.height, 0);
+  const height = Math.max(WHOLE_MIN, Math.ceil(head + body + PAD));
+  // Setting the size clears the canvas and its font.
+  canvas.width = width; canvas.height = height;
+  const text = (value: string, x: number, y: number, color: string, align: CanvasTextAlign = "left") => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value, x, y); };
+  ctx.fillStyle = "#0f110e"; ctx.fillRect(0, 0, width, height);
+  const glow = ctx.createLinearGradient(0, 0, width, 1100);
+  glow.addColorStop(0, `rgba(${options.accent.rgb},.13)`); glow.addColorStop(1, `rgba(${options.accent.rgb},0)`);
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+  let y = PAD + 24;
+  if (options.brand) {
+    font(900, 36); text("COACH LOOP", PAD, y, accent);
+    font(600, 34); text(new Date(`${whole.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), width - PAD, y, MUTED, "right");
+    y += 118;
+  } else y += 24;
+  font(900, 84); for (const line of title) { text(line, PAD, y, WHITE); y += 94; }
+  y -= 24; font(600, 38); for (const line of summary) { text(line, PAD, y, MUTED); y += 50; }
+  y += 10;
+  // A short workout sits in the middle of the space that is left, not squeezed at the top.
+  const spare = Math.max(0, height - PAD - y - body), extra = Math.min(36, spare / Math.max(1, rows.length));
+  rows.forEach((row, index) => {
+    if (index) { ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fillRect(PAD + indent, y, inner - indent, 2); }
+    let at = y + padding + extra / 2 + nameSize * .86;
+    font(850, nameSize); text(String(index + 1), PAD, at, accent);
+    font(750, nameSize); row.name.forEach((line) => { text(line, PAD + indent, at, WHITE); at += nameSize * 1.18; });
+    if (row.line.pr) {
+      const badge = y + padding + extra / 2 + nameSize * .86;
+      ctx.beginPath(); ctx.roundRect(width - PAD - 76, badge - 36, 76, 48, 24); ctx.fillStyle = accent; ctx.fill();
+      font(850, 28); text("PR", width - PAD - 38, badge - 2, "#11140d", "center");
+    }
+    at += 8 + (detailSize - nameSize) * .5; font(550, detailSize);
+    row.detail.forEach((line) => { text(line, PAD + indent, at, MUTED); at += detailSize * 1.3; });
+    y += row.height + extra;
+  });
+}
+
 /** Draws the card on the device. No network, fonts or images are loaded. */
 export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, options: ShareOptions) {
+  if (options.format === "workout") return;
   const { width, height } = SHARE_SIZES[options.format];
   canvas.width = width;
   canvas.height = height;

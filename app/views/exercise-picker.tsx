@@ -407,7 +407,7 @@ function ExerciseActivityPickerContent({
                     <button
                       type="button"
                       onClick={() => setCustomSvgSlug("")}
-                      className={`flex min-h-12 flex-col items-center justify-center rounded-xl border p-1.5 text-[11px] font-bold ${
+                      className={`flex min-h-12 flex-col items-center justify-center rounded-xl border p-1.5 text-xs font-bold ${
                         !customSvgSlug ? "border-[var(--lime)] bg-[var(--lime)]/15 text-[var(--lime)]" : "border-white/10 bg-black/20 text-white/70"
                       }`}
                     >

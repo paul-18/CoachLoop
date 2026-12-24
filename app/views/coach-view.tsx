@@ -93,7 +93,7 @@ export function CoachView({
       toast.success(success);
       return true;
     } else {
-      setManualCopy({ title: success.replace(" copied", ""), text: content });
+      setManualCopy({ title: "Copy this text", text: content });
       toast.error("Automatic copy was blocked. Select the text to copy it.");
       return false;
     }

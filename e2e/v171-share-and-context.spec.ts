@@ -41,7 +41,7 @@ for (const body of ["male", "female"] as const) test(`v171: share card draws eve
   const canvas = dialog.locator("canvas");
   const pixel = (x: number, y: number) => canvas.evaluate((node, point) => [...(node as HTMLCanvasElement).getContext("2d")!.getImageData(point.x, point.y, 1, 1).data], { x, y });
   // The first preview must appear on its own, before any option is touched.
-  await expect.poll(async () => (await pixel(540, 1790))[3]).toBeGreaterThan(250);
+  await expect.poll(async () => (await pixel(540, 1300))[3]).toBeGreaterThan(250);
   await expect(dialog.getByRole("button", { name: "Share", exact: true })).toBeEnabled();
   await expect(dialog.getByRole("checkbox", { name: "Session RPE" })).not.toBeChecked();
   for (const [name, width, height] of [["Story", 1080, 1920], ["Square", 1080, 1080], ["Overlay", 1080, 1920]] as const) {

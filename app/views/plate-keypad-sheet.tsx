@@ -107,7 +107,7 @@ export function PlateKeypadSheet({
               className="min-h-12 min-w-0 flex-col gap-0 border-white/15 bg-white/[0.04] px-1 text-white hover:bg-white/10"
             >
               <span className="text-sm font-black tabular-nums">+{plate * 2}</span>
-              <span className="text-[10px] text-white/55">{plate}/side</span>
+              <span className="text-xs text-white/55">{plate}/side</span>
             </Button>
           ))}
         </div>

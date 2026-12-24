@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 
+import { BestLiftsCard } from "./best-lifts";
 import { TestCard } from "./test-card";
 import { MonthSummaryDialog } from "./month-summary";
 import { CardioWeeksCard, OverviewRows, WeekCard, type OverviewRow } from "./progress-overview";
@@ -23,12 +24,10 @@ import { ActivityHistory, WaistTracking } from "./training-review";
 import { coverageColor, COVERAGE_LEVELS } from "./coverage-scale";
 import { MuscleMappingDialog } from "./muscle-mapping-settings";
 const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
-import { convertWeight, strengthRecords } from "../domain/training-metrics";
+import { convertWeight } from "../domain/training-metrics";
 import { buildExerciseTrends, localDateDaysEarlier, RECENT_STRENGTH_WINDOW_DAYS, type TrendPoint, type TrendSeries } from "../domain/training-insights";
 import { coverageForLastDays, coverageSources, unmappedExerciseNamesLastDays, type MuscleGroup } from "../domain/training-coverage";
 import { weeklyTrainingSignals } from "../domain/training-snapshot";
-import { strengthComparisons, strengthProfile } from "../domain/strength-profile";
-import { exerciseComparisons } from "../domain/exercise-comparison";
 import { fewestMuscles, liftSummary } from "../domain/progress-overview";
 import { exerciseHistoryFor } from "../domain/exercise-history";
 
@@ -63,7 +62,7 @@ function StrengthCoverageCard({
   const sources = useMemo(() => selected ? coverageSources(state, selected, 7, today) : [], [state, selected, today]);
   const fewest = fewestMuscles(coverage).map((name) => `${name.toLowerCase()} ${coverage.find((entry) => entry.muscle === name)!.effectiveSets}`);
   const unmappedExercises = unmappedExerciseNamesLastDays(state, 7, today);
-  return <section className="progress-panel coverage-panel">
+  return <section id="progress-muscles" className="progress-panel coverage-panel progress-jump">
     <div className="coverage-heading"><h2>Muscles, last 7 days</h2><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; bronze through pale gold means more completed set credit"><span>Less</span><div className="coverage-swatches">{COVERAGE_LEVELS.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} hard sets`} />)}</div><span>More</span></div></div>
     <div className="coverage-illustration"><Suspense fallback={<div className="w-full" role="status" aria-label="Loading muscle map"><div className="coverage-body-map-skeleton" /></div>}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
     {active ? (
@@ -130,92 +129,6 @@ function StrengthCoverageCard({
         }}
       />
     )}
-  </section>;
-}
-
-function StrengthProfileCard({ state, today, currentBodyweight }: { state: TrainingState; today: string; currentBodyweight: number | null }) {
-  const unit = state.settings.defaultUnit;
-  const [windowMode, setWindowMode] = useState<"42d" | "all">("42d");
-  const [compareLimit, setCompareLimit] = useState(12);
-  const lifts = useMemo(
-    () => strengthProfile(state, unit, windowMode === "all" ? 36500 : 42, today),
-    [state, unit, windowMode, today],
-  );
-  const allRecords = useMemo(
-    () => [...strengthRecords(state, unit, windowMode === "42d" ? localDateDaysEarlier(41, today) : undefined).entries()].sort((a, b) => b[1].e1rm - a[1].e1rm),
-    [state, unit, windowMode, today],
-  );
-  const order = ["Bench press", "Squat", "Deadlift", "Overhead press", "Pull-ups"] as const;
-  const comparisons = strengthComparisons.map((item) => {
-    const result = lifts.get(item.lift);
-    const anchor = lifts.get(item.anchor);
-    const ratio = result && anchor ? result.value / anchor.value : null;
-    return { ...item, ratio, missing: !result ? item.lift : !anchor ? item.anchor : null };
-  });
-  return <section className="progress-panel">
-    <div className="progress-heading">
-      <div>
-        <p className="eyebrow">{windowMode === "42d" ? "Last 42 days" : "All history"}</p>
-        <h2>Best lifts</h2>
-      </div>
-      <div className="range-switch" role="group" aria-label="Best lifts range">
-        <button type="button" aria-pressed={windowMode === "42d"} className={windowMode === "42d" ? "active" : ""} onClick={() => setWindowMode("42d")}>42 days</button>
-        <button type="button" aria-pressed={windowMode === "all"} className={windowMode === "all" ? "active" : ""} onClick={() => setWindowMode("all")}>All</button>
-      </div>
-    </div>
-    <div className="grid gap-2 sm:grid-cols-2">{order.some(lift => lifts.get(lift)) ? order.map((lift) => {
-      const result = lifts.get(lift);
-      const bwRatio = result && currentBodyweight && lift !== "Pull-ups" ? ` · ${(result.value / currentBodyweight).toFixed(2)}× BW` : "";
-      return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{formatDate(result.date)}{lift !== "Pull-ups" ? ` · about ${Math.round(result.value)} ${unit} max${bwRatio}` : ""}</small></> : <span className="font-normal text-white/60">No result</span>}</span></div>;
-    }) : <p className="text-sm text-white/60 sm:col-span-2">Completed bench, squat, deadlift, press, and pull-up sets appear here.</p>}</div>
-    <div className="mt-3 space-y-1.5">{comparisons.map((item) => {
-      const missing = item.missing?.toLowerCase() ?? "";
-      const article = /^[aeiou]/.test(missing) ? "an" : "a";
-      return <p key={item.label} className="text-sm text-white/70"><strong className="text-white/90">{item.label}:</strong> {item.ratio === null ? `Need ${article} ${missing} result.` : `${item.ratio.toFixed(2)}× · ${item.ratio < item.guide * .9 ? "below guide" : item.ratio < item.guide ? "near guide" : "in guide"}`}</p>;
-    })}</div>
-    {allRecords.length > 0 && (
-      <details className="coverage-method mt-3">
-        <summary><span>All lifts ({allRecords.length})</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary>
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {allRecords.map(([name, record]) => (
-            <div key={name} className="record-card">
-              <div><p>{name}</p><small>{currentBodyweight ? `${(record.e1rm / currentBodyweight).toFixed(2)}× BW` : "Best unambiguous set"}</small></div>
-              <strong>{record.display}</strong>
-              <span>about {Math.round(record.e1rm)} {unit} max</span>
-            </div>
-          ))}
-        </div>
-      </details>
-    )}
-    {(() => {
-      const comps = exerciseComparisons(state, unit, today);
-      if (!comps.length) return null;
-      return (
-        <details className="coverage-method mt-2" data-v156="exercise-comparison">
-          <summary><span>Exercise comparison ({comps.length})</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {comps.slice(0, compareLimit).map((item) => (
-              <div key={item.key} className="min-w-0 rounded-xl border border-white/10 bg-black/20 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="min-w-0 text-sm break-words text-white">{item.name}</strong>
-                  <span className="shrink-0 rounded-full border border-white/12 px-2 py-0.5 text-[10px] font-bold text-white/70">{item.familyLabel}</span>
-                </div>
-                <div className={`mt-2 grid gap-2 text-xs break-words ${item.previous ? "grid-cols-3" : "grid-cols-2"}`}>
-                  {item.previous && (
-                    <div><span className="block text-white/50">Previous ({formatDate(item.previous.date)})</span><strong className="text-white/85">{item.previous.display}</strong></div>
-                  )}
-                  <div><span className="block text-white/50">Latest ({formatDate(item.latest.date)})</span><strong className="text-white">{item.latest.display}</strong></div>
-                  <div><span className="block text-white/50">Best ({formatDate(item.best.date)})</span><strong className="text-[var(--lime)]">{item.best.display}</strong></div>
-                </div>
-                {item.trendLabel && <p className="mt-1.5 text-[11px] font-semibold text-white/65">{item.trendLabel.replace(/\d{4}-\d{2}-\d{2}/g, formatDate)}</p>}
-              </div>
-            ))}
-          </div>
-          {comps.length > compareLimit && <Button type="button" variant="outline" size="sm" onClick={() => setCompareLimit(comps.length)} className="mt-2 min-h-11 border-white/10 text-white">Show all {comps.length} exercises</Button>}
-        </details>
-      );
-    })()}
-    <details className="coverage-method mt-2"><summary><span>How estimates work</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary><p>Epley est. 1RM from completed 1–10 rep barbell sets (warm-ups excluded). Guides: squat ~1.25× bench, deadlift ~1.10× squat, press ~0.55× bench.</p></details>
   </section>;
 }
 
@@ -463,10 +376,26 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
     setSelectedExercises([key, ...selectedSeries.slice(1).filter((series) => series.key !== key && series.metric === next.metric).map((series) => series.key)]);
     setActivePoint(null);
   };
-  const openTab = (tab: ProgressTabId) => {
+  const [jumpTo, setJumpTo] = useState<string | null>(null);
+  const openTab = (tab: ProgressTabId, section?: string) => {
     setProgressTab(tab);
     window.scrollTo({ top: 0, behavior: "instant" });
+    setJumpTo(section ?? null);
   };
+  // The cards above can still grow for a moment (the chart and the muscle map load on their own), so keep the section in view until they settle.
+  useEffect(() => {
+    if (!jumpTo) return;
+    const show = () => document.getElementById(jumpTo)?.scrollIntoView({ block: "start", behavior: "instant" });
+    show();
+    const observer = new ResizeObserver(show);
+    const page = document.querySelector(".page-stack");
+    if (page) observer.observe(page);
+    const stop = () => { observer.disconnect(); setJumpTo(null); };
+    const timer = window.setTimeout(stop, 1500);
+    window.addEventListener("touchstart", stop, { once: true, passive: true });
+    window.addEventListener("wheel", stop, { once: true, passive: true });
+    return () => { observer.disconnect(); window.clearTimeout(timer); window.removeEventListener("touchstart", stop); window.removeEventListener("wheel", stop); };
+  }, [jumpTo]);
   const overviewCoverage = useMemo(() => progressTab === "all" && visible.includes("coverage") ? fewestMuscles(coverageForLastDays(state, 7, today)) : [], [state, today, progressTab, visible]);
   const overviewRows: OverviewRow[] = [];
   if (progressTab === "all") {
@@ -474,10 +403,10 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
       const summary = liftSummary(primary, today, state.settings.defaultUnit);
       overviewRows.push({ id: "lift", icon: Dumbbell, title: primary.name, note: `Best: ${summary.best}`, value: summary.change ? `${summary.change}${summary.change === "Steady" ? "" : " in 90 days"}` : undefined, accent: Boolean(summary.change?.startsWith("+")), onOpen: () => openTab("strength") });
     } else if (show("trends") || show("balance")) overviewRows.push({ id: "lift", icon: Dumbbell, title: "Lifts", note: trendSeries.length ? "Your best sets" : "Starts with your first finished set", onOpen: () => openTab("strength") });
-    if (show("coverage")) overviewRows.push({ id: "muscles", icon: PersonStanding, title: "Muscles", note: overviewCoverage.length ? `Fewest sets in 7 days: ${overviewCoverage.join(", ").toLowerCase()}` : "Which muscles you trained", onOpen: () => openTab("strength") });
+    if (show("coverage")) overviewRows.push({ id: "muscles", icon: PersonStanding, title: "Muscles", note: overviewCoverage.length ? `Fewest sets in 7 days: ${overviewCoverage.join(", ").toLowerCase()}` : "Which muscles you trained", onOpen: () => openTab("strength", "progress-muscles") });
     if (show("bodyweight")) overviewRows.push({ id: "bodyweight", icon: Scale, title: "Bodyweight", note: bwTrend.delta7d ? `${bwTrend.delta7d > 0 ? "Up" : "Down"} ${Math.abs(bwTrend.delta7d)} ${state.settings.defaultUnit} in ${bwTrend.deltaDays} ${bwTrend.deltaDays === 1 ? "day" : "days"}` : latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log your first one", value: latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : undefined, onOpen: () => openTab("body") });
     else if (show("waist")) overviewRows.push({ id: "waist", icon: Scale, title: "Waist", note: latestWaist ? `Last logged ${dateLabel(latestWaist.date)}` : "Log your first one", onOpen: () => openTab("body") });
-    if (show("benchmarks") && (state.benchmarks ?? []).some((item) => !item.deletedAt)) overviewRows.push({ id: "tests", icon: Trophy, title: "Tests", note: (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => item.name).slice(0, 3).join(", "), onOpen: () => openTab("strength") });
+    if (show("benchmarks") && (state.benchmarks ?? []).some((item) => !item.deletedAt)) overviewRows.push({ id: "tests", icon: Trophy, title: "Tests", note: (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => item.name).slice(0, 3).join(", "), onOpen: () => openTab("strength", "progress-tests") });
     if (show("activities")) overviewRows.push({ id: "activities", icon: Footprints, title: "Activity history", note: "Runs, rides, circuits and more", onOpen: () => openTab("cardio") });
     if (show("monthly")) overviewRows.push({ id: "month", icon: CalendarDays, title: `${new Intl.DateTimeFormat(undefined, { month: "long" }).format(new Date(`${today}T12:00:00`))} summary`, note: "Your month on one page, ready to share", onOpen: () => setMonthOpen(true) });
   }
@@ -594,14 +523,14 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
           </>
         ) : <EmptyPanel icon={BarChart3} title="Your chart starts with one completed set" text="Record actual reps and, for weighted exercises, weight. Bodyweight movements chart best reps instead." />}
       </section>}
-      {onPage("balance") && <StrengthProfileCard state={state} today={today} currentBodyweight={currentBodyweight} />}
+      {onPage("balance") && <BestLiftsCard state={state} today={today} currentBodyweight={currentBodyweight} onOpenChart={onPage("trends") ? (key) => { chooseExercise(key); window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); } : undefined} />}
       {onPage("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />}
       <Dialog open={exerciseHistoryOpen} onOpenChange={setExerciseHistoryOpen}><DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader><DialogTitle className="exercise-history-title">{selectedSeries[0]?.name ?? "Exercise"} history</DialogTitle><DialogDescription className="text-white/50">Completed sets from all recorded sessions, including labelled warm-ups. Planned and skipped work is excluded.</DialogDescription></DialogHeader><div className="space-y-3">{exerciseHistory.slice(0, exerciseHistoryLimit).map((entry) => <section key={entry.id} className="min-w-0 rounded-xl border border-white/10 bg-black/15 p-3"><p className="exercise-history-session text-xs text-white/55">{formatDate(entry.date)} · {entry.workoutName}</p><ul className="mt-2 space-y-1.5">{entry.sets.map((set, index) => <li key={index} className="break-words text-sm text-white/80">{set}</li>)}</ul></section>)}{exerciseHistory.length > exerciseHistoryLimit && <Button variant="outline" onClick={() => setExerciseHistoryLimit(limit => limit + 30)}>Show 30 more sessions</Button>}<p role="status" className="text-sm text-white/60">Showing {Math.min(exerciseHistoryLimit, exerciseHistory.length)} of {exerciseHistory.length} {exerciseHistory.length === 1 ? "session" : "sessions"}</p></div></DialogContent></Dialog>
       <Dialog open={bodyweightOpen} onOpenChange={(open) => { setBodyweightOpen(open); if (!open) { setEditingBodyweightId(null); onBodyweightPromptChange?.(false); } }}>
         <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>{editingBodyweightId ? "Edit bodyweight" : "Log bodyweight"}</DialogTitle><DialogDescription className="text-white/65">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="e.g. 180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate, editingBodyweightId ?? undefined); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
       </Dialog>
 
-      {onPage("benchmarks") && <section className="progress-panel"><h2 className="font-bold">Tests</h2>{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? <div className="test-list">{(state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => <TestCard key={item.id} item={item} />)}</div> : <p className="mt-1 text-sm text-white/65">No tests yet.</p>}<p className="mt-2 text-sm text-white/60">Add results in Settings, Exercises and tests. Normal workouts don’t count as tests.</p></section>}
+      {onPage("benchmarks") && <section id="progress-tests" className="progress-panel progress-jump"><h2 className="font-bold">Tests</h2>{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? <div className="test-list">{(state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => <TestCard key={item.id} item={item} />)}</div> : <p className="mt-1 text-sm text-white/65">No tests yet.</p>}<p className="mt-2 text-sm text-white/60">Add results in Settings, Exercises and tests. Normal workouts don’t count as tests.</p></section>}
 
       {onPage("activities") && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
       {onPage("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}

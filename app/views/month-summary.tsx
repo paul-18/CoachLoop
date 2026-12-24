@@ -105,6 +105,7 @@ function MonthSummaryBody({ state, today }: { state: TrainingState; today: strin
         <DialogTitle className="month-summary-title">{monthName(data.month, data.month.slice(0, 4) !== today.slice(0, 4))}</DialogTitle>
         <Button type="button" variant="ghost" size="icon" aria-label="Later month" disabled={at === 0} onClick={() => setMonth(months[at - 1]!)}><ChevronRight /></Button>
       </div>
+      <div className="month-summary-body">
       <DialogDescription className="month-summary-count">{countText(data)}</DialogDescription>
       <div className="month-summary-grid" role="img" aria-label={data.days.length ? `Trained on ${data.days.join(", ")}` : "No workouts this month"}>
         {WEEKDAYS.map((day, index) => <span key={`${day}${index}`} className="is-weekday">{day}</span>)}
@@ -117,8 +118,9 @@ function MonthSummaryBody({ state, today }: { state: TrainingState; today: strin
       <Button type="button" disabled={!file || data.workouts === 0} onClick={() => void share()} className="min-h-12 bg-[var(--lime)] font-black text-[#11140d]"><Share /> {savesWithShareSheet() ? "Share or save picture" : "Share picture"}</Button>
       <details className="month-summary-more" onToggle={(event) => { if (event.currentTarget.open) setDetails(true); }}>
         <summary><span>All numbers, and text to copy</span><ChevronDown aria-hidden="true" className="size-4 opacity-60" /></summary>
-        {details && <MonthlyReviewContent key={data.month} state={state} initialMonth={data.month} />}
+        {details && <MonthlyReviewContent key={data.month} state={state} month={data.month} />}
       </details>
+      </div>
     </>
   );
 }

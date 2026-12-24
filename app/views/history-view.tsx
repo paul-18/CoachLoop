@@ -37,7 +37,7 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasTrainingEvidence, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { isCrossfit, wodHeading, wodOf } from "../domain/crossfit";
 import { effortLines } from "../domain/activity-logging";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
@@ -164,6 +164,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
               {effortLines(item.efforts!.filter((effort) => effort.completed), item.effortLoadUnit ?? "lb").map((line, index) => <div key={index}><strong>{line}</strong></div>)}
               {item.efforts!.some((effort) => !effort.completed) && <div><span>Not done: {effortLines(item.efforts!.filter((effort) => !effort.completed), item.effortLoadUnit ?? "lb").join(" + ")}</span></div>}
             </div>}
+            {isCrossfit(item) && item.intervals && <ol className="history-wod">{wodOf(item).moves.map((move, index) => <li key={index}>{move}</li>)}</ol>}
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
               {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{roundsText(item)}</strong></div>}
@@ -171,7 +172,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
               {!item.skipped && item.activityType === "ruck" && <div><small>Ruck load</small><strong>{item.ruckLoad !== null ? `${item.ruckLoad} ${item.ruckLoadUnit}` : "Not recorded"}</strong></div>}
             </div>
             {item.activityType === "run" && item.intervals && <RunPlan text={item.intervals} />}
-            {!item.skipped && (item.effort || item.intensity || item.averageHr !== null || item.elevationM !== null || item.pace || (item.activityType === "bike" && item.speedKmh != null) || (item.intervals && item.activityType !== "run")) && <details className="history-extra"><summary>More activity details<ChevronDown aria-hidden="true" /></summary><div className="history-cardio-grid">{item.effort && <div><small>Effort</small><strong>{item.effort}/10</strong></div>}{item.intensity && <div><small>Intensity</small><strong>{item.intensity}</strong></div>}{item.averageHr !== null && <div><small>Average HR</small><strong>{item.averageHr} bpm</strong></div>}{item.elevationM !== null && <div><small>Elevation</small><strong>{item.elevationM} m</strong></div>}{item.pace && <div><small>Pace</small><strong>{item.pace}</strong></div>}{item.activityType === "bike" && item.speedKmh != null && <div><small>Avg speed</small><strong>{formatMeasure(item.speedKmh)} km/h</strong></div>}</div>{item.intervals && item.activityType !== "run" && <p className="history-detail-note">{item.intervals}</p>}</details>}
+            {!item.skipped && (item.effort || item.intensity || item.averageHr !== null || item.elevationM !== null || item.pace || (item.activityType === "bike" && item.speedKmh != null) || (item.intervals && item.activityType !== "run" && !isCrossfit(item))) && <details className="history-extra"><summary>More activity details<ChevronDown aria-hidden="true" /></summary><div className="history-cardio-grid">{item.effort && <div><small>Effort</small><strong>{item.effort}/10</strong></div>}{item.intensity && <div><small>Intensity</small><strong>{item.intensity}</strong></div>}{item.averageHr !== null && <div><small>Average HR</small><strong>{item.averageHr} bpm</strong></div>}{item.elevationM !== null && <div><small>Elevation</small><strong>{item.elevationM} m</strong></div>}{item.pace && <div><small>Pace</small><strong>{item.pace}</strong></div>}{item.activityType === "bike" && item.speedKmh != null && <div><small>Avg speed</small><strong>{formatMeasure(item.speedKmh)} km/h</strong></div>}</div>{item.intervals && item.activityType !== "run" && !isCrossfit(item) && <p className="history-detail-note">{item.intervals}</p>}</details>}
             {item.notes && <p className="history-detail-note"><strong>Your note:</strong> {item.notes}</p>}
           </section>
         );
@@ -183,7 +184,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
           {workout.notes && <p><strong>Your notes</strong> {workout.notes}</p>}
         </section>
       )}
-      <details className="history-extra"><summary>Workout volume<ChevronDown aria-hidden="true" /></summary><WorkoutVolume workout={workout} unit={unit} /></details>
+      <WorkoutVolume workout={workout} unit={unit} />
     </div>
   );
 }
@@ -366,7 +367,7 @@ export function HistoryView({
             const isOpen = expanded === workout.id;
             const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
-            const canShare = workout.status === "completed" && !isWorkoutFullySkipped(workout) && hasWorkingStrength(workout);
+            const canShare = workout.status === "completed" && !isWorkoutFullySkipped(workout) && hasTrainingEvidence(workout);
             const sameDay = state.workouts.filter((w) => w.date === workout.date && w.status === "completed");
             const compliance = workoutComplianceSummary(workout, sameDay);
             return (

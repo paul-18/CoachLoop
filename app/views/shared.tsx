@@ -1,5 +1,5 @@
 "use client";
-import { APP_RELEASE } from "../app-release";
+import { APP_VERSION } from "../app-release";
 
 import { Activity, BarChart3, Bot, Dumbbell, History, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -200,7 +200,9 @@ export const historyLine = (workout: WorkoutSession): string => {
   const activities = workout.cardio.filter((activity) => !activity.skipped && hasCompletedActivityWork(activity));
   const minutes = activities.reduce((sum, activity) => sum + (performedDuration(activity) ?? 0), 0);
   const km = activities.reduce((sum, activity) => sum + (performedDistance(activity) ?? 0), 0);
-  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", minutes ? minutesText(minutes) : ""].filter(Boolean);
+  // Rounds are the score of a CrossFit or sparring session; next to other work they would only confuse.
+  const rounds = activities.length === 1 && !done.length && !activities[0]!.segments?.length ? activities[0]!.roundsDone ?? 0 : 0;
+  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", rounds > 0 ? countLabel(rounds, "round") : "", minutes ? minutesText(minutes) : ""].filter(Boolean);
   return pieces.join(" · ") || summarizeWorkout(workout);
 };
 
@@ -304,7 +306,7 @@ export function AppMark({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="app-mark-copy min-w-0">
           <p className="text-[1.05rem] font-black tracking-[-0.04em] text-white">Coach Loop</p>
-          <p className="text-xs font-medium text-white/60">Local training log · {APP_RELEASE}</p>
+          <p className="text-xs font-medium text-white/60">Local training log · Version {APP_VERSION}</p>
         </div>
       )}
     </div>

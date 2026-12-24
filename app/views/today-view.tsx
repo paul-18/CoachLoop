@@ -7,7 +7,7 @@ import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
 import { PlanList } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { APP_RELEASE } from "../app-release";
+import { APP_VERSION } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 import { Activity, Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
 import { showsHyroxOnToday } from "../domain/display-preferences";
@@ -343,11 +343,11 @@ export function TodayView({
               type="button"
               onClick={onOpenUpdate}
               className="today-version-update"
-              aria-label={`Installed app version ${APP_RELEASE} — update available`}
+              aria-label={`Installed app version ${APP_VERSION} — update available`}
               title="New update available — open Settings"
             >
               <span className="today-version-dot" aria-hidden="true" />
-              <span>{APP_RELEASE}</span>
+              <span>{APP_VERSION}</span>
               <span className="today-version-tag">Update</span>
             </button>
           ) : null}
@@ -419,7 +419,7 @@ export function TodayView({
       {!active && !todayScheduled && todayCompletedCount > 0 && latestTodayCompleted && (
         <section className="today-done-strip" data-v152="today-done-strip" aria-label="Completed today">
           <div className="min-w-0">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--lime)]">
+            <span className="text-sm font-bold text-[var(--lime)]">
               ✓ Logged today{todayCompletedCount > 1 ? ` (${todayCompletedCount})` : ""}
             </span>
             <p className="truncate text-sm font-bold text-white">{workoutDisplayTitle(latestTodayCompleted)}</p>
@@ -580,7 +580,7 @@ export function TodayView({
               onClick={onBodyweightLog}
               className="flex min-h-11 flex-col items-start rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
             >
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">Bodyweight</span>
+              <span className="text-sm font-semibold text-white/60">Bodyweight</span>
               <strong className="mt-1 text-base font-black tracking-[-0.02em] text-white tabular-nums">
                 {Number(latestBwPoint.raw.toFixed(1))} {unit}
               </strong>
@@ -602,7 +602,7 @@ export function TodayView({
                 onClick={onTrainingCalendar}
                 className="flex min-h-11 flex-col items-start rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
               >
-                <span className="max-w-full truncate text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">{primaryEvent.label}</span>
+                <span className="max-w-full truncate text-sm font-semibold text-white/60">{primaryEvent.label}</span>
                 <strong className="mt-1 text-base font-black tracking-[-0.02em] text-white tabular-nums">
                   {days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"}`}
                 </strong>
@@ -623,12 +623,12 @@ export function TodayView({
           <div className="template-library-head">
             <div className="flex flex-wrap items-center gap-1.5">
               {templates.length > 0 && onUpdateSplitRotation && (
-                <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-xs font-bold text-white/75 hover:bg-white/8 hover:text-white">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-sm font-bold text-white/75 hover:bg-white/8 hover:text-white">
                   Split rotation
                 </Button>
               )}
               {onImportTemplates && !demoActive && (
-                <Button type="button" size="sm" variant="ghost" onClick={onImportTemplates} className="min-h-11 px-2.5 text-xs font-bold text-[var(--lime)] hover:bg-[var(--lime)]/10">
+                <Button type="button" size="sm" variant="ghost" onClick={onImportTemplates} className="min-h-11 px-2.5 text-sm font-bold text-[var(--lime)] hover:bg-[var(--lime)]/10">
                   Import template
                 </Button>
               )}
@@ -667,8 +667,8 @@ export function TodayView({
                       className="template-card-launch"
                     >
                       <span className="min-w-0 flex-1 text-left">
-                        <strong className="block truncate text-sm font-extrabold text-white">{template.name}</strong>
-                        <small className="mt-0.5 block truncate text-xs text-white/55">{summary}</small>
+                        <strong className="block truncate text-base font-bold text-white">{template.name}</strong>
+                        <small className="mt-0.5 block truncate text-sm text-white/60">{summary}</small>
                       </span>
                       <span className="template-card-start">Start</span>
                     </button>
@@ -678,7 +678,7 @@ export function TodayView({
                         variant="ghost"
                         aria-label={`Preview template ${template.name}`}
                         onClick={() => setPreviewId(template.id)}
-                        className="min-h-11 shrink-0 px-2.5 text-xs font-semibold text-white/70 hover:bg-white/8 hover:text-white"
+                        className="min-h-11 shrink-0 px-2.5 text-sm font-semibold text-white/70 hover:bg-white/8 hover:text-white"
                       >
                         Preview
                       </Button>
@@ -691,9 +691,9 @@ export function TodayView({
                               variant="ghost"
                               aria-pressed={inSplit}
                               onClick={() => onUpdateSplitRotation(inSplit ? splitIds.filter((id) => id !== template.id) : [...splitIds, template.id])}
-                              className={`min-h-11 px-2 text-xs font-semibold ${inSplit ? "bg-[var(--lime)]/12 text-[var(--lime)]" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
+                              className={`min-h-11 px-2 text-sm font-semibold ${inSplit ? "bg-[var(--lime)]/12 text-[var(--lime)]" : "text-white/60 hover:bg-white/8 hover:text-white"}`}
                             >
-                              {inSplit ? `In split · D${splitIndex + 1}` : "In split"}
+                              {inSplit ? `Split day ${splitIndex + 1}` : "Add to split"}
                             </Button>
                             {inSplit && splitIds.length > 1 && (
                               <>

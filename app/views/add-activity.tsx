@@ -50,7 +50,7 @@ export function AddActivityGrid({ own = [], onChooseOwn, onNew, workouts, first,
   const rest = OPTIONS.filter((option) => !usual.includes(option.type)).flatMap((option) => option.type === "force" && !crossfitIsUsual ? [CROSSFIT, option] : [option]);
   if (!crossfitIsUsual && !rest.includes(CROSSFIT)) rest.splice(-1, 0, CROSSFIT);
   return <>
-    {(yours.length > 0 || (onChooseOwn && (own.length > 0 || onNew))) && <><h3 className="picker-heading">Yours</h3>{onChooseOwn && <OwnTiles entries={own} iconStyle={iconStyle} disabled={disabled} onChoose={onChooseOwn} onNew={onNew} />}{yours.length > 0 && <Tiles options={yours} iconStyle={iconStyle} disabled={disabled} onChoose={onChoose} />}<h3 className="picker-heading">Everything else</h3></>}
+    {(yours.length > 0 || (onChooseOwn && (own.length > 0 || onNew))) && <><h3 className="picker-heading">Yours</h3><div className="yours-tiles">{onChooseOwn && <OwnTiles entries={own} iconStyle={iconStyle} disabled={disabled} onChoose={onChooseOwn} onNew={onNew} />}{yours.length > 0 && <Tiles options={yours} iconStyle={iconStyle} disabled={disabled} onChoose={onChoose} />}</div><h3 className="picker-heading">Everything else</h3></>}
     <Tiles options={rest} iconStyle={iconStyle} disabled={disabled} onChoose={onChoose} />
   </>;
 }

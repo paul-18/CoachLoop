@@ -106,6 +106,9 @@ function IntervalCountdownButton({ segmentId, durationSec, soundEnabled = true }
   );
 }
 
+/** "Run" under "Morning run" helps; "Run" under "Run" is noise. */
+const namesItsType = (activity: CardioEntry) => activity.name.toLowerCase().includes(activity.activityType === "other" ? "custom" : activity.activityType.replace("_", " "));
+
 /** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. v111: circuit stations are always visible (no Show-all hiding), one "Done round" action per current round, a rounds-done counter, unlimited rounds via "Add another round", and reaching the prescribed round count completes a circuit activity. Swim keeps its set-card flow; only its row spacing changed (v111). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */
 function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { activity: CardioEntry; onChange: (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => void; soundEnabled?: boolean }) {
   const isCircuit = activity.activityType === "circuit";
@@ -1071,7 +1074,7 @@ function ActivityStepper({
         <div className="space-y-0.5">
           {editing && <p className="text-xs font-semibold text-white/75">{liveSummary}</p>}
           {activity.intervals && activity.intervals.trim() !== liveSummary.trim() && (
-            <p className="text-[11px] text-white/50">Plan: {activity.intervals}</p>
+            <p className="text-xs text-white/50">Plan: {activity.intervals}</p>
           )}
         </div>
       )}
@@ -1134,10 +1137,10 @@ function ActivityStepper({
                   {editing && expandedGroupId === block.groupId && (
                     <div className="space-y-2 border-b border-white/8 bg-black/25 p-2.5">
                       {noEditableRounds ? (
-                        <p className="text-[11px] font-bold text-white/70">All rounds in this group are logged. Edit individual rows below or add a round with +.</p>
+                        <p className="text-xs font-bold text-white/70">All rounds in this group are logged. Edit individual rows below or add a round with +.</p>
                       ) : (
                       <>
-                      <p className="text-[11px] font-bold text-white/70">Edits remaining uncompleted rounds only (completed rounds stay locked):</p>
+                      <p className="text-xs font-bold text-white/70">Edits remaining uncompleted rounds only (completed rounds stay locked):</p>
                       {pattern.map((slot, slotIdx) => (
                         <div key={slot.id} className="space-y-1.5 border-t border-white/6 pt-1.5 first:border-t-0 first:pt-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1171,8 +1174,8 @@ function ActivityStepper({
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-1">
-                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.max(15, (slot.plannedDurationSec ?? 0) - 15) }))} className="min-h-8 border-white/10 px-2 text-[11px] text-white">−15s</Button>
-                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.min(86400, (slot.plannedDurationSec ?? 0) + 15) }))} className="min-h-8 border-white/10 px-2 text-[11px] text-white">+15s</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.max(15, (slot.plannedDurationSec ?? 0) - 15) }))} className="min-h-8 border-white/10 px-2 text-xs text-white">−15s</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, { plannedDurationSec: Math.min(86400, (slot.plannedDurationSec ?? 0) + 15) }))} className="min-h-8 border-white/10 px-2 text-xs text-white">+15s</Button>
                             {([
                               { label: "1:00", sec: 60, m: null },
                               { label: "2:00", sec: 120, m: null },
@@ -1183,7 +1186,7 @@ function ActivityStepper({
                                 key={preset.label}
                                 type="button"
                                 onClick={() => update(updateGroupUncompletedPattern(segmentsRef.current, block.groupId, slotIdx, preset.sec !== null ? { plannedDurationSec: preset.sec } : { plannedDistanceM: preset.m }))}
-                                className="min-h-8 rounded-md border border-white/10 bg-black/25 px-2 text-[11px] font-bold text-white/80 hover:border-white/25 hover:text-white"
+                                className="min-h-8 rounded-md border border-white/10 bg-black/25 px-2 text-xs font-bold text-white/80 hover:border-white/25 hover:text-white"
                               >
                                 {preset.label}
                               </button>
@@ -1423,12 +1426,12 @@ export function CardioEditor({
   const hasParseablePlan = useMemo(() => Boolean(activity.intervals && parsePlanTextToSegments(activity.intervals)), [activity.intervals]);
   const isActivityComplete = !activity.skipped && (activity.segments?.length ? (Boolean(activity.completed) && !activityStillOpen(activity)) : Boolean(activity.completed));
   if (!isOpen && !isActivityComplete) {
-    const summary = [activity.skipped ? "Skipped" : null, activity.activityType === "other" ? "Custom activity" : activity.activityType.replace(/_/g, " "), activity.segments?.length ? segmentCountLabel(activity.segments) : activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "", activity.intensity].filter(Boolean).join(" · ");
+    const summary = [activity.skipped ? "Skipped" : null, namesItsType(activity) ? "" : activity.activityType === "other" ? "Custom activity" : activity.activityType.charAt(0).toUpperCase() + activity.activityType.slice(1).replace(/_/g, " "), activity.segments?.length ? segmentCountLabel(activity.segments) : activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "", activity.intensity].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     const openLabel = activity.segments?.some((segment) => segment.status !== "unknown") ? "Edit" : "Log";
     const planLine = activity.segments?.length && !activity.skipped ? summarizeSegmentsToPlanLine(activity.segments) : "";
     return <div className="activity-summary-wrap">
-      <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${openLabel} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong><small>{effortsNow || summary}</small>{planLine && <small className="activity-plan-line">{planLine}</small>}</span><span className="completed-block-edit">{openLabel} <ChevronDown /></span></button>
+      <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${openLabel} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong>{(effortsNow || summary) && <small>{effortsNow || summary}</small>}{planLine && <small className="activity-plan-line">{planLine}</small>}</span><span className="completed-block-edit">{openLabel} <ChevronDown /></span></button>
       {mobilitySessionCard && !activity.skipped && <MobilityMoves moves={activity.mobilityMoves} className="is-attached" />}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </div>;
@@ -1551,7 +1554,7 @@ export function CardioEditor({
                 onClick={() => onPreviewThumb?.({ name: activity.name, svg: catalogSvg, subtitle: catalogSubtitle })}
                 className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
               >
-                <ExerciseThumb name={activity.name} svg={catalogSvg} size={32} iconStyle={iconStyle} className="rounded-lg" />
+                <ExerciseThumb name={activity.name} svg={catalogSvg} size={44} iconStyle={iconStyle} className="rounded-xl" />
               </button>
             )}
             <Input
@@ -1563,7 +1566,7 @@ export function CardioEditor({
             />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <p className="text-xs capitalize text-white/65">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>
+            {!namesItsType(activity) && <p className="text-xs capitalize text-white/65">{activity.activityType === "other" ? "Custom activity" : activity.activityType.replace("_", " ")}</p>}
             {activity.skipped && <Badge variant="outline" className="border-amber-300/25 text-amber-200/85">Skipped</Badge>}
           </div>
         </div>
@@ -1712,9 +1715,9 @@ export function CardioEditor({
             <div className="routine-rounds">
               <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Remove one round" disabled={(activity.roundsDone ?? 0) === 0} onClick={() => update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true)}><Minus /><span className="sr-only">Undo round</span></Button>
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
-              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true); } } }); }}><Check /><span className="sr-only">Done round</span></Button>
+              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true); } } }); }}><Plus /><span className="sr-only">Done round</span></Button>
             </div>
-            <span className="routine-rounds-helper block text-xs text-white/60">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
+            <span className="routine-rounds-helper sr-only">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
           </div>}
           <label className="field-label block">{crossfit ? "Notes" : ["water_polo", "soccer", "grappling", "yoga"].includes(activity.activityType) ? "What I did" : "What I did / rounds"}<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : activity.activityType === "yoga" ? "Flow, class, poses…" : crossfit ? "Weights, how it felt" : "Rounds, stations, changes…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>
         </>}

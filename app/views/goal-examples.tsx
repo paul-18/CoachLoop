@@ -27,7 +27,7 @@ export function goalListKey(goals: readonly string[], index: number) {
 
 /** Drafts only: the existing goal editor owns explicit Save and Cancel. */
 export function GoalExamples({ unit = "lb", onChoose }: { unit?: Unit; onChoose: (text: string) => void }) {
-  const examples = starterGoals(unit).map((text, index) => ({ label: index === 0 ? "Bench" : "5k", text }));
+  const examples = [...starterGoals(unit).map((text, index) => ({ label: index === 0 ? "Bench" : "5k", text })), { label: "Pull-up", text: "Do 10 pull-ups in a row" }, { label: "Bodyweight", text: unit === "kg" ? "Reach 80 kg bodyweight" : "Reach 175 lb bodyweight" }, { label: "Streak", text: "Train 3 days a week for 2 months" }];
   return <details className="sheet-more">
     <summary><span>Need ideas? Example goals</span><ChevronDown aria-hidden="true" /></summary>
     <p className="mb-3 text-sm leading-6 text-white/60">Pick one to edit, then Save. Nothing is added until you save.</p>

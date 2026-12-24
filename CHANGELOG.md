@@ -1,5 +1,15 @@
 # Changelog
 
+## v197 — release
+
+- **Coach Loop is now 2.0.** The long build number is still there, just out of the way.
+- **Best lifts looks new.** Each exercise once, with its best set and how close it is to your best ever. Tap one to see its chart.
+- **Share the whole workout** as one picture: every exercise, set and activity. Runs, CrossFit and HYROX can be shared too.
+- **Copy your sets.** Add an exercise and tap **Last time**, or **Same as** the one above it, then change what you like.
+- **Progress:** tapping Tests takes you to your tests, and the month summary keeps its X in reach.
+- **Easier to read:** templates, HYROX, activity cards and the example goals.
+- **Fixed:** messages hiding when the keyboard opens, 8 reps counting as "changed" on a 6-8 plan, and warm-ups counting as missed sets.
+
 ## v196 — release
 
 - **Your own activities get a button.** Tap **New** under Log something else, type a name and it picks a picture: a racket for tennis, a mat for yoga. You can change the picture, and choose time, distance or just a tick.

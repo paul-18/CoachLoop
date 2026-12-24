@@ -15,6 +15,16 @@ export function changeWorkoutDate(workout: WorkoutSession, date: string, today =
   return { ...workout, date, updatedAt: new Date().toISOString() };
 }
 
+/** 8 reps is what a plan of 6-8, or 8+, asked for. */
+function repsAsPlanned(planned: string, actual: string): boolean {
+  const plan = planned.trim(), done = actual.trim();
+  if (plan === done) return true;
+  if (!/^\d+$/.test(done)) return false;
+  const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(plan), atLeast = /^(\d+)\s*\+$/.exec(plan);
+  if (range) return Number(done) >= Number(range[1]) && Number(done) <= Number(range[2]);
+  return Boolean(atLeast) && Number(done) >= Number(atLeast![1]);
+}
+
 /** Only compare completed work that had an actual prescription. Unfinished work has its own review. */
 export function planDifferences(workout: WorkoutSession): string[] {
   const changes: string[] = [];
@@ -25,7 +35,7 @@ export function planDifferences(workout: WorkoutSession): string[] {
       if (!set.completed || (!set.plannedReps.trim() && set.plannedWeight === null)) return;
       const actualReps = performedReps(set);
       const actualWeight = performedWeight(set);
-      const repsChanged = Boolean(set.plannedReps.trim()) && actualReps.trim() !== set.plannedReps.trim();
+      const repsChanged = Boolean(set.plannedReps.trim()) && !repsAsPlanned(set.plannedReps, actualReps);
       const weightChanged = set.plannedWeight !== null && (actualWeight === null || Math.abs(actualWeight - set.plannedWeight) > 0.0001);
       if (!repsChanged && !weightChanged) return;
       const format = (weight: number | null, reps: string) => `${formatLoad(set.loadType, weight, set.unit, set.weightMode).replace(/ total$/, "")} × ${reps || "—"}`;

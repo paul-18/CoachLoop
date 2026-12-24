@@ -60,6 +60,16 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   if (/\b(?:deadlifts?|romanian|rdls?|good mornings?|back extensions?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
   if (/\bleg extensions?\b/.test(name)) return { primary: ["Quads"] };
   if (/\b(?:hip thrusts?|glute bridges?|kettlebell swings?)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
+  if (/\bsuitcase (?:carry|carries|walks?)\b/.test(name)) return { primary: ["Abs"], secondary: ["Upper back"] };
+  if (/\b(?:carry|carries)\b|\bfarmer['’]?s? walks?\b/.test(name)) return { primary: ["Upper back"], secondary: ["Abs"] };
+  if (/\bsleds?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Calves"] };
+  if (/\bwall balls?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Front delts"] };
+  if (/\bbox jumps?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Calves"] };
+  if (/\bburpees?\b/.test(name)) return { primary: ["Quads"], secondary: ["Chest", "Triceps"] };
+  if (/\bslams?\b/.test(name)) return { primary: ["Abs"], secondary: ["Lats"] };
+  if (/\bmountain climbers?\b/.test(name)) return { primary: ["Abs"], secondary: ["Front delts"] };
+  if (/\bbattle ropes?\b/.test(name)) return { primary: ["Front delts"], secondary: ["Upper back"] };
+  if (/\bsandbag lifts?\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
   if (/\b(?:calf|calves)\b/.test(name)) return { primary: ["Calves"] };
   if (/\b(?:crunch(?:es)?|sit ?ups?|bird dogs?|russian twists?|(?:leg|knee) raises?|planks?|pallof|dead bugs?|ab wheels?|ab rollouts?)\b/.test(name)) return { primary: ["Abs"] };
   return null;

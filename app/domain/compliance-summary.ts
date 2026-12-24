@@ -52,7 +52,8 @@ export function workoutComplianceSummary(
   const skippedActivities = workout.cardio.filter((c) => c.skipped).length;
   const totalActivities = workout.cardio.length;
 
-  const diffs = planDifferences(workout);
+  // A different warm-up is not a different workout.
+  const diffs = planDifferences(workout).filter((change) => !change.includes(" · Warm-up"));
   const hasSwaps = workout.exercises.some((ex) => Boolean(ex.substitutedFor));
 
   const hasIncompleteSegments = workout.cardio.some((c) => (c.segments ?? []).some((s) => s.status === "skipped" || s.status === "unknown"));

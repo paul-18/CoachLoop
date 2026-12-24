@@ -112,6 +112,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
 - **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
 - **Rep ladder**: tap `⋯` on an exercise, then **Rep ladder**, and choose where to start, how much to go up by and where to stop.
+- **Copy sets**: an exercise you just added offers **Last time** and **Same as** the exercise above it. Tap one to fill in the sets, then change any of them.
 - **Things you just tick off**: under **Add activity → Search or create your own → Create**, choose **Nothing, just tick it off**.
 - **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
 - **Your own activities**: under **Log something else**, tap **New**, type a name and choose what to write down. It gets a picture and its own button. Change or remove it under **Choose which come first**.
@@ -133,7 +134,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Read your progress**: **Overview** shows this week, the last 8 weeks and the last 7 days. **Lifts**, **Cardio** and **Body** hold the details, and the calendar button opens your training calendar. On **Body**, faint dots are your weigh-ins and the line is your trend; tap or drag to read a day. **Month summary** puts a month on one page and can share it as a picture.
 - **Personalize Today**: tap **Log something else** for a blank workout, a pasted plan or any activity. **Choose which come first** there, or reorder them in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
 - **Find a workout**: **History** groups workouts by week. Use the chips for Lifting, Cardio or Skipped, or the magnifier to search by workout or exercise name.
-- **Share card**: turn a completed strength workout into an image (Story, Square, or a transparent overlay for a photo) from **History**. It is drawn on your device in your accent colour.
+- **Share card**: turn a finished workout into a picture from **History**. **Workout** shows everything you did; Story, Square and Overlay (see-through, for a photo) show the highlights of a strength workout. It is drawn on your device in your accent colour.
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the summary for your AI and never counts as a workout, volume or streak day.
 - **Exercise names**: count different spellings as one exercise in **Settings → Exercises and tests → Exercise names**.
 - **Holds**: planks, wall sits and hangs are logged in seconds. Type 45 and it is saved as 45 sec.
@@ -165,7 +166,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - To build intervals yourself, tap **Log something else → Run → Intervals**, set the rounds, then **Start run**. If the run already happened, tap **I already ran this**.
 - For intervals, tap **Start run**. Timed parts move on by themselves; tap **Done** after a distance. **Save run** at the end keeps it. You can also log from the list: tap any line to log something different, or **Edit intervals** to change the plan.
 - The app cannot make a sound while your iPhone is locked, but the clock is right when you look again.
-- To share a strength workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
+- To share a workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
 - Use **Save** at the top of **Settings** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
 - Choose **Verify saved backup** to inspect the JSON saved in Files without restoring or changing your log. It reports compatibility, counts, dates and supported legacy migration notices; it does not confirm latest-export matching. Malformed measurement records are rejected instead of being silently discarded or assigned a different unit.
 - To move to another device, open Coach Loop there and choose **Restore backup**, then review the preview.

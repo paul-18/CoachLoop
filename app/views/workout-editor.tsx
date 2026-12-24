@@ -2,6 +2,7 @@
 
 import { Activity, ArrowLeft, Check, ChevronDown, Dumbbell, MoreHorizontal, Sun, Trash2, Volume2, VolumeX } from "lucide-react";
 import { ExerciseActivityPicker, ExerciseThumbPreviewDialog } from "./exercise-picker";
+import { setsToCopy } from "../domain/copy-sets";
 import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -36,6 +37,9 @@ import { ExerciseEditor, cardProgress, compactSetSummary, plateSpecForExercise }
 function headerProgress(text: string): string {
   const parts = cardProgress(text).split(" · ");
   const rest = parts.filter((part) => !part.endsWith("warm-up"));
+  // Sets and activities together ("3/17 done", as on Today): both in full pushed the bar onto three lines.
+  const counts = rest.map((part) => /^(\d+)\/(\d+) /.exec(part));
+  if (rest.length > 1 && counts.every(Boolean)) return `${counts.reduce((sum, m) => sum + Number(m![1]), 0)}/${counts.reduce((sum, m) => sum + Number(m![2]), 0)} done`;
   return (rest.length ? rest : parts).join(" · ");
 }
 
@@ -558,7 +562,8 @@ export function WorkoutEditor({
   const swappedMap = useMemo(() => swappedOriginalExerciseMap(workout), [workout]);
   const unusual = unusualWorkoutWarning(reviewWorkout);
   const skippedSets = nonSubstitutedWorkoutSets(reviewWorkout).filter((s) => s.skipped && !s.completed).length;
-  const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.completed && !set.skipped).length, 0);
+  // Same count as the bar at the top: a warm-up you left out is not unfinished work.
+  const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.warmup && !set.completed && !set.skipped).length, 0);
   const unfinishedActivities = reviewWorkout.cardio.filter((activity) => activityStillOpen(activity)).length;
   const differences = useMemo(() => finishOpen ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
   const pendingActuals = unconfirmedActualActivities(workout);
@@ -610,7 +615,7 @@ export function WorkoutEditor({
                 : null}
           </p>
         </div>
-        <div className="workout-header-actions flex shrink-0 items-center gap-0.5"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-1.5 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-1.5 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-[11px] font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
+        <div className="workout-header-actions flex shrink-0 items-center gap-0.5"><Button variant="ghost" size="sm" onClick={() => setKeepAwakeRequested((value) => !value)} className={keepAwakeRequested ? "min-h-11 gap-1 px-1.5 bg-[var(--lime)]/10 text-[var(--lime)]" : "min-h-11 gap-1 px-1.5 text-white/60 hover:bg-white/8 hover:text-white"} aria-label={keepAwakeRequested ? "Turn screen wake lock off" : "Keep screen awake"} aria-pressed={keepAwakeRequested} title={keepAwakeRequested && !wakeLockHeld ? "Keep-awake requested; temporarily unavailable" : undefined}><Sun className="size-4" /><span className="hidden text-xs font-bold sm:inline">Awake</span></Button><DropdownMenu><DropdownMenuTrigger asChild><Button ref={workoutOptionsRef} variant="ghost" size="icon-sm" className="min-h-11 min-w-11" aria-label="Workout options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={{ top: demoMode ? 120 : 16, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">{nextBlock && <DropdownMenuItem onSelect={() => collapseOthers(nextBlock.type === "exercise" ? nextBlock.exercise.id : nextBlock.activity.id)}>Focus current block · collapse others</DropdownMenuItem>}{collapsedBlockIds.length > 0 && <DropdownMenuItem onSelect={() => setCollapsedBlockIds([])}>Expand all exercises</DropdownMenuItem>}<DropdownMenuItem onSelect={() => { renameBeforeEditRef.current = latestWorkout.current.name; setRenaming(true); }}>Rename workout</DropdownMenuItem><DropdownMenuItem onSelect={() => setDateOpen(true)}>Change workout date</DropdownMenuItem>{onSaveTemplate && <DropdownMenuItem onSelect={() => setPendingTemplateSave(latestWorkout.current)}>Save as template</DropdownMenuItem>}{onDiscard && <DropdownMenuItem className="text-red-300" onSelect={() => setDiscardOpen(true)}>Discard workout</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu><Button type="button" size="sm" onClick={() => openFinish(false)} className="min-h-11 whitespace-nowrap bg-[var(--lime)] px-2.5 text-center text-xs font-bold text-[#11140d] sm:px-3 sm:text-sm">Review</Button></div>
         <div className="workout-header-progress-bar" style={{ width: `${headerCompletionPct}%` }} aria-hidden="true" />
       </header>
 
@@ -652,6 +657,7 @@ export function WorkoutEditor({
                   exercise={block.exercise}
                   nextSetId={nextSet?.id}
                   previous={previousFor(block.exercise.name)}
+                  copyChoices={setsToCopy(state, workout, block.exercise)}
                   recentHistory={recentHistoryFor(block.exercise.name)}
                   defaultUnit={state.settings.defaultUnit}
                   barWeightLb={state.settings.barWeightLb}

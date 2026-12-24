@@ -37,7 +37,7 @@ export function dateInWindow(date: string, days: number, today = localDate()) {
 }
 
 /** Every set is classified independently: added load never replaces bodyweight reps. */
-export function buildExerciseTrends(state: TrainingState, today = localDate()): TrendSeries[] {
+export function buildExerciseTrends(state: TrainingState, today = localDate(), recentBest = true): TrendSeries[] {
   const series = new Map<string, TrendSeries>();
   const dayIndices = new Map<string, Map<string, number>>();
   const completed = state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today);
@@ -88,7 +88,7 @@ export function buildExerciseTrends(state: TrainingState, today = localDate()): 
   }));
   return [...series.values()].map((item) => {
     const points = item.points.sort((a, b) => a.date.localeCompare(b.date));
-    return { ...item, points: item.metric === "e1rm" ? recentBestPoints(points) : points };
+    return { ...item, points: recentBest && item.metric === "e1rm" ? recentBestPoints(points) : points };
   })
     .sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name));
 }

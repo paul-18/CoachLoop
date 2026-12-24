@@ -2,7 +2,7 @@
 
 import { Flame, Share, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
+import { hasTrainingEvidence, activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
@@ -116,7 +116,7 @@ export function SessionReceiptCard({
       </Button>
       <div className="flex items-start justify-between gap-3 pr-11">
         <div className="min-w-0">
-          <span className="inline-flex items-center rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#11140d]">
+          <span className="inline-flex items-center rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-[#11140d]">
             ✓ Session saved
           </span>
           <h2 className="mt-1.5 truncate text-lg font-black tracking-[-0.025em] text-white">{workoutDisplayTitle(workout)}</h2>
@@ -126,24 +126,24 @@ export function SessionReceiptCard({
           </p>
         </div>
         <div className="shrink-0 text-right tabular-nums">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-white/55">{tile1.label}</span>
+          <span className="block text-xs font-bold uppercase tracking-wider text-white/55">{tile1.label}</span>
           <strong className="text-lg font-black text-[var(--lime)]">{tile1.value}</strong>
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 tabular-nums">
         <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2">
-          <span className="block text-[10px] font-bold uppercase text-white/55">{tile2.label}</span>
+          <span className="block text-xs font-bold uppercase text-white/55">{tile2.label}</span>
           <strong className="text-sm font-black text-white">{tile2.value}</strong>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2">
-          <span className="block text-[10px] font-bold uppercase text-white/55">Streak</span>
+          <span className="block text-xs font-bold uppercase text-white/55">Streak</span>
           <strong className="inline-flex items-center gap-1 text-sm font-black text-[var(--lime)]">
             <Flame className="size-3.5" /> {streakWeeks}w
           </strong>
         </div>
         {hasMixedCardio && (
           <div className="col-span-2 rounded-xl border border-white/10 bg-black/25 px-3 py-2">
-            <span className="block text-[10px] font-bold uppercase text-white/55">Cardio</span>
+            <span className="block text-xs font-bold uppercase text-white/55">Cardio</span>
             <strong className="text-sm font-black text-white">{mixedCardioSummary}</strong>
           </div>
         )}
@@ -168,7 +168,7 @@ export function SessionReceiptCard({
           <span>{prCount} new personal {prCount === 1 ? "record" : "records"} logged!</span>
         </div>
       ) : null}
-      {onShare && completedSets > 0 && <Button type="button" variant="outline" size="sm" onClick={onShare} className="mt-3 min-h-11 w-full border-white/12 bg-transparent text-white"><Share /> Share this workout</Button>}
+      {onShare && hasTrainingEvidence(workout) && <Button type="button" variant="outline" size="sm" onClick={onShare} className="mt-3 min-h-11 w-full border-white/12 bg-transparent text-white"><Share /> Share this workout</Button>}
     </section>
   );
 }

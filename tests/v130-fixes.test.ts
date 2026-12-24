@@ -205,13 +205,13 @@ test("v130 M11/M15: custom muscle override wins over alias regex and unmapped ch
   w.status = "completed";
   w.date = "2026-11-29";
   w.exercises = [
-    { ...makeExercise("lb", 90, "  Zercher Carries "), sets: [makeSet("lb", { completed: true, actualReps: "10" })] },
-    { ...makeExercise("lb", 90, "zercher carries"), sets: [makeSet("lb", { completed: true, actualReps: "10" })] },
+    { ...makeExercise("lb", 90, "  Zercher Marches "), sets: [makeSet("lb", { completed: true, actualReps: "10" })] },
+    { ...makeExercise("lb", 90, "zercher marches"), sets: [makeSet("lb", { completed: true, actualReps: "10" })] },
     { ...makeExercise("lb", 90, "   "), sets: [makeSet("lb", { completed: true, actualReps: "10" })] },
   ];
   state.workouts = [w];
   const unmapped = unmappedExerciseNamesLastDays(state, 7, "2026-11-29");
-  assert.deepEqual(unmapped, ["Zercher Carries"]);
+  assert.deepEqual(unmapped, ["Zercher Marches"]);
 });
 
 test("v130 Coach Brief & backupReminderSnoozedUntil: multi-day & templates prompts plus durable snooze", () => {

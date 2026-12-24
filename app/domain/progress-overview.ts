@@ -28,7 +28,7 @@ export function liftSummary(series: TrendSeries, today: string, unit: Unit, days
   const rounded = delta === null ? null : Math.round(delta);
   return {
     change: rounded === null ? null : rounded === 0 ? "Steady" : `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)} ${series.metric === "reps" ? "reps" : unit}`,
-    best: best.setLabel,
+    best: best.setLabel.replace(" total ×", " ×"),
   };
 }
 
