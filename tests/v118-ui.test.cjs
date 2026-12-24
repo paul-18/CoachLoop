@@ -206,9 +206,9 @@ test('v119 UI: Primary tab switching while blank workout is open collapses into 
     root.render(React.createElement(App));
     await until(() => document.querySelector('.first-steps'), 'welcome screen is rendered');
 
-    // Click "Start blank"
-    const startBlankBtn = [...document.querySelectorAll('button')].find(b => b.textContent === 'Start blank');
-    assert.ok(startBlankBtn, 'Start blank button is rendered');
+    // Click "Get started"
+    const startBlankBtn = [...document.querySelectorAll('button')].find(b => b.textContent === 'Get started');
+    assert.ok(startBlankBtn, 'Get started button is rendered');
     startBlankBtn.click();
     await wait(50);
 

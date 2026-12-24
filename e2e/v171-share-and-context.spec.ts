@@ -36,7 +36,7 @@ for (const body of ["male", "female"] as const) test(`v171: share card draws eve
   await seed(page, body);
   await page.locator("#mobile-tab-history").click();
   await page.locator(".history-card > button").first().click();
-  await page.getByRole("button", { name: "Share card" }).click();
+  await page.getByRole("button", { name: "Share card" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Share card" });
   const canvas = dialog.locator("canvas");
   const pixel = (x: number, y: number) => canvas.evaluate((node, point) => [...(node as HTMLCanvasElement).getContext("2d")!.getImageData(point.x, point.y, 1, 1).data], { x, y });

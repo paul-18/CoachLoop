@@ -331,10 +331,11 @@ export function HistoryView({
             const isOpen = expanded === workout.id;
             const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
+            const canShare = workout.status === "completed" && !isWorkoutFullySkipped(workout) && hasWorkingStrength(workout);
             const sameDay = state.workouts.filter((w) => w.date === workout.date && w.status === "completed");
             const compliance = workoutComplianceSummary(workout, sameDay);
             return (
-              <article key={workout.id} id={`history-${workout.id}`} className="history-card">
+              <article key={workout.id} id={`history-${workout.id}`} className={`history-card${canShare ? " has-share" : ""}`}>
                 <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : workout.id)} className="flex w-full items-center justify-between gap-4 text-left">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -349,6 +350,7 @@ export function HistoryView({
                   </div>
                   {isOpen ? <ChevronUp className="size-4 text-white/60" /> : <ChevronDown className="size-4 text-white/60" />}
                 </button>
+                {canShare && <Button type="button" size="icon" variant="ghost" aria-label={`Share card for ${displayTitle}`} onClick={() => setShareWorkout(workout)} className="history-share"><Share /></Button>}
                 {isOpen && (
                   <div className="mt-5 border-t border-white/7 pt-5" onClick={(e) => e.stopPropagation()}>
                     {workout.status === "skipped" ? (
@@ -372,7 +374,6 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" disabled={committing} onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
-                          {hasWorkingStrength(workout) && <Button size="sm" variant="outline" onClick={() => setShareWorkout(workout)} className="border-white/10 bg-transparent text-white"><Share /> Share card</Button>}
                           {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}

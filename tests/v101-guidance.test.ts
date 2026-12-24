@@ -32,8 +32,9 @@ test("the welcome screen explains the log before the choices", () => {
   const choice = markup.indexOf("Explore sample log");
   const explanation = markup.indexOf("private workout log");
   assert.ok(explanation >= 0 && explanation < choice);
-  assert.match(markup, /no AI inside the app/);
-  assert.match(markup, /FITLOG/);
+  // v175: plain words first; the AI explanation lives on Coach, where it is used.
+  assert.match(markup, /everything stays on this device, with no account/);
+  assert.doesNotMatch(markup, /FITLOG/);
 });
 
 test("the starter plan is still a planned example", () => {

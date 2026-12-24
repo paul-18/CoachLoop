@@ -5,7 +5,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await page.goto("/");
 
   // Start blank log
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
 
   // 1. Check body width <= 402 across tabs
   for (const tabName of ["Today", "History", "Coach", "Progress", "Settings"]) {

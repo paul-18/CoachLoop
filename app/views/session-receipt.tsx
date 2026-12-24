@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, Trophy, X } from "lucide-react";
+import { Flame, Share, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatMeasure, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
@@ -54,9 +54,11 @@ export function resolveSessionReceipt(
 export function SessionReceiptCard({
   receipt,
   onDismiss,
+  onShare,
 }: {
   receipt: SessionReceiptSummary;
   onDismiss: () => void;
+  onShare?: () => void;
 }) {
   const { workout, unit, prCount, prLabels = [], streakWeeks } = receipt;
   const volume = workoutLiftingVolume(workout, unit);
@@ -164,6 +166,7 @@ export function SessionReceiptCard({
           <span>{prCount} new personal {prCount === 1 ? "record" : "records"} logged!</span>
         </div>
       ) : null}
+      {onShare && completedSets > 0 && <Button type="button" variant="outline" size="sm" onClick={onShare} className="mt-3 min-h-11 w-full border-white/12 bg-transparent text-white"><Share /> Share this workout</Button>}
     </section>
   );
 }

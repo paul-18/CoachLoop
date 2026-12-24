@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 at 390x844 with zero overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByText("Explore a sample log", { exact: true }).first().click();
   await page.getByRole("button", { name: "Explore a sample log" }).click();

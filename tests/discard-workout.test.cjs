@@ -38,8 +38,8 @@ test('discarding a blank workout closes the editor and removes the session', asy
   const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.includes(text));
   try {
     root.render(React.createElement(App));
-    await until(() => button('Start blank'), 'welcome opens');
-    button('Start blank').click();
+    await until(() => button('Get started'), 'welcome opens');
+    button('Get started').click();
     await until(() => button('Blank workout'), 'today offers a blank workout');
     button('Blank workout').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');
@@ -76,8 +76,8 @@ test('discarding a quick-log workout leaves the next quick log clean', async () 
   };
   try {
     root.render(React.createElement(App));
-    await until(() => button('Start blank'), 'welcome opens');
-    button('Start blank').click();
+    await until(() => button('Get started'), 'welcome opens');
+    button('Get started').click();
     await until(() => quickLogButton('Run'), 'quick log offers Run');
     quickLogButton('Run').click();
     await until(() => document.querySelector('.workout-header'), 'quick-log editor opens');

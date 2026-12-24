@@ -10,7 +10,7 @@ test("× closes the HYROX gym simulation modal", async ({ page }) => {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: "HYROX simulation" }).click();
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeVisible();
   await page.getByRole("dialog", { name: "HYROX gym simulation" }).getByRole("button", { name: "Close", exact: true }).click();
@@ -24,7 +24,7 @@ test("× closes the Build your coach brief modal", async ({ page }) => {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: "Ask your AI chat" }).click();
   await expect(page.getByRole("dialog", { name: "Build your coach brief" })).toBeVisible();
   await page.getByRole("dialog", { name: "Build your coach brief" }).getByRole("button", { name: "Close", exact: true }).click();
@@ -38,7 +38,7 @@ test("HYROX Open session closes the setup modal and shows the live session", asy
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: "HYROX simulation" }).click();
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeVisible();
   await page.getByRole("button", { name: "Open session", exact: true }).click();
@@ -53,7 +53,7 @@ test("FITLOG Save for later closes the import modal and puts the plan on Today",
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await expect(page.getByText("Bring a workout in")).toBeVisible();
   await page.getByLabel("FITLOG workout text").fill(

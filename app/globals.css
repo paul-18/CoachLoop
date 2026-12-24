@@ -73,7 +73,8 @@ details[open] > summary.justify-between:not(:has(> svg)) > :first-child::before 
 .mobile-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.06); background: rgba(16,18,15,.86); padding: max(14px, var(--app-safe-top)) 16px 14px; backdrop-filter: blur(22px); }
 .mobile-header:empty { display: none; }
 .mobile-nav { position: fixed; top: auto; left: 10px; right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 6px); z-index: 45; display: grid; width: auto; height: 67px; grid-template-columns: repeat(5,1fr); gap: 2px; border: 1px solid rgba(255,255,255,.085); border-radius: 21px; background: rgba(24,27,22,.97); padding: 5px; box-shadow: 0 18px 45px rgba(0,0,0,.42); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-.mobile-nav { translate: 0 var(--launch-gap, 0px); }
+/* A page as tall as the whole screen makes iOS correct the short height it reports on launch */
+body { min-height: calc(100dvh + var(--launch-gap, 0px)); }
 .workout-header, .rest-timer { translate: 0 var(--vv-top, 0px); }
 html[data-keyboard-open="true"] .mobile-nav,
 html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: none; }
@@ -2089,3 +2090,22 @@ html[data-coach-theme="amber"] .planned-date.is-overdue { background: rgba(255, 
 input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 /* Activity cards keep their buttons beside the name (exercise cards use a separate line) */
 .activity-card [data-slot="card-header"] { grid-template-columns: minmax(0,1fr) auto; }
+
+/* v175: following a run shows one line per interval; the building tools open with Edit intervals */
+.stepper-next { margin: 0; color: rgba(255,255,255,.7); font-size: .85rem; line-height: 1.4; }
+.interval-round-title { margin: 0; padding: 4px 4px 0; font-size: .85rem; color: rgba(255,255,255,.85); }
+.activity-stepper.is-following .activity-stepper-list { gap: 6px; }
+.activity-stepper.is-following .activity-stepper-part { padding: 2px 10px; }
+.activity-stepper.is-following .activity-stepper-part:has(.activity-stepper-expanded) { padding-block: 8px; }
+.activity-stepper.is-following .interval-group-card { padding: 6px; gap: 2px; }
+.activity-stepper.is-following .stepper-part-plan { font-size: .92rem; }
+.activity-editor .stepper-part-text, .activity-editor .stepper-current-text { text-align: left; }
+.activity-plan-line { color: rgba(255,255,255,.82) !important; }
+.starter-guide li { color: rgba(255,255,255,.82); font-size: .92rem; line-height: 1.45; }
+.starter-guide ol { list-style: decimal; }
+
+/* v175: a share button above the arrow of each strength workout in History */
+.history-card { position: relative; }
+.history-card.has-share > button:first-child { min-height: 68px; }
+.history-card.has-share > button:first-child > svg { align-self: flex-end; margin-right: 6px; }
+.history-card > .history-share { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; min-width: 44px; color: rgba(255,255,255,.72); }

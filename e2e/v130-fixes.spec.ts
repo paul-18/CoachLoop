@@ -16,7 +16,7 @@ test("iPhone 17 live header shows workout title, notes textarea avoids cut-off, 
 
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
 
   const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
@@ -81,7 +81,7 @@ test("Full Split Rotation end-to-end auto-advance, Undo template restore, Queue 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
 
   const twoTemplates = `[FITLOG:3]
 WORKOUT|Push Day|2026-12-01

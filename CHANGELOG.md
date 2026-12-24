@@ -1,6 +1,16 @@
 # Changelog
 
-## v174 — release
+## v175 — release
+
+- **Runs are simpler to follow:** You see the current interval, what comes next and one line for each interval. Tap any line to log something different.
+- **Edit intervals:** Changing rounds, order, times and distances is one tap away, with every tool that was there before.
+- **Know the run before you open it:** The closed card shows the plan, such as 10 min easy, then 5 × 400 m.
+- **Share in one tap:** Strength workouts in History have a share button above the arrow, and the summary after a workout offers it too.
+- **Friendlier first use:** The welcome is shorter, and a three-step card takes a new person straight to a first workout. AI setup waits until later.
+
+## v174 — included in v175
+
+v174 was stopped before publishing: testing on a simulated iPhone showed its bottom bar fix cut off the labels. v175 has the corrected fix and everything below.
 
 - **Bottom bar in the right place:** Opening the app from the iPhone Home Screen no longer leaves the tab bar floating too high.
 - **Mobility you can read:** Full move names and doses show in the preview, the workout and History. **Edit moves** opens the fields.

@@ -17,7 +17,7 @@ test("Step 29: FirstSteps welcome is trimmed to ~45 words and offers exactly 3 a
   );
 
   const buttonMatches = [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/g)].map((m) => m[1].trim());
-  assert.deepEqual(buttonMatches, ["Start blank", "Explore sample log", "Restore backup"]);
+  assert.deepEqual(buttonMatches, ["Get started", "Explore sample log", "Restore backup"]);
 
   const textOnly = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   const words = textOnly.split(" ").filter(Boolean);

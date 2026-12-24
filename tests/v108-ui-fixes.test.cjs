@@ -94,6 +94,8 @@ test('v108-ui-fixes: Show-all rows and group rows keep text, status and actions 
   try {
     await openActivity(dom, 'Run');
     await until(() => document.querySelector('.activity-stepper-list'), 'interval list visible');
+    button('Edit intervals').click();
+    await until(() => button('Done editing'), 'editing tools open');
     const showMore = [...document.querySelectorAll('button')].find(b => b.textContent.includes('more (tap to show)'));
     if (showMore) showMore.click();
     await until(() => document.querySelectorAll('.activity-stepper-part').length === 5, 'all 5 intervals expanded');
@@ -124,8 +126,8 @@ test('v108-ui-fixes: import preview Category control is full-width in the same p
   const buttonExact = (text, within = document) => [...within.querySelectorAll('button')].find(b => b.textContent.trim() === text);
   try {
     root.render(React.createElement(App));
-    await until(() => buttonExact('Start blank'), 'welcome opens');
-    buttonExact('Start blank').click();
+    await until(() => buttonExact('Get started'), 'welcome opens');
+    buttonExact('Get started').click();
     await until(() => buttonExact('Import a plan') || [...document.querySelectorAll('button')].some(b => b.querySelector('strong')?.textContent === 'Import workout'), 'today actions appear');
     (buttonExact('Import a plan') || [...document.querySelectorAll('button')].find(b => b.querySelector('strong')?.textContent === 'Import workout')).click();
     await until(() => document.querySelector('[aria-label="FITLOG workout text"]'), 'import dialog opens');

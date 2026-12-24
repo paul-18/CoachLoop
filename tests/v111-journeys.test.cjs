@@ -150,7 +150,7 @@ test('v111: plain words — no "part" string renders in the generic, circuit, or
     assert.match(cardFor('Run').querySelector('.stepper-position').textContent, /Interval 1 of 3/, 'generic position uses Interval');
     assert.doesNotMatch(stepperVisibleStrings(cardFor('Run')), /part/i, 'generic stepper shows no "part" string');
     assert.match(stepperVisibleStrings(cardFor('Run')), /Interval/, 'unlabeled other interval reads Interval, not Part');
-    document.querySelector('[aria-label="Edit Garage circuit"]')?.click();
+    document.querySelector('[aria-label="Log Garage circuit"]').click();
     await until(() => cardFor('Garage circuit')?.querySelector('.grouped-activity-stepper'), 'circuit stepper opens');
     assert.match(cardFor('Garage circuit').querySelector('.stepper-position').textContent, /Round 1 of 1/, 'circuit position uses Round');
     assert.doesNotMatch(stepperVisibleStrings(cardFor('Garage circuit')), /part/i, 'circuit stepper shows no "part" string');

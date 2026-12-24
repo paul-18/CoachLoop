@@ -1,5 +1,7 @@
 # Coach Loop v174 — iPhone fixes
 
+> v174 was not published on its own. Its changes arrived in [v175](V175-UPDATE-NOTES.md), with a corrected bottom bar.
+
 Found by running the installed app in the iPhone simulator (iPhone 16 Pro, iOS 18.1).
 
 ## Changed

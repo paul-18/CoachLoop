@@ -22,7 +22,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await page.evaluate(() => {
     localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: [], range: "30" }));
   });
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Today");
 

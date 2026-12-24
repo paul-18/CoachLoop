@@ -47,7 +47,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.setViewportSize({ width: 402, height: 874 });
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Start blank", exact: true }).click();
+    await page.getByRole("button", { name: "Get started", exact: true }).click();
     await page.getByRole("button", { name: /blank workout/i }).click();
 
     await page.getByLabel(/actual reps/i).first().fill("8");

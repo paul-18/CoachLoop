@@ -6,7 +6,7 @@ test("Modal close button meets 44x44 touch target and Coach tab shows Build coac
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
 
   const buildBtn = page.getByRole("button", { name: /detailed brief & notes/i });
@@ -32,7 +32,7 @@ test("Workout Preview Close fits inside 390px phone viewport and plans can be de
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
@@ -65,7 +65,7 @@ test("Active workout shows visible Back label, closes on Browser Back, and persi
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Blank workout/ }).click();
 
   const backBtn = page.getByRole("button", { name: "Back to today", exact: true });

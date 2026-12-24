@@ -87,17 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v174**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v175**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Bottom bar in the right place:** Opening the app from the iPhone Home Screen no longer leaves the tab bar floating too high.
-- **Mobility you can read:** Full move names and doses show in the preview, the workout and History. **Edit moves** opens the fields.
-- **No more stray arrows:** Rows with their own plus sign or arrow no longer show a second ▶ on some iPhones.
-- **Header stays readable:** The workout header and rest timer stay below the clock while the keyboard is open.
-- **Drop sets keep moving:** Finishing the set before a drop set stops a rest that is still counting down.
-- **Clearer set counts:** History says `14 completed sets + 4 warm-ups` instead of adding them together.
-- **Tidier windows:** Save and Share fit on the share card, and the import window has no empty strip.
+- **Runs are simpler to follow:** You see the current interval, what comes next and one line for each interval. Tap any line to log something different.
+- **Edit intervals:** Changing rounds, order, times and distances is one tap away, with every tool that was there before.
+- **Know the run before you open it:** The closed card shows the plan, such as 10 min easy, then 5 × 400 m.
+- **Share in one tap:** Strength workouts in History have a share button above the arrow, and the summary after a workout offers it too.
+- **Friendlier first use:** The welcome is shorter, and a three-step card takes a new person straight to a first workout. AI setup waits until later.
 
-See the [v174 release notes](docs/releases/V174-UPDATE-NOTES.md) for details.
+See the [v175 release notes](docs/releases/V175-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

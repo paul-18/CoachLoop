@@ -11,10 +11,10 @@ test("a new log offers a starter plan or a blank log, and the example workout is
   const state = defaultState();
   const today = renderToStaticMarkup(createElement(FirstSteps, { state, view: "today", onStarter: () => {}, onBlank: () => {} }));
   assert.match(today, /Welcome to Coach Loop/);
-  assert.match(today, /Start blank/);
+  assert.match(today, /Get started/);
   assert.match(today, /Explore sample log/);
   assert.match(today, /Restore backup/);
-  assert.match(today, /no AI inside the app/);
+  assert.match(today, /everything stays on this device, with no account/);
   assert.doesNotMatch(today, /Preview one workout/);
   assert.doesNotMatch(today, /Use example goals/);
   assert.doesNotMatch(today, /Start with an example/);

@@ -54,7 +54,7 @@ export function segmentCountLabel(segments: readonly ActivitySegment[], word = "
 export function segmentPlanText(segment: ActivitySegment): string {
   const kindWord = segment.kind === "other" ? "Interval" : segment.kind[0]!.toUpperCase() + segment.kind.slice(1);
   const measures: string[] = [];
-  if (segment.plannedDurationSec != null) measures.push(segment.plannedDurationSec < 60 ? `${formatMeasure(segment.plannedDurationSec)} sec` : `${formatMeasure(segment.plannedDurationSec / 60)} min`);
+  if (segment.plannedDurationSec != null) measures.push(segment.plannedDurationSec < 60 ? `${formatMeasure(segment.plannedDurationSec)} sec` : Number.isInteger(segment.plannedDurationSec) && segment.plannedDurationSec % 60 !== 0 ? `${Math.floor(segment.plannedDurationSec / 60)}:${String(segment.plannedDurationSec % 60).padStart(2, "0")}` : `${formatMeasure(segment.plannedDurationSec / 60)} min`);
   if (segment.kind !== "rest" && segment.plannedDistanceM != null) measures.push(segment.plannedDistanceM >= 1000 ? `${formatMeasure(segment.plannedDistanceM / 1000)} km` : `${formatMeasure(segment.plannedDistanceM)} m`);
   const base = segment.label?.trim() ? segment.label.trim() : kindWord;
   return measures.length ? (segment.label?.trim() ? `${base} · ${measures.join(" · ")}` : `${base} ${measures.join(" · ")}`) : base;

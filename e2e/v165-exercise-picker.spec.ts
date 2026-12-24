@@ -18,7 +18,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 

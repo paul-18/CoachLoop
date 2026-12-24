@@ -38,7 +38,7 @@ test("Blank workout workflow: rename, complete sets, mark incomplete, and unskip
   await page.goto("/");
 
   // Start blank workout
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Blank workout/ }).click();
   const workoutHeader = page.locator(".workout-header");
   await expect(workoutHeader).toBeVisible();
@@ -112,7 +112,7 @@ test("Bottom tabs hide while a blank workout is open; leaving via Back shows the
   await expect(navigation).toBeVisible();
 
   // Start blank workout from fresh empty profile
-  await page.getByRole("button", { name: "Start blank", exact: true }).click();
+  await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.getByRole("button", { name: /Blank workout/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 

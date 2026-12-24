@@ -20,20 +20,22 @@ const importPlan = async (page: Page, sets: string) => {
   await dialog.getByRole("button", { name: "Start workout" }).click();
 };
 
-test("v174: the bottom bar sits at the screen edge when iOS opens the app with a short page", async ({ page }) => {
+test("v174: a short page is as tall as the screen when iOS reports it too short on launch, and the bar stays inside", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "standalone", { value: true });
     Object.defineProperty(window.screen, "height", { value: 874 });
   });
   await open(page);
-  const bar = page.locator(".mobile-nav");
-  const bottom = async () => { const box = (await bar.boundingBox())!; return box.y + box.height; };
-  await expect(bar).toBeVisible();
-  const full = await bottom();
+  const pageHeight = () => page.evaluate(() => Math.round(document.body.getBoundingClientRect().height));
   await page.setViewportSize({ width: 402, height: 812 });
-  await expect.poll(bottom).toBeCloseTo(full, 0);
+  // The extra height is what makes iOS correct itself; a real iPhone then reports 874.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).minHeight)).toBe("874px");
+  expect(await pageHeight()).toBeGreaterThanOrEqual(874);
+  const bar = (await page.locator(".mobile-nav").boundingBox())!;
+  // iOS draws nothing below the height it reports, so the bar must not be pushed there.
+  expect(bar.y + bar.height).toBeLessThanOrEqual(812);
   await page.setViewportSize({ width: 402, height: 874 });
-  await expect.poll(bottom).toBeCloseTo(full, 0);
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).minHeight)).toBe("874px");
 });
 
 test("v174: rows with their own icon hide the browser triangle", async ({ page }) => {

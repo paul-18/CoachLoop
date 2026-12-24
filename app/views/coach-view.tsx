@@ -115,7 +115,7 @@ export function CoachView({
       <section className="coach-action-row">
         <div className="w-full">
           <h2>Ask for your next workout</h2>
-          <p>{hasGoals && hasProfile ? "Quick-copy your brief with 1 tap, or open the detailed form to add full readiness details." : "Build a brief from your goals and equipment to paste into your AI chat."}</p>
+          <p>{hasGoals && hasProfile ? "Quick-copy your brief with 1 tap, or open the detailed form to add full readiness details." : "Copy this, paste it into ChatGPT, Claude or any AI chat, then bring its reply back below. The AI is not inside this app."}</p>
           <Input
             value={quickNote}
             onChange={(event) => setQuickNote(event.target.value)}

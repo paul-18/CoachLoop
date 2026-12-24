@@ -46,7 +46,7 @@ test("v170: duplicate spellings can be counted together, undone and unlinked", a
   await page.locator("#mobile-tab-history").click();
   await page.getByLabel("Search workouts or exercises").fill("cable tricep pushdowns");
   await expect(page.locator(".history-card")).toHaveCount(1);
-  await page.locator(".history-card > button").click();
+  await page.locator(".history-card > button").first().click();
   await expect(page.locator(".history-card")).toContainText("Rope Triceps Pushdown");
 });
 

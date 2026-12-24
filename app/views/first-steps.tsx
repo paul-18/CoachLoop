@@ -36,9 +36,9 @@ export function FirstSteps({ state, view, onBlank, onRestore, onDemo }: {
   if (view !== "today") return <p className="first-steps-elsewhere">Choose how to start on Today.</p>;
   return <section className="first-steps" aria-label="Welcome">
     <p className="text-xl font-black tracking-[-0.03em] text-white">Welcome to Coach Loop.</p>
-    <p>Coach Loop is a private workout log stored on this device — no AI inside the app, no account. Log sessions on Today, or copy a brief into your AI chat and paste its FITLOG reply here. Nothing is saved until you finish.</p>
+    <p>Log your workouts and watch your progress. It is a private workout log: everything stays on this device, with no account.</p>
     <div className="first-steps-actions">
-      <Button className="min-h-11" onClick={onBlank}>Start blank</Button>
+      <Button className="min-h-11" onClick={onBlank}>Get started</Button>
       <Button variant="outline" className="min-h-11" onClick={onDemo}>Explore sample log</Button>
     </div>
     <Button variant="ghost" className="first-steps-restore min-h-11" onClick={onRestore}>Restore backup</Button>
