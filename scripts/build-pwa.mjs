@@ -10,7 +10,7 @@ const walk = async folder => (await Promise.all((await readdir(folder, { withFil
 }))).flat().sort((a, b) => a.replaceAll("\\", "/").localeCompare(b.replaceAll("\\", "/")));
 const files = (await walk(dist)).filter(path => {
   const rel = relative(dist, path).replaceAll("\\", "/");
-  return rel !== "sw.js" && rel !== "robots.txt" && rel !== "404.html" && !rel.startsWith("splash/") && !rel.startsWith("screenshot-") && !rel.startsWith("assets/exercises/");
+  return rel !== "sw.js" && rel !== "robots.txt" && rel !== "404.html" && !rel.startsWith("splash/") && !rel.startsWith("screenshot-") && (!rel.startsWith("assets/exercises/") || rel === "assets/exercises/exercises.json");
 });
 const assets = files.map(path => relative(dist, path).replaceAll("\\", "/")).filter(path => path !== "index.html");
 const html = await readFile(join(dist, "index.html"), "utf8");
@@ -143,14 +143,16 @@ self.addEventListener("fetch", event => {
       await cache.put(freshRequest, response.clone()).catch(() => undefined);
       return response;
     })());
-  } else if (url.pathname.startsWith(ROOT.pathname + "assets/exercises/") && (url.pathname.endsWith(".svg") || url.pathname.endsWith(".json"))) {
+  } else if (url.pathname.startsWith(ROOT.pathname + "assets/exercises/") && url.pathname.endsWith(".svg")) {
     event.respondWith(
       caches.open(ART_CACHE).then(async cache => {
         const cached = await cache.match(request);
-        if (cached) return cached;
+        // A hotel or gym sign-in page also answers 200; never keep that as a drawing.
+        const isDrawing = response => (response.headers.get("content-type") ?? "").toLowerCase().startsWith("image/svg+xml");
+        if (cached && isDrawing(cached)) return cached;
         try {
           const res = await fetch(request);
-          if (res && res.ok) event.waitUntil(cache.put(request, res.clone()));
+          if (res && res.ok && isDrawing(res)) event.waitUntil(cache.put(request, res.clone()));
           return res;
         } catch {
           return new Response("", { status: 503 });

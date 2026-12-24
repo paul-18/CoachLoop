@@ -6,6 +6,22 @@ export const exerciseKey = (value: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** Looser than exerciseKey, for search and artwork only: also drops apostrophes and plural endings.
+ * Never group history by this; distinct names may only be joined by the user. */
+export const foldedName = (value: string) =>
+  exerciseKey(value.replace(/['’`]/g, "")).split(" ").map((word) => word.length > 2 && word !== "abs" && /[^s]s$/.test(word) ? word.slice(0, -1) : word).join(" ");
+
+/** Every word of the query in any order, or the whole query ignoring spaces ("pullup" finds Pull-Up). */
+export function nameMatchesQuery(text: string, query: string): boolean {
+  const wanted = foldedName(query);
+  if (!wanted) return text.toLowerCase().includes(query.trim().toLowerCase());
+  const folded = foldedName(text);
+  const words = folded.split(" ");
+  // A number must match whole, so "Day 1" does not find "Day 10".
+  return wanted.split(" ").every((word) => /^\p{N}+$/u.test(word) ? words.includes(word) : folded.includes(word))
+    || (!/\p{N}/u.test(wanted) && folded.replaceAll(" ", "").includes(wanted.replaceAll(" ", "")));
+}
+
 const aliasLookupCache = new WeakMap<Record<string, string>, Map<string, string>>();
 
 function aliasLookupFor(aliases: Record<string, string>): Map<string, string> {

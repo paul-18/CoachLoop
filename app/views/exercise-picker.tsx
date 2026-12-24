@@ -21,6 +21,7 @@ import {
   type CatalogExercise,
   type PickerCategory,
 } from "../domain/exercise-catalog";
+import { nameMatchesQuery } from "../domain/exercise-identity";
 import {
   uid,
   type CustomExerciseEntry,
@@ -209,8 +210,7 @@ function ExerciseActivityPickerContent({
     const q = normalizeExerciseLookup(query);
     if (q) {
       return allItems.filter((item) =>
-        normalizeExerciseLookup(item.name).includes(q)
-        || item.aliases.some((alias) => normalizeExerciseLookup(alias).includes(q)),
+        nameMatchesQuery(item.name, query) || item.aliases.some((alias) => nameMatchesQuery(alias, query)),
       );
     }
     if (activeTab === "Recent") {
@@ -234,8 +234,9 @@ function ExerciseActivityPickerContent({
   const itemKey = (item: CatalogExercise) => `${item.isCustom ? "c" : "b"}:${item.slug || normalizeExerciseLookup(item.name)}`;
 
   const selectedItems = useMemo(() => {
-    const keySet = new Set(selectedKeys);
-    return allItems.filter((item) => keySet.has(itemKey(item)));
+    // Added in the order they were tapped.
+    const byKey = new Map(allItems.map((item) => [itemKey(item), item]));
+    return selectedKeys.flatMap((key) => byKey.get(key) ?? []);
   }, [selectedKeys, allItems]);
 
   const toggleSelect = (item: CatalogExercise) => {
@@ -286,14 +287,14 @@ function ExerciseActivityPickerContent({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search 115+ exercises, aliases, or activities…"
               aria-label="Search exercises and activities"
-              className="min-h-11 border-white/12 bg-black/30 pr-10 pl-9 text-base text-white placeholder:text-white/45"
+              className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/45"
             />
             {query && (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-white/55 hover:bg-white/10 hover:text-white"
+                className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-white/55 hover:bg-white/10 hover:text-white"
               >
                 <X className="size-4" />
               </button>

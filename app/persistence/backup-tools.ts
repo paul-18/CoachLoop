@@ -249,8 +249,9 @@ const cleanDeleted = (w: WorkoutSession): WorkoutSession => ({
 });
 
 export function backupChanges(current: TrainingState, merged: TrainingState) {
+  const currentById = new Map(current.workouts.map(w => [w.id, w]));
   return {
-    changed: merged.workouts.filter(w => { const prior = current.workouts.find(p => p.id === w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
+    changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
     sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
   };
 }

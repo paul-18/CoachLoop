@@ -1,5 +1,12 @@
 # Changelog
 
+## v170 — release
+
+- **One exercise, many spellings:** Settings > Exercise names finds likely duplicates and lets you count them as one. History, PRs, trends and artwork follow. Saved workouts are not changed, and you can unlink at any time.
+- **Forgiving search:** `pullup`, `farmers carry` and `dead lift` now find their exercises in the picker and History.
+- **Last 3 sessions in the workout:** Earlier results open inside the exercise with RPE and RIR, and a load change only when reps match.
+- **Storage and accessibility:** Free up space button, exercise list available offline from first launch, larger buttons, better focus and Undo for removed goals.
+
 ## v169 — release
 
 - **Shorter Today screen:** Two or more planned workouts share one card. Tap a row for Preview, Skip and Delete. Skip can be undone.

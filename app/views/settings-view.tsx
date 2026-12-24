@@ -3,6 +3,8 @@ import { sessionsChangedSinceBackup } from "../domain/backup-reminder";
 import { GoalExamples, goalListKey, goalsAreStarter } from "./goal-examples";
 import { BackupVerification } from "./backup-verification";
 import { useStorageHealth } from "../pwa/use-storage-health";
+import { clearRedownloadableFiles } from "../pwa/free-space";
+import { AliasManager } from "./alias-manager";
 import { parseBackupReview, parseBackupReviewLarge, serializeBackup, backupChanges, MAX_BACKUP_BYTES, LARGE_BACKUP_BYTES, type RestoreMode } from "../persistence/backup-tools";
 import { reviewRestore, restoreDetails, sharedProvenance, type ReviewedRestore } from "../persistence/backup-review";
 import { exportTrainingCsv } from "../interchange/training-csv";
@@ -132,6 +134,20 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
     setState((current) => ({ ...current, settings: update(current.settings), settingsUpdatedAt: new Date().toISOString() }));
   const updateGoals = (update: (goals: string[]) => string[]) =>
     setState((current) => ({ ...current, goals: update(current.goals), goalsUpdatedAt: new Date().toISOString() }));
+  const removeGoal = (goal: string, index: number) => {
+    updateGoals((goals) => goals.filter((item, position) => position !== index || item !== goal));
+    const toastId = toast("Goal removed", { action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      updateGoals((goals) => goals.includes(goal) || goals.length >= 200 ? goals : [...goals.slice(0, index), goal, ...goals.slice(index)]);
+    } } });
+  };
+  const freeSpace = async () => {
+    try {
+      const removed = await clearRedownloadableFiles(release);
+      await refreshStorageHealth(false);
+      toast.success(removed ? "Downloaded drawings and old app files removed" : "Nothing to remove", { description: "Your workouts and recovery copies are untouched. Drawings download again when you see them online." });
+    } catch { toast.error("Files could not be removed. Your log is unchanged."); }
+  };
   const updateCoachProfile = (coachProfile: string) =>
     setState((current) => ({ ...current, coachProfile, coachProfileUpdatedAt: new Date().toISOString() }));
   const exportBackup = () => {
@@ -192,9 +208,16 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
   const restorePreview = restoreReview.review?.next ?? null;
   const details = useMemo(() => restorePreview ? restoreDetails(canonicalState, restorePreview) : [], [canonicalState, restorePreview]);
   const provenance = useMemo(() => restorePreview ? sharedProvenance(restorePreview) : [], [restorePreview]);
-  const restoreAdditions = restorePreview?.workouts.filter((workout) => !canonicalState.workouts.some((item) => item.id === workout.id)).length ?? 0;
-  const restoreRemovals = restorePreview ? canonicalState.workouts.filter((workout) => !restorePreview.workouts.some((item) => item.id === workout.id)).length : 0;
-  const changes = restorePreview ? backupChanges(canonicalState, restorePreview) : null;
+  const { restoreAdditions, restoreRemovals, changes } = useMemo(() => {
+    if (!restorePreview) return { restoreAdditions: 0, restoreRemovals: 0, changes: null };
+    const currentIds = new Set(canonicalState.workouts.map((workout) => workout.id));
+    const nextIds = new Set(restorePreview.workouts.map((workout) => workout.id));
+    return {
+      restoreAdditions: [...nextIds].filter((id) => !currentIds.has(id)).length,
+      restoreRemovals: [...currentIds].filter((id) => !nextIds.has(id)).length,
+      changes: backupChanges(canonicalState, restorePreview),
+    };
+  }, [canonicalState, restorePreview]);
   return (
     <div className="page-stack">
       <section className="topline"><div><h1>Settings</h1></div></section>
@@ -214,7 +237,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
       <section className="settings-panel">
         <div className="settings-title"><div><h2>On this device</h2></div><DatabaseBackup className="shrink-0 text-[var(--lime)]" /></div>
         <p className="text-sm text-white/65">Workouts save in this browser. Download a backup file regularly from below; this edition does not sync between devices.</p>
-        <p className="mt-2 text-sm text-white/60">Storage: {health.persisted === true ? "This device is set to keep your log" : health.persisted === false ? "This device may clear storage — keep a backup" : "Storage status unavailable — keep a backup"}{health.usage !== undefined && health.quota ? ` · ${(health.usage / 1048576).toFixed(1)} MB used of ${(health.quota / 1048576).toFixed(0)} MB estimated quota` : ""}</p><details className="settings-sync-details"><summary className="justify-between gap-2 rounded-xl border border-white/10 bg-black/15 px-3 text-white/80"><span>Offline files</span><ChevronDown className="size-4 text-white/55" /></summary><p className="px-1">{offlineReady === "ready" ? "Ready for offline use" : offlineReady === "failed" ? "Could not be prepared yet; open while online and try again" : "Preparing…"}</p></details>
+        <p className="mt-2 text-sm text-white/60">Storage: {health.persisted === true ? "This device is set to keep your log" : health.persisted === false ? "This device may clear storage — keep a backup" : "Storage status unavailable — keep a backup"}{health.usage !== undefined && health.quota ? ` · ${(health.usage / 1048576).toFixed(1)} MB used of ${(health.quota / 1048576).toFixed(0)} MB estimated quota` : ""}</p><details className="settings-sync-details"><summary className="justify-between gap-2 rounded-xl border border-white/10 bg-black/15 px-3 text-white/80"><span>Offline files</span><ChevronDown className="size-4 text-white/55" /></summary><p className="px-1">{offlineReady === "ready" ? "Ready for offline use" : offlineReady === "failed" ? "Could not be prepared yet; open while online and try again" : "Preparing…"}</p><p className="px-1 pt-2">Low on space? Remove drawings and files from old versions. Your log is not affected.</p><Button type="button" variant="outline" className="mt-2 min-h-11" onClick={() => void freeSpace()}>Free up space</Button></details>
         <p className="mt-3 text-sm" role="status">{demoActive ? "Demo · not saved on this device" : localSaveStatus === "error" ? "Latest changes are not saved" : localSaveStatus === "saving" ? "Saving…" : "Saved on this device"} · {APP_RELEASE}{release ? ` · ${release.split(":").at(-1)?.slice(0, 8)}` : ""}</p>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" disabled={!onCheckUpdates} title={!onCheckUpdates ? (demoActive ? "Updates are managed from your real log" : "Update checking unavailable") : undefined} onClick={() => void onCheckUpdates?.().then(result => setUpdateNotice(result === "update-ready" || (result === undefined && updateReady) ? "Update downloaded — use Restart to update" : "You're up to date")).catch(() => setUpdateNotice("Update check failed; try again while online."))}>Check updates</Button>{updateReady && <Button disabled={updateBlocked || !onApplyUpdate} onClick={() => void onApplyUpdate?.().catch(error => toast.error(error instanceof Error ? error.message : "Update failed; try again"))}>Restart to update</Button>}</div>
         {updateNotice && <p role="status" aria-live="polite" className="mt-2 text-sm text-white/65">{updateNotice}</p>}
@@ -249,7 +272,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         <div className="pt-4">
         <p className="mb-3 text-sm leading-6 text-white/55">Rank your goals from most to least important. Each goal is one short aim, such as a lift, a race, or a habit.</p>
         <div className="space-y-2">
-          {state.goals.map((goal, index) => <div key={goalListKey(state.goals, index)} className="goal-read-card"><p>{goal}</p><div className="goal-actions"><Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button><Button type="button" variant="ghost" size="icon" disabled={index === 0} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move goal ${index + 1} up`}><ChevronUp /></Button><Button type="button" variant="ghost" size="icon" disabled={index === state.goals.length - 1} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move goal ${index + 1} down`}><ChevronDown /></Button><Button type="button" variant="ghost" size="icon" onClick={() => updateGoals((goals) => goals.filter((_, goalIndex) => goalIndex !== index))} aria-label={`Remove goal ${index + 1}`}><X /></Button></div></div>)}
+          {state.goals.map((goal, index) => <div key={goalListKey(state.goals, index)} className="goal-read-card"><p>{goal}</p><div className="goal-actions"><Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button><Button type="button" variant="ghost" size="icon" disabled={index === 0} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move goal ${index + 1} up`}><ChevronUp /></Button><Button type="button" variant="ghost" size="icon" disabled={index === state.goals.length - 1} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move goal ${index + 1} down`}><ChevronDown /></Button><Button type="button" variant="ghost" size="icon" onClick={() => removeGoal(goal, index)} aria-label={`Remove goal ${index + 1}`}><X /></Button></div></div>)}
           {!state.goals.length && <p className="text-sm text-white/60">No goals yet.</p>}
           <Button variant="outline" disabled={state.goals.length >= 200} onClick={() => setTextEdit({ kind: "new-goal", value: "" })}><Plus /> Add goal</Button>
           {state.goals.length >= 200 && <p className="text-xs text-amber-200/80">Goal limit reached (200 max).</p>}
@@ -334,6 +357,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
         </div>
         </div>
       </details>
+      <AliasManager state={state} setState={setState} />
       <details className="settings-panel profile-editor">
         <summary><span><strong>Upcoming events &amp; periods</strong><small>Anything the coach should know about. Saved dates are added to your brief.</small></span><ChevronDown /></summary>
         <div className="mt-5 space-y-5">
@@ -394,7 +418,7 @@ export function SettingsView({ openSection, onSectionOpened, state, canonicalSta
                   <Button type="button" variant="outline" size="sm" onClick={() => setTextEdit({ kind: "goal", index, value: goal })}>Edit</Button>
                   <Button type="button" variant="ghost" size="icon" disabled={index === 0} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })} aria-label={`Move goal ${index + 1} up`}><ChevronUp /></Button>
                   <Button type="button" variant="ghost" size="icon" disabled={index === state.goals.length - 1} onClick={() => updateGoals((goals) => { const next = [...goals]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return next; })} aria-label={`Move goal ${index + 1} down`}><ChevronDown /></Button>
-                  <Button type="button" variant="ghost" size="icon" onClick={() => updateGoals((goals) => goals.filter((_, goalIndex) => goalIndex !== index))} aria-label={`Remove goal ${index + 1}`}><X /></Button>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => removeGoal(goal, index)} aria-label={`Remove goal ${index + 1}`}><X /></Button>
                 </div>
               </div>
             ))}

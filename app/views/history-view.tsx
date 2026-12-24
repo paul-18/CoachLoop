@@ -1,5 +1,6 @@
 "use client";
 
+import { canonicalExerciseName, nameMatchesQuery } from "../domain/exercise-identity";
 import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, SquarePen, Trash2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -244,10 +245,11 @@ export function HistoryView({
     })
     .filter((workout) => {
       if (!trimmedSearch) return true;
-      const haystack = `${workout.name} ${workout.skipReason} ${workout.exercises.map((exercise) => exercise.name).join(" ")} ${workout.cardio.map((item) => item.name).join(" ")}`.toLowerCase();
-      return haystack.includes(trimmedSearch.toLowerCase());
+      // Linked names are searchable too, so an old spelling is found by its new name.
+      const names = [workout.name, workout.skipReason, ...workout.exercises.flatMap((exercise) => [exercise.name, canonicalExerciseName(exercise.name, state.exerciseAliases)]), ...workout.cardio.map((item) => item.name)];
+      return names.some((name) => nameMatchesQuery(name, trimmedSearch));
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")), [state.workouts, trimmedSearch, statusFilter]);
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")), [state.workouts, state.exerciseAliases, trimmedSearch, statusFilter]);
   const pageSize = 50;
   const [requestedPage, setPage] = useState(() => initialUi.page ?? Math.floor(Math.max(0, workouts.findIndex(w => w.id === initialUi.expanded)) / pageSize));
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(workouts.length / pageSize) - 1));

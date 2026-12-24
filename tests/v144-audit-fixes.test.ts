@@ -13,7 +13,7 @@ import { localScopeSuffix } from "../app/persistence/local-scope";
 import { validateSyncedState } from "../app/persistence/training-validation";
 
 test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v169");
+  assert.equal(APP_RELEASE, "v170");
 });
 
 test("v149: mergeConcurrentState preserves merged nested benchmark attempts instead of overwriting with remote", () => {
@@ -43,7 +43,7 @@ test("v149: mergeConcurrentState preserves merged nested benchmark attempts inst
   assert.equal(ids.includes("att-remote"), true);
 });
 
-test("v149: mergeTrainingStates uses LWW for exerciseAliases and clears benchmark result when all attempts deleted", () => {
+test("v149: mergeTrainingStates keeps exerciseAliases from both sides (v170) and clears benchmark result when all attempts deleted", () => {
   const local = defaultState();
   local.exerciseAliases = { "Bench": "Barbell Bench Press" };
   local.exerciseAliasesUpdatedAt = "2026-12-05T10:00:00.000Z";
@@ -75,7 +75,7 @@ test("v149: mergeTrainingStates uses LWW for exerciseAliases and clears benchmar
   }];
 
   const merged = mergeTrainingStates(local, remote);
-  assert.equal("Old Alias" in merged.exerciseAliases, false);
+  assert.equal("Old Alias" in merged.exerciseAliases, true);
   assert.equal(merged.benchmarks?.[0]?.attempts?.length, 0);
   assert.equal(merged.benchmarks?.[0]?.result, "");
   assert.equal(merged.benchmarks?.[0]?.testedOn, null);

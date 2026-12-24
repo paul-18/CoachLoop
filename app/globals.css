@@ -2023,3 +2023,23 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .planned-row-panel > div { min-height: 0; overflow: hidden; }
 .planned-row-actions { display: flex; align-items: center; gap: 6px; padding: 3px 8px 10px; }
 @media (prefers-reduced-motion: reduce) { .planned-row-panel, .planned-row-chevron { transition: none; } }
+
+/* v170: exercise names and the inline results card */
+.alias-group { display: grid; gap: 4px; margin: 0; border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 8px 12px 12px; }
+.alias-option { display: flex; min-height: 48px; align-items: center; gap: 12px; cursor: pointer; }
+.alias-option input { width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--lime); }
+.alias-option span { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.alias-option small { color: rgba(255, 255, 255, .66); font-size: .75rem; }
+.alias-links { margin: 0; padding: 0; list-style: none; }
+.alias-links li { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(255, 255, 255, .07); font-size: .85rem; }
+.alias-links li > span { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; }
+.alias-links svg { width: 14px; height: 14px; flex: 0 0 14px; color: rgba(255, 255, 255, .5); }
+.exercise-memory { margin: 10px 10px 2px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 12px; background: rgba(0, 0, 0, .18); padding: 6px 10px 9px; }
+.exercise-memory table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.exercise-memory th, .exercise-memory td { padding: 5px 6px 5px 0; color: rgba(255, 255, 255, .84); font-weight: 500; text-align: left; vertical-align: top; }
+.exercise-memory thead th { color: rgba(255, 255, 255, .6); font-size: .7rem; font-weight: 700; }
+.exercise-memory tbody th { width: 1%; padding-right: 12px; color: rgba(255, 255, 255, .66); white-space: nowrap; }
+.exercise-memory tbody { border-top: 1px solid rgba(255, 255, 255, .07); }
+.exercise-memory-trend { margin-top: 5px; color: var(--lime); font-size: .8rem; font-weight: 700; }
+.exercise-memory-trend span { color: rgba(255, 255, 255, .62); font-weight: 500; }
+.exercise-memory-note { margin-top: 5px; overflow-wrap: anywhere; color: rgba(255, 255, 255, .7); font-size: .8rem; }

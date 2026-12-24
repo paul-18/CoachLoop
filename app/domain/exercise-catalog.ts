@@ -9,7 +9,7 @@ import {
   type Unit,
 } from "./training-types";
 
-import { canonicalExerciseName } from "./exercise-identity";
+import { canonicalExerciseName, foldedName } from "./exercise-identity";
 
 export const PICKER_CATEGORIES = [
   "Recent",
@@ -188,7 +188,20 @@ export function findCatalogMatch(
       return item;
     }
   }
-  return null;
+  // Last, a spelling that differs only by punctuation, spacing or plural.
+  const folded = compactName(aliasedTarget ?? name);
+  return (folded && catalog.find((item) => compactNamesOf(item).includes(folded))) || null;
+}
+
+const compactName = (value: string) => foldedName(value).replaceAll(" ", "");
+const compactNames = new WeakMap<CatalogExercise, string[]>();
+function compactNamesOf(item: CatalogExercise): string[] {
+  let names = compactNames.get(item);
+  if (!names) {
+    names = [item.name, ...item.aliases].map(compactName);
+    compactNames.set(item, names);
+  }
+  return names;
 }
 
 export function recentCatalogItems(
@@ -197,7 +210,7 @@ export function recentCatalogItems(
   limit = 20,
 ): CatalogExercise[] {
   const sorted = [...state.workouts]
-    .filter((w) => !w.isTemplate)
+    .filter((w) => !w.isTemplate && w.status !== "planned" && w.status !== "skipped")
     .sort((a, b) => (b.completedAt ?? b.updatedAt ?? b.date).localeCompare(a.completedAt ?? a.updatedAt ?? a.date));
 
   const seen = new Set<string>();

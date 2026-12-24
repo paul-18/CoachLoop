@@ -65,19 +65,19 @@ const parseNonNegativeNumber = (value: string, field: string, max?: number): num
 const normalizeType = (name: string): CardioEntry["activityType"] => {
   const value = name.toLowerCase();
   if (/water[ _-]?polo/.test(value)) return "water_polo";
-  if (value.includes("swim")) return "swim";
-  if (value.includes("bike") || value.includes("cycl")) return "bike";
-  if (value.includes("row")) return "row";
-  if (value.includes("walk")) return "walk";
-  if (value.includes("hike")) return "hike";
-  if (value.includes("ruck")) return "ruck";
+  if (/\bswim/.test(value)) return "swim";
+  if (/\bbik(e|ing)|\b(bi)?cycl/.test(value)) return "bike";
+  if (/\brow(s|ing|er|erg)?\b/.test(value)) return "row";
+  if (/\bwalk/.test(value)) return "walk";
+  if (/\bhik(e|ing)/.test(value)) return "hike";
+  if (/\bruck/.test(value)) return "ruck";
   if (value.includes("mobility") || value.includes("stretch")) return "mobility";
   if (value.includes("yoga")) return "yoga";
-  if (value.includes("force")) return "force";
+  if (/\bforce/.test(value)) return "force";
   if (value.includes("soccer") || value.includes("football")) return "soccer";
   if (value.includes("grappl") || value.includes("wrestl") || value.includes("jiu jitsu")) return "grappling";
   if (value.includes("circuit")) return "circuit";
-  if (value.includes("run") || value.includes("jog")) return "run";
+  if (/\b(run|jog)/.test(value)) return "run";
   return "other";
 };
 

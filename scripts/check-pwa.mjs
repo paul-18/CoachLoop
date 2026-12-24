@@ -31,7 +31,7 @@ assert.ok(iconManifest.icons.some(icon=>icon.src==="./icon-512-maskable.png"&&ic
 const appleTouchHtml=await readFile(dist+"index.html","utf8");
 assert.ok(appleTouchHtml.includes('sizes="180x180" href="./apple-touch-icon.png"'),"built HTML references the 180px Apple touch icon");
 const root=new URL("https://example.test/CoachLoop/");
-const stores=new Map(),events={};let claimed=false,network=0,online=true,windows=1,skipped=false,shellOverride=null,corruptPrecache=false,assetOverride=null;
+const stores=new Map(),events={};let claimed=false,network=0,online=true,windows=1,skipped=false,shellOverride=null,corruptPrecache=false,assetOverride=null,captivePortal=false;
 const cacheApi={
  async open(name){if(!stores.has(name))stores.set(name,new Map());const entries=stores.get(name);return {
   async addAll(requests){for(const request of requests){assert.equal(request.cache,"reload");const url=new URL(request.url);assert.ok(url.href.startsWith(root.href));const relative=url.pathname.slice(root.pathname.length)||"index.html";await access(dist+relative);const type=relative.endsWith('.js')?'application/javascript':relative.endsWith('.css')?'text/css':relative.endsWith('.html')?'text/html':'application/octet-stream';entries.set(url.href,new Response(corruptPrecache&&relative.endsWith('.png')?'wrong-release-icon':await readFile(dist+relative),{headers:{'content-type':type}}));}},
@@ -41,7 +41,7 @@ const cacheApi={
 };
 vm.runInNewContext(await readFile(dist+'sw.js','utf8'),{
  URL,Request,Response,crypto:webcrypto,caches:cacheApi,
- async fetch(request){network++;if(!online)throw new TypeError('Offline');const relative=new URL(request.url).pathname.slice(root.pathname.length)||'index.html';return new Response(relative==='index.html'&&shellOverride!==null?shellOverride:assetOverride!==null&&relative!=='index.html'?assetOverride:await readFile(dist+relative),{headers:{'content-type':relative.endsWith('.js')?'application/javascript':'text/html'}});},
+ async fetch(request){network++;if(!online)throw new TypeError('Offline');const relative=new URL(request.url).pathname.slice(root.pathname.length)||'index.html';return new Response(relative==='index.html'&&shellOverride!==null?shellOverride:assetOverride!==null&&relative!=='index.html'?assetOverride:await readFile(dist+relative),{headers:{'content-type':relative.endsWith('.js')?'application/javascript':relative.endsWith('.svg')&&!captivePortal?'image/svg+xml':'text/html'}});},
  self:{registration:{scope:root.href},clients:{async claim(){claimed=true;},async matchAll(){return Array.from({length:windows},()=>({url:root.href}));}},async skipWaiting(){skipped=true;},addEventListener(type,fn){events[type]=fn;}}
 });
 const run=(name,event)=>new Promise((resolve,reject)=>events[name]({...event,waitUntil(p){p.then(resolve,reject);}}));
@@ -123,6 +123,13 @@ assert.ok(!/\bfrom\s*["']\.\/hyrox-ui-[^"']+["']/.test(entryCode), "index chunk 
 assert.ok(!firstWorker.toString("utf8").includes("bench-press.svg"), "115 exercise SVGs must not be precached");
 const artUrl = root.href + "assets/exercises/bench-press.svg";
 const artUncachedUrl = root.href + "assets/exercises/squat.svg";
+const catalogUrl = root.href + "assets/exercises/exercises.json";
+assert.ok(stores.get(current).has(catalogUrl), "the exercise list is part of each release, so it works offline and never goes stale");
+online = true;
+assetOverride = "<html>Sign in to Wi-Fi</html>"; captivePortal = true;
+await fetchResponse(artUrl);
+assetOverride = null; captivePortal = false; online = false;
+assert.equal((await fetchResponse(artUrl)).status, 503, "a sign-in page must not be stored as a drawing");
 assetOverride = "<svg>bench</svg>";
 online = true;
 const artLive = await fetchResponse(artUrl);

@@ -219,10 +219,10 @@ export const mergeTrainingStates = (
       if (!UNSAFE_KEYS.has(key) && Object.hasOwn(source, key)) exerciseAliases[key] = source[key];
     }
   };
+  // Both sides' links are kept and the newer side wins per name. Unlinked names are stored as self-links, so they survive this.
   if (remoteAliasTime > localAliasTime) {
-    copyAliases(remote.exerciseAliases);
-  } else if (localAliasTime > remoteAliasTime) {
     copyAliases(local.exerciseAliases);
+    copyAliases(remote.exerciseAliases);
   } else {
     copyAliases(remote.exerciseAliases);
     copyAliases(local.exerciseAliases);

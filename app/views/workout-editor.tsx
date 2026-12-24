@@ -39,6 +39,8 @@ import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
+import { exerciseMemory, type ExerciseMemory, type PriorEntry } from "../domain/exercise-memory";
+import { ExerciseMemoryCard } from "./exercise-memory-card";
 import { announceRestComplete, restDeadlineKey, restSourceKey } from "../pwa/rest-notice";
 import { addGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentBlock, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, preserveUneditedDualMetrics, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentMismatch, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 
@@ -549,7 +551,7 @@ function SetRow({
                 aria-checked={isNormalType}
                 aria-label="Normal set"
                 onClick={() => onChange({ warmup: false, failure: false, dropSet: false })}
-                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${isNormalType ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${isNormalType ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
               >Norm</button>
               <button
                 type="button"
@@ -557,7 +559,7 @@ function SetRow({
                 aria-checked={Boolean(set.warmup)}
                 aria-label="Warm-up set"
                 onClick={onToggleWarmup}
-                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.warmup ? "border-amber-300/40 bg-amber-300/20 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.warmup ? "border-amber-300/40 bg-amber-300/20 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
               >W</button>
               <button
                 type="button"
@@ -565,7 +567,7 @@ function SetRow({
                 aria-checked={Boolean(set.failure)}
                 aria-label="Failure set"
                 onClick={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}
-                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.failure ? "border-amber-400/50 bg-amber-400/25 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.failure ? "border-amber-400/50 bg-amber-400/25 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
               >F</button>
               <button
                 type="button"
@@ -573,7 +575,7 @@ function SetRow({
                 aria-checked={Boolean(set.dropSet)}
                 aria-label="Drop set"
                 onClick={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}
-                className={`min-h-10 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.dropSet ? "border-sky-400/50 bg-sky-400/25 text-sky-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.dropSet ? "border-sky-400/50 bg-sky-400/25 text-sky-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
               >D</button>
             </div>
           </div>
@@ -688,7 +690,7 @@ function ExerciseEditor({
   exercise: ExerciseBlock;
   nextSetId?: string;
   previous: string | null;
-  recentHistory: Array<{ date: string; sets: string[] }>;
+  recentHistory: ExerciseMemory;
   defaultUnit: Unit;
   barWeightLb: number;
   barWeightKg: number;
@@ -794,6 +796,13 @@ function ExerciseEditor({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
   const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
+  const completedBlockRef = useRef<HTMLButtonElement>(null);
+  const wasAllDoneRef = useRef(allDone);
+  useEffect(() => {
+    // Finishing the last set removes the button that had focus; keep keyboard and VoiceOver users on this exercise.
+    if (allDone && !wasAllDoneRef.current && (!document.activeElement || document.activeElement === document.body)) completedBlockRef.current?.focus({ preventScroll: true });
+    wasAllDoneRef.current = allDone;
+  }, [allDone]);
   const isSupersetPartner = Boolean(supersetGroup && supersetGroup.length > 1);
   const [expandSupersetSets, setExpandSupersetSets] = useState(false);
   const activeSupersetSet = isSupersetPartner && !allDone
@@ -810,7 +819,7 @@ function ExerciseEditor({
     const progressLabel = swappedTo
       ? (completedSets.length > 0 ? `${exerciseProgressCopy(completedSets)} · Swapped to ${swappedTo}` : `Swapped to ${swappedTo}`)
       : `${exerciseProgressCopy(exercise.sets)}${summary ? ` · ${summary}` : ""}`;
-    return <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
+    return <button ref={completedBlockRef} type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
   }
   if (collapsed && !allDone) {
     return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
@@ -877,15 +886,17 @@ function ExerciseEditor({
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
               {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
-              {recentHistory.length > 0 ? (
+              {recentHistory.rows.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setHistoryOpen(true)}
-                  aria-label={recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}
-                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                  onClick={() => setHistoryOpen((open) => !open)}
+                  aria-expanded={historyOpen}
+                  aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
+                  aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
+                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
                 >
-                  <span>{previous ? `Last: ${previous}` : recentHistory.length === 1 ? "Last session" : `Last ${recentHistory.length} sessions`}</span>
-                  <span aria-hidden="true">▸</span>
+                  <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
+                  <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>
                 </button>
               ) : previous ? (
                 <p className="previous-result text-xs text-white/55">Last: {previous}</p>
@@ -904,7 +915,6 @@ function ExerciseEditor({
               </button>
             )}
           </div>
-          <Dialog open={historyOpen} onOpenChange={setHistoryOpen}><DialogContent className="max-h-[80dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader><DialogTitle>{exercise.name} history</DialogTitle><DialogDescription className="text-white/60">Recent completed results. Warm-ups are labelled.</DialogDescription></DialogHeader><div className="space-y-3">{recentHistory.map((entry) => <div key={entry.date} className="rounded-xl border border-white/8 bg-black/15 p-3"><p className="mb-1 text-xs font-bold text-white/60">{formatDate(entry.date)}</p>{entry.sets.map((set, index) => <p key={`${index}-${set}`} className="text-sm text-white/78">{set}</p>)}</div>)}</div></DialogContent></Dialog>
 
         </div>
         <div className="exercise-header-actions flex items-center gap-0">
@@ -1001,6 +1011,7 @@ function ExerciseEditor({
           </Dialog>
         </div>
       </CardHeader>
+      {historyOpen && recentHistory.rows.length > 0 && <ExerciseMemoryCard id={`memory-${exercise.id}`} name={exercise.name} memory={recentHistory} />}
       <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
         {/* [V152-2: SET-CARD-GRID] */}
@@ -1592,7 +1603,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
       <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
         <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
         <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
-        <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+        <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-11 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
           Build intervals
         </Button>
       </div>
@@ -2168,7 +2179,7 @@ function ActivityStepper({
         <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
           <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
-          <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-10 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
+          <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-11 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
             Build intervals
           </Button>
         </div>
@@ -3102,12 +3113,12 @@ export function WorkoutEditor({
       .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.updatedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.updatedAt ?? a.createdAt));
   }, [state.workouts, workout.id, workout.date, workout.startedAt, workout.createdAt]);
   const priorByExercise = useMemo(() => {
-    const historyMap = new Map<string, Array<{ date: string; sets: TrainingSet[] }>>();
+    const historyMap = new Map<string, PriorEntry[]>();
     for (const item of priorWorkouts) {
       for (const exercise of item.exercises) {
         const key = exerciseIdentity(exercise.name, state.exerciseAliases);
         const list = historyMap.get(key) ?? [];
-        list.push({ date: item.date, sets: exercise.sets });
+        list.push({ date: item.date, sets: exercise.sets, notes: exercise.notes });
         historyMap.set(key, list);
       }
     }
@@ -3124,11 +3135,7 @@ export function WorkoutEditor({
   };
   const recentHistoryFor = (name: string) => {
     const identity = exerciseIdentity(name, state.exerciseAliases);
-    const entries = priorByExercise.get(identity) ?? [];
-    return entries.flatMap((entry) => {
-      const sets = entry.sets.filter((set) => set.completed).map((set) => `${set.warmup ? "Warm-up: " : ""}${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${performedReps(set) || "reps unrecorded"}${set.rpe ? ` @ RPE ${set.rpe}` : set.rir ? ` @ RIR ${set.rir}` : ""}`);
-      return sets.length ? [{ date: entry.date, sets }] : [];
-    }).slice(0, 2);
+    return exerciseMemory(priorByExercise.get(identity) ?? [], state.settings.defaultUnit);
   };
 
   const collapseOthers = (keepId: string) => {
