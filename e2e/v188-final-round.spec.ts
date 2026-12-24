@@ -30,7 +30,7 @@ test("v188: an iPhone stuck on offline can still check for updates", async ({ pa
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false }));
   await page.setViewportSize({ width: 402, height: 874 });
   await skip(page);
-  await expect(page.getByText("Offline · saving on this device")).toBeHidden({ timeout: 8000 });
+  await expect(page.getByText("Offline", { exact: true })).toBeHidden({ timeout: 8000 });
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
   await page.locator("#settings-about").click();
   await page.getByRole("button", { name: "Check updates" }).click();

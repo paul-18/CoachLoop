@@ -19,12 +19,18 @@ export const formatLoad = (
   return `${weight} ${unit}${suffix}`;
 };
 
-export const formatPerformedSet = (set: TrainingSet) => {
+/** What was done, nothing else: the words for comparing old results. */
+export const describePerformedSet = (set: TrainingSet) => {
   const reps = performedReps(set);
   const load = formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode);
   const effortParts = [set.rpe ? `RPE ${set.rpe}` : "", set.rir ? `RIR ${set.rir}` : ""].filter(Boolean);
   const effort = effortParts.length ? ` @ ${effortParts.join(" · ")}` : "";
-  const result = `${load} × ${reps || "reps not recorded"}${effort}${set.warmup ? " (warm-up)" : ""}`;
+  return `${load} × ${reps || "reps not recorded"}${effort}${set.warmup ? " (warm-up)" : ""}`;
+};
+
+/** The same line for a coach, who also wants to know the plan was followed. */
+export const formatPerformedSet = (set: TrainingSet) => {
+  const result = describePerformedSet(set);
   return set.completedAsPlanned ? `completed as prescribed (${result})` : result;
 };
 

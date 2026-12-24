@@ -133,7 +133,7 @@ test("v154 Step 18: live offline status pill appears when offline and clears whe
   await seedTrainingState(page, makeSeedState([makeSeedWorkout("Prior Session", 1, "Squat")]));
   await page.reload();
 
-  const pill = page.locator('[role="status"]').filter({ hasText: "Offline · saving on this device" });
+  const pill = page.locator('[role="status"]').filter({ hasText: /^Offline$/ });
   await expect(pill).toHaveCount(0);
 
   await context.setOffline(true);

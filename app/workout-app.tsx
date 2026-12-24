@@ -23,7 +23,7 @@ function WorkoutApp() {
       const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
       root.style.setProperty("--kb-inset", `${inset}px`);
       // With the keyboard up, iOS slides the page and everything fixed to its top behind the clock.
-      const keyboardUp = window.innerHeight - vv.height > 120 && vv.scale === 1;
+      const keyboardUp = window.innerHeight - vv.height > 30 && vv.scale === 1;
       root.style.setProperty("--vv-top", `${keyboardUp ? Math.max(0, Math.round(vv.offsetTop)) : 0}px`);
       // On launch from the Home Screen iOS reports a page shorter than the screen by the clock area.
       const installed = (navigator as Navigator & { standalone?: boolean }).standalone === true;

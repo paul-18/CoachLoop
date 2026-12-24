@@ -602,7 +602,7 @@ export function WorkoutEditor({
             {(demoMode || saveStatus === "error" || saveStatus === "saving")
               ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></>
               : isOffline
-                ? <> · <span role="status" aria-live="polite" className="font-semibold text-amber-300">Offline · saved locally</span></>
+                ? <> · <span role="status" aria-live="polite">Offline</span></>
                 : null}
           </p>
         </div>

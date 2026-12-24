@@ -1,5 +1,13 @@
 # Changelog
 
+## v193 — release
+
+- **The bar at the top stays still.** Opening the keyboard, typing a weight or a note, and closing the keyboard no longer make it jump. "Saving…" only shows if a save is really taking long.
+- **Exercise search stays on screen.** The search box no longer slides off the top when the keyboard opens, and every search starts at the best match.
+- **Exercise history says what you did**, such as "185 lb × 5", without "completed as prescribed" around it.
+- **Offline is one small word.** Your log is always saved on this device, so the longer message is gone.
+- An interval run is called "Interval run", even if you tapped Treadmill first.
+
 ## v192 — release
 
 - **Intervals stay on the Run screen:** Tap Intervals and set warm-up, hard, easy, rounds and cool-down right there, then Start run. Effort, notes and Save are on the same screen when you finish. If the run already happened, tap "I already ran this".

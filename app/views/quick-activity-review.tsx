@@ -50,6 +50,9 @@ export function paceLine(activity: Pick<CardioEntry, "activityType" | "actualDur
   return "";
 }
 
+const RUN_PLACES = ["Run", "Treadmill run"];
+const INTERVAL_RUN = "Interval run";
+
 export function isSimpleQuickActivityWorkout(
   workout: WorkoutSession,
   quickLogActivityId: string | null | undefined,
@@ -91,7 +94,7 @@ export function QuickActivityReview({
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extraOpen, setExtraOpen] = useState(() => Boolean(workout.cardio[0]?.notes.trim()));
-  const [intervalsOpen, setIntervalsOpen] = useState(false);
+  const [intervalsOpen, setIntervalsOpen] = useState(() => workout.cardio[0]?.name === INTERVAL_RUN);
   const [following, setFollowing] = useState(false);
   const [recipe, setRecipe] = useState<RunRecipe>(DEFAULT_RECIPE);
   // Rounds ticked in one go were never timed, so the plan can still be changed without losing a result.
@@ -169,6 +172,11 @@ export function QuickActivityReview({
     patchActivity({ name, ...(segments.length ? { segments: [] } : {}) });
   };
 
+  const chooseIntervals = () => {
+    setIntervalsOpen(true);
+    if (RUN_PLACES.includes(activity.name)) patchActivity({ name: INTERVAL_RUN });
+  };
+
   const handleSave = async () => {
     if (saving) return;
     const effortTrimmed = activity.effort.trim();
@@ -225,7 +233,7 @@ export function QuickActivityReview({
           <h1 className="text-base font-black text-white">{activity.name}</h1>
           <p className="text-xs text-white/55">
             {formatDate(workout.date)}
-            {isOffline && <> · <span role="status" className="font-semibold text-amber-300">Offline · saved locally</span></>}
+            {isOffline && <> · <span role="status">Offline</span></>}
           </p>
         </div>
         <div className="workout-header-actions flex items-center gap-1.5">
@@ -258,8 +266,8 @@ export function QuickActivityReview({
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section aria-label={`Log ${activity.name}`} className="quick-review-card">
           {activity.activityType === "run" && canChangePlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
-            {["Run", "Treadmill run"].map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => chooseKind(name)}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
-            <button type="button" aria-pressed={intervals} onClick={() => setIntervalsOpen(true)}>Intervals</button>
+            {RUN_PLACES.map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => chooseKind(name)}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
+            <button type="button" aria-pressed={intervals} onClick={chooseIntervals}>Intervals</button>
           </div>}
           {intervals && !segments.length && (
             <IntervalSetup kind="run" recipe={recipe} onRecipe={setRecipe} buildLabel="Start run" onBuild={(built) => buildIntervals(built, false)} onLogDone={(built) => buildIntervals(built, true)} />
@@ -366,7 +374,7 @@ export function QuickActivityReview({
               onClick={() => void handleSave()}
               className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
             >
-              <Check /> {saving ? "Saving…" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name.toLowerCase()}`}
+              <Check /> {saving ? "Saving…" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name === INTERVAL_RUN ? "run" : activity.name.toLowerCase()}`}
             </Button>}
             <Button
               type="button"

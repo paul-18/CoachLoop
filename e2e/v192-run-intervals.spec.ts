@@ -21,7 +21,7 @@ async function openQuick(page: Page, name: string, unit: "lb" | "kg" = "lb") {
 test("v192: Intervals stays on the Run screen, from the plan to the save", async ({ page }) => {
   await openQuick(page, "Run");
   await page.getByRole("button", { name: "Intervals", exact: true }).click();
-  const card = page.getByRole("region", { name: "Log Run" });
+  const card = page.getByRole("region", { name: /^Log (Interval run|Run)$/ });
   const setup = card.getByRole("group", { name: "Set up intervals" });
   await setup.getByRole("button", { name: "Less rounds" }).click();
   await setup.getByRole("button", { name: "Less rounds" }).click();
@@ -59,7 +59,7 @@ test("v192: Intervals stays on the Run screen, from the plan to the save", async
 
 test("v192: a run that already happened, a change of plan, and stopping early are saved as they were", async ({ page }) => {
   await openQuick(page, "Run");
-  const card = page.getByRole("region", { name: "Log Run" });
+  const card = page.getByRole("region", { name: /^Log (Interval run|Run)$/ });
   await page.getByRole("button", { name: "Intervals", exact: true }).click();
   await card.getByRole("button", { name: "More rounds" }).click();
   await card.getByRole("button", { name: "I already ran this" }).click();
@@ -87,7 +87,7 @@ test("v192: a run that already happened, a change of plan, and stopping early ar
 test("v192: the Intervals screen fits every size with buttons big enough to tap", async ({ page }) => {
   await openQuick(page, "Run");
   await page.getByRole("button", { name: "Intervals", exact: true }).click();
-  const card = page.getByRole("region", { name: "Log Run" });
+  const card = page.getByRole("region", { name: /^Log (Interval run|Run)$/ });
   for (const [width, height] of [[402, 874], [390, 844], [320, 568], [874, 402], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -114,6 +114,6 @@ test("v192: a false offline report clears itself", async ({ page }) => {
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.waitForTimeout(500);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-  await expect(page.getByText("Offline · saving on this device")).toBeVisible();
-  await expect(page.getByText("Offline · saving on this device")).toBeHidden({ timeout: 8000 });
+  await expect(page.getByText("Offline", { exact: true })).toBeVisible();
+  await expect(page.getByText("Offline", { exact: true })).toBeHidden({ timeout: 8000 });
 });

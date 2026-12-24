@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { suggestedSubstitutions, swapPreservesLoad } from "../domain/training-workflow";
 import { type ExerciseBlock, type TrainingState } from "../domain/training-types";
-import { exerciseIdentity, formatPerformedSet } from "../domain/training-metrics";
+import { exerciseIdentity, describePerformedSet } from "../domain/training-metrics";
 
 export function ExerciseSubstitution({
   exercise,
@@ -104,7 +104,7 @@ export function ExerciseSubstitution({
               {latest ? (
                 <>
                   <strong>Last · {latest.date}</strong>
-                  {latest.exercise.sets.filter((set) => set.completed).map((set) => <p key={set.id}>{formatPerformedSet(set)}</p>)}
+                  {latest.exercise.sets.filter((set) => set.completed).map((set) => <p key={set.id}>{describePerformedSet(set)}</p>)}
                 </>
               ) : (
                 "No completed history for this exercise."

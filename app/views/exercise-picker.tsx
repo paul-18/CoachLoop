@@ -138,6 +138,12 @@ function ExerciseActivityPickerContent({
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const searchFor = (text: string) => {
+    setQuery(text);
+    // The best matches are first, so a new search always starts at the top.
+    listRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  };
 
   useEffect(() => {
     if (getCachedExerciseCatalog()) return;
@@ -275,7 +281,7 @@ function ExerciseActivityPickerContent({
             <Input
               ref={searchRef}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => searchFor(event.target.value)}
               placeholder="Search exercises or activities"
               aria-label="Search exercises and activities"
               className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/45"
@@ -284,7 +290,7 @@ function ExerciseActivityPickerContent({
               <button
                 type="button"
                 aria-label="Clear search"
-                onClick={() => setQuery("")}
+                onClick={() => searchFor("")}
                 className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-white/55 hover:bg-white/10 hover:text-white"
               >
                 <X className="size-4" />
@@ -305,7 +311,7 @@ function ExerciseActivityPickerContent({
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setActiveTab(category)}
+                    onClick={() => { setActiveTab(category); listRef.current?.scrollTo({ top: 0, behavior: "instant" }); }}
                     className={`min-h-11 shrink-0 rounded-full border px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
                       active
                         ? "border-[var(--lime)] bg-[var(--lime)] text-black"
@@ -320,7 +326,7 @@ function ExerciseActivityPickerContent({
           )}
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
           {query.trim() && !exactMatchExists && (
             <Button
               type="button"

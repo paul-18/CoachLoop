@@ -93,7 +93,7 @@ test("v162 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col g
 
   assert.doesNotMatch(html, /<h2[^>]*>Log Run<\/h2>/);
   assert.match(html, /grid-cols-2/);
-  assert.match(html, /Offline · saved locally/);
+  assert.match(html, />Offline</);
 });
 
 test("v162 D1/D3/P1/P2: WorkoutEditor shows Offline status, abbreviated progress, inline Last pill, and Circuit Back to simple", () => {
@@ -134,7 +134,7 @@ test("v162 D1/D3/P1/P2: WorkoutEditor shows Offline status, abbreviated progress
     }),
   );
 
-  assert.match(html, /Offline · saved locally/);
+  assert.match(html, />Offline</);
   assert.match(html, /1\/1 sets · 0\/1 warm-up/);
   assert.match(html, /Last: 175 lb × 3/);
 

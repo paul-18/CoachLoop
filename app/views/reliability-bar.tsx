@@ -3,14 +3,14 @@ import { Button } from "@/components/ui/button";
 
 export function OfflineStatusPill() {
   return (
-    <div className="mx-auto flex max-w-4xl justify-start px-3 pt-2 sm:px-6">
+    <div className="mx-auto flex max-w-4xl justify-start px-3 pt-1 sm:px-6">
       <div
         role="status"
         aria-live="polite"
-        className="inline-flex h-7 max-h-8 items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 text-xs font-medium text-amber-100"
+        className="inline-flex h-5 items-center gap-1 text-xs font-medium text-white/60"
       >
-        <WifiOff className="size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-        <span>Offline · saving on this device</span>
+        <WifiOff className="size-3 shrink-0" aria-hidden="true" />
+        <span>Offline</span>
       </div>
     </div>
   );

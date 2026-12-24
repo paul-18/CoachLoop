@@ -37,7 +37,7 @@ test("Step 18: useOfflineStatus tracks online/offline events with cleanup and Of
     Object.defineProperty(dom.window.navigator, "onLine", { configurable: true, get: () => false });
     dom.window.dispatchEvent(new dom.window.Event("offline"));
     await until(() => container.querySelector("#flag")?.textContent === "true");
-    assert.match(container.textContent ?? "", /Offline · saving on this device/);
+    assert.match(container.textContent ?? "", /Offline/);
     const statusEl = container.querySelector('[role="status"]');
     assert.ok(statusEl);
     assert.equal(statusEl.getAttribute("aria-live"), "polite");

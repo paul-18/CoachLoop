@@ -18,6 +18,7 @@ import { ViewErrorBoundary } from "./view-error-boundary";
 import { WorkoutScreen } from "./workout-screen";
 import { DEFAULT_QUICK_LOG_ACTIVITIES } from "../domain/training-types";
 import { useBackgroundRest } from "./use-background-rest";
+import { useSteadyKeyboard } from "./use-steady-keyboard";
 import type { ShellModel } from "./use-shell-model";
 
 const ShareCardDialog = lazy(() => import("../views/share-card-dialog").then((m) => ({ default: m.ShareCardDialog })));
@@ -144,7 +145,8 @@ export function AppScreens({ model }: { model: ShellModel }) {
       raf1 = requestAnimationFrame(() => {
         if (hasFocusedField()) return;
         const nodes = document.querySelectorAll<HTMLElement>(".mobile-nav, .workout-header, .rest-timer, .hyrox-controls");
-        nodes.forEach((node) => { node.style.transform = "translate3d(0, 0.5px, 0)"; });
+        // Depth only: iOS puts the bars back in place without the half-pixel hop you could see.
+        nodes.forEach((node) => { node.style.transform = "translate3d(0, 0, 0.5px)"; });
         if (nodes[0]) void nodes[0].offsetHeight;
         raf2 = requestAnimationFrame(() => {
           nodes.forEach((node) => node.style.removeProperty("transform"));
@@ -203,6 +205,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
       vv?.removeEventListener("scroll", onVisualViewportScroll);
     };
   }, [workoutOpen, view]);
+  useSteadyKeyboard();
   useBackgroundRest(!demoActive && !workoutOpen ? activeWorkout?.id ?? null : null, state.settings.restTimerSound !== false);
   const showingWorkoutScreen = Boolean(
     workoutOpen && displayedWorkout && (
