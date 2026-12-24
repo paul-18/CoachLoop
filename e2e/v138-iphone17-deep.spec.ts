@@ -23,7 +23,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
     localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: [], range: "30" }));
   });
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Today");
 
   // Enter Demo Mode from Settings -> lands cleanly on Today.
@@ -69,7 +69,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   // Active Workout Editor in Demo: 0px overflow, Custom chips mutual exclusion, Rest timer -15s.
   await mobileNav.getByRole("tab", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: "Log something else" }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   await expectNoHorizontalOverflow(page, "Demo Workout Editor");
 

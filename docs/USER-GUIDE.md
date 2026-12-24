@@ -28,7 +28,7 @@ Detailed instructions. For a short overview, see the [README](../README.md).
 
 ### 2. Rank your goals
 
-**Settings → Goals and events.** Add specific goals, delete ones that don't apply, and use the arrows to order them. **Your most important goal goes first.**
+**Settings → Goals and events.** Add specific goals. Tap a goal to change, move or remove it, or drag its handle to reorder. **Your most important goal goes first.**
 
 Example order: strength → muscle growth → running endurance. Tell your AI to respect the ranking when goals compete for time or recovery.
 
@@ -119,7 +119,9 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 - **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
 - **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
-- **Benchmarks**: pin repeatable tests, record dated attempts and protocols, and set optional re-test intervals (**Settings → Exercises and tests**).
+- **Tests**: something you repeat the same way, such as a 5 km run. Each test is one line with its latest result and what changed. Tap it for a small chart, every result and **Add a result** (**Settings → Exercises and tests**).
+- **Travel, sleep or hard work**: tell your AI about a trip, a field exercise or poor sleep under **Today → Log something else**. While it is going on, Today shows it.
+- **Import template** is also under **Log something else**.
 - **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Colors and pictures**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. In **Progress**, tap the button with the sliders at the top (**Modify Progress**) to hide or show sections such as Best lifts. Hiding a section keeps its saved data.
 - **Read your progress**: **Overview** shows this week, the last 8 weeks and the last 7 days. **Lifts**, **Cardio** and **Body** hold the details, and the calendar button opens your training calendar. On **Body**, faint dots are your weigh-ins and the line is your trend; tap or drag to read a day. **Month summary** puts a month on one page and can share it as a picture.
 - **Personalize Today**: tap **Log something else** for a blank workout, a pasted plan or any activity. **Choose which come first** there, or reorder them in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.

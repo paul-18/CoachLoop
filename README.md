@@ -87,15 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v193**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v194**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **The bar at the top stays still.** Opening the keyboard, typing a weight or a note, and closing the keyboard no longer make it jump. "Saving…" only shows if a save is really taking long.
-- **Exercise search stays on screen.** The search box no longer slides off the top when the keyboard opens, and every search starts at the best match.
-- **Exercise history says what you did**, such as "185 lb × 5", without "completed as prescribed" around it.
-- **Offline is one small word.** Your log is always saved on this device, so the longer message is gone.
-- An interval run is called "Interval run", even if you tapped Treadmill first.
+- **Today is about the workout you're in.** The card shows the next exercise, the set, its weight and reps, and the rest counting down. Import and Ask your AI wait until you finish; Coach still has both.
+- **Finish workout is shorter:** three numbers, "How hard was it?", notes and Save. Volume, date and Save as template are under More.
+- **Coach options look like the rest of the app,** with round buttons and switches. So do Paste your plan, Goals, Tests, the training calendar and every on/off setting.
+- **Each test is one line** with its latest result and what changed, such as "52 s faster". Tap it for a small chart and every result.
+- **Goals:** tap one to change it, or drag it to reorder.
+- **Fixed:** a double tap no longer unticks a set, messages no longer cover Review, "120s rest" is readable, and a weight range such as "45–50 lb" stays on one line.
+- Import template and training context moved to Log something else. A new person sees one main button.
 
-See the [v193 release notes](docs/releases/V193-UPDATE-NOTES.md) for details.
+See the [v194 release notes](docs/releases/V194-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

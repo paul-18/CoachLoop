@@ -8,7 +8,7 @@ const skip = async (page: import("@playwright/test").Page) => {
 test("v188: a saved hold is edited as a number and keeps its seconds", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await skip(page);
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByPlaceholder(/Search/).fill("Plank");

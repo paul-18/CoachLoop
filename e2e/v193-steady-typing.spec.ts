@@ -4,7 +4,7 @@ import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/see
 async function openBlank(page: Page, exercises = 3) {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   for (let i = 1; i < exercises; i += 1) {
     await page.getByRole("button", { name: "Add exercise", exact: true }).click();
     await page.getByRole("button", { name: /Blank exercise/i }).click();

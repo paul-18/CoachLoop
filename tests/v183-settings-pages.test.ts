@@ -18,8 +18,8 @@ test("v183: Settings opens on a short list, and every old setting has a page", (
   const homes: Record<SettingsPage, string[]> = {
     goals: ["Training goals", "Add goal", "Event name", "Period name"],
     you: ["Coach profile", "Use starter guidance", "Equipment", "Time available", "Restrictions"],
-    defaults: ["Default unit", "Default rest", "Pound bar weight", "Default weight step (kg)", "Rest timer chime", "Flash screen"],
-    exercises: ["Muscles for each exercise", "Exercise names", "<strong>Tests</strong>"],
+    defaults: ["Default unit", "Default rest", "Pound bar weight", "Default weight step (kg)", "Sound when rest ends", "Flash the screen instead"],
+    exercises: ["Muscles for each exercise", "Exercise names", "Add a test"],
     colors: ["App accent color", "Body picture", "Exercise pictures"],
     visible: ["Show HYROX simulation on Today", "Quick-log activities", "Restore default shortcuts"],
     backup: ["Download full backup", "Restore a backup", "Check a saved backup", "Automatic copies", "Export for spreadsheets", "Erase this device"],

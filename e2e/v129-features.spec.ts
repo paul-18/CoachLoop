@@ -33,9 +33,10 @@ SET|5|185 lb total|RIR 2
 REST|150
 [/FITLOG]`;
 
-  await page.getByRole("button", { name: "Import template", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
-  await expect(dialog.getByRole("button", { name: "Save as template" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Import template/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
+  await expect(dialog.getByRole("button", { name: "Template", exact: true })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplatesFitlog);
 
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();
@@ -76,7 +77,7 @@ test("FITLOG import preview highlights progression diff and large-jump warning",
   await page.reload();
 
   await page.getByRole("button", { name: /Import workout/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Heavy Bench + OHP|2026-12-01
 EXERCISE|Barbell Bench Press
@@ -100,7 +101,7 @@ test("One-tap Swap exercise (busy machine), separated coach/personal notes, and 
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Push Focus|2026-12-01
 NOTES|Keep scapulae packed on pressing sets.

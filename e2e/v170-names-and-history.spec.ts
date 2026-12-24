@@ -77,10 +77,11 @@ test("v170: chart has one tab stop per line, a removed goal can be restored, and
   await seed(page, [1, 2, 3, 4].map((index) => logged("Barbell Bench Press", index, -index * 3, 100 + index)), { goals: ["Bench 225", "Run 5K"] });
   await page.locator("#mobile-tab-settings").click();
   await page.locator("#settings-goals").click();
-  await page.locator("#training-goals").getByRole("button", { name: "Remove goal 1" }).click();
+  await page.locator("#training-goals").getByRole("button", { name: /^Edit goal 1:/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove goal 1" }).click();
   await expect(page.getByText("Goal removed")).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(page.locator("#training-goals .goal-read-card").first()).toContainText("Bench 225");
+  await expect(page.locator("#training-goals .goal-open").first()).toContainText("Bench 225");
 
   await page.locator("#mobile-tab-progress").click();
   const tabs = page.getByRole("tab");

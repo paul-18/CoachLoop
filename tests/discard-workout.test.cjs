@@ -40,8 +40,8 @@ test('discarding a blank workout closes the editor and removes the session', asy
     root.render(React.createElement(App));
     await until(() => button('Skip for now'), 'welcome opens');
     button('Skip for now').click();
-    await until(() => button('Blank workout'), 'today offers a blank workout');
-    button('Blank workout').click();
+    await until(() => button('Start my first workout'), 'today offers a blank workout');
+    button('Start my first workout').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');
     const before = await storage.loadTrainingState();
     assert.equal(before.workouts.length, 1);
@@ -53,7 +53,7 @@ test('discarding a blank workout closes the editor and removes the session', asy
     assert.ok(confirm, 'confirm button present');
     confirm.click();
     await until(() => !document.querySelector('.workout-header'), 'editor closes after discard');
-    await until(() => button('Blank workout'), 'back on Today after discard');
+    await until(() => button('Start my first workout'), 'back on Today after discard');
     assert.equal(document.querySelector('.active-workout-card'), null, 'no workout in progress after discard');
     const after = await storage.loadTrainingState();
     assert.equal(after.workouts.length, 0);

@@ -1,7 +1,7 @@
 "use client";
 
 import { canonicalExerciseName, nameMatchesQuery } from "../domain/exercise-identity";
-import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Search, Share, SquarePen, Trash2, X } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Copy, Download, Files, History, MoreHorizontal, Redo2, Search, Share, SquarePen, Trash2, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -110,7 +110,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
                 <div><h3>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</h3>{exercise.notes && <p>Your note: {exercise.notes}</p>}</div>
                 <span className="flex shrink-0 items-center gap-2"><Badge variant="outline" className="border-white/9 text-white/48">{progress.skippedOnly ? "Skipped" : `${progress.done}/${progress.total} ${progress.total === 1 ? "set" : "sets"}`}</Badge><ChevronDown className="history-chevron" /></span>
               </summary>
-              {exercise.coachNotes && <details className="history-extra"><summary>Coach cue</summary><p>{exercise.coachNotes}</p></details>}
+              {exercise.coachNotes && <details className="history-extra"><summary>Coach cue<ChevronDown aria-hidden="true" /></summary><p>{exercise.coachNotes}</p></details>}
               {exercise.sets.length ? (
                 <div className="history-set-list">
                   {(() => {
@@ -154,7 +154,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
         return (
           <section key={item.id} className={`history-exercise ${itemComplete ? "" : "history-activity-incomplete"}`}>
             <div className="history-detail-heading"><div><h3>{item.name}</h3><p className="capitalize">{item.activityType.replace("_", " ")}</p></div><Badge variant="outline" className={item.skipped ? "border-amber-300/15 text-amber-200/65" : itemComplete ? "border-sky-300/15 text-sky-200/55" : "border-amber-300/15 text-amber-200/65"}>{badgeLabel}</Badge></div>
-            {item.coachNotes && <details className="history-extra"><summary>Coach cue</summary><p>{item.coachNotes}</p></details>}
+            {item.coachNotes && <details className="history-extra"><summary>Coach cue<ChevronDown aria-hidden="true" /></summary><p>{item.coachNotes}</p></details>}
             {item.segments?.length ? <div className="history-segments">{segSummary && segSummary !== badgeLabel && <p className="text-sm text-white/65">{segSummary}</p>}<div className="mt-2 space-y-1">{compactSegments(item).map(row => <p key={row.key} className="text-xs text-white/55">{row.label}</p>)}</div></div> : null}
             {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration", minutesText) : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration", minutesText) : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
             {mismatch && <p role="note" className="mt-2 rounded-lg border border-amber-300/25 p-2 text-xs text-amber-100">{mismatch.message}</p>}
@@ -170,7 +170,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
               {!item.skipped && item.activityType === "ruck" && <div><small>Ruck load</small><strong>{item.ruckLoad !== null ? `${item.ruckLoad} ${item.ruckLoadUnit}` : "Not recorded"}</strong></div>}
             </div>
             {item.activityType === "run" && item.intervals && <RunPlan text={item.intervals} />}
-            {!item.skipped && (item.effort || item.intensity || item.averageHr !== null || item.elevationM !== null || item.pace || (item.activityType === "bike" && item.speedKmh != null) || (item.intervals && item.activityType !== "run")) && <details className="history-extra"><summary>More activity details</summary><div className="history-cardio-grid">{item.effort && <div><small>Effort</small><strong>{item.effort}/10</strong></div>}{item.intensity && <div><small>Intensity</small><strong>{item.intensity}</strong></div>}{item.averageHr !== null && <div><small>Average HR</small><strong>{item.averageHr} bpm</strong></div>}{item.elevationM !== null && <div><small>Elevation</small><strong>{item.elevationM} m</strong></div>}{item.pace && <div><small>Pace</small><strong>{item.pace}</strong></div>}{item.activityType === "bike" && item.speedKmh != null && <div><small>Avg speed</small><strong>{formatMeasure(item.speedKmh)} km/h</strong></div>}</div>{item.intervals && item.activityType !== "run" && <p className="history-detail-note">{item.intervals}</p>}</details>}
+            {!item.skipped && (item.effort || item.intensity || item.averageHr !== null || item.elevationM !== null || item.pace || (item.activityType === "bike" && item.speedKmh != null) || (item.intervals && item.activityType !== "run")) && <details className="history-extra"><summary>More activity details<ChevronDown aria-hidden="true" /></summary><div className="history-cardio-grid">{item.effort && <div><small>Effort</small><strong>{item.effort}/10</strong></div>}{item.intensity && <div><small>Intensity</small><strong>{item.intensity}</strong></div>}{item.averageHr !== null && <div><small>Average HR</small><strong>{item.averageHr} bpm</strong></div>}{item.elevationM !== null && <div><small>Elevation</small><strong>{item.elevationM} m</strong></div>}{item.pace && <div><small>Pace</small><strong>{item.pace}</strong></div>}{item.activityType === "bike" && item.speedKmh != null && <div><small>Avg speed</small><strong>{formatMeasure(item.speedKmh)} km/h</strong></div>}</div>{item.intervals && item.activityType !== "run" && <p className="history-detail-note">{item.intervals}</p>}</details>}
             {item.notes && <p className="history-detail-note"><strong>Your note:</strong> {item.notes}</p>}
           </section>
         );
@@ -182,7 +182,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
           {workout.notes && <p><strong>Your notes</strong> {workout.notes}</p>}
         </section>
       )}
-      <details className="history-extra"><summary>Workout volume</summary><WorkoutVolume workout={workout} unit={unit} /></details>
+      <details className="history-extra"><summary>Workout volume<ChevronDown aria-hidden="true" /></summary><WorkoutVolume workout={workout} unit={unit} /></details>
     </div>
   );
 }
@@ -397,10 +397,9 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" disabled={committing} onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
-                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white">Save as template</Button>}
                         </>
                       )}
-                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" className="size-11" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{workout.status === "completed" && canSerializeFitlogV3(workout) && <DropdownMenuItem onSelect={() => void copyWorkoutFitlog(workout)}><Copy /> Copy as FITLOG</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" className="size-11" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onSaveTemplate && workout.status !== "skipped" && !isWorkoutFullySkipped(workout) && <DropdownMenuItem disabled={committing} onSelect={() => setPendingTemplateId(workout.id)}><Files /> Save as template</DropdownMenuItem>}{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{workout.status === "completed" && canSerializeFitlogV3(workout) && <DropdownMenuItem onSelect={() => void copyWorkoutFitlog(workout)}><Copy /> Copy as FITLOG</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
                         <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); const btn = deleteButtons.current.get(workout.id); if (btn?.isConnected) btn.focus(); else historyOptionsRef.current?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>

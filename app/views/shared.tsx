@@ -13,7 +13,7 @@ import { hyroxSummary } from "../domain/hyrox";
 
 import { type SyncStatus } from "../persistence/cloud-sync";
 
-import { type CardioEntry, type ExerciseBlock, type WorkoutSession } from "../domain/training-types";
+import { localDate, type CardioEntry, type ExerciseBlock, type WorkoutSession } from "../domain/training-types";
 
 import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, unconfirmedActualActivities, formatMeasure, minutesText, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
@@ -167,6 +167,14 @@ export const formatDate = (date: string) =>
     day: "numeric",
     year: new Date(`${date}T12:00:00`).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
   }).format(new Date(`${date}T12:00:00`));
+
+/** "today, 12:36 PM", "yesterday, 8:05 AM", or "Dec 3, 6:10 PM". */
+export const friendlyTime = (iso: string, today: string) => {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return "unknown";
+  const days = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${localDate(when)}T12:00:00Z`)) / 86400000);
+  return `${days === 0 ? "today" : days === 1 ? "yesterday" : formatDate(localDate(when))}, ${when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+};
 
 export const formatDuration = (seconds: number) => {
   const safe = Math.max(0, Math.round(seconds));

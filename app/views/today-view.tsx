@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
+import { ActiveWorkoutCard } from "./active-workout-card";
 import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
 import { PlanList } from "./plan-pictures";
@@ -27,7 +28,7 @@ import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 import { localDate, type CardioEntry, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { leftRunningCopy, nextOpenBlock } from "../domain/completion";
+import { leftRunningCopy } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 import { countLabel, formatDate, syncCopy } from "./shared";
@@ -246,8 +247,6 @@ export function TodayView({
   const [localBackupSnoozedUntil, setLocalBackupSnoozedUntil] = useState<string | null>(() => typeof window === "undefined" ? null : safeBackupSnooze());
   const backupSnoozedUntil = state.settings.backupReminderSnoozedUntil ?? localBackupSnoozedUntil;
   const active = selectedActiveWorkout(state);
-  const nextActiveBlock = active ? nextOpenBlock(active) : undefined;
-  const nextActiveLabel = nextActiveBlock?.type === "exercise" ? nextActiveBlock.exercise.name : nextActiveBlock?.activity.name;
   const planned = [...state.workouts]
     .filter((workout) => workout.status === "planned" && !workout.isTemplate)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
@@ -260,6 +259,7 @@ export function TodayView({
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
   const streak = trainingWeekStreak(state, today);
   const [streakOpen, setStreakOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
   const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
@@ -303,7 +303,7 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
-  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />;
+  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">
@@ -483,13 +483,7 @@ export function TodayView({
 
       {/* [V152-1: TODAY-STATE] State 1: Active workout with live progress bar */}
       {active && (
-        <button type="button" onClick={onResume} className="active-workout-card">
-          <span className="today-hero-label"><span className="pulse-dot" aria-hidden="true" />{leftRunning ? "Still going?" : "Workout in progress"}</span>
-          <h2>{active.name}</h2>
-          <span className="today-hero-meta">{[leftRunning, activeProgress && activeProgress.total > 0 ? `${activeProgress.done}/${activeProgress.total} done` : "", nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"].filter(Boolean).join(" · ")}</span>
-          {activeProgress && activeProgress.total > 0 && <span className="active-progress-track" aria-hidden="true"><span className="active-progress-fill" style={{ width: `${activeProgress.percent}%` }} /></span>}
-          <span className="today-main-button"><Play aria-hidden="true" /> {leftRunning ? "Open to finish or discard" : "Resume"}</span>
-        </button>
+        <ActiveWorkoutCard workout={active} progress={activeProgress} leftRunning={leftRunning} demo={demoActive} onResume={onResume} />
       )}
 
       {!active && otherPlanned.length > 0 && (
@@ -535,8 +529,8 @@ export function TodayView({
         </>
       )}
 
-      {active ? <div className="active-secondary-actions"><button type="button" onClick={onImport}>Import a plan</button><button type="button" onClick={onCoach}>Ask your AI chat</button></div> : !welcomePending(state) && !todayScheduled && todayCompletedCount === 0 ? <section className="today-start" aria-label="Start training">
-        {!nextSplit && <button type="button" className="today-main-button" disabled={committing} onClick={() => onStartBlank()}><Plus aria-hidden="true" /> Blank workout</button>}
+      {active ? null : !welcomePending(state) && !todayScheduled && todayCompletedCount === 0 ? <section className="today-start" aria-label="Start training">
+        {!nextSplit && !blankStartReversible(state) && <button type="button" className="today-main-button" disabled={committing} onClick={() => onStartBlank()}><Plus aria-hidden="true" /> Blank workout</button>}
         {!nextSplit && otherPlanned.length === 0 && <div className="start-list">
           <TodayRow icon={<Clipboard />} title="Import workout" note="Paste a plan from a chat or a coach" onClick={onImport} />
           <TodayRow icon={<Bot />} title="Ask your AI chat" note="Copy a summary and get a plan back" onClick={onCoach} />
@@ -739,21 +733,7 @@ export function TodayView({
         </details>
       )}
 
-      {!active && templates.length === 0 && onImportTemplates && !demoActive && (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={onImportTemplates}
-            className="min-h-11 gap-1.5 text-xs font-semibold text-white/55 hover:bg-white/6 hover:text-[var(--lime)]"
-          >
-            <Plus className="size-3.5" aria-hidden="true" /> Import template
-          </Button>
-        </div>
-      )}
-
-      {!active && onSaveContext && !welcomePending(state) && <TrainingContext entries={state.trainingContext} today={today} onSave={onSaveContext} />}
+      {!active && onSaveContext && !welcomePending(state) && <TrainingContext key={today} entries={state.trainingContext} today={today} open={contextOpen} onOpenChange={setContextOpen} onSave={onSaveContext} />}
 
       {/* Without a plan still waiting today, the strip at the top already says this. */}
       {!active && todayScheduled && todayCompleted.length > 0 && <button type="button" className="today-logged" onClick={onHistory}><span className="truncate">Logged today: {todayCompleted.length <= 2 ? todayCompleted.map((workout) => workoutDisplayTitle(workout)).join(" · ") : `${todayCompleted.length} workouts (${workoutDisplayTitle(todayCompleted[0])} + ${todayCompleted.length - 1} more)`}</span><ChevronRight aria-hidden="true" /></button>}

@@ -22,7 +22,7 @@ export function weeklyCards(state: TrainingState) {
       const lifts = state.workouts.filter(workout => workout.status === "completed" && dateInWindow(workout.date, 7, today)).map(workout => ({ date: workout.date, ...workoutLiftingVolume(workout, state.settings.defaultUnit) }));
       const volume = lifts.reduce((sum, lift) => sum + lift.volume, 0);
       const sets = lifts.reduce((sum, lift) => sum + lift.countedSets, 0);
-      return { id, title, value: `${Math.round(volume).toLocaleString()} ${state.settings.defaultUnit} × reps`, detail: `${sets} loaded set${sets === 1 ? "" : "s"} · excludes bodyweight`, dates: [...new Set(lifts.filter(lift => lift.countedSets > 0).map(lift => lift.date))], empty: sets === 0 };
+      return { id, title, value: `${Math.round(volume).toLocaleString()} ${state.settings.defaultUnit} × reps`, detail: "Weight lifted · excludes bodyweight", dates: [...new Set(lifts.filter(lift => lift.countedSets > 0).map(lift => lift.date))], empty: sets === 0 };
     }
     if (id === "hyrox") {
       const sessions = hyroxWorkouts.length;

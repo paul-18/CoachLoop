@@ -19,7 +19,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await page.goto("/");
 
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // 1. Open Add exercise picker -> horizontal category strip + 0px page overflow

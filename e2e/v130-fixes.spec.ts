@@ -19,7 +19,7 @@ test("iPhone 17 live header shows workout title, notes textarea avoids cut-off, 
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Upper Body Push Day|2026-12-01
 EXERCISE|Barbell Bench Press
@@ -95,8 +95,9 @@ EXERCISE|Barbell Row
 SET|8|135 lb total|RIR 2
 [/FITLOG]`;
 
-  await page.getByRole("button", { name: "Import template", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Import template/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
   await dialog.getByLabel("Also add to split rotation on Today").click();
   await dialog.getByRole("button", { name: "Save 2 templates" }).click();
@@ -155,7 +156,7 @@ test("Diff warning renders without blocking Save/Start, MuscleMappingDialog clos
 
   // QoL #12: +85 lb jump warning renders immediately without mandatory acknowledgment gate
   await page.getByRole("button", { name: /Import workout/ }).click();
-  const importDialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  const importDialog = page.getByRole("dialog", { name: "Paste your plan" });
   await importDialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Big Jump|2026-12-01
 EXERCISE|Barbell Bench Press
@@ -168,7 +169,7 @@ SET|8|185 lb total|RIR 2
   // Coach Brief multi-day & templates request options
   await page.getByRole("button", { name: /Ask your AI chat/ }).click();
   const coachDialog = page.getByRole("dialog", { name: "Summary for your AI" });
-  await coachDialog.getByRole("button", { name: "Next 2–5 workouts", exact: true }).click();
+  await coachDialog.getByRole("button", { name: "Next few workouts", exact: true }).click();
   await coachDialog.getByLabel("How many workouts").selectOption("3");
   await coachDialog.locator("details", { hasText: "Preview exact text" }).locator("summary").click();
   await expect(coachDialog.locator("pre")).toContainText("provide exactly 3 separate importable workouts");

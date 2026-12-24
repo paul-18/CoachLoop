@@ -18,7 +18,7 @@ test("iPhone 17 viewport: no overflow across views, rest timer aligned, Finish r
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   const navigation = page.locator(".mobile-nav");
@@ -30,7 +30,7 @@ test("iPhone 17 viewport: no overflow across views, rest timer aligned, Finish r
   }
 
   // Active workout with the rest timer running.
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   await expectNoHorizontalOverflow(page);
   const repsInputs = page.locator('input[id^="reps-"]');
@@ -102,7 +102,7 @@ test("RestTimer aligns with the exercise column at desktop width too", async ({ 
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   const repsInputs = page.locator('input[id^="reps-"]');
   await repsInputs.nth(0).fill("5");
@@ -148,7 +148,7 @@ test("iPhone 17 width 402px: Workout Preview modal action buttons fit inside dia
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
-  await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
+  await page.getByRole("button", { name: "Try an example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
   const row = page.locator(".planned-row-header").first();
   await expect(row.or(page.locator(".today-hero-card")).first()).toBeVisible();

@@ -39,7 +39,7 @@ test("Blank workout workflow: rename, complete sets, mark incomplete, and unskip
 
   // Start blank workout
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   const workoutHeader = page.locator(".workout-header");
   await expect(workoutHeader).toBeVisible();
 
@@ -68,6 +68,7 @@ test("Blank workout workflow: rename, complete sets, mark incomplete, and unskip
 
   const set3Incomplete = page.getByRole("button", { name: "Mark Bench Press, Set 3 incomplete" });
   await expect(set3Incomplete).toBeVisible();
+  await page.waitForTimeout(520); // a second tap straight after the first is ignored
   await set3Incomplete.click();
 
   // Assert header shows 2/3
@@ -113,7 +114,7 @@ test("Bottom tabs hide while a blank workout is open; leaving via Back shows the
 
   // Start blank workout from fresh empty profile
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // No bottom bar during a live workout

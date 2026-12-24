@@ -20,7 +20,7 @@ test("v176: closing the iPhone save sheet does not count as a backup", async ({ 
   await page.getByRole("button", { name: "Save full backup" }).click();
   await expect(page.getByText("No backup saved")).toBeVisible();
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
-  await expect(page.locator("#backup")).toContainText("Last backup export requested: Never");
+  await expect(page.locator("#backup")).toContainText("Last backup: never");
 });
 
 test("v176: saving through the iPhone sheet records the backup and sends the whole file", async ({ page }) => {

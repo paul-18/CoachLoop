@@ -29,7 +29,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.getByRole("button", { name: /see an example log/i }).first().click();
     await page.getByRole("tab", { name: "Coach" }).click();
     await page.getByRole("button", { name: "Paste workout" }).click();
-    await page.getByRole("button", { name: /load a safe example/i }).click();
+    await page.getByRole("button", { name: /try an example/i }).click();
 
     const saveBtn = page.getByRole("button", { name: /save for later/i });
     await expect(saveBtn).toBeVisible();
@@ -50,7 +50,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.goto("/");
 
     await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-    await page.getByRole("button", { name: /blank workout/i }).click();
+    await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
 
     await page.getByLabel(/actual reps/i).first().fill("8");
     const firstCompleteBtn = page.getByRole("button", { name: /complete .* set 1/i }).first();

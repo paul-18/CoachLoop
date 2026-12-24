@@ -1352,6 +1352,7 @@ export function CardioEditor({
   const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling", "water_polo"].includes(activity.activityType);
   const showPerformanceDetails = ["run", "ruck", "hike", "walk", "bike", "swim", "row"].includes(activity.activityType);
   const activityRef = useRef(activity);
+  const justDone = useRef({ id: "", at: 0 });
   activityRef.current = activity;
   const stampNestedList = <T extends { id: string; updatedAt?: string }>(
     prev: T[] | undefined,
@@ -1435,6 +1436,8 @@ export function CardioEditor({
   const toggleEffort = (id: string) => {
     const current = activityRef.current.efforts ?? [], target = current.find((item) => item.id === id);
     if (!target) return;
+    if (target.completed && justDone.current.id === id && Date.now() - justDone.current.at < 500) return;
+    if (!target.completed) justDone.current = { id, at: Date.now() };
     // Unticking a set that was logged exactly as planned clears it again; typed results stay.
     const changed = target.actualDistanceM !== target.plannedDistanceM || target.actualDurationSec !== target.plannedDurationSec || target.actualLoad !== target.plannedLoad || (target.actualLevel ?? null) !== (target.plannedLevel ?? null);
     const next = current.map((item) => item.id !== id ? item : target.completed

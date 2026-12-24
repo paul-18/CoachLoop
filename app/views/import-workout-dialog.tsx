@@ -7,12 +7,12 @@ import { Clipboard, ClipboardCheck, Play, Save, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { SwitchRow } from "./settings-parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
@@ -260,33 +260,33 @@ export function ImportWorkoutDialog({
       <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onEscapeKeyDown={() => { if (!saving) onOpenChange(false); }} className="flex max-h-[88dvh] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-2xl">
         <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4 text-left">
           <DialogTitle className="text-xl font-black tracking-[-0.035em]">
-            Bring a workout in
+            Paste your plan
           </DialogTitle>
           <DialogDescription className="text-sm text-white/55">
-            Nothing saved yet. Unrecognised lines aren’t saved.
+            Copy the whole FITLOG reply. You check it before anything is saved.
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" inert={saving}>
-          <div className="import-mode-tabs w-full" role="group" aria-label="Save destination">
+          <div className="choice-chips" role="group" aria-label="Save destination">
             <button type="button" aria-pressed={destination === "workout"} className={destination === "workout" ? "active" : ""} onClick={() => setDestination("workout")}>
-              Workout / Schedule
+              Workout or week
             </button>
             <button type="button" aria-pressed={destination === "template"} className={destination === "template" ? "active" : ""} onClick={() => setDestination("template")}>
-              Save as template
+              Template
             </button>
           </div>
           {saveError && <p role="alert" className="text-sm text-red-200">{saveError}</p>}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="field-label">FITLOG workout text</span>
+              <span className="field-label">Your AI’s whole reply</span>
               <div className="flex items-center gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => void handlePasteFromClipboard()} disabled={saving} className="min-h-11 gap-1.5 border-white/15 bg-white/[0.04] px-2.5 text-xs font-bold text-white hover:bg-white/10">
                   <Clipboard className="size-3.5" /> Paste
                 </Button>
                 {!text.trim() && (
                   <Button type="button" size="sm" variant="ghost" onClick={() => onTextChange(exampleSafeImportFitlog(state.settings.defaultUnit))} className="min-h-11 px-2 text-xs font-semibold text-[var(--lime)]">
-                    Load a safe example
+                    Try an example
                   </Button>
                 )}
                 {text.trim() && (
@@ -300,7 +300,7 @@ export function ImportWorkoutDialog({
               value={text}
               onChange={(event) => onTextChange(event.target.value)}
               aria-label="FITLOG workout text"
-              placeholder="Paste one or more [FITLOG:3]...[/FITLOG] workouts here…"
+              placeholder="Paste the whole reply here. It has [FITLOG:3] in it."
               className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-base leading-6 text-white placeholder:text-white/25`}
             />
           </div>
@@ -330,10 +330,7 @@ export function ImportWorkoutDialog({
                 {preview.date < localDate() && (
                   <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[0.08] p-3 text-sm text-amber-100">
                     <p>This plan is dated in the past ({formatDate(preview.date)}).</p>
-                    <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                      <Checkbox checked={keepImportedDate} onCheckedChange={(checked) => setKeepImportedDate(checked === true)} />
-                      Keep imported date ({formatDate(preview.date)}) when starting
-                    </label>
+                    <SwitchRow label={`Keep ${formatDate(preview.date)} when starting`} checked={keepImportedDate} onChange={setKeepImportedDate} />
                   </div>
                 )}
               </div>
@@ -398,10 +395,7 @@ export function ImportWorkoutDialog({
                   Found {countLabel(batchPreview.length, "workout")}
                 </h3>
                 {resolvedMode === "template" && (
-                  <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm text-white/85">
-                    <Checkbox checked={addBatchToSplit} onCheckedChange={(checked) => setAddBatchToSplit(checked === true)} />
-                    Also add to split rotation on Today
-                  </label>
+                  <SwitchRow label="Also add to split rotation on Today" checked={addBatchToSplit} onChange={setAddBatchToSplit} />
                 )}
               </div>
               {duplicateBatchDates && (

@@ -1,5 +1,15 @@
 # Changelog
 
+## v194 — release
+
+- **Today is about the workout you're in.** The card shows the next exercise, the set, its weight and reps, and the rest counting down. Import and Ask your AI wait until you finish; Coach still has both.
+- **Finish workout is shorter:** three numbers, "How hard was it?", notes and Save. Volume, date and Save as template are under More.
+- **Coach options look like the rest of the app,** with round buttons and switches. So do Paste your plan, Goals, Tests, the training calendar and every on/off setting.
+- **Each test is one line** with its latest result and what changed, such as "52 s faster". Tap it for a small chart and every result.
+- **Goals:** tap one to change it, or drag it to reorder.
+- **Fixed:** a double tap no longer unticks a set, messages no longer cover Review, "120s rest" is readable, and a weight range such as "45–50 lb" stays on one line.
+- Import template and training context moved to Log something else. A new person sees one main button.
+
 ## v193 — release
 
 - **The bar at the top stays still.** Opening the keyboard, typing a weight or a note, and closing the keyboard no longer make it jump. "Saving…" only shows if a save is really taking long.

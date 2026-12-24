@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, Check, Dumbbell, MoreHorizontal, Sun, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Activity, ArrowLeft, Check, ChevronDown, Dumbbell, MoreHorizontal, Sun, Trash2, Volume2, VolumeX } from "lucide-react";
 import { ExerciseActivityPicker, ExerciseThumbPreviewDialog } from "./exercise-picker";
 import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { ExerciseSubstitution } from "./exercise-substitution";
 import { moveBlock, moveBlockLater, substituteExercise, incrementKey, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
 import { workoutPersonalRecords } from "../domain/personal-records";
 import { convertWeight, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
+import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
@@ -336,6 +337,8 @@ export function WorkoutEditor({
       // Otherwise the first orientation's pixel height freezes its safe-area sizing.
       const headerHeight = Math.ceil(header.getBoundingClientRect().height), restHeight = Math.ceil(restTimerRef.current?.getBoundingClientRect().height ?? 0);
       shell.style.setProperty("--measured-header-height", `${headerHeight}px`);
+      // Pop-up messages live outside the screen, so they read the bar height from the page.
+      document.documentElement.style.setProperty("--top-bar-height", `${headerHeight}px`);
       shell.style.setProperty("--live-rest-height", `${restHeight}px`);
       // The save warning sits outside this screen and has to clear both bars, however tall larger text makes them.
       document.documentElement.style.setProperty("--workout-bars-height", `${headerHeight + restHeight}px`);
@@ -818,7 +821,7 @@ export function WorkoutEditor({
           <AlertDialog open={finishOpen} onOpenChange={open => { if (!finishing) setFinishOpen(open); if (!open) { setFinishCandidate(null); acknowledgedActuals.current = null; } if (!open && finishFromMenu.current) queueMicrotask(() => { workoutOptionsRef.current?.focus(); finishFromMenu.current = false; }); }}>
             <Button onClick={() => openFinish(false)} className="h-12 bg-[var(--lime)] px-6 font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Check /> {finishLabel}</Button>
             <AlertDialogContent onEscapeKeyDown={(event) => { if (finishing) event.preventDefault(); }} onCloseAutoFocus={(event) => { if (!finishFromMenu.current) return; event.preventDefault(); workoutOptionsRef.current?.focus(); }} className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] p-4 text-white sm:p-6">
-              <AlertDialogHeader><AlertDialogTitle>{finishLabel}</AlertDialogTitle><AlertDialogDescription className="text-white/60">{workoutCompletionSummary(reviewWorkout)}{(() => {
+              <AlertDialogHeader><AlertDialogTitle>{finishLabel}</AlertDialogTitle><AlertDialogDescription className="sr-only">{workoutCompletionSummary(reviewWorkout)}{(() => {
                 const remainingParts = [
                   unfinishedSets > 0 ? `${unfinishedSets} unfinished ${unfinishedSets === 1 ? "set" : "sets"}` : "",
                   unfinishedActivities > 0 ? `${unfinishedActivities} unfinished ${unfinishedActivities === 1 ? "activity" : "activities"}` : "",
@@ -826,6 +829,7 @@ export function WorkoutEditor({
                 if (remainingParts.length > 0) return ` ${remainingParts.join(" and ")} will stay incomplete in history.`;
                 return skippedSets ? ` ${skippedSets} ${skippedSets === 1 ? "set" : "sets"} skipped.` : " Everything is complete.";
               })()}</AlertDialogDescription></AlertDialogHeader>
+              <FinishCounts workout={reviewWorkout} unfinished={unfinishedSets + unfinishedActivities} />
               {unusual && <p role="status" className="activity-warning">{unusual}</p>}
               {reviewWorkout.cardio.flatMap(activity => { const mismatch = segmentMismatch(activity); return mismatch ? [{ activity, mismatch }] : []; }).map(({ activity, mismatch }) => <p key={activity.id} role="note" className="activity-warning">{activity.name}: {mismatch.message}</p>)}
               <div className="finish-review">
@@ -843,8 +847,7 @@ export function WorkoutEditor({
                   <div className="finish-effort-card">
                     <div className="finish-effort-header">
                       <div>
-                        <p className="finish-effort-title">Session effort</p>
-                        <p className="finish-effort-subtitle">How hard was this session? (1–10 RPE)</p>
+                        <p className="finish-effort-title">How hard was it?</p>
                       </div>
                       {reviewWorkout.sessionRpe.trim() && <span className="finish-effort-badge">RPE {reviewWorkout.sessionRpe.trim()}/10</span>}
                     </div>
@@ -871,25 +874,32 @@ export function WorkoutEditor({
                         );
                       })}
                     </div>
+                  </div>
+                  <label className="field-label">Notes · optional<Textarea value={reviewWorkout.notes} onChange={(event) => updateReviewWorkout({ notes: event.target.value })} placeholder="How it felt, anything changed…" className="mt-2 min-h-[5.25rem] border-white/8 bg-black/20" /></label>
+                </div>
+                {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
+                <details className="finish-more">
+                  <summary><span>More</span><small>{formatDate(reviewWorkout.date)}</small><ChevronDown aria-hidden="true" /></summary>
+                  <div>
+                    <label className="field-label">Exact effort, such as 7.5
                     <Input
                       aria-label="Session effort out of 10"
                       inputMode="decimal"
                       value={reviewWorkout.sessionRpe}
-                      placeholder="Or type 1–10 (e.g. 7.5)"
+                      placeholder="1–10"
                       onChange={(event) => updateReviewWorkout({ sessionRpe: event.target.value })}
                       className="border-white/10 bg-black/25"
                     />
-                  </div>
-                  <label className="field-label">Notes · optional<Textarea value={reviewWorkout.notes} onChange={(event) => updateReviewWorkout({ notes: event.target.value })} placeholder="How it felt, anything changed…" className="mt-2 min-h-[5.25rem] border-white/8 bg-black/20" /></label>
-                </div>
+                    </label>
                 <WorkoutVolume workout={reviewWorkout} unit={state.settings.defaultUnit} />
                 <Button type="button" variant="outline" onClick={() => { setReturnToFinishAfterDate(true); setFinishOpen(false); setDateOpen(true); }}>Workout date: {formatDate(reviewWorkout.date)} · Change</Button>
-                {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}
                 {onSaveTemplate && (
                   <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => { setReturnToFinishAfterTemplate(true); setFinishOpen(false); setPendingTemplateSave(finishCandidate ?? latestWorkout.current); }} className="h-9 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
                     Save as template
                   </Button>
                 )}
+                  </div>
+                </details>
               </div>
               {finishError && <p role="alert" className="text-sm text-red-200">{finishError}</p>}
               <AlertDialogFooter><AlertDialogCancel disabled={finishing} className="min-h-11 border-white/10 bg-transparent text-white">{isEditingHistory ? "Keep editing" : "Keep training"}</AlertDialogCancel><AlertDialogAction disabled={finishing} onClick={async event => { event.preventDefault(); if (finishingRef.current) return; finishingRef.current = true; setFinishing(true); setFinishError(""); try { const committed = await onFinish(finishCandidate ?? latestWorkout.current); if (committed !== false) { setRestUntil(null); setFinishOpen(false); setFinishCandidate(null); } } catch { setFinishError("Could not save. Your editable workout is retained. Retry, or keep training and export a backup from Settings."); } finally { finishingRef.current = false; setFinishing(false); } }} className="min-h-11 bg-[var(--lime)] text-[#11140d] hover:bg-[var(--lime)]/90">{unusualSaveLabel(unusual, finishing, !isEditingHistory && !hasSessionWork(reviewWorkout) && hasSessionWork(reviewWorkout, { allowFullySkipped: true }) ? "Finish as skipped" : finishLabel)}</AlertDialogAction></AlertDialogFooter>

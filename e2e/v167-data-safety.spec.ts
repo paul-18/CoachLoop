@@ -33,7 +33,7 @@ test("v167: number boxes, Coach typing and custom exercises", async ({ page }) =
   await expect(quickNote).toHaveValue("emphasize on this today");
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // The dead button now opens the form with the name filled in.
@@ -71,7 +71,7 @@ test("v167: a log that cannot be opened can be restored from the locked screen",
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // Export a good backup, then break the saved log and recover from the locked screen.
@@ -97,7 +97,7 @@ test("v167: the save warning leaves Back reachable and offers a backup", async (
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); }; });
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
@@ -117,7 +117,7 @@ test("v167: a Finish that could not be saved completes on Retry and returns to t
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
   await page.getByLabel(/actual reps/).first().fill("5");
   await page.getByRole("button", { name: /^Complete .*Set 1/i }).first().click();

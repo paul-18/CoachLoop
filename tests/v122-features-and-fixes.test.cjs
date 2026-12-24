@@ -232,8 +232,12 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     const cardBtn = [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Push Baseline'));
     assert.ok(cardBtn, 'history card found');
     cardBtn.click();
-    await until(() => [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Save as template')), 'history details open with Save as template button');
-    [...document.querySelectorAll('.history-card button')].find(b => b.textContent.includes('Save as template')).click();
+    await until(() => document.querySelector('.history-card [aria-label="More options for Push Baseline"]'), 'history details open with the more menu');
+    const moreMenu = document.querySelector('.history-card [aria-label="More options for Push Baseline"]');
+    moreMenu.focus();
+    moreMenu.dispatchEvent(new dom.window.MouseEvent('pointerdown', { button: 0, bubbles: true, ctrlKey: false }));
+    await until(() => [...document.querySelectorAll('[role="menuitem"]')].find(b => b.textContent.includes('Save as template')), 'menu has Save as template');
+    [...document.querySelectorAll('[role="menuitem"]')].find(b => b.textContent.includes('Save as template')).click();
     await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template'), 'Save template confirmation dialog opens');
     [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template').click();
 

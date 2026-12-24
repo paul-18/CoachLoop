@@ -149,6 +149,7 @@ test('v112: Sled effort Did different updates top row numbers while keeping pres
     // Complete as prescribed, then undo: actuals reset to null so unconfirmed-actuals does not fire.
     check.click();
     await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'set completed');
+    await wait(520);
     check.click();
     await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'set undone');
     const afterUndoWorkout = (await storage.loadTrainingState()).workouts[0];

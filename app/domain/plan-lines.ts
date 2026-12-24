@@ -10,6 +10,11 @@ const loadText = (set: TrainingSet) => {
   if (set.loadType === "unrecorded" || set.plannedWeight === null) return "";
   return `${set.weightMode === "added" ? "+" : ""}${set.plannedWeight} ${set.unit}${set.weightMode === "per_hand" ? " each" : ""}`;
 };
+/** What the next set asks for: "185 lb × 5". Empty when the plan does not say. */
+export const setTargetText = (set: TrainingSet) => {
+  const reps = set.plannedReps.trim(), load = loadText(set);
+  return load && reps ? `${load} × ${reps}` : load || (reps ? `${reps} ${/^\d+(?:[-–]\d+)?$/.test(reps) ? "reps" : ""}`.trim() : "");
+};
 const range = (values: number[]) => {
   const low = Math.min(...values), high = Math.max(...values);
   return low === high ? `${low}` : `${low}–${high}`;
@@ -65,7 +70,7 @@ export function activityPlanLine(activity: CardioEntry, { short = false } = {}):
 }
 
 /** Keeps "135 lb" and "RPE 7–8" whole when a narrow phone wraps the line. Long free text still wraps. */
-export const unbroken = (line: string) => line.split(" · ").map((part) => part.length > 28 ? part : part.split(", ").map((group) => group.replace(/ /g, "\u00a0")).join(", ")).join(" · ");
+export const unbroken = (line: string) => line.split(" · ").map((part) => part.length > 28 ? part : part.split(", ").map((group) => group.replace(/ /g, "\u00a0").replace(/([-–])/g, "$1\u2060")).join(", ")).join(" · ");
 
 /** What a day holds, by name: "Squat, Romanian Deadlift, Lunge +1". */
 export function planNames(names: readonly string[], limit = 3): string {

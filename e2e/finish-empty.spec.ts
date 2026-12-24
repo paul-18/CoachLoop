@@ -9,7 +9,7 @@ test("empty workout cannot be finished", async ({ page }) => {
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByText(/Nothing is marked complete yet/)).toBeVisible();
@@ -25,7 +25,7 @@ test("duplicate exercise names warn at entry and in the finish dialog", async ({
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   const names = page.getByLabel("Exercise name");
   await expect(names).toHaveCount(1);
   await names.first().fill("Bench Press");

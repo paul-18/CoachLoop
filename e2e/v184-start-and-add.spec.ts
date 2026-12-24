@@ -58,7 +58,7 @@ test("v184: Add exercise starts with what you do next, says what you did last ti
   }
   await page.getByRole("tab", { name: "Today" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Log something else" }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByRole("button", { name: /Barbell Bench Press/ }).click();

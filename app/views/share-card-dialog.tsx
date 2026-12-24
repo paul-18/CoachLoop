@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { savesWithShareSheet } from "./shared";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { SwitchRow } from "./settings-parts";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { COLOR_THEMES } from "../domain/display-preferences";
 import { shareCardData, type ShareCardData } from "../domain/share-card";
@@ -73,7 +73,7 @@ function ShareCardBody({ state, data }: { state: TrainingState; data: ShareCardD
         <DialogHeader className="text-left"><DialogTitle>Share card</DialogTitle><DialogDescription className="text-white/65">Made on this device from your logged sets. Nothing is sent until you share it.</DialogDescription></DialogHeader>
         <canvas ref={canvasRef} width={size.width} height={size.height} role="img" aria-label={`Share card preview for ${data.title}`} className={`share-card-preview${options.format === "overlay" ? " is-overlay" : ""}`} />
         <div role="group" aria-label="Card format" className="grid grid-cols-3 gap-2">{FORMATS.map(([value, label]) => <button key={value} type="button" aria-pressed={options.format === value} onClick={() => change({ format: value })} className="context-chip justify-center">{label}</button>)}</div>
-        <div className="grid grid-cols-1 gap-x-4 min-[380px]:grid-cols-2">{toggles.filter(([, , available]) => available).map(([key, label]) => <label key={key} className="flex min-h-11 items-center gap-3 text-sm"><Checkbox checked={options[key]} onCheckedChange={(value) => change({ [key]: value === true })} />{label}</label>)}</div>
+        <div className="switch-list">{toggles.filter(([, , available]) => available).map(([key, label]) => <SwitchRow key={key} label={label} checked={options[key]} onChange={(on) => change({ [key]: on })} />)}</div>
         <DialogFooter className="flex-row gap-2">
           {!savesWithShareSheet() && <Button type="button" variant="outline" disabled={!file} onClick={download} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] text-white"><Download /> Save image</Button>}
           <Button type="button" disabled={!file} onClick={() => void share()} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Share /> {savesWithShareSheet() ? "Share or save image" : "Share"}</Button>

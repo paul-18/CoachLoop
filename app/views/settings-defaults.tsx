@@ -1,7 +1,6 @@
 "use client";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { TrainingState } from "../domain/training-types";
-import { settingsUpdater, type SetTrainingState } from "./settings-parts";
+import { settingsUpdater, SwitchRow, type SetTrainingState } from "./settings-parts";
 import { DecimalInput } from "./shared";
 
 export function SettingsDefaults({ state, setState }: { state: TrainingState; setState: SetTrainingState }) {
@@ -16,8 +15,10 @@ export function SettingsDefaults({ state, setState }: { state: TrainingState; se
           <label className="field-label">Default weight step (lb)<DecimalInput min={0} max={1000} entryUnit="lb" value={state.settings.defaultWeightStepLb ?? 5} placeholder="5" onValueChange={(value) => { if (value !== null) updateSettings((settings) => ({ ...settings, defaultWeightStepLb: value })); }} className="mt-2 border-white/8 bg-black/15" /></label>
           <label className="field-label">Default weight step (kg)<DecimalInput min={0} max={500} entryUnit="kg" value={state.settings.defaultWeightStepKg ?? 2.5} placeholder="2.5" onValueChange={(value) => { if (value !== null) updateSettings((settings) => ({ ...settings, defaultWeightStepKg: value })); }} className="mt-2 border-white/8 bg-black/15" /></label>
           <p className="text-xs text-white/50 sm:col-span-2">Set a weight step to 0 to hide the quick +step button during sets.</p>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 pt-1 text-sm text-white/85 sm:col-span-2"><Checkbox checked={state.settings.restTimerSound !== false} onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, restTimerSound: checked === true }))} />Rest timer chime when countdown ends</label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-white/85 sm:col-span-2"><Checkbox checked={state.settings.restTimerVisualCue === true} onCheckedChange={(checked) => updateSettings((settings) => ({ ...settings, restTimerVisualCue: checked === true }))} />Flash screen when rest ends while muted (plus vibrate where supported)</label>
+          <div className="switch-list sm:col-span-2">
+            <SwitchRow label="Sound when rest ends" checked={state.settings.restTimerSound !== false} onChange={(on) => updateSettings((settings) => ({ ...settings, restTimerSound: on }))} />
+            <SwitchRow label="Flash the screen instead" note="When the sound is off. Also vibrates on phones that allow it." checked={state.settings.restTimerVisualCue === true} onChange={(on) => updateSettings((settings) => ({ ...settings, restTimerVisualCue: on }))} />
+          </div>
         </div>
       </section>
   );

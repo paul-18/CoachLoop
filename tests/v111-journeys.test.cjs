@@ -380,6 +380,7 @@ test('v111: effort completed state is a leading check + plan text + plain Done, 
     await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'first set stored complete');
     assert.equal(first.querySelector('.set-check'), done, 'same button after completing: nothing jumps');
     assert.equal(done.getAttribute('aria-pressed'), 'true');
+    await wait(520);
     done.click();
     await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'tapping again undoes it');
     assert.equal(done.getAttribute('aria-pressed'), 'false');

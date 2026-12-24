@@ -110,6 +110,8 @@ export function QuickActivityReview({
     const syncHeaderOffset = () => {
       const h = Math.ceil(header.getBoundingClientRect().height);
       if (h > 0) shell.style.setProperty("--measured-header-height", `${h}px`);
+      // Pop-up messages live outside the screen, so they read the bar height from the page.
+      if (h > 0) document.documentElement.style.setProperty("--top-bar-height", `${h}px`);
     };
     syncHeaderOffset();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncHeaderOffset);

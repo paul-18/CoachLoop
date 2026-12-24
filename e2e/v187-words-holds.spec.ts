@@ -6,7 +6,7 @@ test("v187: a plank is logged in seconds and stays seconds in History", async ({
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Blank workout" }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByPlaceholder(/Search/).fill("Plank");

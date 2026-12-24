@@ -35,7 +35,7 @@ test("Workout Preview Close fits inside 390px phone viewport and plans can be de
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
-  await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
+  await page.getByRole("button", { name: "Try an example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
 
   const row = page.locator(".planned-row-header").first();
@@ -70,7 +70,7 @@ test("Active workout shows visible Back label, closes on Browser Back, and persi
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
 
   const backBtn = page.getByRole("button", { name: "Back to today", exact: true });
   await expect(backBtn).toBeVisible();

@@ -27,6 +27,6 @@ export function SettingsRow({ icon: Icon, label, value, accent = false, danger =
 }
 
 /** A checkbox drawn as a switch, for one setting that is on or off. */
-export function SwitchRow({ label, note, checked, onChange }: { label: string; note?: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return <label className="switch-row"><span>{label}{note && <small>{note}</small>}</span><Checkbox aria-label={label} checked={checked} onCheckedChange={(value) => onChange(value === true)} /></label>;
+export function SwitchRow({ label, note, checked, disabled, onChange }: { label: string; note?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return <label className="switch-row"><span>{label}{note && <small>{note}</small>}</span><Checkbox aria-label={label} checked={checked} disabled={disabled} onCheckedChange={(value) => onChange(value === true)} /></label>;
 }

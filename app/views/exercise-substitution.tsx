@@ -2,9 +2,9 @@
 
 import { useState, type RefObject } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SwitchRow } from "./settings-parts";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { suggestedSubstitutions, swapPreservesLoad } from "../domain/training-workflow";
 import { type ExerciseBlock, type TrainingState } from "../domain/training-types";
 import { exerciseIdentity, describePerformedSet } from "../domain/training-metrics";
@@ -111,10 +111,7 @@ export function ExerciseSubstitution({
               )}
             </div>
 
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3 text-sm text-white/85">
-              <Checkbox checked={gymBusy} onCheckedChange={(checked) => setGymBusy(checked === true)} className="mt-0.5" />
-              <span>Tell your AI the machine was busy (keep {exercise.name} in future plans)</span>
-            </label>
+            <SwitchRow label="The machine was busy" note={`Tells your AI to keep ${exercise.name} in future plans.`} checked={gymBusy} onChange={setGymBusy} />
 
             <Button
               disabled={!trimmedName || exerciseIdentity(trimmedName, state.exerciseAliases) === exerciseIdentity(exercise.name, state.exerciseAliases)}

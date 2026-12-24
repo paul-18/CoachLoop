@@ -33,7 +33,7 @@ test("v132 QoL: auto-preview import, 15-type activity picker, inline split toggl
   // Check Today -> Templates inline split toggle & Import auto-preview without Review button
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
+  const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await expect(dialog.getByRole("button", { name: "Review import" })).toHaveCount(0);
 
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]

@@ -51,10 +51,10 @@ type SettingsProps = Omit<AppUpdateProps, "release"> & {
   state: TrainingState; canonicalState: TrainingState; setState: SetTrainingState;
   onResolveConflict: (id: string, value: unknown) => Promise<void>;
   onRestoreBackup: (backup: TrainingState, recover?: boolean, mode?: RestoreMode, reviewed?: ReviewedRestore) => Promise<void>;
-  onReset: () => Promise<void>; localSaveStatus?: "saving" | "saved" | "error"; demoActive?: boolean;
+  onModifyProgress?: () => void; onReset: () => Promise<void>; localSaveStatus?: "saving" | "saved" | "error"; demoActive?: boolean;
 };
 
-export function SettingsView({ openSection = null, onSectionOpened, startPage, state, canonicalState, setState, onResolveConflict, onRestoreBackup, onReset, localSaveStatus, demoActive = false, release = null, ...update }: SettingsProps) {
+export function SettingsView({ openSection = null, onSectionOpened, startPage, state, canonicalState, setState, onResolveConflict, onRestoreBackup, onModifyProgress, onReset, localSaveStatus, demoActive = false, release = null, ...update }: SettingsProps) {
   const today = useLocalDay();
   const [page, setPage] = useState<SettingsPage | null>(() => startPage ?? (openSection ? SECTION_PAGE[openSection] : pageFromHistory()));
   // Coming from Coach with nothing written yet opens the editor straight away.
@@ -109,7 +109,7 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
       {page === "defaults" && <SettingsDefaults state={state} setState={setState} />}
       {page === "exercises" && <><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /><BenchmarkSettings state={state} setState={setState} demoActive={demoActive} /></>}
       {page === "colors" && <SettingsColors state={state} setState={setState} />}
-      {page === "visible" && <SettingsVisible state={state} setState={setState} />}
+      {page === "visible" && <SettingsVisible state={state} setState={setState} onModifyProgress={() => onModifyProgress?.()} />}
       {page === "backup" && <SettingsBackup state={state} canonicalState={canonicalState} setState={setState} demoActive={demoActive} localSaveStatus={localSaveStatus} onRestoreBackup={onRestoreBackup} onReset={onReset} />}
       {page === "about" && <SettingsAboutApp {...update} release={release} demoActive={demoActive} />}
     </div>

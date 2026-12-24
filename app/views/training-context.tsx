@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,9 +16,8 @@ import { readDecimalEntry } from "../domain/decimal-entry";
 const range = (entry: TrainingContextEntry) => entry.start === entry.end ? formatDate(entry.start) : `${formatDate(entry.start)} – ${formatDate(entry.end)}`;
 
 /** Work, field and sleep stress for the coach. Kept apart from workouts, so it can never earn training credit. */
-export function TrainingContext({ entries, today, onSave }: { entries?: TrainingContextEntry[]; today: string; onSave: (entry: TrainingContextEntry) => void }) {
+export function TrainingContext({ entries, today, open, onOpenChange, onSave }: { entries?: TrainingContextEntry[]; today: string; open: boolean; onOpenChange: (open: boolean) => void; onSave: (entry: TrainingContextEntry) => void }) {
   const blank = () => ({ id: "", start: today, end: today, categories: [] as string[], hours: "", note: "" });
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(blank);
   const saved = visibleContext(entries);
   const current = saved.find((entry) => entry.start <= today && entry.end >= today);
@@ -35,7 +34,8 @@ export function TrainingContext({ entries, today, onSave }: { entries?: Training
     if (typedHours && (hours === null || hours <= 0 || hours > 2000)) return toast.error("Enter hours as a number, such as 48");
     onSave({ id: draft.id || uid("context"), start: draft.start, end: draft.end, categories: draft.categories, ...(hours !== null ? { hours } : {}), note: draft.note.trim(), updatedAt: new Date().toISOString() });
     toast.success(draft.id ? "Context updated" : "Context saved for your next AI summary");
-    setOpen(false);
+    onOpenChange(false);
+    setDraft(blank());
   };
   const remove = (entry: TrainingContextEntry) => {
     const now = new Date().toISOString();
@@ -46,12 +46,13 @@ export function TrainingContext({ entries, today, onSave }: { entries?: Training
 
   return (
     <>
-      <button type="button" className="context-entry" onClick={() => { setDraft(blank()); setOpen(true); }}>
-        <Plus aria-hidden="true" /><span><strong>Log context</strong><small>{current ? `${contextLabels(current).join(", ") || current.note} · ${range(current)}` : "Field work, poor sleep or travel. Not a workout."}</small></span>
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      {/* On Today only while something is going on. Adding one is under Log something else. */}
+      {current && <button type="button" className="context-entry" onClick={() => onOpenChange(true)}>
+        <CalendarClock aria-hidden="true" /><span><strong>{contextLabels(current).join(", ") || current.note}</strong><small>{current.start === current.end ? "Today" : `Until ${formatDate(current.end)}`}</small></span><ChevronRight aria-hidden="true" />
+      </button>}
+      <Dialog open={open} onOpenChange={(next) => { onOpenChange(next); if (!next) setDraft(blank()); }}>
         <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-[92dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md">
-          <DialogHeader className="text-left"><DialogTitle>{draft.id ? "Edit context" : "Log training context"}</DialogTitle><DialogDescription className="text-white/65">Included in the summary for your AI. It does not count as a workout, volume or a streak day.</DialogDescription></DialogHeader>
+          <DialogHeader className="text-left"><DialogTitle>{draft.id ? "Edit context" : "Travel, sleep or hard work"}</DialogTitle><DialogDescription className="text-white/65">Included in the summary for your AI. It does not count as a workout, volume or a streak day.</DialogDescription></DialogHeader>
           <div role="group" aria-label="Type, choose any" className="flex flex-wrap gap-2">
             {CONTEXT_CATEGORIES.map(([id, label]) => {
               const on = draft.categories.includes(id);

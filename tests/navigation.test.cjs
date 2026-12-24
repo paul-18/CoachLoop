@@ -51,7 +51,7 @@ test('all real tab screens open repeatedly with offline network state and unique
   IDBObjectStore.prototype.put=function(){throw new DOMException('QC write failure','QuotaExceededError');};
   try{
    const more=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Log something else'));if(more){more.click();await wait(60);}
-   const blank=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Blank workout'));assert.ok(blank);blank.click();
+   const blank=[...document.querySelectorAll('button')].find(b=>/Blank workout|Start my first workout/.test(b.textContent));assert.ok(blank);blank.click();
    for(let i=0;i<50&&!document.querySelector('[role="alert"]');i++)await wait(20);
    const warning=[...document.querySelectorAll('[role="alert"]')].find(e=>e.textContent.includes('Your last action was not saved'));assert.ok(warning,'failed workout write displays its warning');
    assert.ok(document.querySelector('.app-main').contains(warning),'failed start warning stays inside the safe-area-padded shell');

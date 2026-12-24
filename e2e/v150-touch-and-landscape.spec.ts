@@ -33,7 +33,7 @@ test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 a
   // 2. Workout editor icon buttons >= 44x44
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today" }).click();
   await page.getByRole("button", { name: "Log something else" }).click();
-  await page.getByRole("button", { name: /Blank workout/ }).click();
+  await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
   const editorButtons = await page.evaluate(() => {

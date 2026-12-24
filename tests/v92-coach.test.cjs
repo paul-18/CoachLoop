@@ -27,7 +27,7 @@ test('Coach clear persists empty check-in, preserves durable data and filters pe
     await until(() => document.querySelector('pre')?.textContent.includes('Technique focus'), 'note in preview');
     button('Clear draft').click();
     await until(() => control('Energy (1–10)')?.value === '' && owner.localSaveStatus === 'saved', 'clear saved');
-    for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Mandatory PT / next 48 hours', 'Anything to emphasize?', 'What should your AI do?']) assert.equal(control(name).value, '', name);
+    for (const name of ['Energy (1–10)', 'Soreness', 'Sleep last night', 'Restrictions', 'Other training in the next 2 days', 'Anything to emphasize?', 'What should your AI do?']) assert.equal(control(name).value, '', name);
     assert.equal(control('Time available').value, '45 min', 'QoL #13 retains timeAvailable across Clear today');
     assert.equal(control('Equipment').value, 'Dumbbells', 'QoL #13 retains equipment across Clear today');
     const preview = document.querySelector('pre')?.textContent ?? ''; assert.equal(preview.includes('Morning PT'), false); assert.equal(preview.includes('Energy: 7/10'), false);

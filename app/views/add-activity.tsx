@@ -36,9 +36,9 @@ export function AddActivityGrid({ workouts, first, iconStyle = "light", disabled
 }
 
 /** Every activity as a picture. Tapping one starts it; "Choose which come first" picks the ones at the top. */
-export function AddActivityDialog({ open, onOpenChange, workouts, iconStyle = "light", disabled, onChoose, pinned, onTogglePin, onHyrox, title = "Add activity", before }: {
+export function AddActivityDialog({ open, onOpenChange, workouts, iconStyle = "light", disabled, onChoose, pinned, onTogglePin, onHyrox, title = "Add activity", before, after }: {
   open: boolean; onOpenChange: (open: boolean) => void; workouts: readonly WorkoutSession[]; iconStyle?: "light" | "dark"; disabled?: boolean;
-  onChoose: (type: ActivityType) => void; pinned?: readonly QuickLogActivityType[]; onTogglePin?: (type: QuickLogActivityType) => void; onHyrox?: () => void; title?: string; before?: ReactNode;
+  onChoose: (type: ActivityType) => void; pinned?: readonly QuickLogActivityType[]; onTogglePin?: (type: QuickLogActivityType) => void; onHyrox?: () => void; title?: string; before?: ReactNode; after?: ReactNode;
 }) {
   const [choosing, setChoosing] = useState(false);
   const close = (next: boolean) => { if (!next) setChoosing(false); onOpenChange(next); };
@@ -52,7 +52,7 @@ export function AddActivityDialog({ open, onOpenChange, workouts, iconStyle = "l
         {choosing && pinned && onTogglePin
           ? <Tiles options={[...QUICK_LOG_OPTIONS]} iconStyle={iconStyle} pinned={pinned} onChoose={(type) => onTogglePin(type as QuickLogActivityType)} />
           : <>{before}<AddActivityGrid workouts={workouts} first={pinned} iconStyle={iconStyle} disabled={disabled} onChoose={(type) => { close(false); onChoose(type); }} />
-            {onHyrox && <button type="button" className="start-second mt-3" disabled={disabled} onClick={() => { close(false); onHyrox(); }}><Timer aria-hidden="true" /> HYROX race or practice</button>}</>}
+            {onHyrox && <button type="button" className="start-second mt-3" disabled={disabled} onClick={() => { close(false); onHyrox(); }}><Timer aria-hidden="true" /> HYROX race or practice</button>}{after}</>}
       </div>
       {pinned && onTogglePin && <div className="picker-footer"><button type="button" onClick={() => setChoosing((value) => !value)}>{choosing ? "Done" : "Choose which come first"}</button></div>}
     </DialogContent>

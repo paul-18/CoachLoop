@@ -42,7 +42,8 @@ test("v174: rows with their own icon hide the browser triangle", async ({ page }
   await open(page);
   await page.getByRole("tab", { name: "Settings" }).first().click();
   await page.getByRole("button", { name: /^Exercises and tests/ }).click();
-  await expect(page.locator(".settings-page > details > summary")).toHaveCount(3);
+  await expect(page.locator(".settings-page > details > summary")).toHaveCount(2);
+  await expect(page.locator(".test-add > summary")).toHaveCount(1);
   const styles = await page.locator("summary").evaluateAll((rows) => rows.filter((row) => row.querySelector(":scope > svg")).map((row) => getComputedStyle(row).listStyleType));
   expect(styles.length).toBeGreaterThanOrEqual(3);
   expect(new Set(styles)).toEqual(new Set(["none"]));

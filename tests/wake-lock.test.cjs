@@ -38,8 +38,8 @@ test('wake lock re-acquires after release and failed retries on visibilitychange
     root.render(React.createElement(App));
     await until(() => button('Skip for now'), 'welcome opens');
     button('Skip for now').click();
-    await until(() => button('Blank workout'), 'today offers a blank workout');
-    button('Blank workout').click();
+    await until(() => button('Start my first workout'), 'today offers a blank workout');
+    button('Start my first workout').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');
     const toggle = document.querySelector('[aria-label="Keep screen awake"]');
     assert.ok(toggle, 'keep-awake toggle present');

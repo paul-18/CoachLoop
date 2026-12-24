@@ -222,7 +222,7 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
     assert.ok(weeklyPos >= 0 && quickPos > weeklyPos && tplPos > quickPos);
     assert.doesNotMatch(container.querySelector('[data-v157="weekly-summary-card"]')?.textContent ?? "", /Last:/);
 
-    // 5. CoachView shows "Include FITLOG format rules" even in "new" mode
+    // 5. CoachView shows "FITLOG format rules" even in "new" mode
     const draft = { ...defaultCoachDraft(today), mode: "new" as const };
     root.render(
       React.createElement(CoachView, {
@@ -235,8 +235,8 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
         onMarkSent: () => {},
       } as any),
     );
-    await until(() => container.textContent?.includes("Include FITLOG format rules"));
-    assert.match(container.textContent ?? "", /Include FITLOG format rules/);
+    await until(() => container.textContent?.includes("FITLOG format rules"));
+    assert.match(container.textContent ?? "", /FITLOG format rules/);
   } finally {
     root?.unmount();
     dom.window.close();

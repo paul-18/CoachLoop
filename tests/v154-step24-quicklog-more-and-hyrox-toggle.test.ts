@@ -112,8 +112,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
     );
     await until(() => container.textContent?.includes("Show HYROX simulation on Today"));
     assert.match(container.textContent ?? "", /Show HYROX simulation on Today/);
-    ([...container.querySelectorAll(".settings-tabs button")].find((b) => b.textContent === "Progress") as HTMLButtonElement).click();
-    await until(() => container.textContent?.includes("Show HYROX in Weekly"));
+    assert.match(container.textContent ?? "", /Choose what Progress shows/);
 
     root.unmount();
   } finally {

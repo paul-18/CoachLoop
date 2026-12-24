@@ -66,9 +66,14 @@ for (const body of ["male", "female"] as const) test(`v171: share card draws eve
 
 test("v171: training context is saved, edited, removed with Undo, and stays out of workouts", async ({ page }) => {
   await seed(page);
-  const chip = page.getByRole("button", { name: /Log context/ });
-  await chip.click();
-  const dialog = page.getByRole("dialog", { name: "Log training context" });
+  const chip = page.locator(".context-entry");
+  await expect(chip).toHaveCount(0);
+  const openContext = async () => {
+    await page.getByRole("button", { name: "Log something else" }).click();
+    await page.getByRole("button", { name: /^Travel, sleep or hard work/ }).click();
+  };
+  await openContext();
+  const dialog = page.getByRole("dialog", { name: "Travel, sleep or hard work" });
   await dialog.getByRole("button", { name: "Save context" }).click();
   await expect(page.getByText("Choose at least one type or add a note")).toBeVisible();
   await dialog.getByRole("button", { name: "Field exercise" }).click();

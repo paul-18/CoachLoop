@@ -22,13 +22,13 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await expect(slider).toHaveAttribute("data-touched", "false");
   await expect(page.getByRole("button", { name: "Unspecified", exact: true })).toHaveCount(0);
   const sliderBox = await slider.boundingBox();
-  const sevenDaysBox = await page.getByRole("button", { name: "7d", exact: true }).boundingBox();
-  const fourteenDaysBox = await page.getByRole("button", { name: "14d", exact: true }).boundingBox();
+  const sevenDaysBox = await page.getByRole("button", { name: "7 days", exact: true }).boundingBox();
+  const fourteenDaysBox = await page.getByRole("button", { name: "14 days", exact: true }).boundingBox();
   expect(sliderBox).not.toBeNull();
   expect(sevenDaysBox).not.toBeNull();
   expect(fourteenDaysBox).not.toBeNull();
   expect(sliderBox!.width).toBeGreaterThanOrEqual(90);
-  expect(sliderBox!.x + sliderBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
+  expect(sliderBox!.y + sliderBox!.height).toBeLessThanOrEqual(sevenDaysBox!.y + 1);
   expect(fourteenDaysBox!.x + fourteenDaysBox!.width).toBeLessThanOrEqual(402);
 
   // Touching slider marks it touched, shows numeric clear pill, and never overlaps 7d/14d
@@ -38,7 +38,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await expect(clearEnergyBtn).toBeVisible();
   const clearBox = await clearEnergyBtn.boundingBox();
   expect(clearBox).not.toBeNull();
-  expect(clearBox!.x + clearBox!.width).toBeLessThanOrEqual(sevenDaysBox!.x + 1);
+  expect(clearBox!.y + clearBox!.height).toBeLessThanOrEqual(sevenDaysBox!.y + 1);
   await clearEnergyBtn.click();
   await expect(slider).toHaveAttribute("data-touched", "false");
   await expect(clearEnergyBtn).toHaveCount(0);

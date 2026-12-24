@@ -70,7 +70,7 @@ test("v162 Option C + P3: Today renders snapshot tiles, no repeated last session
   assert.match(html, /14 days/);
   assert.doesNotMatch(html, /today-recent-session/, "the last session is on History, not repeated on Today");
   assert.match(html, /\d of 5 days/);
-  assert.match(html, /Import template/);
+  assert.doesNotMatch(html, /Import template/, "it lives under Log something else");
   assert.doesNotMatch(html, /Save reusable workouts from History/);
 });
 

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clipboard, Copy, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Clipboard, Copy, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
+import { SwitchRow } from "./settings-parts";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
@@ -159,7 +159,7 @@ export function CoachView({
         </Button>
         <details className="coach-change">
           <summary><span>Includes {includesText}.</span> <b>Change</b></summary>
-          <div className="mt-2.5 flex items-center gap-2">
+          <div className="coach-change-body">
             {(() => {
               const trimmedEnergy = quickEnergy.trim();
               const numericEnergy = /^(?:10|[1-9])$/.test(trimmedEnergy) ? Number(trimmedEnergy) : null;
@@ -167,8 +167,8 @@ export function CoachView({
               const isTouched = Boolean(trimmedEnergy);
               const sliderPct = numericEnergy !== null ? `${((numericEnergy - 1) / 9) * 100}%` : "0%";
               return (
-                <div className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 transition-colors ${isTouched ? "border-[var(--lime)]/35 bg-[var(--lime)]/[0.08]" : "border-white/10 bg-black/25"}`}>
-                  <span className={`shrink-0 text-xs font-bold ${isTouched ? "text-[var(--lime)]" : "text-white/55"}`}>Energy</span>
+                <div className={`coach-energy${isTouched ? " is-set" : ""}`}>
+                  <span className={"shrink-0 font-bold"}>Energy</span>
                   <input
                     type="range"
                     min={1}
@@ -206,54 +206,36 @@ export function CoachView({
                 </div>
               );
             })()}
-            <div className="inline-flex shrink-0 items-center rounded-full border border-white/10 bg-black/25 p-0.5" role="group" aria-label="Quick history window">
+            <div className="coach-days"><span className="font-bold">Training to include</span><div className="choice-chips" role="group" aria-label="Quick history window">
               {([7, 14] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)} className={`min-h-11 min-w-11 shrink-0 rounded-full px-3 text-xs font-bold tabular-nums ${quickDays === d ? "bg-[var(--lime)] text-[#11140d]" : "text-white/75"}`}>
-                  {d}d
+                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)}>
+                  {d} days
                 </button>
               ))}
-            </div>
-          </div>
-          <details className="mt-2.5 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
+            </div></div>
+          <details className="sheet-more">
+            <summary>
               <span>What is included</span>
-              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length}</span>
+              <span className="sheet-more-value">{includedCount} of {COACH_BRIEF_SECTION_ITEMS.length}</span><ChevronDown aria-hidden="true" />
             </summary>
-            <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="switch-list">
               {COACH_BRIEF_SECTION_ITEMS.map(({ key, label }) => (
-                <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85">
-                  <Checkbox
-                    checked={activeDraft.includeSections[key]}
-                    onCheckedChange={(checked) => setDraft((current) => ({
-                      ...current,
-                      includeSections: { ...current.includeSections, [key]: Boolean(checked) },
-                    }))}
-                  />
-                  <span>{label}</span>
-                </label>
+                <SwitchRow key={key} label={label} checked={activeDraft.includeSections[key]} onChange={(on) => setDraft((current) => ({ ...current, includeSections: { ...current.includeSections, [key]: on } }))} />
               ))}
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-white/85 sm:col-span-2">
-                <Checkbox
-                  checked={activeDraft.includeFitlogRules !== false}
-                  onCheckedChange={(checked) => setDraft((current) => ({
-                    ...current,
-                    includeFitlogRules: Boolean(checked),
-                  }))}
-                />
-                <span>Include FITLOG format rules</span>
-              </label>
+              <SwitchRow label="FITLOG format rules" checked={activeDraft.includeFitlogRules !== false} onChange={(on) => setDraft((current) => ({ ...current, includeFitlogRules: on }))} />
             </div>
           </details>
-          <details className="mt-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 px-3 py-2">
-            <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
+          <details className="sheet-more min-w-0 max-w-full">
+            <summary>
               <span>Preview exact text</span>
-              <span className="tabular-nums text-white/55">{quickPrompt.length.toLocaleString()} letters</span>
+              <span className="sheet-more-value">{quickPrompt.length.toLocaleString()} letters</span><ChevronDown aria-hidden="true" />
             </summary>
             <pre className="mt-2 max-h-56 max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y text-xs leading-5 text-white/80">{quickPrompt}</pre>
           </details>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => onBuild(kind)} className="min-h-11 flex-1 border-white/12 text-white"><SlidersHorizontal /> All options</Button>
-            <Button type="button" variant="outline" onClick={handleClearDraft} className="min-h-11 border-white/12 text-white/80">Clear draft</Button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" className="start-second flex-1" onClick={() => onBuild(kind)}><SlidersHorizontal aria-hidden="true" /> All options</button>
+            <Button type="button" variant="outline" onClick={handleClearDraft} className="coach-clear">Clear draft</Button>
+          </div>
           </div>
         </details>
         {(!hasGoals || !hasProfile) && <div className="flex flex-wrap gap-2">

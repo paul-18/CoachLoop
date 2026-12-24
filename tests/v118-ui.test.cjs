@@ -47,6 +47,7 @@ test('v118 UI: Mark incomplete on Set 3 clears "All work complete", and direct U
     // Mark Set 3 incomplete
     const set3Check = document.querySelector('button.set-check[aria-label="Mark Squat, Set 3 incomplete"]');
     assert.ok(set3Check, 'Set 3 has Mark incomplete aria-label');
+    await wait(520); // a second tap straight after the first is ignored
     set3Check.click();
     await wait(40);
 
@@ -213,8 +214,8 @@ test('v119 UI: Primary tab switching while blank workout is open collapses into 
     await wait(50);
 
     // Click "Blank workout Build as you train"
-    await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Blank workout')), 'blank workout button available');
-    const blankWorkoutBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Blank workout'));
+    await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Start my first workout')), 'blank workout button available');
+    const blankWorkoutBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Start my first workout'));
     blankWorkoutBtn.click();
 
     // Verify workout editor is open

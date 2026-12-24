@@ -44,6 +44,7 @@ const isBarbellExercise = (name: string) => {
   return /barbell|bench press|deadlift|back squat|front squat|overhead press|military press/.test(value);
 };
 
+const DOUBLE_TAP_MS = 500;
 const isLegPress = (name: string) => /leg press/i.test(name);
 
 function formatGroupedPlates(plates: number[]): string {
@@ -501,6 +502,7 @@ export function ExerciseEditor({
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
+  const justDone = useRef({ id: "", at: 0 });
   const latestExercise = useRef(exercise);
   useLayoutEffect(() => { latestExercise.current = exercise; }, [exercise]);
   const handleNameChange = (name: string) => {
@@ -828,6 +830,8 @@ export function ExerciseEditor({
                   return;
                 }
                 const completing = !currentSet.completed;
+                // Two quick taps are one tap that bounced, not a change of mind.
+                if (!completing && justDone.current.id === set.id && Date.now() - justDone.current.at < DOUBLE_TAP_MS) return;
                 if (completing && !currentSet.actualReps.trim() && !currentSet.plannedReps.trim()) {
                   toast.error("Enter reps before completing this set");
                   return;
@@ -850,6 +854,7 @@ export function ExerciseEditor({
                   }
                   return;
                 }
+                if (completing) justDone.current = { id: set.id, at: Date.now() };
                 const clearingAcceptedPlan = !completing && currentSet.completedAsPlanned;
                 updateSet(set.id, {
                   completed: completing,

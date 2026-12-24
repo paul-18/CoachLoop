@@ -34,7 +34,7 @@ for (const [width, height] of [[320, 640], [390, 844], [402, 874], [874, 402], [
     await hero.locator(".today-hero-open").click();
     const dialog = page.locator(".plan-preview-dialog");
     await expect(dialog.locator(".preview-row")).toHaveCount(6);
-    await expect(dialog.getByText("3 × 8 · 135 lb · RPE 7–8").first()).toBeVisible();
+    await expect(dialog.getByText(/3\s×\s8 · 135\slb · RPE\s7–\u2060?8/).first()).toBeVisible();
     await expect(dialog.getByText("Set 1").first()).toBeHidden();
     await dialog.locator("summary").first().click();
     await expect(dialog.getByText("Set 1").first()).toBeVisible();

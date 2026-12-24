@@ -8,7 +8,7 @@ test("bottom toasts stay below the Undo-import bar and clear mobile navigation",
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
-  await expect(page.getByText("Bring a workout in")).toBeVisible();
+  await expect(page.getByText("Paste your plan")).toBeVisible();
   await page.getByLabel("FITLOG workout text").fill(
     "[FITLOG:3]\nWORKOUT|Test QA session|2026-11-27\nEXERCISE|Barbell Bench Press\nSET|8|100 kg total|RPE 8\nSET|8|100 kg total|RPE 8\nCARDIO|Easy run\nTYPE|run\nMODE|summary\nDURATION|20\n[/FITLOG]",
   );

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Download, FileJson, FileSpreadsheet, Import, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { SwitchRow } from "./settings-parts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,7 +19,7 @@ import { useStorageHealth } from "../pwa/use-storage-health";
 import { BackupVerification } from "./backup-verification";
 import { RestoreChanges } from "./restore-changes";
 import { SettingsGroup, SettingsRow, settingsUpdater, type SetTrainingState } from "./settings-parts";
-import { downloadText, savesWithShareSheet, shareTextFile } from "./shared";
+import { downloadText, friendlyTime, savesWithShareSheet, shareTextFile } from "./shared";
 
 type LogProps = { state: TrainingState; canonicalState: TrainingState; setState: SetTrainingState; demoActive: boolean };
 
@@ -143,14 +144,14 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
         {restoreReview.error && <p role="alert" className="text-sm text-red-200">Could not preview this method: {restoreReview.error} Your log has not changed. You can cancel or choose Complete restore.</p>}
         {provenance.length > 0 && <p className="text-sm text-amber-100">Possible duplicates share an old import origin. All distinct workouts are kept: {provenance.map(group => group.map(w => `${w.name} (${w.date})`).join(", ")).join("; ")}. Review them after restore before deleting anything.</p>}
         {restorePreview && <RestoreChanges key={`${restoreMode}-${recover}`} base={canonicalState} next={restorePreview} sections={changes?.sections ?? []} />}
-        {restoreMode === "merge" && <><label className="flex min-h-11 items-center gap-3"><Checkbox checked={recover} disabled={restoring} onCheckedChange={value => setRecover(value === true)} />Recover deleted records with new IDs</label><p className="text-sm text-white/60">Use recovery only for accidental deletions. Ordinary merge keeps deletion protection.</p></>}
+        {restoreMode === "merge" && <><SwitchRow label="Bring back things you deleted" note="Only if you deleted them by accident." checked={recover} disabled={restoring} onChange={setRecover} /></>}
         <DialogFooter><Button disabled={restoring} variant="outline" onClick={() => setRestoreCandidate(null)}>Cancel</Button><Button disabled={restoring || !restoreReview.review || (Boolean(restoreWarning) && !restoreWarningAcknowledged)} onClick={async () => { if (!restoreCandidate || !restoreReview.review || (restoreWarning && !restoreWarningAcknowledged)) return; setRestoring(true); try { await onRestoreBackup(restoreCandidate, recover, restoreMode, restoreReview.review); setRestoreCandidate(null); toast.success("Backup restored and saved"); } catch (error) { toast.error(error instanceof Error ? error.message : "Restore could not be saved; original log retained"); } finally { setRestoring(false); } }}>{restoring ? "Saving…" : restoreMode === "replace" ? "Complete restore" : "Merge backup"}</Button></DialogFooter></DialogContent></Dialog>
       <section id="backup" className="settings-panel">
         <h2 className="settings-page-title">{backupAge(state, today).title}</h2>
         <p className="text-sm leading-6 text-white/65">{demoActive ? "Backup and export are off in demo mode." : "Your log is saved only on this device. Keep a copy in Files or iCloud Drive."}{health.persisted === false ? " This device may clear storage, so back up often." : ""}</p>
         <Button disabled={demoActive || readingBackup} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => void exportBackup()} className="settings-main-button"><FileJson /> {sheet ? "Save full backup" : "Download full backup"}</Button>
         {!sheet && <Button variant="outline" className="mt-2 w-full" disabled={demoActive || readingBackup} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => void shareBackup()}>Share backup / Save to Files</Button>}
-        <p className="mt-3 text-sm leading-5 text-white/60"><span role="status">{demoActive ? "Demo · not saved on this device" : localSaveStatus === "error" ? "Latest changes are not saved" : localSaveStatus === "saving" ? "Saving…" : "Saved on this device"}</span>. Last backup export requested: {state.settings.lastBackupAt ? new Date(state.settings.lastBackupAt).toLocaleString() : "Never"}.</p>
+        <p className="mt-3 text-sm leading-5 text-white/60"><span role="status">{demoActive ? "Demo · not saved on this device" : localSaveStatus === "error" ? "Latest changes are not saved" : localSaveStatus === "saving" ? "Saving…" : "Saved on this device"}</span>. Last backup: {state.settings.lastBackupAt ? friendlyTime(state.settings.lastBackupAt, today) : "never"}.</p>
       </section>
       <SettingsGroup>
         <button type="button" className="settings-row" disabled={demoActive || readingBackup || restoring} title={demoActive ? "Disabled in demo mode" : undefined} onClick={() => { toast("Opening file chooser…"); fileRef.current?.click(); }}><span className="settings-row-icon"><Import aria-hidden="true" /></span><span className="settings-row-label">{readingBackup ? "Reading backup…" : "Restore a backup"}</span><ChevronRight aria-hidden="true" /></button>
