@@ -1,0 +1,75 @@
+name: Coach Loop tests
+
+# Shared by the publish and pull request workflows, so both check exactly the same things.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release:check:no-browser
+      - name: Save QC report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coach-loop-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .release-checks/
+          include-hidden-files: true
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: dist
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: webkit-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install WebKit, starting again if the download freezes
+        run: |
+          for attempt in 1 2 3; do
+            timeout -k 5 150 pnpm exec playwright install --with-deps webkit && exit 0
+            echo "Attempt $attempt did not finish; starting again"
+            sudo pkill apt-get || true
+            sudo dpkg --configure -a || true
+          done
+          exit 1
+      - run: pnpm build
+      - run: pnpm exec playwright test --shard=${{ matrix.part }}/3 --output=test-results
+      - name: Keep traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-failures-${{ matrix.part }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
