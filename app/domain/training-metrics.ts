@@ -2,7 +2,7 @@ import { localDate, type TrainingSet, type TrainingState, type WorkoutSession, t
 
 export { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
-export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, roundedMeasure, displayedDistance } from "./completion";
+export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, minutesText, roundedMeasure, displayedDistance } from "./completion";
 import { parseExactReps, performedReps, performedWeight, repEvidence } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
   mode === "per_hand" ? "each" : mode === "added" ? "added" : "total";

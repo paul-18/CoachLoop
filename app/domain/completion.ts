@@ -86,6 +86,16 @@ export function formatMeasure(value: number, maxDecimals = 2): string {
   return String(Number(value.toFixed(maxDecimals)));
 }
 
+/** Whole and half minutes read best as minutes; anything measured to the second reads best as a clock: 40 min, 7.5 min, 19:37, 1:04:10. */
+export function minutesText(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  if (seconds % 30 === 0) return `${formatMeasure(minutes)} min`;
+  const hours = Math.floor(seconds / 3600);
+  const rest = String(seconds % 60).padStart(2, "0");
+  const mins = Math.floor((seconds % 3600) / 60);
+  return hours ? `${hours}:${String(mins).padStart(2, "0")}:${rest}` : `${mins}:${rest}`;
+}
+
 /** Kilometres shown in km, or metres, without a binary tail such as 1004.9999999999999. */
 export function displayedDistance(kilometres: number, unit: "m" | "km" = "km"): number {
   if (!Number.isFinite(kilometres)) return kilometres;

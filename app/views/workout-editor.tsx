@@ -23,7 +23,7 @@ import { moveBlock, moveBlockLater, substituteExercise, incrementKey, matchedPre
 import { workoutPersonalRecords, type SetPersonalRecord } from "../domain/personal-records";
 import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 
-import { completedSetValues, convertWeight, roundConvertedWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, displayedDistance } from "../domain/training-metrics";
+import { completedSetValues, convertWeight, roundConvertedWeight, exerciseIdentity, formatLoad, performedReps, performedWeight, performedDuration, performedDistance, formatMeasure, minutesText, displayedDistance } from "../domain/training-metrics";
 
 import { makeBlankExercise, makeSet, uid, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
@@ -37,6 +37,7 @@ import { dropSetFollows, duplicateExerciseEntries, emptyFinishMessage, exerciseP
 import { unusualActivityWarning, unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
+import { IntervalRun, IntervalSetup, PlanBar, runWasStarted } from "./interval-run";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
 import { exerciseMemory, type ExerciseMemory, type PriorEntry } from "../domain/exercise-memory";
@@ -1760,6 +1761,7 @@ function ActivityStepper({
   const [quickDistM, setQuickDistM] = useState("");
   // Following the plan is the everyday view; building it is one tap away. Reopening a finished activity means changing it.
   const [editOpen, setEditOpen] = useState(Boolean(activity.completed));
+  const [following, setFollowing] = useState(false);
 
   const segments = useMemo(() => activity.segments ?? [], [activity.segments]);
   const segmentsRef = useRef(segments);
@@ -1780,7 +1782,6 @@ function ActivityStepper({
   const counts = segmentCounts(segments);
   const currentIndex = segments.findIndex(segment => segment.status === "unknown");
   const current = currentIndex >= 0 ? segments[currentIndex] : null;
-  const upcoming = current ? segments.slice(currentIndex + 1).find(segment => segment.status === "unknown") : undefined;
   const editing = editOpen || segments.length === 0;
   const statusText = (segment: ActivitySegment) =>
     segment.status === "unknown" ? "Not confirmed" : segment.status === "modified" ? "Measured" : segment.status === "skipped" ? "Skipped" : "As prescribed";
@@ -2151,10 +2152,13 @@ function ActivityStepper({
       <div key={segment.id} className={`activity-stepper-part interval-rail-${segmentPhase(segment, segments)} ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""} ${index === currentIndex ? "is-current-row" : ""}`}>
         <button type="button" className="stepper-part-text" aria-expanded={expandedId === segment.id} aria-label={`Interval ${index + 1}: ${segmentPlanText(segment)}, ${statusText(segment)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === segment.id ? null : segment.id); }}>
           <span className="stepper-part-index">{index + 1}</span>
-          <span className="stepper-part-plan">{segmentPlanText(segment)}{actualDiff ? <em className="not-italic text-[var(--lime)]"> → did {actualDiff}</em> : null}</span>
+          <span className="stepper-part-copy">
+            <span className="stepper-part-plan">{segmentPlanText(segment)}{actualDiff ? <em className="not-italic text-[var(--lime)]"> → did {actualDiff}</em> : null}</span>
+            {index === currentIndex && activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
+          </span>
           {(editing || segment.status !== "unknown") && <span className="stepper-part-status">{statusText(segment)}</span>}
         </button>
-        {segment.status === "unknown" && (editing || expandedId === segment.id) && <Button type="button" variant="outline" className="stepper-done" onClick={() => doneOne(segment)}>Done: {segmentPlanText(segment)}</Button>}
+        {segment.status === "unknown" && (editing || expandedId === segment.id || index === currentIndex) && <Button type="button" variant="outline" className={`stepper-done ${index === currentIndex ? "stepper-done-current" : ""}`} onClick={() => doneOne(segment)}>Done: {segmentPlanText(segment)}</Button>}
         {expandedId === segment.id && expandedPart(segment, index)}
       </div>
     );
@@ -2204,25 +2208,10 @@ function ActivityStepper({
         <>
           <div className="stepper-progress" aria-label="Interval progress">
             <span className="stepper-position">{current ? `Interval ${currentIndex + 1} of ${segments.length}` : `All ${segments.length} intervals resolved · ${counts.done} done${counts.skipped ? ` · ${counts.skipped} skipped` : ""}`}</span>
-            <span className="stepper-dots" role="img" aria-label={`${counts.done} of ${segments.length} intervals done`}>
-              {segments.map((segment, index) => (
-                <span key={segment.id} className={`stepper-dot ${segment.status === "completed" ? "is-done" : segment.status === "modified" ? "is-measured" : segment.status === "skipped" ? "is-skipped" : ""} ${index === currentIndex ? "is-current" : ""}`} title={`Interval ${index + 1}: ${statusText(segment)}`} />
-              ))}
-            </span>
           </div>
-
-          {current && (
-            <div className={`activity-stepper-current interval-rail-${segmentPhase(current, segments)}`}>
-              <button type="button" className="stepper-current-text" aria-expanded={expandedId === current.id} aria-label={`Current interval ${currentIndex + 1}: ${segmentPlanText(current)}`} onClick={() => { setLabelError(null); setExpandedId(value => value === current.id ? null : current.id); }}>
-                <span className="stepper-part-plan">{segmentPlanText(current)}</span>
-                {activity.intensity ? <span className="stepper-part-intensity">{activity.intensity}</span> : null}
-              </button>
-              {current.plannedDurationSec ? (
-                <IntervalCountdownButton segmentId={current.id} durationSec={current.plannedDurationSec} soundEnabled={soundEnabled} />
-              ) : null}
-              <Button type="button" className="stepper-done-current bg-[var(--lime)] text-[#11140d]" onClick={() => doneOne(current)}>Done: {segmentPlanText(current)}</Button>
-              {upcoming && <p className="stepper-next">Next: {segmentPlanText(upcoming)}</p>}
-            </div>
+          <PlanBar segments={segments} />
+          {current && !editing && (
+            <Button type="button" onClick={() => { if (soundEnabled) unlockRestAudio(); setFollowing(true); }} className="min-h-14 w-full bg-[var(--lime)] text-base font-black text-[#11140d]"><Play className="size-5" />{counts.done || runWasStarted(activity.id) ? "Continue" : "Start"} {activity.activityType === "run" ? "run" : "intervals"}</Button>
           )}
 
           <div className="activity-stepper-list">
@@ -2358,6 +2347,22 @@ function ActivityStepper({
         </>
       )}
 
+      {following && (
+        <IntervalRun
+          activity={activity}
+          soundEnabled={soundEnabled}
+          onProgress={(next) => update(next)}
+          onFinish={(next) => { setFollowing(false); commitResolution(segmentsRef.current, next, activity.activityType === "run" ? "Run saved" : "Intervals saved"); }}
+          onEdit={() => { setFollowing(false); setEditOpen(true); }}
+          onClose={() => setFollowing(false)}
+        />
+      )}
+      {segments.length === 0 && !parsedPlanSegments && ["run", "walk", "bike", "row"].includes(activity.activityType) && (
+        <>
+          <IntervalSetup kind={activity.activityType === "run" ? "run" : activity.activityType === "walk" ? "walk" : "other"} onBuild={(built) => { setEditOpen(false); update(built); }} />
+          <p className="m-0 text-sm font-bold text-white/70">Or add them one by one</p>
+        </>
+      )}
       {editing && <div className="stepper-quick-add">
         <div className="stepper-quick-chips" role="group" aria-label="Quick-add kind">
           {(["run", "walk", "rest", "other"] as const).map(kind => (
@@ -2549,7 +2554,7 @@ function CardioEditor({
     </div>;
   }
   if (isActivityComplete && !showCompleted) {
-    const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
+    const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>

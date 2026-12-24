@@ -30,12 +30,12 @@ test("v175: following a run is one line per interval, and every editing tool is 
   await expect(card).toContainText("Hard");
   await card.click();
   const stepper = page.getByRole("region", { name: "Intervals for Track intervals" });
-  await expect(stepper.getByText("Next: Hard · 400 m")).toBeVisible();
+  await expect(stepper.getByRole("button", { name: "Start run" })).toBeVisible();
   await expect(stepper.getByText("Round 1 of 3")).toBeVisible();
   await expect(stepper.getByText("Easy · 1:30", { exact: true })).toBeVisible();
   await expect(stepper.getByText("Not confirmed")).toHaveCount(0);
   await expect(stepper.getByLabel("Quick-add metres")).toHaveCount(0);
-  await expect(stepper.locator(".stepper-done")).toHaveCount(0);
+  await expect(stepper.locator(".stepper-done")).toHaveCount(1);
   for (let i = 0; i < 3; i += 1) await stepper.locator(".stepper-done-current").click();
   await expect(stepper.getByText("Interval 4 of 8")).toBeVisible();
   await expect(stepper.getByText("Round 2 of 3")).toBeVisible();

@@ -87,22 +87,18 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v178**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v179**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Six new drawings:** Power Clean, Sit-Up, Dead Hang, Wall Sit, Bird Dog and Inverted Row, in the same style as the rest.
-- **More lifts count in the muscle map:** Incline Dumbbell Press, Cable Fly, shrugs, front raises, Arnold press and others were missing, so past weeks may now show more sets. Your own muscle choices still win.
-- **Tidier Add exercise:** Picking an exercise replaces the empty starter card instead of leaving it behind, and a HYROX no longer fills Recent with Run 1, Run 2, Run 3.
-- **Plans keep your marks:** Sets you mark "to failure" stay marked when you save or start a template. Sending a started workout back to your plan removes marks you added that day.
-- **Your split carries on:** Deleting the template you did last no longer restarts the split from the first day.
-- **HYROX times in hours:** An hour or more shows as 1:15:30, and you can type it that way when correcting a split. Text no longer shows through the timer header.
-- **Bodyweight follows your color:** The weekly change on Today uses your theme color, up or down. It was always green for losing weight.
-- **Best lifts fits the screen:** Cards no longer run past the edge, and you can show every exercise in the comparison instead of the first 12.
-- **Clearer Progress:** A week with one missing distance still shows the distance you logged. Fold-outs have arrows, and dates read the same everywhere.
-- **Progress stays still:** The page no longer jumps when the muscle map appears, so quick taps land where you aim.
-- **Damaged backups explained:** A backup with a broken waist list is refused in plain words.
-- **Less in the way:** The saved summary is no longer covered by a pop-up saying the same thing.
+- **A new screen for interval runs:** Tap Start run and the whole run shows as one bar: tall orange is hard, short blue is easy, and the current part is outlined. The distance or the time left is big enough to read while moving.
+- **It moves on by itself:** Timed parts count down and the next one begins. A distance waits for you to tap Done, and the app measures how long it took.
+- **Back, pause, and close:** Tapped too early? Back opens the last part again and its time carries on. Closing the screen or restarting the app keeps the run's clock.
+- **Compare your rounds:** After the last part you see each round's time, the average and the pace. Nothing is saved until you tap Save run.
+- **No runaway clocks:** A run left alone for a long time is paused instead of being counted for hours.
+- **Build a run in five rows:** Warm-up, hard, easy, rounds and cool-down, each with plus and minus.
+- **Calmer interval list:** The current part is no longer listed twice, and the list uses the same colors as the bar. Every editing tool is still under Edit intervals.
+- **Times you can read:** A measured run shows 19:37 instead of 19.62 min.
 
-See the [v178 release notes](docs/releases/V178-UPDATE-NOTES.md) for details.
+See the [v179 release notes](docs/releases/V179-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

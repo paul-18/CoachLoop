@@ -248,8 +248,9 @@ export function completeActivity(activity: CardioEntry, now = new Date().toISOSt
     && (!segments?.length || segments.every(segment => segment.status === "completed"));
   const segmentsHaveDurationTarget = Boolean(segments?.some(segment => segment.plannedDurationSec != null));
   const segmentsHaveDistanceTarget = Boolean(segments?.some(segment => segment.plannedDistanceM != null));
-  const copyPlannedDuration = !hasSegments || allAsPrescribed || !segmentsHaveDurationTarget;
-  const copyPlannedDistance = !hasSegments || allAsPrescribed || !segmentsHaveDistanceTarget;
+  // Measured intervals already say how long it took; the plan must not be copied over them.
+  const copyPlannedDuration = !hasSegments || allAsPrescribed || (!segmentsHaveDurationTarget && !segments?.some(segment => segment.actualDurationSec != null));
+  const copyPlannedDistance = !hasSegments || allAsPrescribed || (!segmentsHaveDistanceTarget && !segments?.some(segment => segment.actualDistanceM != null));
   return {
     ...next,
     completed: hasRealCompletedSegment,
@@ -272,11 +273,11 @@ export function segmentMismatch(activity: CardioEntry): { summarySeconds: number
   return { summarySeconds, segmentsSeconds, message: `Summary duration ${summary} differs from segment duration ${parts}.` };
 }
 
-export function formatSegmentMeasure(result: SegmentMeasure | null, unit: "duration" | "distance") {
+export function formatSegmentMeasure(result: SegmentMeasure | null, unit: "duration" | "distance", minutes = (value: number) => `${formatMeasure(value)} min`) {
   if (!result || !result.done) return "Not recorded";
   if (!result.fullyRecorded || result.value === null) return "Not fully recorded";
   const value = unit === "duration"
-    ? `${formatMeasure(result.value / 60)} min`
+    ? minutes(result.value / 60)
     : result.value >= 1000
       ? `${formatMeasure(result.value / 1000)} km`
       : `${formatMeasure(result.value)} m`;

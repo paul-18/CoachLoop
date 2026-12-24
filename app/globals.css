@@ -1784,10 +1784,10 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
   background: rgba(var(--theme-accent-rgb), 0.06);
 }
 
-.interval-rail-warmup { border-left: 3px solid #f5b942; }
-.interval-rail-work { border-left: 3px solid var(--lime); }
-.interval-rail-rest { border-left: 3px solid rgba(148, 163, 184, 0.55); }
-.interval-rail-cooldown { border-left: 3px solid #38bdf8; }
+.interval-rail-warmup { border-left: 3px solid #7f8a78; }
+.interval-rail-work { border-left: 3px solid #ff7a59; }
+.interval-rail-rest { border-left: 3px solid #5cc8ff; }
+.interval-rail-cooldown { border-left: 3px solid #7f8a78; }
 
 .interval-group-card {
   display: grid;
@@ -1992,7 +1992,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .interval-round-title { margin: 0; padding: 4px 4px 0; font-size: .85rem; color: rgba(255,255,255,.85); }
 .activity-stepper.is-following .activity-stepper-list { gap: 6px; }
 .activity-stepper.is-following .activity-stepper-part { padding: 2px 10px; }
-.activity-stepper.is-following .activity-stepper-part:has(.activity-stepper-expanded) { padding-block: 8px; }
+.activity-stepper.is-following .activity-stepper-part:has(.activity-stepper-expanded), .activity-stepper.is-following .is-current-row { padding-block: 4px 10px; }
 .activity-stepper.is-following .interval-group-card { padding: 6px; gap: 2px; }
 .activity-stepper.is-following .stepper-part-plan { font-size: .92rem; }
 .activity-editor .stepper-part-text, .activity-editor .stepper-current-text { text-align: left; }
@@ -2005,3 +2005,70 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .history-card.has-share > button:first-child { min-height: 68px; }
 .history-card.has-share > button:first-child > svg { align-self: flex-end; margin-right: 6px; }
 .history-card > .history-share { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; min-width: 44px; color: rgba(255,255,255,.72); }
+
+/* v179: interval runs. One bar shows the whole run: tall is hard, short is easy. */
+.plan-bar { display:flex; align-items:flex-end; gap:3px; width:100%; height:64px; min-width:0; }
+.plan-bar.is-dense { gap:1px; }
+.plan-bar .stepper-dot { flex:1 1 0; width:auto; min-width:0; height:100%; border-radius:4px; outline-offset:2px; background:var(--phase); }
+.plan-bar.is-dense .stepper-dot { border-radius:1px; }
+.is-hard { --phase:#ff7a59; } .is-easy { --phase:#5cc8ff; } .is-warmup, .is-cooldown { --phase:#7f8a78; } .is-rounds { --phase:var(--lime); }
+.plan-bar .is-easy { height:42%; }
+.plan-bar .is-warmup, .plan-bar .is-cooldown { height:30%; }
+.plan-bar .is-ahead:not(.is-current) { opacity:.34; }
+.recipe .plan-bar .is-ahead { opacity:1; outline:0; }
+.plan-bar .is-skipped { background:transparent; border:1px solid var(--phase); }
+.plan-bar .is-current { outline:2px solid #fff; }
+.plan-bar-captions { display:flex; justify-content:space-between; gap:8px; margin-top:9px; font-size:.84rem; color:rgba(255,255,255,.65); }
+
+[data-slot="dialog-content"].interval-run { inset:0 0 calc(var(--launch-gap,0px) * -1) !important; --tw-translate-x:0 !important; --tw-translate-y:0 !important; transform:none !important; translate:none !important; display:flex; flex-direction:column; gap:0; width:auto !important; max-width:none !important; height:auto; max-height:none !important; padding:0; border:0; border-radius:0 !important; background:#10120f; color:#f4f6f1; overflow:hidden; }
+.interval-run-head { display:flex; align-items:center; gap:10px; padding:calc(var(--app-safe-top) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px)); }
+.interval-run-head button { width:44px; height:44px; flex:none; border-radius:50%; background:rgba(255,255,255,.07); }
+.interval-run-title { flex:1; min-width:0; text-align:center; font-size:1.05rem; font-weight:700; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.interval-run-body { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:24px; width:100%; max-width:560px; margin:0 auto; padding:10px 18px 20px; }
+.interval-run .plan-bar { height:clamp(64px,14dvh,120px); padding:3px; }
+.interval-run-body h2 { margin:0; font-size:1.8rem; font-weight:800; line-height:1.15; letter-spacing:-.03em; text-wrap:balance; }
+.interval-run-body p { margin:0; }
+.interval-run-name { color:var(--phase); font-size:1.4rem; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
+.interval-run-name.is-warmup, .interval-run-name.is-cooldown { color:#b9c4b1; }
+.interval-run-number { margin-top:4px !important; font-size:clamp(4rem,23vw,6.2rem); font-weight:800; line-height:1; letter-spacing:-.05em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.interval-run-sub { margin-top:10px !important; font-size:1.2rem; line-height:1.35; font-variant-numeric:tabular-nums; }
+.interval-run-note { font-size:.9rem; color:rgba(255,255,255,.68); }
+.interval-run-next { list-style:none; margin:0; padding:0 14px; border-radius:18px; background:#1a1d18; }
+.interval-run-next li { display:flex; align-items:center; gap:14px; min-height:54px; font-size:1.02rem; }
+.interval-run-next li + li { border-top:1px solid rgba(255,255,255,.08); }
+.interval-run-next i, .recipe-row > i { width:12px; height:34px; flex:none; border-radius:4px; background:var(--phase); }
+.interval-run-next span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.interval-run-next b { font-weight:500; color:rgba(255,255,255,.7); font-variant-numeric:tabular-nums; }
+.interval-run-stats { display:flex; justify-content:space-between; gap:12px; margin:0; }
+.interval-run-stats dt { font-size:.84rem; color:rgba(255,255,255,.65); }
+.interval-run-stats dd { margin:2px 0 0; font-size:1.3rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.interval-run-controls { display:flex; gap:10px; width:100%; max-width:560px; margin:0 auto; padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px)); }
+.interval-run-controls button { width:62px; height:62px; flex:none; border-radius:18px; background:rgba(255,255,255,.07); }
+.interval-run-controls button svg { width:22px; height:22px; }
+.interval-run-controls .interval-run-main { flex:1; width:auto; background:var(--lime); color:#11140d; font-size:1.2rem; font-weight:800; }
+.interval-run-card { padding:16px; border-radius:18px; background:#1a1d18; }
+.lap-list { display:grid; gap:9px; margin:12px 0 0; padding:0; list-style:none; }
+.lap-list li { display:grid; grid-template-columns:22px minmax(0,1fr) auto; align-items:center; gap:8px; font-variant-numeric:tabular-nums; }
+.lap-track > span { display:block; height:32px; border-radius:7px; background:#ff7a59; }
+.lap-list .is-best .lap-track > span { background:var(--lime); }
+.lap-list strong { min-width:52px; text-align:right; }
+@media (orientation:landscape) and (max-height:500px) {
+  .interval-run-head { padding-block:calc(var(--app-safe-top) + 4px) 4px; }
+  .interval-run-body:not(.is-result) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:start; max-width:none; gap:12px 28px; padding-inline:max(18px,env(safe-area-inset-left,0px)); }
+  .interval-run-body:not(.is-result) > :first-child { grid-column:1 / -1; }
+  .interval-run-body:not(.is-result) .interval-run-now { grid-row:span 2; }
+  .interval-run .plan-bar { height:44px; }
+  .interval-run-number { font-size:4rem; }
+  .interval-run-controls { padding-block:6px calc(8px + env(safe-area-inset-bottom,0px)); }
+  .interval-run-controls button { height:50px; }
+}
+
+.stepper-part-copy { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.interval-run-now .interval-run-note { margin-top:6px; }
+.recipe { display:grid; gap:0; padding:12px; border:1px solid #ffffff14; border-radius:14px; background:#00000026; }
+.recipe > button { margin-top:10px; }
+.recipe-row { display:flex; align-items:center; gap:8px; min-height:58px; border-top:1px solid rgba(255,255,255,.07); }
+.recipe-row > button { width:44px; height:44px; flex:none; border-radius:50%; background:rgba(255,255,255,.07); }
+.recipe-label { flex:1; min-width:0; margin-left:4px; font-weight:650; }
+.recipe-label button { display:block; min-height:44px; margin:-8px 0 -12px; padding:0; border:0; background:none; color:var(--lime); font-size:.84rem; font-weight:700; }
+.recipe-row output { min-width:62px; text-align:center; font-weight:800; font-variant-numeric:tabular-nums; }

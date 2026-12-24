@@ -15,7 +15,7 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 import { type CardioEntry, type ExerciseBlock, type WorkoutSession } from "../domain/training-types";
 
-import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, unconfirmedActualActivities, formatMeasure, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
+import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, unconfirmedActualActivities, formatMeasure, minutesText, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 export type MainView = "today" | "history" | "coach" | "progress" | "settings";
 
@@ -236,7 +236,7 @@ export const summarizeWorkout = (workout: WorkoutSession) => {
       const labels = new Set(pending.map(activityHistoryLabel));
       const facts = [
         hasDistance ? `${formatMeasure(distance)} km` : "",
-        hasDuration ? `${formatMeasure(duration)} min` : "",
+        hasDuration ? minutesText(duration) : "",
         labels.size === 1 ? [...labels][0] : "",
         note,
       ].filter(Boolean);

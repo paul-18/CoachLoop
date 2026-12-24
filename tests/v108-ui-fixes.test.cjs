@@ -67,8 +67,8 @@ test('v108-ui-fixes: current-interval card keeps plan and intensity apart and ke
   const { root } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Run');
-    const plan = document.querySelector('.activity-stepper-current .stepper-part-plan');
-    const intensity = document.querySelector('.activity-stepper-current .stepper-part-intensity');
+    const plan = document.querySelector('.activity-stepper-part.is-current-row .stepper-part-plan');
+    const intensity = document.querySelector('.activity-stepper-part.is-current-row .stepper-part-intensity');
     assert.ok(plan, 'current card has a plan element');
     assert.ok(intensity, 'current card has an intensity element');
     assert.equal(plan.textContent, 'Run 4 min', 'plan element holds only the plan, never the intensity');
@@ -76,7 +76,7 @@ test('v108-ui-fixes: current-interval card keeps plan and intensity apart and ke
     assert.equal(intensity.parentElement, plan.parentElement, 'intensity is a sibling line, not glued into the plan');
     assert.notEqual(intensity, plan);
     assert.ok(button('Done: Run 4 min'), 'labeled Done action kept on the current card');
-    assert.match(cssRule('.stepper-current-text'), /flex-direction:\s*column/, 'current card stacks plan over intensity');
+    assert.match(cssRule('.stepper-part-copy'), /flex-direction:\s*column/, 'current card stacks plan over intensity');
     assert.ok(css().includes('.stepper-part-intensity'), 'intensity has its own quiet-line rule');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });

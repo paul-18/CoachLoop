@@ -37,7 +37,7 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
@@ -122,7 +122,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
         const item = block.activity;
         const duration = item.skipped ? null : hasCompletedActivityWork(item) ? performedDuration(item) : item.actualDurationMin !== null ? item.actualDurationMin : item.plannedDurationMin;
         const distance = item.skipped ? null : hasCompletedActivityWork(item) ? performedDistance(item) : item.actualDistanceKm !== null ? item.actualDistanceKm : item.plannedDistanceKm;
-        const durationLabel = item.skipped ? "Not recorded" : duration !== null ? `${formatMeasure(duration)} min` : item.segments?.length ? formatSegmentMeasure(segmentMeasure(item, "duration"), "duration") : "Not recorded";
+        const durationLabel = item.skipped ? "Not recorded" : duration !== null ? minutesText(duration) : item.segments?.length ? formatSegmentMeasure(segmentMeasure(item, "duration"), "duration", minutesText) : "Not recorded";
         const distanceLabel = item.skipped ? "Not recorded" : distance !== null ? `${item.activityType === "swim" || item.activityType === "row" ? `${formatMeasure(distance * 1000)} m` : `${formatMeasure(distance)} km`}` : item.segments?.length ? formatSegmentMeasure(segmentMeasure(item, "distance"), "distance") : "Not recorded";
         const mismatch = segmentMismatch(item);
         const badgeLabel = activityHistoryLabel(item);
@@ -141,7 +141,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             <div className="history-detail-heading"><div><h3>{item.name}</h3><p className="capitalize">{item.activityType.replace("_", " ")}</p></div><Badge variant="outline" className={item.skipped ? "border-amber-300/15 text-amber-200/65" : itemComplete ? "border-sky-300/15 text-sky-200/55" : "border-amber-300/15 text-amber-200/65"}>{badgeLabel}</Badge></div>
             {item.coachNotes && <details className="history-extra"><summary>Coach cue</summary><p>{item.coachNotes}</p></details>}
             {item.segments?.length ? <div className="history-segments">{segSummary && segSummary !== badgeLabel && <p className="text-sm text-white/65">{segSummary}</p>}<div className="mt-2 space-y-1">{compactSegments(item).map(row => <p key={row.key} className="text-xs text-white/55">{row.label}</p>)}</div></div> : null}
-            {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration") : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration") : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
+            {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration", minutesText) : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration", minutesText) : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
             {mismatch && <p role="note" className="mt-2 rounded-lg border border-amber-300/25 p-2 text-xs text-amber-100">{mismatch.message}</p>}
             <MobilityMoves moves={item.mobilityMoves} className="mt-3" />
             {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">{item.efforts!.map((effort, index) => {

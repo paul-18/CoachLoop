@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-export function useWakeLock() {
-  const [keepAwakeRequested, setKeepAwakeRequested] = useState(false);
+export function useWakeLock(startOn = false) {
+  const [keepAwakeRequested, setKeepAwakeRequested] = useState(startOn);
   const [wakeLockHeld, setWakeLockHeld] = useState(false);
   type WakeLockSentinelLike = {
     released?: boolean;

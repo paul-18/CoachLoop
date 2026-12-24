@@ -2,7 +2,7 @@
 
 import { Flame, Share, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { activityStillOpen, formatMeasure, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
+import { activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
@@ -80,7 +80,7 @@ export function SessionReceiptCard({
   const tile1 = isHyrox
     ? { label: "Total", value: hyroxTime(hyroxTotal(workout.hyrox!)) }
     : showCardioSummary
-      ? { label: "Duration", value: hasAnyDuration && cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : "Logged" }
+      ? { label: "Duration", value: hasAnyDuration && cardioMin > 0 ? minutesText(cardioMin) : "Logged" }
       : bodyweightOnly
         ? { label: "Bodyweight", value: `${completedSets} ${completedSets === 1 ? "set" : "sets"}` }
         : { label: "Volume", value: `${Math.round(volume.volume).toLocaleString()} ${unit}` };
@@ -92,7 +92,7 @@ export function SessionReceiptCard({
         : { label: "Activities", value: finishedCardio ? `${finishedCardio} done` : `${completedCardio.length} started` }
       : { label: "Sets", value: `${completedSets} done` };
   const mixedCardioSummary = [
-    hasAnyDuration && cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : null,
+    hasAnyDuration && cardioMin > 0 ? minutesText(cardioMin) : null,
     hasAnyDistance && cardioKm > 0 ? `${formatMeasure(cardioKm)} km` : null,
   ]
     .filter(Boolean)

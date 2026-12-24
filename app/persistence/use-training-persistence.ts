@@ -1,4 +1,5 @@
 "use client";
+import { RUN_CLOCK_PREFIX } from "../domain/interval-run";
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ZodError } from "zod";
 import { toast } from "sonner";
@@ -28,7 +29,7 @@ export function clearDeviceSessionStorage(
       keys.push(...Object.keys(storage));
     }
     for (const key of keys) {
-      if (key.startsWith("coach-loop-position-")) storage.removeItem(key);
+      if (key.startsWith("coach-loop-position-") || key.startsWith(RUN_CLOCK_PREFIX)) storage.removeItem(key);
       if (includeRest && key.startsWith("coach-loop-rest-")) storage.removeItem(key);
     }
     if (includeRest) {
