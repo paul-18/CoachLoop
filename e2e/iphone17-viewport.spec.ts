@@ -14,10 +14,10 @@ test("iPhone 17 viewport: no overflow across views, rest timer aligned, Finish r
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Get started", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip for now", exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
@@ -101,7 +101,7 @@ test("RestTimer aligns with the exercise column at desktop width too", async ({ 
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Blank workout/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   const repsInputs = page.locator('input[id^="reps-"]');
@@ -146,7 +146,7 @@ test("iPhone 17 width 402px: Workout Preview modal action buttons fit inside dia
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();

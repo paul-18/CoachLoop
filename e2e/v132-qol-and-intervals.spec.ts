@@ -61,7 +61,7 @@ ENDREPEAT
   await page.getByRole("button", { name: "Add activity", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add activity" });
   await expect(picker).toBeVisible();
-  await picker.getByRole("button", { name: /Indoor \/ Stationary Bike/i }).click();
+  await picker.getByRole("button", { name: "Bike", exact: true }).click();
   await expect(picker).toBeHidden();
   await expect(page.getByLabel("Speed (km/h)")).toBeVisible();
 

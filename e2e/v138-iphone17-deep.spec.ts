@@ -22,7 +22,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await page.evaluate(() => {
     localStorage.setItem("coach-loop-progress", JSON.stringify({ exercises: [], range: "30" }));
   });
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await expect(page.getByRole("button", { name: /Blank workout/ })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Today");
 
@@ -74,7 +74,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
 
   // Add Custom activity and verify Single / Intervals / Efforts stay mutually exclusive.
   await page.getByRole("button", { name: "Add activity" }).click();
-  await page.getByRole("button", { name: /Other activity/i }).click();
+  await page.getByRole("button", { name: "Other", exact: true }).click();
   const chips = page.getByRole("group", { name: "Custom activity logging style" });
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
   await chips.getByRole("button", { name: "Intervals" }).click();

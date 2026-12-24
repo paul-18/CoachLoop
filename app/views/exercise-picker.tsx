@@ -11,80 +11,28 @@ import {
   CUSTOM_CATEGORIES,
   PICKER_CATEGORIES,
   TRACKING_TYPE_OPTIONS,
+  activityCatalogItem,
   catalogItemKey,
   customEntryToCatalog,
-  exerciseSvgUrl,
   getCachedExerciseCatalog,
   loadExerciseCatalog,
   normalizeExerciseLookup,
   recentCatalogItems,
-  trackingShortLabel,
   type CatalogExercise,
   type PickerCategory,
 } from "../domain/exercise-catalog";
+import { lastDoneByKey, usuallyNextKeys, workoutKeys } from "../domain/exercise-suggestions";
 import { nameMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
 import {
   uid,
   type CustomExerciseEntry,
   type ExerciseTrackingType,
   type TrainingState,
+  type WorkoutSession,
 } from "../domain/training-types";
+import { ExerciseThumb } from "./exercise-thumb";
+import { AddActivityGrid, MoreActivitiesButton } from "./add-activity";
 
-function initialsForName(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "EX";
-  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
-  return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
-}
-
-export function ExerciseThumb({
-  name,
-  svg,
-  size = 64,
-  iconStyle = "light",
-  className = "",
-}: {
-  name: string;
-  svg?: string | null;
-  size?: number;
-  iconStyle?: "light" | "dark";
-  className?: string;
-}) {
-  const url = exerciseSvgUrl(svg);
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showImage = Boolean(url) && failedUrl !== url;
-  const tileClass = showImage && iconStyle === "light"
-    ? "border-black/10 bg-[#f2f3ee]"
-    : "border-white/10 bg-white/[0.04]";
-
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${tileClass} ${className}`}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      {showImage ? (
-        <img
-          src={url!}
-          alt=""
-          width={size}
-          height={size}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedUrl(url)}
-          className={`exercise-thumb ${iconStyle === "dark" ? "exercise-thumb-dark" : ""} h-full w-full p-1`}
-        />
-      ) : (
-        <span
-          className="font-black tracking-tight text-[var(--lime)]"
-          style={{ fontSize: Math.max(11, Math.round(size * 0.3)) }}
-        >
-          {initialsForName(name)}
-        </span>
-      )}
-    </span>
-  );
-}
 
 export function ExerciseThumbPreviewDialog({
   item,
@@ -120,6 +68,7 @@ export function ExerciseActivityPicker({
   initialTab,
   title,
   state,
+  workout = null,
   onAddItems,
   onAddBlankExercise,
   onSaveCustomExercise,
@@ -129,6 +78,8 @@ export function ExerciseActivityPicker({
   initialTab: PickerCategory;
   title: string;
   state: TrainingState;
+  /** The workout being built, so the list can start with what usually comes next. */
+  workout?: WorkoutSession | null;
   onAddItems: (items: CatalogExercise[]) => void;
   onAddBlankExercise: () => void;
   onSaveCustomExercise: (entry: CustomExerciseEntry) => void;
@@ -142,6 +93,7 @@ export function ExerciseActivityPicker({
           initialTab={initialTab}
           title={title}
           state={state}
+          workout={workout}
           onAddItems={onAddItems}
           onAddBlankExercise={onAddBlankExercise}
           onSaveCustomExercise={onSaveCustomExercise}
@@ -156,6 +108,7 @@ function ExerciseActivityPickerContent({
   initialTab,
   title,
   state,
+  workout,
   onAddItems,
   onAddBlankExercise,
   onSaveCustomExercise,
@@ -164,10 +117,12 @@ function ExerciseActivityPickerContent({
   initialTab: PickerCategory;
   title: string;
   state: TrainingState;
+  workout: WorkoutSession | null;
   onAddItems: (items: CatalogExercise[]) => void;
   onAddBlankExercise: () => void;
   onSaveCustomExercise: (entry: CustomExerciseEntry) => void;
 }) {
+  const [tiles, setTiles] = useState(initialTab === "Activity");
   const [catalog, setCatalog] = useState<CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
   const [loading, setLoading] = useState(() => !getCachedExerciseCatalog());
   const [activeTab, setActiveTab] = useState<PickerCategory>(initialTab);
@@ -224,6 +179,28 @@ function ExerciseActivityPickerContent({
     return allItems.filter((item) => item.category === activeTab);
   }, [query, activeTab, allItems, recentItems, customCatalog]);
 
+  const lastDone = useMemo(() => lastDoneByKey(state, catalog), [state, catalog]);
+  const nextKeys = useMemo(() => usuallyNextKeys(state, catalog, workout), [state, catalog, workout]);
+  /** The list in named groups: what usually comes next, what you have done, then everything else. */
+  const groups = useMemo<{ heading: string; items: CatalogExercise[] }[]>(() => {
+    if (normalizeExerciseLookup(query)) return [{ heading: "", items: filteredItems }];
+    if (activeTab === "Recent") {
+      const here = workoutKeys(state, catalog, workout);
+      const recent = recentItems.filter((item) => !here.has(catalogItemKey(item)));
+      if (!recent.length) return [{ heading: "Popular", items: allItems.filter((item) => !here.has(catalogItemKey(item))).slice(0, 12) }];
+      const byKey = new Map([...allItems, ...recentItems].map((item) => [catalogItemKey(item), item]));
+      const next = nextKeys.flatMap((key) => byKey.get(key) ?? []);
+      return [
+        { heading: "You usually do these next", items: next },
+        { heading: "Recent", items: recent.filter((item) => !next.some((shown) => catalogItemKey(shown) === catalogItemKey(item))) },
+      ].filter((group) => group.items.length);
+    }
+    if (activeTab === "All" || activeTab === "+ Custom" || activeTab === "Activity") return [{ heading: "", items: filteredItems }];
+    const done = filteredItems.filter((item) => lastDone.has(catalogItemKey(item)));
+    if (!done.length) return [{ heading: "", items: filteredItems }];
+    return [{ heading: "You have done these", items: done }, { heading: "More", items: filteredItems.filter((item) => !done.includes(item)) }].filter((group) => group.items.length);
+  }, [query, activeTab, filteredItems, recentItems, allItems, nextKeys, lastDone, state, catalog, workout]);
+
   const exactMatchExists = useMemo(() => {
     const q = normalizeExerciseLookup(query);
     if (!q) return true;
@@ -270,14 +247,27 @@ function ExerciseActivityPickerContent({
     onOpenChange(false);
   };
 
+  if (tiles) return (
+    <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">
+      <DialogHeader className="shrink-0 px-4 pt-4 pb-2 text-left">
+        <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
+        <DialogDescription className="text-white/65">Tap one to add it.</DialogDescription>
+      </DialogHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        <AddActivityGrid workouts={state.workouts} iconStyle={iconStyle} onChoose={(type) => { onAddItems([activityCatalogItem(type)]); onOpenChange(false); }} />
+      </div>
+      <MoreActivitiesButton onClick={() => setTiles(false)} />
+    </DialogContent>
+  );
+
   return (
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
-        className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg"
+        className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg"
       >
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
-          <DialogTitle className="pr-8">{title}</DialogTitle>
-          <DialogDescription className="text-xs text-white/60">
+          <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
+          <DialogDescription className="text-white/65">
             Tap a name to add it, or tap + to pick several.
           </DialogDescription>
           <div className="relative mt-2">
@@ -322,7 +312,7 @@ function ExerciseActivityPickerContent({
                         : "border-white/12 bg-white/[0.04] text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    {category}
+                    {category === "Recent" ? "For you" : category === "+ Custom" ? "Create" : category}
                   </button>
                 );
               })}
@@ -449,80 +439,41 @@ function ExerciseActivityPickerContent({
             </div>
           ) : null}
 
-          {activeTab === "Recent" && !query.trim() && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
-              <p className="text-xs text-white/65">
-                {recentItems.length > 0
-                  ? "Recently logged movements"
-                  : "No recent history yet — showing popular picks below."}
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  onAddBlankExercise();
-                  onOpenChange(false);
-                }}
-                className="min-h-11 shrink-0 text-xs font-bold text-[var(--lime)] hover:bg-[var(--lime)]/10"
-              >
-                <Plus className="size-3.5" /> Blank exercise
-              </Button>
-            </div>
-          )}
-
           {loading && catalog.length === 0 ? (
             <p className="py-8 text-center text-sm text-white/55">Loading exercise library…</p>
           ) : filteredItems.length === 0 && activeTab !== "+ Custom" ? (
             <p className="py-8 text-center text-sm text-white/55">No matching exercises found.</p>
           ) : (
-            <div className="space-y-2">
-              {filteredItems.map((item) => {
-                const key = catalogItemKey(item);
-                const isSelected = selectedKeys.includes(key);
-                return (
-                  <div
-                    key={key}
-                    className={`flex items-center gap-2.5 rounded-2xl border p-2 transition-colors ${
-                      isSelected
-                        ? "border-[var(--lime)]/55 bg-[var(--lime)]/10"
-                        : "border-white/8 bg-white/[0.025] hover:bg-white/[0.05]"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onAddItems([item]);
-                        onOpenChange(false);
-                      }}
-                      className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 text-left"
-                    >
-                      <ExerciseThumb name={item.name} svg={item.svg} size={64} iconStyle={iconStyle} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-white">{item.name}</p>
-                        <p className="mt-0.5 truncate text-xs text-white/55">
-                          {item.category} · {trackingShortLabel(item.trackingType)}
-                          {item.isCustom ? " · Custom" : ""}
-                        </p>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={isSelected}
-                      aria-label={`Select ${item.name}`}
-                      onClick={() => toggleSelect(item)}
-                      className={`flex size-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                        isSelected
-                          ? "border-[var(--lime)] bg-[var(--lime)] text-black"
-                          : "border-white/15 bg-black/25 text-white/50 hover:text-white"
-                      }`}
-                    >
-                      {isSelected ? <Check className="size-4 stroke-[2.5]" /> : <Plus className="size-4" />}
-                    </button>
+            <div>
+              {groups.map((group) => (
+                <section key={group.heading || "all"} aria-label={group.heading || undefined}>
+                  {group.heading && <h3 className="picker-heading">{group.heading}</h3>}
+                  <div className="picker-list">
+                    {group.items.map((item) => {
+                      const key = catalogItemKey(item);
+                      const isSelected = selectedKeys.includes(key);
+                      const last = lastDone.get(key);
+                      return (
+                        <div key={key} className={`picker-row${isSelected ? " is-selected" : ""}`}>
+                          <button type="button" className="picker-row-main" onClick={() => { onAddItems([item]); onOpenChange(false); }}>
+                            <ExerciseThumb name={item.name} svg={item.svg} size={64} iconStyle={iconStyle} />
+                            <span>
+                              <strong>{item.name}</strong>
+                              <small>{last ? `Last: ${last}` : item.category === "Activity" ? "Activity" : lastDone.has(key) ? "Done before" : `${item.category === "Recent" ? "" : `${item.category} · `}Not done yet`}</small>
+                            </span>
+                          </button>
+                          <button type="button" role="checkbox" aria-checked={isSelected} aria-label={`Select ${item.name}`} className="picker-row-check" onClick={() => toggleSelect(item)}>
+                            <span>{isSelected ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </section>
+              ))}
+              {activeTab === "Recent" && !query.trim() && (
+                <button type="button" className="start-second" onClick={() => { onAddBlankExercise(); onOpenChange(false); }}><Plus aria-hidden="true" /> Blank exercise</button>
+              )}
             </div>
           )}
         </div>
@@ -545,7 +496,7 @@ function ExerciseActivityPickerContent({
               }}
               className="min-h-11 flex-1 bg-[var(--lime)] font-bold text-black hover:bg-[var(--lime)]/90"
             >
-              Add {selectedItems.length} {selectedItems.length === 1 ? "item" : "items"}
+              Add {selectedItems.length} {selectedItems.length === 1 ? "exercise" : "exercises"}
             </Button>
           </div>
         )}

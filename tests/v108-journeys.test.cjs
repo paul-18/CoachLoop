@@ -402,8 +402,8 @@ test('v108: import preview lists parts and collapses repeat groups', async () =>
   const buttonExact = (text, within = document) => [...within.querySelectorAll('button')].find(b => b.textContent.trim() === text);
   try {
     root.render(React.createElement(App));
-    await until(() => buttonExact('Get started'), 'welcome opens');
-    buttonExact('Get started').click();
+    await until(() => buttonExact('Skip for now'), 'welcome opens');
+    buttonExact('Skip for now').click();
     await until(() => buttonExact('Import a plan') || [...document.querySelectorAll('button')].some(b => b.querySelector('strong')?.textContent === 'Import workout'), 'today actions appear');
     (buttonExact('Import a plan') || [...document.querySelectorAll('button')].find(b => b.querySelector('strong')?.textContent === 'Import workout')).click();
     await until(() => document.querySelector('[aria-label="FITLOG workout text"]'), 'import dialog opens');

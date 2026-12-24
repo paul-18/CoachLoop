@@ -5,14 +5,14 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 test("v175: a new person gets from the welcome to logging a set without reading about AI", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByLabel("Welcome")).not.toContainText("FITLOG");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await expect(page.getByLabel("Welcome", { exact: true })).not.toContainText("FITLOG");
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   const guide = page.getByRole("region", { name: "Your first workout" });
   await expect(guide.getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Set coaching preferences" })).toHaveCount(0);
   // Going back and forward again is harmless.
   await guide.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await guide.getByRole("button", { name: "Start my first workout" }).click();
   await expect(page.getByRole("button", { name: /Add exercise/ }).first()).toBeVisible();
   await expect(guide).toHaveCount(0);
@@ -20,7 +20,7 @@ test("v175: a new person gets from the welcome to logging a set without reading 
 
 test("v175: following a run is one line per interval, and every editing tool is still there", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("tab", { name: "Coach" }).first().click();
   await page.getByRole("button", { name: /Paste/ }).first().click();
   const dialog = page.getByRole("dialog");
@@ -62,7 +62,7 @@ test("v175: following a run is one line per interval, and every editing tool is 
 
 test("v175: a finished workout can be shared from its summary and from its row in History", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("tab", { name: "Coach" }).first().click();
   await page.getByRole("button", { name: /Paste/ }).first().click();
   const dialog = page.getByRole("dialog");

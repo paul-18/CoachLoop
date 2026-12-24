@@ -87,17 +87,18 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v183**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v184**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Settings is a short list now:** Eight plain rows, each with its own page: Goals and events, About you, Workout defaults, Exercises and tests, Colors and pictures, What shows on screen, Backup and restore, and About and updates. Nothing was removed.
-- **Your backup comes first:** The top card says when you last saved a backup and how many workouts came after it, with one Save button.
-- **See values without opening:** The list shows your units and rest time, color, number of goals, and exercises still to review.
-- **Easy to go back:** Tap Settings at the top, tap the Settings tab, or swipe back. You return to the same place in the list.
-- **One place for what you see:** What shows on screen has switches for Today and Progress. Hiding something never deletes it, and what you already hid stays hidden.
-- **Technical details moved out of the way:** Storage, offline files, updates and the sample log are under About and updates.
-- **HYROX starts hidden for new people:** The card appears on Today after your first HYROX, or when you turn it on. If you chose to show or hide it, that stays.
+- **A simpler first screen:** New people see one question, "What are you doing today?", with three choices: Lifting, Run, bike or sport, and I have a plan.
+- **Three ready-made first workouts:** Full body, No equipment and Dumbbells only. Each has three exercises, and you type your own weights.
+- **Add exercise knows you better:** It starts with what you usually do next, based on your own finished workouts. Each exercise shows what you did last time.
+- **Exercises you have done come first:** Pick Chest, Back or any group and yours are at the top. Longer names no longer get cut off.
+- **Add activity is all pictures:** The ones you do most are at the top. Search and your own activities are one tap away.
+- **Shortcuts for Today:** Choose them from the same pictures, under All sports.
+- **Logging a run or sport is shorter:** Big boxes for distance and time, pace worked out for you, and Easy, Medium or Hard. The exact 1 to 10 number and notes are still there.
+- **HYROX is easy to find:** It is also in the activity list, even when its card is hidden on Today.
 
-See the [v183 release notes](docs/releases/V183-UPDATE-NOTES.md) for details.
+See the [v184 release notes](docs/releases/V184-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

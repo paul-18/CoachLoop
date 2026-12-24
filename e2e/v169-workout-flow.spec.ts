@@ -113,7 +113,7 @@ test("v169: a rest that ends after leaving the workout, or while away, is announ
 test("v169: double-tapping the last HYROX segment does not save the session", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await turnOnHyrox(page);
   await page.locator(".hyrox-entry").click();
   const setup = page.getByRole("dialog", { name: "HYROX gym simulation" });

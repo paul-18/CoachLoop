@@ -11,7 +11,7 @@ async function openInstalled(page: Page, outcome: "saved" | "cancelled") {
     } });
   }, outcome);
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("button", { name: "Skip for now" }).click();
   await page.locator("#mobile-tab-settings").click();
 }
 

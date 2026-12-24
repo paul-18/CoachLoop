@@ -18,7 +18,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
@@ -26,7 +26,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await expect(picker).toBeVisible();
-  await expect(picker.getByRole("tab", { name: "Recent" })).toBeVisible();
+  await expect(picker.getByRole("tab", { name: "For you" })).toBeVisible();
   await expect(picker.getByRole("tab", { name: "Chest" })).toBeVisible();
   await expect(picker.getByLabel("Search exercises and activities")).not.toBeFocused();
 
@@ -48,17 +48,17 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
   await previewDialog.getByRole("button", { name: "Close" }).click();
   await expect(previewDialog).toBeHidden();
 
-  // 4. Multi-select 2 items -> sticky "Add 2 items" bar
+  // 4. Multi-select 2 items -> sticky "Add 2 exercises" bar
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   await picker.getByRole("tab", { name: "Back" }).click();
   await picker.getByRole("checkbox", { name: "Select Pull-Up" }).click();
   await picker.getByRole("checkbox", { name: "Select Barbell Bent-Over Row" }).click();
-  await picker.getByRole("button", { name: "Add 2 items" }).click();
+  await picker.getByRole("button", { name: "Add 2 exercises" }).click();
   await expect(picker).toBeHidden();
 
   // 5. + Custom inline creation
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
-  await picker.getByRole("tab", { name: "+ Custom" }).click();
+  await picker.getByRole("tab", { name: "Create" }).click();
   await picker.getByLabel("Custom exercise name").fill("Zercher Squat");
   await picker.getByRole("button", { name: /Save & add to workout/i }).click();
   await expect(picker).toBeHidden();

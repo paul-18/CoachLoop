@@ -2224,3 +2224,64 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .switch-row [data-slot="checkbox-indicator"] { display:none; }
 @media (prefers-reduced-motion:reduce) { .switch-row [data-slot="checkbox"], .switch-row [data-slot="checkbox"]::before { transition:none; } }
 .settings-page .field-label small { font-size:.84rem; font-weight:400; line-height:1.45; }
+
+/* v184: first screen, activity pictures and the exercise list */
+.start-screen { display:grid; gap:14px; padding:18px 18px 0; min-width:0; }
+.start-screen > h1 { font-size:2.1rem; font-weight:850; line-height:1.12; letter-spacing:-.045em; outline:none; }
+.start-screen > p { margin-top:-6px; font-size:1rem; line-height:1.45; color:rgba(255,255,255,.7); }
+.start-screen > .settings-back { margin:-6px 0 -10px -6px; }
+.start-list, .picker-list { overflow:hidden; border-radius:20px; background:rgba(255,255,255,.055); }
+.start-row { display:flex; width:100%; min-height:88px; align-items:center; gap:14px; padding:14px; text-align:left; }
+.start-row + .start-row { border-top:1px solid rgba(255,255,255,.09); }
+.start-row > span:nth-child(2) { flex:1; min-width:0; }
+.start-row strong { display:block; font-size:1.2rem; font-weight:800; letter-spacing:-.025em; }
+.start-row small { display:block; margin-top:2px; font-size:.92rem; line-height:1.35; color:rgba(255,255,255,.65); }
+.start-row > svg { flex:0 0 20px; width:20px; height:20px; color:rgba(255,255,255,.45); }
+.start-row-icon { display:grid; flex:0 0 56px; height:56px; place-items:center; border-radius:12px; background:var(--lime); color:#11140d; }
+.start-row-icon svg { width:26px; height:26px; }
+.start-card { padding:18px; border-radius:20px; background:rgba(255,255,255,.055); }
+.start-card h2 { font-size:1.25rem; font-weight:800; letter-spacing:-.025em; }
+.start-card p { font-size:.95rem; color:rgba(255,255,255,.65); }
+.start-thumbs { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+.start-main, .start-second { display:flex; width:100%; min-height:50px; align-items:center; justify-content:center; gap:8px; border-radius:16px; font-size:1.05rem; font-weight:750; }
+.start-main { background:var(--lime); color:#11140d; font-weight:850; }
+.start-second { background:rgba(255,255,255,.065); }
+.start-second svg { width:18px; height:18px; }
+.picker-list + .start-second, section + .start-second { margin-top:14px; }
+.start-links { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 22px; }
+.start-links button { min-height:44px; padding:0 6px; font-size:.98rem; font-weight:700; color:var(--lime); }
+.start-screen > .start-foot { margin:-4px 0 0; text-align:center; font-size:.92rem; color:rgba(255,255,255,.6); }
+.start-screen button:active, .activity-tile:active, .picker-row-main:active { opacity:.75; }
+.start-screen button:focus-visible, .activity-tile:focus-visible, .picker-list button:focus-visible, .picker-footer button:focus-visible { outline:2px solid var(--lime); outline-offset:-3px; }
+.picker-sheet { height:calc(100dvh - var(--app-safe-top, 0px) - 28px); max-height:760px; }
+.picker-heading { margin:16px 4px 8px; font-size:.95rem; font-weight:700; color:rgba(255,255,255,.7); }
+.picker-row { display:flex; align-items:center; }
+.picker-row + .picker-row { border-top:1px solid rgba(255,255,255,.08); }
+.picker-row.is-selected { background:rgba(var(--theme-accent-rgb),.1); }
+.picker-row-main { display:flex; flex:1; min-width:0; min-height:80px; align-items:center; gap:13px; padding:8px 0 8px 10px; text-align:left; }
+.picker-row-main > span:last-child { min-width:0; }
+.picker-row-main strong { display:block; font-size:1.02rem; font-weight:750; line-height:1.25; overflow-wrap:anywhere; }
+.picker-row-main small { display:block; margin-top:2px; font-size:.88rem; color:rgba(255,255,255,.65); }
+.picker-row-check { display:grid; flex:0 0 56px; min-height:80px; place-items:center; }
+.picker-row-check > span { display:grid; width:34px; height:34px; place-items:center; border-radius:50%; background:rgba(255,255,255,.1); color:rgba(255,255,255,.8); }
+.picker-row-check svg { width:18px; height:18px; }
+.picker-row-check[aria-checked="true"] > span { background:var(--lime); color:#11140d; }
+.picker-footer { flex-shrink:0; padding:10px 16px calc(12px + var(--app-safe-bottom, 0px)); border-top:1px solid rgba(255,255,255,.08); }
+.picker-footer button { display:flex; width:100%; min-height:48px; align-items:center; justify-content:center; gap:8px; border-radius:14px; background:rgba(255,255,255,.075); font-weight:750; }
+.picker-footer svg { width:18px; height:18px; }
+.activity-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; }
+.activity-tile { position:relative; display:flex; min-width:0; flex-direction:column; align-items:center; gap:8px; padding:12px 6px; border-radius:18px; background:rgba(255,255,255,.055); font-size:.95rem; font-weight:700; }
+.activity-tile.is-on { box-shadow:inset 0 0 0 2px var(--lime); }
+.activity-tile-check { position:absolute; top:6px; right:6px; width:22px; height:22px; padding:4px; border-radius:50%; background:var(--lime); color:#11140d; stroke-width:3; }
+.activity-tile:disabled { opacity:.45; }
+.choice-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.choice-chips button { min-height:44px; padding:0 18px; border-radius:999px; background:rgba(255,255,255,.075); font-size:1rem; font-weight:700; }
+.choice-chips button[aria-pressed="true"] { background:var(--lime); color:#11140d; }
+.activity-numbers input { height:60px; font-size:1.7rem !important; font-weight:800; letter-spacing:-.03em; }
+.activity-extra { border-radius:14px; background:rgba(255,255,255,.045); padding:0 14px; }
+.activity-extra[open] { padding-bottom:14px; }
+.activity-extra summary { display:flex; min-height:50px; align-items:center; gap:10px; cursor:pointer; list-style:none; font-weight:650; }
+.activity-extra summary::-webkit-details-marker { display:none; }
+.activity-extra summary span { margin-left:auto; font-size:.9rem; font-weight:400; color:rgba(255,255,255,.6); }
+.activity-extra summary svg { width:18px; height:18px; color:rgba(255,255,255,.5); }
+.activity-extra[open] summary svg { transform:rotate(180deg); }

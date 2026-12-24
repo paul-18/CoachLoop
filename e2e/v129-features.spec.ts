@@ -16,7 +16,7 @@ test("FITLOG Save as template + Split rotation Skip day + Week multi-day batch i
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
 
   const twoTemplatesFitlog = `[FITLOG:3]
 WORKOUT|Upper A|2026-12-01
@@ -96,7 +96,7 @@ test("One-tap Swap exercise (busy machine), separated coach/personal notes, and 
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
 
   const dialog = page.getByRole("dialog", { name: "Bring a workout in" });

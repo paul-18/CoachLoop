@@ -35,10 +35,14 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
     await until(() => container.querySelector('button[aria-label="All sports"]'));
     (container.querySelector('button[aria-label="All sports"]') as HTMLButtonElement).click();
 
-    await until(() => document.body.textContent?.includes("Tap any activity to log it now"));
+    await until(() => document.body.textContent?.includes("Tap one to log it."));
+    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === "Choose shortcuts for Today") as HTMLButtonElement).click();
+    await until(() => document.querySelector('button[aria-label="Pin Soccer"]'));
     assert.ok(document.querySelector('button[aria-label="Pin Soccer"]'));
     (document.querySelector('button[aria-label="Pin Soccer"]') as HTMLButtonElement).click();
     assert.deepEqual(toggledPins, ["soccer"]);
+    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === "Done") as HTMLButtonElement).click();
+    await until(() => [...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent?.trim() === "Other"));
 
     const otherBtn = [...document.querySelectorAll('[role="dialog"] button')].find(
       (b) => b.textContent?.trim() === "Other",

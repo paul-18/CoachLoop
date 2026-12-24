@@ -204,11 +204,11 @@ test('v119 UI: Primary tab switching while blank workout is open collapses into 
   const root = createRoot(document.getElementById('root'));
   try {
     root.render(React.createElement(App));
-    await until(() => document.querySelector('.first-steps'), 'welcome screen is rendered');
+    await until(() => document.querySelector('.start-screen'), 'welcome screen is rendered');
 
-    // Click "Get started"
-    const startBlankBtn = [...document.querySelectorAll('button')].find(b => b.textContent === 'Get started');
-    assert.ok(startBlankBtn, 'Get started button is rendered');
+    // Click "Skip for now"
+    const startBlankBtn = [...document.querySelectorAll('button')].find(b => b.textContent === 'Skip for now');
+    assert.ok(startBlankBtn, 'Skip for now button is rendered');
     startBlankBtn.click();
     await wait(50);
 

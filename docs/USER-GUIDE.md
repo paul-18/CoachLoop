@@ -34,7 +34,7 @@ Example order: strength → muscle growth → running endurance. Tell your AI to
 
 Need ideas? Expand **Example goals** to try a consistency, strength, or cardio draft. Edit it for your own baseline and schedule, then tap **Save**. Cancel adds nothing; examples never replace your existing goals.
 
-On first launch, choose **Explore a sample log**, **Preview one workout**, or **Set up my log**. Explore opens an isolated demo whose edits are discarded when you exit or refresh. Preview shows one plan; it is not saved unless you choose to add it. Set up offers example goals or a blank log. The guided steps then walk through profile → ranked goals → AI brief → FITLOG import → logged results and Finish workout. They disappear after your first completed workout. You can also use Blank workout or Quick log without an AI.
+On first launch, answer **What are you doing today?** Pick **Lifting** for three ready-made first workouts (or choose your own), **Run, bike or sport** to log time and distance, or **I have a plan** to paste one from a chat or a coach. **See an example log** opens a separate demo; its edits are gone when you leave. **Restore a backup** brings back a saved log, and **Skip for now** opens an empty one.
 
 On **Coach**, tap **Your priorities** to expand your full ranked goals. Keep it collapsed when you want a simpler screen. Profile and goal editors support multiline text with Save and Cancel.
 

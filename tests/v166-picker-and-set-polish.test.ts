@@ -8,12 +8,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { APP_RELEASE } from "../app/app-release";
 import { defaultState, makeSet, makeWorkout, type TrainingState } from "../app/domain/training-types";
 import { storedStateBoundary } from "../app/persistence/training-validation";
-import { ExerciseThumb } from "../app/views/exercise-picker";
+import { ExerciseThumb } from "../app/views/exercise-thumb";
 import { SettingsView } from "../app/views/settings-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v166: APP_RELEASE is current and exerciseIconStyle defaults to light with Zod validation", () => {
-  assert.equal(APP_RELEASE, "v183");
+  assert.equal(APP_RELEASE, "v184");
   const base = defaultState();
   assert.equal(base.settings.exerciseIconStyle, "light");
 

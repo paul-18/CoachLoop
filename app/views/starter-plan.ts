@@ -3,6 +3,10 @@ import { DEFAULT_COACH_PROFILE } from "../interchange/coach-export";
 import { STARTER_QUICK_LOG_ACTIVITIES, DEFAULT_QUICK_LOG_ACTIVITIES, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { goalsAreStarter, starterGoals } from "./goal-examples";
 
+export function welcomePending(state: TrainingState) {
+  return !state.settings.welcomeChoice && !state.workouts.length && !state.goals.some(goal => goal.trim()) && !state.coachProfile.trim();
+}
+
 function seedIsClean(workout: WorkoutSession) {
   if (!workout.starterSeed || workout.status !== "planned") return false;
   const loggedSet = workout.exercises.some(exercise => exercise.sets.some(set => set.completed || set.skipped || set.actualReps.trim() || set.actualWeight != null || set.rpe.trim() || set.rir.trim()));

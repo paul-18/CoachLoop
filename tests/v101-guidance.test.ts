@@ -13,7 +13,7 @@ test("a blank start can be undone before anything is added", () => {
   const back = undoBlankStart(blank);
   assert.equal(back.settings.welcomeChoice, undefined);
   assert.equal(back.settings.quickLogActivities, undefined);
-  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: back, view: "today", onStarter: () => {}, onBlank: () => {} })), renderToStaticMarkup(createElement(FirstSteps, { state: defaultState(), view: "today", onStarter: () => {}, onBlank: () => {} })));
+  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: back, view: "today", onBlank: () => {} })), renderToStaticMarkup(createElement(FirstSteps, { state: defaultState(), view: "today", onBlank: () => {} })));
   const used = blankStartState(defaultState());
   used.workouts = [makeWorkout("lb", 20)];
   assert.equal(blankStartReversible(used), false);
@@ -28,12 +28,10 @@ test("changing the quick-log list survives going back from a blank start", () =>
 });
 
 test("the welcome screen explains the log before the choices", () => {
-  const markup = renderToStaticMarkup(createElement(FirstSteps, { state: defaultState(), view: "today", onStarter: () => {}, onBlank: () => {} }));
-  const choice = markup.indexOf("Explore sample log");
-  const explanation = markup.indexOf("private workout log");
-  assert.ok(explanation >= 0 && explanation < choice);
+  const markup = renderToStaticMarkup(createElement(FirstSteps, { state: defaultState(), view: "today", onBlank: () => {} }));
+  assert.ok(markup.indexOf("What are you doing today?") < markup.indexOf("Lifting"));
   // v175: plain words first; the AI explanation lives on Coach, where it is used.
-  assert.match(markup, /everything stays on this device, with no account/);
+  assert.match(markup, /No account. Everything stays on this device/);
   assert.doesNotMatch(markup, /FITLOG/);
 });
 

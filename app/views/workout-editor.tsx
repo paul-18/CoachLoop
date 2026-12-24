@@ -2,7 +2,8 @@
 
 import { Activity, ArrowLeft, ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Dumbbell, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Sun, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
-import { ExerciseActivityPicker, ExerciseThumb, ExerciseThumbPreviewDialog } from "./exercise-picker";
+import { ExerciseActivityPicker, ExerciseThumbPreviewDialog } from "./exercise-picker";
+import { ExerciseThumb } from "./exercise-thumb";
 import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -3528,6 +3529,7 @@ export function WorkoutEditor({
           initialTab={pickerState.tab}
           title={pickerState.title}
           state={state}
+          workout={workout}
           onAddBlankExercise={() => {
             const cur = latestWorkout.current;
             const exercise = makeBlankExercise(state.settings.defaultUnit, state.settings.defaultRestSec);

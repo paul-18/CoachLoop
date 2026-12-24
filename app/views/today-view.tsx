@@ -1617,7 +1617,7 @@ export function TodayView({
               <Plus /> Start blank session
             </Button>
           </div>
-          <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} />
+          <QuickLogButtons settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />
         </section>
       )}
 
@@ -1839,7 +1839,7 @@ export function TodayView({
             <h2>Quick log</h2>
           </div>
         </div>
-        <QuickLogButtons settings={state.settings} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} />
+        <QuickLogButtons settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />
         {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in All sports or Settings.</p>}
       </section>}
 

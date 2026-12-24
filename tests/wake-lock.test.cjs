@@ -36,8 +36,8 @@ test('wake lock re-acquires after release and failed retries on visibilitychange
   const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.includes(text));
   try {
     root.render(React.createElement(App));
-    await until(() => button('Get started'), 'welcome opens');
-    button('Get started').click();
+    await until(() => button('Skip for now'), 'welcome opens');
+    button('Skip for now').click();
     await until(() => button('Blank workout'), 'today offers a blank workout');
     button('Blank workout').click();
     await until(() => document.querySelector('.workout-header'), 'workout editor opens');

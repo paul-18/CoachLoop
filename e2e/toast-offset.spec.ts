@@ -6,7 +6,7 @@ test("bottom toasts stay below the Undo-import bar and clear mobile navigation",
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await expect(page.getByText("Bring a workout in")).toBeVisible();
   await page.getByLabel("FITLOG workout text").fill(

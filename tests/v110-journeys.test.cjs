@@ -13,7 +13,7 @@ async function openApp() {
   const root = createRoot(document.getElementById('root'));
   root.render(React.createElement(App));
   await until(() => document.querySelector('[role="tab"]'), 'app opens');
-  if (button('Get started')) { button('Get started').click(); await until(() => !button('Get started'), 'blank choice leaves the log empty'); }
+  if (button('Skip for now')) { button('Skip for now').click(); await until(() => !button('Skip for now'), 'blank choice leaves the log empty'); }
   return { dom, root, storage };
 }
 

@@ -9,12 +9,12 @@ import { parseFitlog } from "../app/interchange/fitlog";
 
 test("a new log offers a starter plan or a blank log, and the example workout is unchanged", () => {
   const state = defaultState();
-  const today = renderToStaticMarkup(createElement(FirstSteps, { state, view: "today", onStarter: () => {}, onBlank: () => {} }));
-  assert.match(today, /Welcome to Coach Loop/);
-  assert.match(today, /Get started/);
-  assert.match(today, /Explore sample log/);
-  assert.match(today, /Restore backup/);
-  assert.match(today, /everything stays on this device, with no account/);
+  const today = renderToStaticMarkup(createElement(FirstSteps, { state, view: "today", onBlank: () => {} }));
+  assert.match(today, /What are you doing today\?/);
+  assert.match(today, /Skip for now/);
+  assert.match(today, /See an example log/);
+  assert.match(today, /Restore a backup/);
+  assert.match(today, /No account. Everything stays on this device/);
   assert.doesNotMatch(today, /Preview one workout/);
   assert.doesNotMatch(today, /Use example goals/);
   assert.doesNotMatch(today, /Start with an example/);
@@ -32,13 +32,13 @@ test("a new log offers a starter plan or a blank log, and the example workout is
   assert.equal(added.workouts[0]?.starterSeed, true);
   assert.equal(added.workouts[0]?.status, "planned");
   assert.deepEqual(started.settings.quickLogActivities, ["run", "bike", "circuit", "yoga"]);
-  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: started, view: "today", onStarter: () => {}, onBlank: () => {} })), "");
+  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: started, view: "today", onBlank: () => {} })), "");
   const blank = blankStartState(state);
   assert.deepEqual(blank.goals, []);
   assert.equal(blank.coachProfile, "");
   assert.deepEqual(blank.settings.quickLogActivities, ["run", "bike", "circuit", "yoga"]);
-  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: blank, view: "today", onStarter: () => {}, onBlank: () => {} })), "");
-  const history = renderToStaticMarkup(createElement(FirstSteps, { state, view: "history", onStarter: () => {}, onBlank: () => {} }));
+  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state: blank, view: "today", onBlank: () => {} })), "");
+  const history = renderToStaticMarkup(createElement(FirstSteps, { state, view: "history", onBlank: () => {} }));
   assert.match(history, /Choose how to start on Today/);
   const sample = parseFitlog(sampleWorkout(), "lb", {});
   assert.equal(sample.cardio[0]?.name, "Easy bike");
@@ -56,8 +56,8 @@ test("a new log offers a starter plan or a blank log, and the example workout is
   assert.equal(sample.importWarnings?.length ?? 0, 0);
   assert.equal(state.workouts.length, 0);
   state.workouts.push({ ...sample, status: "completed" });
-  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state, view: "today", onSetup: () => {}, onCoach: () => {}, onSample: () => {} })), "");
+  assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state, view: "today", })), "");
   for (const view of ["history", "coach", "progress", "settings"] as const) {
-    assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state, view, onSetup: () => {}, onCoach: () => {}, onSample: () => {} })), "", `${view} hides the starter guide after a completed workout`);
+    assert.equal(renderToStaticMarkup(createElement(FirstSteps, { state, view, })), "", `${view} hides the starter guide after a completed workout`);
   }
 });

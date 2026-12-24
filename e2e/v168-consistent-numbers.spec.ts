@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("v168: an imported per-side set completes in one tap and counts both sides in volume", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   const dialog = page.getByRole("dialog", { name: "Bring a workout in" });
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]

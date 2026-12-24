@@ -24,7 +24,7 @@ const putState = (page: Page, edit: string) => page.evaluate(async (source) => {
 test("v167: number boxes, Coach typing and custom exercises", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
 
   // Coach note keeps its spaces.
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
@@ -70,7 +70,7 @@ test("v167: number boxes, Coach typing and custom exercises", async ({ page }) =
 test("v167: a log that cannot be opened can be restored from the locked screen", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
@@ -96,7 +96,7 @@ test("v167: a log that cannot be opened can be restored from the locked screen",
 test("v167: the save warning leaves Back reachable and offers a backup", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
   await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); }; });
@@ -116,7 +116,7 @@ test("v167: the save warning leaves Back reachable and offers a backup", async (
 test("v167: a Finish that could not be saved completes on Retry and returns to the tabs", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
   await page.getByLabel(/actual reps/).first().fill("5");

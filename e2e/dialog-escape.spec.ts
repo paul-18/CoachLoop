@@ -9,7 +9,7 @@ test("Escape closes Bring a workout in with the FITLOG textarea focused", async 
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await expect(page.getByText("Bring a workout in")).toBeVisible();
 

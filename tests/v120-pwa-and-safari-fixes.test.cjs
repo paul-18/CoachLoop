@@ -32,6 +32,8 @@ test('A.1: Check updates surfaces up-to-date, update-ready, and failure outcomes
   const App = require('../app/workout-app.tsx').default;
   const root = createRoot(document.getElementById('root'));
   try {
+    const started = require('../app/domain/training-types.ts').defaultState(); started.settings.welcomeChoice = 'blank';
+    await require('../app/persistence/training-storage.ts').saveTrainingState(started);
     root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'app opens');
     tab('Settings'); await until(() => document.getElementById('settings-about'), 'Settings list'); document.getElementById('settings-about').click();

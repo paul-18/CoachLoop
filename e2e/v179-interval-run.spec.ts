@@ -4,7 +4,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 async function startTrack(page: Page) {
   await page.clock.install({ time: new Date() });
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("tab", { name: "Coach" }).first().click();
   await page.getByRole("button", { name: /Paste/ }).first().click();
   const dialog = page.getByRole("dialog");
@@ -95,7 +95,7 @@ test("v179: the run screen fills every screen size and its buttons are big enoug
 
 test("v179: four rows build an interval run", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Start my first workout" }).click();
   await page.getByRole("button", { name: "Add activity", exact: true }).click();
   await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: /Outdoor Run|^Run/i }).first().click();

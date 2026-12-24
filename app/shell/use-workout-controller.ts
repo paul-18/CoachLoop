@@ -6,6 +6,8 @@ import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWor
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
+import { makeFirstWorkout, type FirstWorkout } from "../domain/first-workouts";
+import { blankStartState, welcomePending } from "../views/starter-plan";
 import { formatDate, type MainView } from "../views/shared";
 import { emptyFinishMessage, hasSessionWork, isWorkoutFullySkipped } from "../domain/completion";
 import { workoutPersonalRecords } from "../domain/personal-records";
@@ -97,7 +99,7 @@ export function useWorkoutController(
   const startWorkout = async (workout: WorkoutSession, options?: { preserveDate?: boolean; quickLogActivityId?: string | null }) => {
     const before = liveStateRef.current;
     setEditingWorkoutId(null);
-    await commitState(current => startWorkoutState(current, workout, undefined, undefined, undefined, options));
+    await commitState(current => startWorkoutState(welcomePending(current) ? blankStartState(current) : current, workout, undefined, undefined, undefined, options));
     setQuickLogActivityId(options?.quickLogActivityId ?? null);
     navigateTab("today");
     setWorkoutOpen(true);
@@ -332,6 +334,14 @@ export function useWorkoutController(
       draft.name = `${formatDate(date)} session`;
     }
     void startWorkout(draft, { ...(useDate ? { preserveDate: true } : {}), quickLogActivityId: null })
+      .catch(saveFailure)
+      .finally(() => { startingRef.current = false; });
+  };
+  const startFirstWorkout = (plan: FirstWorkout) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    const { defaultUnit, defaultRestSec } = liveStateRef.current.settings;
+    void startWorkout(makeFirstWorkout(plan, defaultUnit, defaultRestSec))
       .catch(saveFailure)
       .finally(() => { startingRef.current = false; });
   };
@@ -657,5 +667,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, startFirstWorkout, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

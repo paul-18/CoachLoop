@@ -5,7 +5,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await page.goto("/");
 
   // Start blank log
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
 
   // 1. Check body width <= 402 across tabs
   for (const tabName of ["Today", "History", "Coach", "Progress", "Settings"]) {
@@ -56,7 +56,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   expect(cardBox).not.toBeNull();
   expect(cardBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
   expect(cardBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(36);
-  const durationBox = await page.getByLabel("Duration (min)").boundingBox();
+  const durationBox = await page.getByLabel("Time (min)").boundingBox();
   const distanceBox = await page.getByLabel("Distance (km)").boundingBox();
   expect(durationBox).not.toBeNull();
   expect(distanceBox).not.toBeNull();

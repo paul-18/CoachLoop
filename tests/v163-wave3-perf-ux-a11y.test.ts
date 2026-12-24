@@ -88,15 +88,15 @@ test("Wave 3: ProgressView renders accessible tablist/tabpanel and handles Arrow
   assert.match(progressSrc, /event\.key === "ArrowLeft"/);
 });
 
-test("Wave 3: Heading hierarchy uses paragraph in FirstSteps and h3 in EmptyPanel", () => {
+test("Wave 3: Heading hierarchy has one heading in FirstSteps and h3 in EmptyPanel", () => {
   const firstStepsHtml = renderToStaticMarkup(
     createElement(FirstSteps, {
       state: defaultState(),
       view: "today",
     }),
   );
-  assert.match(firstStepsHtml, /<p[^>]*>Welcome to Coach Loop\.<\/p>/);
-  assert.doesNotMatch(firstStepsHtml, /<h[12][^>]*>/);
+  assert.match(firstStepsHtml, /<h1[^>]*>What are you doing today\?<\/h1>/);
+  assert.equal(firstStepsHtml.match(/<h1/g)?.length, 1);
 
   const emptyHtml = renderToStaticMarkup(
     createElement(EmptyPanel, {

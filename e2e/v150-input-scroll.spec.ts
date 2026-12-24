@@ -5,7 +5,7 @@ test("Step 18: focusing and typing weight and reps on a tall workout does not ju
   await page.goto("/");
 
   // Start blank workout and add 5 more exercises (6 total) so page is tall and scrollable
-  await page.getByRole("button", { name: "Get started", exact: true }).click();
+  await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Blank workout" }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 

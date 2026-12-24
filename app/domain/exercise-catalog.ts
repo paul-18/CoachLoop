@@ -107,6 +107,12 @@ const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
 export const activityTypeSvg = (type: CardioEntry["activityType"]): string =>
   FALLBACK_CORE_ACTIVITIES.find((item) => item.activityType === type)?.svg ?? "";
 
+/** One activity chosen by its picture. It keeps the short name used on Today, so both ways add up in Progress. */
+export const activityCatalogItem = (type: CardioEntry["activityType"]): CatalogExercise => ({
+  id: `activity-${type}`, slug: "", name: makeCardio(type).name, category: "Activity", svg: activityTypeSvg(type),
+  trackingType: type === "force" ? "weight_distance_time" : "time", aliases: [], activityType: type,
+});
+
 let cachedCatalogPromise: Promise<CatalogExercise[]> | null = null;
 let cachedCatalogList: CatalogExercise[] | null = null;
 
