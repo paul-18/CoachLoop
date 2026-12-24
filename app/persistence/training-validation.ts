@@ -65,7 +65,7 @@ const activitySchema = z.object({
   externalSourceId: shortText.optional(),
   activityType: z.enum(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"]),
   loggingStyle: z.enum(["single", "routine", "efforts"]).optional(),
-  efforts: z.array(effortSchema).max(500).optional(), segments: z.array(activitySegmentSchema).max(500).optional(), deletedEffortIds: stringArray.optional(), deletedSegmentIds: stringArray.optional(), deletedMobilityMoveIds: stringArray.optional(), roundsDone: roundsNumber, effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
+  efforts: z.array(effortSchema).max(500).optional(), segments: z.array(activitySegmentSchema).max(500).optional(), deletedEffortIds: stringArray.optional(), deletedSegmentIds: stringArray.optional(), deletedMobilityMoveIds: stringArray.optional(), roundsDone: roundsNumber, roundMinutes: z.number().finite().min(0).max(600).optional(), extraReps: z.number().int().min(0).max(100000).optional(), effortRestSec: restSecNumber.optional(), effortLoadUnit: unit.optional(),
   plannedDurationMin: durationMinNumber, actualDurationMin: durationMinNumber,
   plannedDistanceKm: distanceKmNumber, actualDistanceKm: distanceKmNumber,
   ruckLoad: loadNumber, ruckLoadUnit: unit, averageHr: hrNumber,

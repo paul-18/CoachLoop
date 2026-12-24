@@ -240,6 +240,8 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
         pace: "",
         effort: "",
         roundsDone: undefined,
+        roundMinutes: undefined,
+        extraReps: undefined,
         completed: false,
         completedAsPlanned: false,
         skipped: false,

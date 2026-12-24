@@ -1,0 +1,131 @@
+import { hasCompletedActivityWork } from "./completion";
+import { localDate, makeBlankWorkout, makeCardio, type CardioEntry, type Unit, type WorkoutSession } from "./training-types";
+
+export type WodFormat = "for_time" | "amrap" | "emom" | "rounds";
+/** A CrossFit workout. It is saved as one line of plain text, so summaries, copies and older versions all read it. */
+export type Wod = { format: WodFormat; /** AMRAP and EMOM length, or the time cap. */ minutes: number | null; rounds: number | null; /** "21-15-9" */ scheme: string; moves: string[] };
+
+export const WOD_FORMATS: ReadonlyArray<{ id: WodFormat; label: string; note: string }> = [
+  { id: "for_time", label: "For time", note: "Finish the work as fast as you can." },
+  { id: "amrap", label: "AMRAP", note: "As many rounds as you can before time runs out." },
+  { id: "emom", label: "EMOM", note: "Start the work again at the top of every minute." },
+  { id: "rounds", label: "Rounds", note: "A set number of rounds, no race." },
+];
+export const DEFAULT_WOD: Wod = { format: "amrap", minutes: 20, rounds: null, scheme: "", moves: [] };
+const LIMITS = { minutes: 180, rounds: 100, moves: 30 };
+
+export const isCrossfit = (activity: Pick<CardioEntry, "activityType" | "name" | "segments" | "efforts">) =>
+  activity.activityType === "circuit" && /\bcross ?fit\b|\bwod\b/i.test(activity.name) && !activity.segments?.length && !activity.efforts?.length;
+
+/** Switching format keeps the moves and starts from a usual length. */
+export function withFormat(wod: Wod, format: WodFormat): Wod {
+  if (format === "amrap") return { ...wod, format, minutes: wod.minutes ?? 20, rounds: null, scheme: "" };
+  if (format === "emom") return { ...wod, format, minutes: wod.minutes ?? 10, rounds: null, scheme: "" };
+  if (format === "rounds") return { ...wod, format, minutes: null, rounds: wod.rounds ?? 5, scheme: "" };
+  return { ...wod, format, minutes: null, rounds: wod.rounds, scheme: wod.scheme };
+}
+
+const cleanMove = (text: string) => text.replace(/[|\r\n]+/g, " ").replace(/^\s*(?:[-–—•*·▪]+|\d{1,2}[.)])\s+/, "").replace(/\s+/g, " ").replace(/[.;,]+$/, "").trim().slice(0, 120);
+
+export function wodHeading(wod: Wod): string {
+  if (wod.format === "amrap") return `${wod.minutes ?? "?"} min AMRAP`;
+  if (wod.format === "emom") return `${wod.minutes ?? "?"} min EMOM`;
+  if (wod.format === "rounds") return `${wod.rounds ?? 1} rounds`;
+  return `${wod.scheme ? `${wod.scheme} for time` : (wod.rounds ?? 0) > 1 ? `${wod.rounds} rounds for time` : "For time"}${wod.minutes ? `, ${wod.minutes} min cap` : ""}`;
+}
+/** Commas part the moves, so a comma inside one becomes "and". */
+export const wodText = (wod: Wod) => {
+  const moves = wod.moves.map(cleanMove).filter(Boolean).map((move) => move.replace(/,\s*(?![^()]*\))/g, " and "));
+  return `${wodHeading(wod)}${moves.length ? `: ${moves.join(", ")}` : ""}`;
+};
+
+const WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const inRange = (value: string | undefined, most: number) => { const n = Number(value); return value && Number.isFinite(n) && n > 0 && n <= most ? n : null; };
+const MIN = String.raw`(\d{1,3}(?:\.\d)?)\s*(?:-\s*)?(?:min(?:ute)?s?\b|['′’])`;
+
+/** Reads one heading such as "AMRAP 20", "20 min AMRAP", "3 rounds for time" or "21-15-9 reps for time". */
+function readHeading(line: string): Omit<Wod, "moves"> | null {
+  const text = line.replace(/\b(two|three|four|five|six|seven|eight|nine|ten)\b(?=\s+rounds?\b)/gi, (word) => String(WORDS[word.toLowerCase()]));
+  const scheme = /\b\d{1,3}(?:\s*-\s*\d{1,3}){2,}\b/.exec(text)?.[0].replace(/\s+/g, "") ?? "";
+  const minutes = inRange(new RegExp(MIN, "i").exec(text)?.[1], LIMITS.minutes);
+  if (/\bamrap\b|\bas many (?:rounds|reps)/i.test(text)) {
+    const length = minutes ?? inRange(/\bamrap\s*[-:]?\s*(\d{1,3})\b(?!\s*(?:rounds|reps))/i.exec(text)?.[1] ?? /\b(\d{1,3})\s*amrap\b/i.exec(text)?.[1], LIMITS.minutes);
+    return { format: "amrap", minutes: length, rounds: null, scheme: "" };
+  }
+  if (/\bemom\b|\bevery minute\b/i.test(text)) {
+    const length = minutes ?? inRange(/\bemom\s*[-:]?\s*(\d{1,3})\b/i.exec(text)?.[1] ?? /\b(\d{1,3})\s*emom\b/i.exec(text)?.[1], LIMITS.minutes);
+    return { format: "emom", minutes: length, rounds: null, scheme: "" };
+  }
+  const rounds = inRange(/\b(\d{1,3})\s*(?:rounds?\b|rft\b|x\s*rounds?\b)/i.exec(text)?.[1], LIMITS.rounds);
+  if (/\bfor time\b|\brft\b/i.test(text)) return { format: "for_time", minutes, rounds, scheme };
+  if (rounds && rounds > 1 && /^\W*\d{1,3}\s*rounds?\b(?:\s*(?:of|:|$))/i.test(text)) return { format: "rounds", minutes: null, rounds, scheme: "" };
+  return null;
+}
+
+/** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
+export function parseWod(source: string): (Wod & { name: string }) | null {
+  if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
+  const lines = source.replace(/\r/g, "\n").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
+  const at = lines.findIndex((line) => readHeading(line) !== null);
+  if (at < 0 || at > 3) return null;
+  // "Helen: 3 rounds for time: …" starts with the name.
+  const named = at === 0 ? /^([^:\d]{2,40}):\s*(.+)$/.exec(lines[0]!) : null;
+  const ownName = named && !readHeading(named[1]!) && readHeading(named[2]!) ? named[1]!.trim() : "";
+  const line = (ownName ? named![2]! : lines[at]!).replace(/\b(amrap|emom|for time|rft)\s+[-–—]\s+/i, "$1: ");
+  // The heading ends at a colon or "of"; what follows on the same line is already a move.
+  const split = /^(.*?(?:amrap|emom|every minute|for time|rft|rounds?|cap|min(?:ute)?s?|\d)\b[^:]*?)(?::\s*|\s+of\s*:?\s+)(.*)$/i.exec(line);
+  const heading = readHeading(split?.[1] ?? line) ?? readHeading(line)!;
+  const rest = [split?.[2] ?? "", ...lines.slice(at + 1)];
+  let cap = heading.minutes;
+  let scheme = heading.scheme;
+  const moves: string[] = [];
+  for (const part of rest) {
+    const capLine = /\b(?:time\s*)?cap\b/i.test(part) ? inRange(/(\d{1,3})/.exec(part)?.[1], LIMITS.minutes) : null;
+    if (capLine) { if (heading.format === "for_time") cap = capLine; continue; }
+    if (/^\d{1,3}(?:\s*-\s*\d{1,3}){2,}(?:\s*reps?)?$/i.test(part.trim())) { if (heading.format === "for_time") scheme = part.replace(/[^\d-]/g, ""); continue; }
+    if (/^(?:rx|scaled?|score|notes?|goal|post)\b/i.test(part)) break;
+    moves.push(...part.split(/,\s*(?![^()]*\))|;|\s\+\s/).map(cleanMove).filter((move) => /\p{L}{2}/u.test(move)));
+  }
+  if (!moves.length || (heading.format === "rounds" && !moves.some((move) => /\d/.test(move)))) return null;
+  const name = ownName || (at > 0 ? lines[0]!.replace(/^(?:wod|workout(?: of the day)?|crossfit)\s*[-:]\s*/i, "").replace(/:$/, "").trim().slice(0, 80) : "");
+  const wod: Wod = { ...heading, scheme, minutes: cap, moves: moves.slice(0, LIMITS.moves) };
+  return { ...(wod.format === "emom" || wod.format === "amrap" ? { ...wod, minutes: wod.minutes ?? (wod.format === "amrap" ? 20 : 10) } : wod), name };
+}
+
+/** The saved line of an activity, or a fresh start. */
+export const wodOf = (activity: Pick<CardioEntry, "intervals">): Wod => {
+  const parsed = parseWod(activity.intervals);
+  if (parsed) { const { name: _name, ...wod } = parsed; return wod; }
+  const heading = activity.intervals.trim() ? readHeading(activity.intervals) : null;
+  return heading ? { ...heading, moves: [] } : DEFAULT_WOD;
+};
+
+export const makeCrossfit = (wod: Wod): CardioEntry => ({ ...makeCardio("circuit", "CrossFit"), intervals: wodText(wod), plannedDurationMin: wod.format === "amrap" || wod.format === "emom" ? wod.minutes : null });
+
+/** A whole planned workout from pasted text. */
+export function workoutFromWod(source: string, unit: Unit, restSec: number): WorkoutSession | null {
+  const wod = parseWod(source);
+  if (!wod) return null;
+  const activity = { ...makeCrossfit(wod), effortLoadUnit: unit, ruckLoadUnit: unit };
+  return { ...makeBlankWorkout(unit, restSec), name: wod.name || "CrossFit", date: localDate(), status: "planned", startedAt: null, exercises: [], cardio: [activity], blockOrder: [{ type: "activity", id: activity.id }] };
+}
+
+/** What the clock says after so many seconds. */
+export function wodClock(wod: Wod, seconds: number): { shown: number; label: string; minute: number | null; over: boolean } {
+  const limit = (wod.minutes ?? 0) * 60;
+  if (wod.format === "amrap") return { shown: Math.max(0, limit - seconds), label: "left", minute: null, over: seconds >= limit };
+  if (wod.format === "emom") {
+    const minute = Math.min(wod.minutes ?? 1, Math.floor(seconds / 60) + 1);
+    return { shown: Math.max(0, Math.min(60, minute * 60 - seconds)), label: `left in minute ${minute} of ${wod.minutes}`, minute, over: seconds >= limit };
+  }
+  return { shown: seconds, label: limit ? `of ${wod.minutes} min` : "so far", minute: null, over: limit > 0 && seconds >= limit };
+}
+
+/** The last time this same workout was done, to beat or match. */
+export function lastSameWod(activity: Pick<CardioEntry, "id" | "intervals">, workouts: readonly WorkoutSession[]): { activity: CardioEntry; date: string } | null {
+  const key = activity.intervals.trim().toLowerCase();
+  if (!key || !key.includes(":")) return null;
+  return workouts.filter((workout) => workout.status === "completed" && !workout.isTemplate)
+    .flatMap((workout) => workout.cardio.filter((item) => item.id !== activity.id && item.intervals.trim().toLowerCase() === key && hasCompletedActivityWork(item)).map((item) => ({ activity: item, date: workout.date })))
+    .sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+}

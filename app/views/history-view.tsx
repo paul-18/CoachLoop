@@ -37,7 +37,8 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { isCrossfit, wodHeading, wodOf } from "../domain/crossfit";
 import { effortLines } from "../domain/activity-logging";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
@@ -153,7 +154,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
         const itemComplete = Boolean(item.completed && !item.skipped && !activityStillOpen(item));
         return (
           <section key={item.id} className={`history-exercise ${itemComplete ? "" : "history-activity-incomplete"}`}>
-            <div className="history-detail-heading"><div><h3>{item.name}</h3><p className="capitalize">{item.activityType.replace("_", " ")}</p></div><Badge variant="outline" className={item.skipped ? "border-amber-300/15 text-amber-200/65" : itemComplete ? "border-sky-300/15 text-sky-200/55" : "border-amber-300/15 text-amber-200/65"}>{badgeLabel}</Badge></div>
+            <div className="history-detail-heading"><div><h3>{item.name}</h3><p className={isCrossfit(item) ? undefined : "capitalize"}>{isCrossfit(item) ? wodHeading(wodOf(item)) : item.activityType.replace("_", " ")}</p></div><Badge variant="outline" className={item.skipped ? "border-amber-300/15 text-amber-200/65" : itemComplete ? "border-sky-300/15 text-sky-200/55" : "border-amber-300/15 text-amber-200/65"}>{badgeLabel}</Badge></div>
             {item.coachNotes && <details className="history-extra"><summary>Coach cue<ChevronDown aria-hidden="true" /></summary><p>{item.coachNotes}</p></details>}
             {item.segments?.length ? <div className="history-segments">{segSummary && segSummary !== badgeLabel && <p className="text-sm text-white/65">{segSummary}</p>}<div className="mt-2 space-y-1">{compactSegments(item).map(row => <p key={row.key} className="text-xs text-white/55">{row.label}</p>)}</div></div> : null}
             {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration", minutesText) : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration", minutesText) : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
@@ -165,7 +166,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             </div>}
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
-              {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{item.roundsDone} {item.roundsDone === 1 ? "round" : "rounds"} done</strong></div>}
+              {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{roundsText(item)}</strong></div>}
               {!(["mobility", "soccer", "grappling", "yoga", "water_polo", "circuit", "force"].includes(item.activityType)) && (distance !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Distance</small><strong>{distanceLabel}</strong></div>}
               {!item.skipped && item.activityType === "ruck" && <div><small>Ruck load</small><strong>{item.ruckLoad !== null ? `${item.ruckLoad} ${item.ruckLoadUnit}` : "Not recorded"}</strong></div>}
             </div>

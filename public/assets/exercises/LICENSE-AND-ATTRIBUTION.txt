@@ -19,6 +19,10 @@ Coach Loop 115-Exercise SVG Pack (v2) — License & Attribution
    Files: hike.svg, grappling.svg, circuit.svg, other-activity.svg, back-extension-90.svg.
    Supplied by the project owner for use in Coach Loop.
 
+4. Coach Loop activity pictures added in v196 (29 SVGs)
+   Files: every file whose name starts with own-.
+   Drawn for Coach Loop. Free to use and modify in Coach Loop.
+
 Changes made in v176
    All 120 files were rewritten to a smaller size (comments and extra whitespace removed, numbers
    shortened) with no visible change. The 5 files in section 3 also have thicker outlines.

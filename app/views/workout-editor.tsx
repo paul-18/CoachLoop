@@ -729,6 +729,7 @@ export function WorkoutEditor({
               soundEnabled={soundEnabled}
               iconStyle={iconStyle}
               activity={block.activity}
+              history={state.workouts}
               {...(() => {
                 const match = findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases);
                 return {

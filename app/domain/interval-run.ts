@@ -1,5 +1,5 @@
 import { preserveUneditedDualMetric, repeatedSegments, segmentPhase } from "./activity-segments";
-import { uid, type ActivitySegment } from "./training-types";
+import { uid, type ActivitySegment, type CardioEntry } from "./training-types";
 
 /** The clock of one interval run. Everything is derived from timestamps, so it stays right while the phone is locked. */
 export type RunClock = {
@@ -184,6 +184,15 @@ export function lapHeadline(laps: readonly Lap[], done: number, total: number): 
 
 export type RunRecipe = { warmupSec: number; hardSec: number; hardMetres: number; hardBy: "distance" | "time"; easySec: number; rounds: number; cooldownSec: number };
 export const DEFAULT_RECIPE: RunRecipe = { warmupSec: 600, hardSec: 180, hardMetres: 400, hardBy: "distance", easySec: 90, rounds: 5, cooldownSec: 600 };
+
+/** A sensible start for each sport: time on a bike, 500s on a rower, pool lengths for a swim. */
+const RECIPES: Partial<Record<CardioEntry["activityType"], RunRecipe>> = {
+  bike: { warmupSec: 600, hardSec: 180, hardMetres: 1000, hardBy: "time", easySec: 120, rounds: 5, cooldownSec: 300 },
+  row: { warmupSec: 300, hardSec: 120, hardMetres: 500, hardBy: "distance", easySec: 90, rounds: 5, cooldownSec: 300 },
+  swim: { warmupSec: 300, hardSec: 60, hardMetres: 100, hardBy: "distance", easySec: 30, rounds: 8, cooldownSec: 300 },
+};
+export const INTERVAL_TYPES = new Set<CardioEntry["activityType"]>(["run", "bike", "row", "swim"]);
+export const recipeFor = (type: CardioEntry["activityType"]): RunRecipe => RECIPES[type] ?? DEFAULT_RECIPE;
 
 export function buildRecipe(recipe: RunRecipe, kind: ActivitySegment["kind"] = "run"): ActivitySegment[] {
   const part = (segmentKind: ActivitySegment["kind"], label: string, plannedDurationSec: number | null, plannedDistanceM: number | null = null): ActivitySegment =>

@@ -32,6 +32,8 @@ import {
 } from "../domain/training-types";
 import { ExerciseThumb } from "./exercise-thumb";
 import { AddActivityGrid, MoreActivitiesButton } from "./add-activity";
+import { CROSSFIT_ITEM } from "../domain/exercise-catalog";
+import { ownActivities } from "./own-activity";
 
 
 export function ExerciseThumbPreviewDialog({
@@ -261,7 +263,7 @@ function ExerciseActivityPickerContent({
         <DialogDescription className="text-white/65">Tap one to add it.</DialogDescription>
       </DialogHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <AddActivityGrid workouts={state.workouts} iconStyle={iconStyle} onChoose={(type) => { onAddItems([activityCatalogItem(type)]); onOpenChange(false); }} />
+        <AddActivityGrid own={ownActivities(state.customExercises)} onChooseOwn={(entry) => { onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} workouts={state.workouts} iconStyle={iconStyle} onChoose={(type, crossfit) => { onAddItems([crossfit ? CROSSFIT_ITEM : activityCatalogItem(type)]); onOpenChange(false); }} />
       </div>
       <MoreActivitiesButton onClick={() => setTiles(false)} />
     </DialogContent>

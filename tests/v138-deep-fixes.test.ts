@@ -120,8 +120,10 @@ test("v138 High #4, #10, Med #19e & #20: dual-metric preservation, editable patt
   const circuit = makeCardio("circuit", "Conditioning");
   circuit.roundsDone = 3;
   const grappling = sanitizeActivityForTypeChange(circuit, "grappling");
-  assert.equal(grappling.roundsDone, undefined);
-  assert.equal(grappling.completed, true);
+  assert.equal(grappling.roundsDone, 3, "grappling is done in rounds too");
+  const yoga = sanitizeActivityForTypeChange(circuit, "yoga");
+  assert.equal(yoga.roundsDone, undefined);
+  assert.equal(yoga.completed, true);
 
   const workout = makeWorkout("lb", 90, "Sled");
   const sled = makeCardio("force", "Sled Push");

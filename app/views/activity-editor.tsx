@@ -4,6 +4,9 @@
 import { EffortTable } from "./effort-table";
 import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus, Trash2, X } from "lucide-react";
 import { ExerciseThumb } from "./exercise-thumb";
+import { CrossfitCard } from "./crossfit-card";
+import { EffortChips } from "./effort-chips";
+import { isCrossfit } from "../domain/crossfit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,12 +16,12 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, effortLines, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
+import { ROUND_TYPES, activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, effortLines, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { roundConvertedWeight, performedDuration, performedDistance, formatMeasure, minutesText, displayedDistance } from "../domain/training-metrics";
-import { uid, type CardioEntry, type Unit } from "../domain/training-types";
+import { uid, type CardioEntry, type Unit, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 import { MobilityMoves, DecimalInput, countLabel, formatDuration } from "./shared";
-import { activityStillOpen } from "../domain/completion";
+import { activityStillOpen, roundsText } from "../domain/completion";
 import { unusualActivityWarning } from "../domain/activity-plausibility";
 import { RunPlan } from "./run-plan";
 import { IntervalRun, IntervalSetup, PlanBar, runWasStarted } from "./interval-run";
@@ -1296,6 +1299,7 @@ export function CardioEditor({
   onOpenChange,
   onCollapseOthers,
   soundEnabled = true,
+  history,
   activity,
   onChange,
   onCompleteEffort,
@@ -1313,6 +1317,8 @@ export function CardioEditor({
 }: {
   isNext: boolean;
   isQuickLog?: boolean;
+  /** Earlier workouts, for what the same CrossFit workout went like last time. */
+  history?: readonly WorkoutSession[];
   initiallyOpen?: boolean;
   openOverride?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -1338,6 +1344,7 @@ export function CardioEditor({
   const isOpen = openOverride !== undefined ? openOverride : open;
   const setCardOpen = (nextOpen: boolean) => { setOpen(nextOpen); onOpenChange?.(nextOpen); };
   const [intervalsOpen, setIntervalsOpen] = useState(false);
+  const [wodResult, setWodResult] = useState(() => activity.actualDurationMin !== null);
   // A run is followed interval by interval, so its totals come after the list. Decided once: moving them mid-edit would close the open details.
   const [totalsLast] = useState(() => Boolean(activity.segments?.length) && activity.activityType !== "circuit" && activity.activityType !== "swim");
   const [editingMoves, setEditingMoves] = useState(() => activity.mobilityMoves.some((move) => !move.name.trim()));
@@ -1411,7 +1418,8 @@ export function CardioEditor({
   };
   const postSessionNoSegments = ["yoga", "grappling", "soccer", "water_polo"].includes(activity.activityType) && !activity.segments?.length;
   const mobilitySessionCard = activity.activityType === "mobility" && style === "routine";
-  const canAddIntervals = ["run", "walk", "hike", "ruck", "bike", "row", "swim", "circuit", "other"].includes(activity.activityType) && style !== "efforts";
+  const crossfit = isCrossfit(activity);
+  const canAddIntervals = !crossfit && ["run", "walk", "hike", "ruck", "bike", "row", "swim", "circuit", "other"].includes(activity.activityType) && style !== "efforts";
   const hasParseablePlan = useMemo(() => Boolean(activity.intervals && parsePlanTextToSegments(activity.intervals)), [activity.intervals]);
   const isActivityComplete = !activity.skipped && (activity.segments?.length ? (Boolean(activity.completed) && !activityStillOpen(activity)) : Boolean(activity.completed));
   if (!isOpen && !isActivityComplete) {
@@ -1426,7 +1434,7 @@ export function CardioEditor({
     </div>;
   }
   if (isActivityComplete && !showCompleted) {
-    const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
+    const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && roundsText(activity) || null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
@@ -1568,7 +1576,11 @@ export function CardioEditor({
       </CardHeader>
       <CardContent className="activity-editor px-4 py-3 sm:px-5">
         {activity.coachNotes && <CoachCue text={activity.coachNotes} />}
-        {activity.intervals && !activity.segments?.length && (activity.activityType === "run" ? <RunPlan text={activity.intervals} /> : amrapParts(activity.intervals) && activity.activityType === "circuit" ? <div className="amrap-plan"><strong className="amrap-plan-head">{amrapParts(activity.intervals)!.head}</strong><ol>{amrapParts(activity.intervals)!.items.map((item, index) => <li key={index}><span>{index + 1}</span>{item}</li>)}</ol></div> : activity.intervals.length > 105 ? <details className="activity-instructions"><summary>{activity.intervals.slice(0, 100).trimEnd()}… · More</summary><p>{activity.intervals}</p></details> : <p className="activity-instructions">{activity.intervals}</p>)}
+        {crossfit && <>
+          <CrossfitCard activity={activity} history={history ?? []} soundEnabled={soundEnabled} showResult={wodResult} onShowResult={setWodResult} onPatch={(changes) => update(changes, !("intervals" in changes))} />
+          {wodResult && <EffortChips effort={activity.effort} onEffort={(effort) => update({ effort }, true)} />}
+        </>}
+        {!crossfit && activity.intervals && !activity.segments?.length && (activity.activityType === "run" ? <RunPlan text={activity.intervals} /> : amrapParts(activity.intervals) && activity.activityType === "circuit" ? <div className="amrap-plan"><strong className="amrap-plan-head">{amrapParts(activity.intervals)!.head}</strong><ol>{amrapParts(activity.intervals)!.items.map((item, index) => <li key={index}><span>{index + 1}</span>{item}</li>)}</ol></div> : activity.intervals.length > 105 ? <details className="activity-instructions"><summary>{activity.intervals.slice(0, 100).trimEnd()}… · More</summary><p>{activity.intervals}</p></details> : <p className="activity-instructions">{activity.intervals}</p>)}
         {activity.activityType === "other" && (
           <div className="stepper-quick-chips" role="group" aria-label="Custom activity logging style">
             {([
@@ -1630,7 +1642,7 @@ export function CardioEditor({
             })}
           </div>
         )}
-        {!totalsLast && totals}
+        {!totalsLast && !crossfit && totals}
         {unusualActivityWarning(activity) && <p role="status" className="activity-warning">{unusualActivityWarning(activity)}</p>}
         {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? (() => {
           const handleStepperChange = (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => {
@@ -1696,7 +1708,7 @@ export function CardioEditor({
           }}
           onRemove={removeEffort} />}
         {style === "routine" && activity.activityType !== "mobility" && <>
-          {activity.activityType === "circuit" && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">
+          {!crossfit && ROUND_TYPES.has(activity.activityType) && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">
             <div className="routine-rounds">
               <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Remove one round" disabled={(activity.roundsDone ?? 0) === 0} onClick={() => update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true)}><Minus /><span className="sr-only">Undo round</span></Button>
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
@@ -1704,7 +1716,7 @@ export function CardioEditor({
             </div>
             <span className="routine-rounds-helper block text-xs text-white/60">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
           </div>}
-          <label className="field-label block">{["water_polo", "soccer", "grappling", "yoga"].includes(activity.activityType) ? "What I did" : "What I did / rounds"}<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : activity.activityType === "yoga" ? "Flow, class, poses…" : "Rounds, stations, changes…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>
+          <label className="field-label block">{crossfit ? "Notes" : ["water_polo", "soccer", "grappling", "yoga"].includes(activity.activityType) ? "What I did" : "What I did / rounds"}<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : activity.activityType === "yoga" ? "Flow, class, poses…" : crossfit ? "Weights, how it felt" : "Rounds, stations, changes…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>
         </>}
         {postSessionNoSegments && style !== "routine" && <label className="field-label block">What I did<Textarea value={activity.notes} onChange={(event) => update({ notes: event.target.value }, true)} placeholder={activity.activityType === "water_polo" ? "Match, practice, drills, minutes played…" : activity.activityType === "soccer" ? "Match, practice, minutes played…" : activity.activityType === "grappling" ? "Drills, rolling, rounds…" : "Flow, class, poses…"} className="mt-1 min-h-14 border-white/8 bg-black/20" /></label>}
 

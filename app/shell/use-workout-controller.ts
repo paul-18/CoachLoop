@@ -5,7 +5,9 @@ import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
-import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type WorkoutSession } from "../domain/training-types";
+import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type CustomExerciseEntry, type WorkoutSession } from "../domain/training-types";
+import { buildWorkoutItemFromCatalog, customEntryToCatalog } from "../domain/exercise-catalog";
+import { DEFAULT_WOD, makeCrossfit } from "../domain/crossfit";
 import { makeFirstWorkout, type FirstWorkout } from "../domain/first-workouts";
 import { blankStartState, welcomePending } from "../views/starter-plan";
 import { formatDate, type MainView } from "../views/shared";
@@ -310,6 +312,8 @@ export function useWorkoutController(
           restored = current.workouts.some((workout) => workout.id === id && workout.status === "skipped" && workout.updatedAt === skippedAt);
           return restored ? { ...current, workouts: current.workouts.map((workout) => workout.id === id ? { ...original, updatedAt: new Date().toISOString() } : workout) } : current;
         }).then(() => {
+          // The paste window was opened for a replacement, which is no longer needed.
+          if (restored && importReplacement) setImportOpen(false);
           if (restored) toast.success(`“${original.name}” is planned again`);
           else toast.info("This workout changed since — Undo is no longer available");
         }).catch(saveFailure);
@@ -364,12 +368,13 @@ export function useWorkoutController(
       .catch(saveFailure)
       .finally(() => { startingRef.current = false; });
   };
-  const quickCardio = (type: CardioEntry["activityType"]) => {
+  const quickCardio = (type: CardioEntry["activityType"], crossfit = false, own?: CustomExerciseEntry) => {
     if (startingRef.current) return;
     startingRef.current = true;
     const current = liveStateRef.current;
-    const workout = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec, `${makeCardio(type).name} session`);
-    const activity = { ...makeCardio(type), ruckLoadUnit: current.settings.defaultUnit, effortLoadUnit: current.settings.defaultUnit };
+    const base = own ? buildWorkoutItemFromCatalog(customEntryToCatalog(own), current.settings.defaultUnit, current.settings.defaultRestSec) : null;
+    const activity = base?.kind === "activity" ? base.activity : { ...(crossfit ? makeCrossfit(DEFAULT_WOD) : makeCardio(type)), ruckLoadUnit: current.settings.defaultUnit, effortLoadUnit: current.settings.defaultUnit };
+    const workout = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec, `${activity.name} session`);
     workout.exercises = [];
     workout.cardio = [activity];
     workout.blockOrder = [{ type: "activity", id: activity.id }];

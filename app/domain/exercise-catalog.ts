@@ -1,3 +1,4 @@
+import { ownIconFor } from "./activity-icons";
 import {
   makeBlankExercise,
   makeCardio,
@@ -65,12 +66,17 @@ export interface CatalogExercise {
   tickOnly?: boolean;
 }
 
+/** CrossFit is a circuit with a format, a clock and its own screen. */
+export const CROSSFIT_ITEM: CatalogExercise = { id: "core-crossfit", slug: "own-crossfit", name: "CrossFit", category: "Activity", svg: "svgs/own-crossfit.svg", trackingType: "time", aliases: ["WOD", "Cross fit"], activityType: "circuit" };
+
 const CORE_EXTRA_ACTIVITIES: CatalogExercise[] = [
   { id: "core-hike", slug: "hike", name: "Hike", category: "Activity", svg: "svgs/hike.svg", trackingType: "distance_time", aliases: ["Hiking", "Trail hike"], activityType: "hike" },
   { id: "core-grappling", slug: "grappling", name: "Grappling", category: "Activity", svg: "svgs/grappling.svg", trackingType: "time", aliases: ["BJJ", "Jiu-Jitsu", "Wrestling"], activityType: "grappling" },
   { id: "core-circuit", slug: "circuit", name: "Circuit", category: "Activity", svg: "svgs/circuit.svg", trackingType: "time", aliases: ["Conditioning circuit", "AMRAP", "EMOM"], activityType: "circuit" },
   { id: "core-mobility", slug: "mobility", name: "Mobility", category: "Activity", svg: "svgs/stretching.svg", trackingType: "time", aliases: ["Stretching", "Mobility drills", "Recovery"], activityType: "mobility" },
   { id: "core-other", slug: "other-activity", name: "Other activity", category: "Activity", svg: "svgs/other-activity.svg", trackingType: "time", aliases: ["Custom activity", "Sport"], activityType: "other" },
+  // Last: a plain circuit keeps its own picture.
+  CROSSFIT_ITEM,
 ];
 
 /* Kept in code, not in exercises.json: phones that already cached that file would never see the change. */
@@ -163,12 +169,13 @@ export function normalizeExerciseLookup(value: string): string {
 }
 
 export function customEntryToCatalog(entry: CustomExerciseEntry): CatalogExercise {
+  const picture = entry.svgSlug || (entry.category === "Activity" ? ownIconFor(entry.name) : "");
   return {
     id: entry.id,
     slug: entry.svgSlug ?? entry.id,
     name: entry.name,
     category: entry.category,
-    svg: entry.svgSlug ? `svgs/${entry.svgSlug.replace(/^svgs\//, "").replace(/\.svg$/i, "")}.svg` : "",
+    svg: picture ? `svgs/${picture.replace(/^svgs\//, "").replace(/\.svg$/i, "")}.svg` : "",
     trackingType: entry.trackingType,
     aliases: [],
     isCustom: true,

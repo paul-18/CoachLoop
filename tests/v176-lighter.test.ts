@@ -56,7 +56,7 @@ test("v176: a borrowed picture keeps its own name and its own history", async ()
 test("v176: drawings stay light, and redrawn ones are fetched again", () => {
   const folder = "public/assets/exercises/";
   const drawings = readdirSync(folder).filter((file) => file.endsWith(".svg"));
-  assert.equal(drawings.length, 126);
+  assert.equal(drawings.length, 155);
   assert.ok(drawings.reduce((sum, file) => sum + statSync(folder + file).size, 0) < 1_900_000);
   assert.equal(exerciseSvgUrl("svgs/hike.svg"), "./assets/exercises/hike.svg?2");
   assert.equal(exerciseSvgUrl("svgs/running.svg"), "./assets/exercises/running.svg");

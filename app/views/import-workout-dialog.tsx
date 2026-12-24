@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { MovesList } from "./crossfit-card";
+import { isCrossfit, wodHeading, wodOf, workoutFromWod } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
@@ -139,6 +141,15 @@ export function ImportWorkoutDialog({
       }
       return;
     }
+    // "20 min AMRAP: 5 pull-ups, 10 push-ups" straight from a gym's board or a chat.
+    const board = blockCount === 0 && !/\[FITLOG/i.test(deferredText) ? workoutFromWod(deferredText, state.settings.defaultUnit, state.settings.defaultRestSec) : null;
+    if (board) {
+      setPreview(board);
+      setBatchPreview(null);
+      setBatchSkipped([]);
+      setError("");
+      return;
+    }
     try {
       setPreview(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases));
       setBatchPreview(null);
@@ -150,7 +161,7 @@ export function ImportWorkoutDialog({
       setBatchSkipped([]);
       setError(cause instanceof Error ? cause.message : "This workout could not be read.");
     }
-  }, [open, deferredText, destination, state.settings.defaultUnit, state.exerciseAliases]);
+  }, [open, deferredText, destination, state.settings.defaultUnit, state.settings.defaultRestSec, state.exerciseAliases]);
 
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
@@ -300,7 +311,7 @@ export function ImportWorkoutDialog({
               value={text}
               onChange={(event) => onTextChange(event.target.value)}
               aria-label="FITLOG workout text"
-              placeholder="Paste the whole reply here. It has [FITLOG:3] in it."
+              placeholder={"Paste the whole reply here. It has [FITLOG:3] in it.\n\nA CrossFit workout works too:\n20 min AMRAP: 5 pull-ups, 10 push-ups"}
               className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-base leading-6 text-white placeholder:text-white/25`}
             />
           </div>
@@ -323,7 +334,7 @@ export function ImportWorkoutDialog({
                     <p className="mt-1 text-sm text-white/60">{formatDate(preview.date)}</p>
                   </div>
                   <Badge className={preview.importWarnings?.length ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-[var(--lime)]/20 bg-[var(--lime)]/10 text-[var(--lime)]"}>
-                    {preview.importWarnings?.length ? "Warnings" : "Valid FITLOG"}
+                    {preview.importWarnings?.length ? "Warnings" : preview.importFingerprint ? "Valid FITLOG" : "CrossFit"}
                   </Badge>
                 </div>
                 {preview.coachNotes && <p className="coach-cue mt-3"><strong>Session coach cue</strong>{preview.coachNotes}</p>}
@@ -378,7 +389,7 @@ export function ImportWorkoutDialog({
                   </p>
                   {block.activity.segments?.length ? <ul className="import-preview-lines mt-3 grid gap-1.5 text-xs text-white/80">{previewSegmentRows(block.activity.segments).map((row, index) => <li key={index} className={row.heading ? "preview-repeat-head" : `rounded-lg border border-white/7 bg-black/25 px-2.5 py-1.5${row.nested ? " preview-nested" : ""}`}>{row.text}</li>)}</ul> : null}
                   {block.activity.notes && ["yoga", "grappling", "soccer", "water_polo"].includes(block.activity.activityType) ? <p className="mt-1 text-sm text-white/60">Notes: {block.activity.notes.length > 100 ? `${block.activity.notes.slice(0, 100).trimEnd()}…` : block.activity.notes}</p> : null}
-                  {block.activity.intervals && <RunPlan text={block.activity.intervals} />}
+                  {isCrossfit(block.activity) ? <div className="mt-3"><p className="mb-2 text-sm font-bold">{wodHeading(wodOf(block.activity))}</p><MovesList wod={wodOf(block.activity)} /></div> : block.activity.intervals && <RunPlan text={block.activity.intervals} />}
                   {!!block.activity.efforts?.length && <ol className="mt-3 flex flex-wrap gap-2 text-xs text-white/80">{block.activity.efforts.map((e, index) => <li key={e.id} className="rounded-lg border border-white/7 bg-black/25 px-2.5 py-1.5">{index + 1}. {[e.plannedDistanceM !== null ? `${e.plannedDistanceM} m` : "", e.plannedDurationSec !== null ? `${e.plannedDurationSec} sec` : "", e.plannedLoad !== null ? `${e.plannedLoad} ${block.activity.effortLoadUnit ?? "lb"}` : "", e.plannedLevel != null ? `level ${e.plannedLevel}` : ""].filter(Boolean).join(" · ")}</li>)}</ol>}
                   <MobilityMoves moves={block.activity.mobilityMoves} className="mt-3" />
                   {block.activity.coachNotes && <p className="coach-cue mt-3"><strong>Coach cue</strong>{block.activity.coachNotes}</p>}

@@ -87,16 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v195**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v196**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **See how close each goal is.** "Bench 225 lb for 5" shows your best set and a bar that moves as you log. It also works for run times, distances, rep counts, holds, days a week and body weight. A goal the app cannot measure stays as you wrote it.
-- **Save your gyms.** On Coach, tap where you are training today, such as Home or Hotel. The summary for your AI then uses what that place has.
-- **No weight box for bodyweight moves.** Pull-ups and push-ups only ask for reps. To add weight, tap the set number, then Add weight.
-- **Rep ladders:** pick where to start, how much to go up by and where to stop, and all the sets are added at once (••• on an exercise).
-- **Things you just tick off,** such as a cold plunge or foam rolling: create one and choose "Nothing, just tick it off".
-- Finished exercises close to one short row. Goals and events match the rest of the app.
+- **Your own activities get a button.** Tap **New** under Log something else, type a name and it picks a picture: a racket for tennis, a mat for yoga. You can change the picture, and choose time, distance or just a tick.
+- **"Other" asks what you did,** so your log says Tennis instead of Custom activity. It can keep a button for next time.
+- **CrossFit:** For time, AMRAP, EMOM or Rounds, with a clock, your list of moves and a big "1 round" button. It shows what you got last time.
+- **Paste a CrossFit workout** such as "20 min AMRAP: 5 pull-ups, 10 push-ups" and it fills itself in, on the CrossFit screen or in Import workout.
+- **Intervals for bike, row and swim,** set up the same way as a run.
+- **Rounds for grappling and water polo,** and a simple screen for Circuit, FORCE and Mobility.
+- Fixed: tapping Undo in a message no longer closes the window you are in.
 
-See the [v195 release notes](docs/releases/V195-UPDATE-NOTES.md) for details.
+See the [v196 release notes](docs/releases/V196-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

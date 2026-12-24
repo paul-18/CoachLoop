@@ -3,6 +3,8 @@ import { makeCardio, uid, type ActivityEffort, type CardioEntry } from "./traini
 
 const SEGMENT_INCOMPATIBLE_TYPES = new Set<CardioEntry["activityType"]>(["mobility", "yoga", "soccer", "grappling", "water_polo"]);
 
+/** Done in rounds: a round counter makes sense next to the time. */
+export const ROUND_TYPES = new Set<CardioEntry["activityType"]>(["circuit", "force", "grappling", "water_polo"]);
 const ELEVATION_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "bike"]);
 const DISTANCE_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "swim", "bike", "row", "ruck", "other"]);
 const PACE_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "swim", "row"]);
@@ -17,7 +19,7 @@ export function sanitizeActivityForTypeChange(
   const shouldRename = !activity.name.trim() || activity.name === "Custom activity" || activity.name === defaultPrevName;
   const keepEfforts = nextType === "force" || nextType === "other";
   const keepSegments = !SEGMENT_INCOMPATIBLE_TYPES.has(nextType) && nextType !== "force";
-  const keepRoundsDone = nextType === "circuit";
+  const keepRoundsDone = ROUND_TYPES.has(nextType);
   const clearingStructuredWork = (!keepSegments && Boolean(activity.segments?.length))
     || (!keepEfforts && Boolean(activity.efforts?.length))
     || (!keepRoundsDone && (activity.roundsDone ?? 0) > 0);
@@ -47,6 +49,8 @@ export function sanitizeActivityForTypeChange(
     ...(deletedSegmentIds.length ? { deletedSegmentIds } : {}),
     ...(deletedMobilityMoveIds.length ? { deletedMobilityMoveIds } : {}),
     roundsDone: keepRoundsDone ? activity.roundsDone : undefined,
+    extraReps: nextType === "circuit" ? activity.extraReps : undefined,
+    roundMinutes: keepRoundsDone ? activity.roundMinutes : undefined,
     mobilityMoves: nextType === "mobility" ? activity.mobilityMoves : [],
     ruckLoad: nextType === "ruck" ? activity.ruckLoad : null,
     speedKmh: nextType === "bike" ? (activity.speedKmh ?? null) : null,

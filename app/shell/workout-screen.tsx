@@ -16,6 +16,11 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
   const saveStatus = useSteadySaveStatus(localSaveStatus);
   const [fullEditorWorkoutId, setFullEditorWorkoutId] = useState<string | null>(null);
 
+  // Decided when a workout opens: adding one activity to a blank workout must not swap the screen under you.
+  const [opened, setOpened] = useState<{ id: string; quick: boolean } | null>(null);
+  const simple = displayedWorkout !== null && displayedWorkout !== undefined && isSimpleQuickActivityWorkout(displayedWorkout, quickLogActivityId);
+  if (displayedWorkout && opened?.id !== displayedWorkout.id) setOpened({ id: displayedWorkout.id, quick: simple });
+
   if (!displayedWorkout) return null;
   const retry = async () => {
     const openId = displayedWorkout.id;
@@ -24,7 +29,7 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
     if (!latestStateRef.current.workouts.some((item) => item.id === openId && item.status === "active")) model.workouts.closeEditor({ skipHistoryRestore: true });
   };
   const forceFullEditor = fullEditorWorkoutId === displayedWorkout.id;
-  const showQuickReview = !editingWorkoutId && !forceFullEditor && isSimpleQuickActivityWorkout(displayedWorkout, quickLogActivityId);
+  const showQuickReview = !editingWorkoutId && !forceFullEditor && simple && opened?.quick !== false;
 
   return <>
     {(localSaveStatus === "error" || failedAction) && <SaveErrorBanner message={localSaveError} actionFailed={failedAction} onRetry={() => void retry()} onExport={() => exportCurrentLog(latestStateRef.current)} onDismiss={dismissFailedAction} />}
@@ -38,6 +43,10 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           demoMode={demoActive}
           isOffline={isOffline}
           soundEnabled={displayedState.settings.restTimerSound !== false}
+          history={displayedState.workouts}
+          custom={displayedState.customExercises}
+          iconStyle={displayedState.settings.exerciseIconStyle ?? "light"}
+          onSaveOwn={demoActive ? undefined : model.progress.saveCustomExercise}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
           onDiscard={discardWorkout}

@@ -200,7 +200,7 @@ export const historyLine = (workout: WorkoutSession): string => {
   const activities = workout.cardio.filter((activity) => !activity.skipped && hasCompletedActivityWork(activity));
   const minutes = activities.reduce((sum, activity) => sum + (performedDuration(activity) ?? 0), 0);
   const km = activities.reduce((sum, activity) => sum + (performedDistance(activity) ?? 0), 0);
-  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", minutes ? `${formatMeasure(minutes)} min` : ""].filter(Boolean);
+  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", minutes ? minutesText(minutes) : ""].filter(Boolean);
   return pieces.join(" · ") || summarizeWorkout(workout);
 };
 

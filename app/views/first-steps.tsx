@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ClipboardList, Plus } from "lucide-react";
-import type { CardioEntry, TrainingState } from "../domain/training-types";
+import type { CardioEntry, CustomExerciseEntry, TrainingState } from "../domain/training-types";
 import { FIRST_WORKOUTS, type FirstWorkout } from "../domain/first-workouts";
 import { exampleFitlog } from "../interchange/fitlog";
 import { AddActivityDialog } from "./add-activity";
@@ -16,7 +16,9 @@ function freshLog(state: TrainingState) {
   return welcomePending(state);
 }
 
-export function FirstSteps({ state, view, onBlank, onRestore, onDemo, onImport, onStartWorkout, onOwnWorkout, onActivity, onHyrox }: {
+export function FirstSteps({ state, view, onBlank, onRestore, onDemo, onImport, onStartWorkout, onOwnWorkout, onActivity, onHyrox, onOwn, onSaveOwn }: {
+  onOwn?: (entry: CustomExerciseEntry) => void;
+  onSaveOwn?: (entry: CustomExerciseEntry) => void;
   state: TrainingState;
   view: MainView;
   onBlank?: () => void;
@@ -25,7 +27,7 @@ export function FirstSteps({ state, view, onBlank, onRestore, onDemo, onImport, 
   onImport?: () => void;
   onStartWorkout?: (plan: FirstWorkout) => void;
   onOwnWorkout?: () => void;
-  onActivity?: (type: CardioEntry["activityType"]) => void;
+  onActivity?: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
   onHyrox?: () => void;
 }) {
   const [lifting, setLifting] = useState(false);
@@ -71,7 +73,7 @@ export function FirstSteps({ state, view, onBlank, onRestore, onDemo, onImport, 
       <button type="button" onClick={onBlank}>Skip for now</button>
     </div>
     <p className="start-foot">No account. Everything stays on this device.</p>
-    <AddActivityDialog open={activityOpen} onOpenChange={setActivityOpen} workouts={state.workouts} iconStyle={iconStyle} onChoose={type => onActivity?.(type)} onHyrox={onHyrox} />
+    <AddActivityDialog open={activityOpen} onOpenChange={setActivityOpen} workouts={state.workouts} iconStyle={iconStyle} onChoose={(type, crossfit) => onActivity?.(type, crossfit)} custom={state.customExercises} onChooseOwn={onOwn} onSaveOwn={onSaveOwn} onHyrox={onHyrox} />
   </section>;
 }
 

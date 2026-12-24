@@ -83,5 +83,5 @@ test("v184: the activities that come first are chosen from the same pictures", a
   await page.getByRole("button", { name: "Pin Soccer" }).click();
   await expect(page.getByRole("button", { name: "Unpin Soccer" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.locator(".activity-tiles").first().getByRole("button", { name: "Soccer" })).toBeVisible();
+  await expect(page.locator(".activity-tiles:not(.own-tiles)").first().getByRole("button", { name: "Soccer" })).toBeVisible();
 });

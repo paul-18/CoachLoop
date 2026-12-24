@@ -238,7 +238,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       const distance = performedDistance(activity);
       const hasPrescription = activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null || Boolean(activity.intervals || activity.mobilityMoves?.some(move => move.prescription) || activity.efforts?.some(effort => effort.plannedDistanceM !== null || effort.plannedDurationSec !== null || effort.plannedLoad !== null));
       if (activity.completedAsPlanned && hasPrescription) lines.push("- Completed as prescribed");
-      if ((activity.roundsDone ?? 0) > 0) lines.push(`- Rounds completed: ${activity.roundsDone}`);
+      if ((activity.roundsDone ?? 0) > 0) lines.push(`- Rounds completed: ${activity.roundsDone}${activity.extraReps ? ` + ${activity.extraReps} reps` : ""}${activity.roundMinutes ? ` of ${formatMeasure(activity.roundMinutes)} min` : ""}`);
       if (duration !== null) lines.push(`- Duration: ${formatMeasure(duration)} min`);
       if (distance !== null) lines.push(`- Distance: ${formatMeasure(distance)} km`);
       if (activity.intensity) lines.push(`- Target intensity (not reported effort): ${activity.intensity}`);

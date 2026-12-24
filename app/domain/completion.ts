@@ -6,6 +6,13 @@ import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export const hasCompletedActivityWork = (activity: CardioEntry) => !activity.skipped && (activity.segments?.length
   ? activity.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
   : activity.completed || !!activity.efforts?.some((e) => e.completed) || (activity.roundsDone ?? 0) > 0);
+/** "5 rounds done", or "5 rounds of 5 min" when the length of a round is known. */
+export const roundsText = (activity: Pick<CardioEntry, "roundsDone" | "roundMinutes" | "extraReps">) => {
+  const rounds = activity.roundsDone ?? 0, extra = activity.extraReps ?? 0;
+  if (extra > 0) return `${rounds > 0 ? `${rounds} ${rounds === 1 ? "round" : "rounds"} + ` : ""}${extra} ${extra === 1 ? "rep" : "reps"}`;
+  if (rounds <= 0) return "";
+  return `${rounds} ${rounds === 1 ? "round" : "rounds"} ${activity.roundMinutes ? `of ${minutesText(activity.roundMinutes)}` : "done"}`;
+};
 export const performedDuration = (activity: CardioEntry) => {
   if (activity.actualDurationMin !== null) return activity.actualDurationMin;
   if (activity.segments?.length) {

@@ -27,7 +27,7 @@ import { pendingRetests } from "../domain/benchmarks";
 import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
-import { localDate, type CardioEntry, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { localDate, type CardioEntry, type CustomExerciseEntry, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { leftRunningCopy } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
@@ -161,6 +161,8 @@ export function TodayView({
   state,
   onStartBlank,
   onQuickCardio,
+  onQuickOwn,
+  onSaveOwn,
   onHyrox,
   onImport,
   onImportTemplates,
@@ -199,7 +201,9 @@ export function TodayView({
   state: TrainingState;
   onHyrox: () => void;
   onStartBlank: () => void;
-  onQuickCardio: (type: CardioEntry["activityType"]) => void;
+  onQuickCardio: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
+  onQuickOwn?: (entry: CustomExerciseEntry) => void;
+  onSaveOwn?: (entry: CustomExerciseEntry) => void;
   onToggleQuickLog?: (type: QuickLogActivityType) => void;
   onSaveContext?: (entry: TrainingContextEntry) => void;
   onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
@@ -303,7 +307,7 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
-  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
+  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={demoActive ? undefined : onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">

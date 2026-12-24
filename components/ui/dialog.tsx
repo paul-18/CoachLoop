@@ -58,6 +58,11 @@ const isOverlayTarget = (target: EventTarget | null) =>
 const isPickerOpenKey = (key: string) =>
   key === " " || key === "Enter" || key === "ArrowDown" || key === "F4";
 
+const onToast = (event: { target: EventTarget | null; detail: { originalEvent: Event } }) => {
+  const target = event.detail.originalEvent.target ?? event.target;
+  return target instanceof Element && Boolean(target.closest("[data-sonner-toaster]"));
+};
+
 function DialogContent({
   className,
   overlayClassName,
@@ -157,6 +162,8 @@ function DialogContent({
           if (event.defaultPrevented && content instanceof HTMLElement && !content.contains(document.activeElement)) content.focus({ preventScroll: true });
         }}
         onPointerDownOutside={event => {
+          // A message such as "Removed · Undo" floats above the window; answering it is not leaving the window.
+          if (onToast(event)) { event.preventDefault(); return; }
           if (suppressForDatePicker(event, true)) {
             suppressedPointerDown.current = true;
             event.preventDefault();
@@ -166,6 +173,7 @@ function DialogContent({
           props.onPointerDownOutside?.(event);
         }}
         onInteractOutside={event => {
+          if (onToast(event)) { event.preventDefault(); return; }
           if (event.defaultPrevented || suppressedPointerDown.current || suppressForDatePicker(event, false)) {
             suppressedPointerDown.current = false;
             event.preventDefault();

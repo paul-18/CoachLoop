@@ -1,17 +1,20 @@
 import { useState } from "react";
 import { Bot, CalendarClock, ChevronRight, Clipboard, Dumbbell, Files, Plus } from "lucide-react";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, type AppSettings, type CardioEntry, type QuickLogActivityType, type WorkoutSession } from "../domain/training-types";
+import { DEFAULT_QUICK_LOG_ACTIVITIES, type AppSettings, type CardioEntry, type CustomExerciseEntry, type QuickLogActivityType, type WorkoutSession } from "../domain/training-types";
 import { AddActivityDialog } from "./add-activity";
 
 /** The one button on Today for anything that is not the plan: a blank workout, a pasted plan, or any activity. */
-export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext }: {
+export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext, custom, onChooseOwn, onSaveOwn }: {
+  custom?: readonly CustomExerciseEntry[];
+  onChooseOwn?: (entry: CustomExerciseEntry) => void;
+  onSaveOwn?: (entry: CustomExerciseEntry) => void;
   settings: AppSettings;
   workouts?: readonly WorkoutSession[];
   disabled: boolean;
   onBlank?: () => void;
   onImport?: () => void;
   onCoach?: () => void;
-  onChoose: (type: CardioEntry["activityType"]) => void;
+  onChoose: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
   onTogglePin?: (type: QuickLogActivityType) => void;
   onHyrox?: () => void;
   onImportTemplates?: () => void;
@@ -33,6 +36,9 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
       pinned={pinned}
       onTogglePin={onTogglePin}
       onHyrox={onHyrox}
+      custom={custom}
+      onChooseOwn={onChooseOwn}
+      onSaveOwn={onSaveOwn}
       before={<div className="log-choices">
         {onBlank && <button type="button" disabled={disabled} onClick={run(onBlank)}><Dumbbell aria-hidden="true" />Blank workout</button>}
         {onImport && <button type="button" onClick={run(onImport)}><Clipboard aria-hidden="true" />Import workout</button>}

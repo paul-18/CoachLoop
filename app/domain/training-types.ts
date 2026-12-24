@@ -133,6 +133,10 @@ export interface CardioEntry {
   deletedMobilityMoveIds?: string[];
   /** v111, segment-free routine circuits only: how many rounds the user tapped Done for. Optional, so old-shape activities load unchanged and older builds ignore it (activity schemas passthrough unknown fields). Never bumps evidenceVersion. */
   roundsDone?: number;
+  /** How long each round was, in minutes. */
+  roundMinutes?: number;
+  /** Reps done after the last full round of an AMRAP. */
+  extraReps?: number;
   /** Done or not done, with no numbers to fill in. */
   tickOnly?: boolean;
   effortRestSec?: number;

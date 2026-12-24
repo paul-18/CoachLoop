@@ -14,7 +14,7 @@ import type { ActivitySegment, CardioEntry } from "../domain/training-types";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { playRestChime, unlockRestAudio } from "../pwa/rest-chime";
 
-const clockText = (seconds: number) => {
+export const clockText = (seconds: number) => {
   const whole = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(whole / 3600);
   const rest = `${Math.floor((whole % 3600) / 60)}:${String(whole % 60).padStart(2, "0")}`;
@@ -24,8 +24,8 @@ const aboutMinutes = (seconds: number) => `${Math.max(1, Math.round(seconds / 60
 const distanceText = (metres: number) => metres >= 1000 ? `${formatMeasure(metres / 1000)} km` : `${formatMeasure(metres)} m`;
 const planText = (segment: ActivitySegment) => segment.kind !== "rest" && segment.plannedDistanceM ? distanceText(segment.plannedDistanceM) : segment.plannedDurationSec ? formatMmSs(segment.plannedDurationSec) : "";
 
-const readClock = (activityId: string) => { try { return parseClock(localStorage.getItem(RUN_CLOCK_PREFIX + activityId)); } catch { return null; } };
-const writeClock = (activityId: string, clock: RunClock | null) => {
+export const readClock = (activityId: string) => { try { return parseClock(localStorage.getItem(RUN_CLOCK_PREFIX + activityId)); } catch { return null; } };
+export const writeClock = (activityId: string, clock: RunClock | null) => {
   try {
     if (clock) localStorage.setItem(RUN_CLOCK_PREFIX + activityId, JSON.stringify(clock));
     else localStorage.removeItem(RUN_CLOCK_PREFIX + activityId);
@@ -270,7 +270,7 @@ export function IntervalRun({ activity, soundEnabled = true, onProgress, onFinis
   );
 }
 
-function RecipeRow({ label, tone, value, onLess, onMore, lessOff, moreOff, children }: { label: string; tone: string; value: string; onLess: () => void; onMore: () => void; lessOff: boolean; moreOff: boolean; children?: React.ReactNode }) {
+export function RecipeRow({ label, tone, value, onLess, onMore, lessOff, moreOff, children }: { label: string; tone: string; value: string; onLess: () => void; onMore: () => void; lessOff: boolean; moreOff: boolean; children?: React.ReactNode }) {
   return (
     <div className="recipe-row">
       <i className={`is-${tone}`} />
@@ -284,12 +284,15 @@ function RecipeRow({ label, tone, value, onLess, onMore, lessOff, moreOff, child
 
 const minutesOrOff = (seconds: number) => seconds === 0 ? "Off" : `${seconds / 60} min`;
 /** Four plain rows that make a whole interval session. */
-export function IntervalSetup({ kind, recipe: given, onRecipe, buildLabel = "Use this plan", onBuild, onLogDone }: {
+export function IntervalSetup({ kind, recipe: given, onRecipe, buildLabel = "Use this plan", metreStep: shortStep = 100, doneLabel = "I already ran this", onBuild, onLogDone }: {
   kind: ActivitySegment["kind"];
   /** Give both to keep the chosen numbers when this closes. */
   recipe?: RunRecipe;
   onRecipe?: (recipe: RunRecipe) => void;
   buildLabel?: string;
+  /** Smallest change of a distance: 25 m suits a pool, 100 m a road. */
+  metreStep?: number;
+  doneLabel?: string;
   onBuild: (segments: ActivitySegment[]) => void;
   /** The session already happened, so there is nothing to time. */
   onLogDone?: (segments: ActivitySegment[]) => void;
@@ -297,15 +300,15 @@ export function IntervalSetup({ kind, recipe: given, onRecipe, buildLabel = "Use
   const [own, setOwn] = useState<RunRecipe>(DEFAULT_RECIPE);
   const recipe = given ?? own;
   const set = (change: Partial<RunRecipe>) => (onRecipe ?? setOwn)({ ...recipe, ...change });
-  const metreStep = recipe.hardMetres >= 1000 ? 200 : 100;
+  const metreStep = recipe.hardMetres >= 1000 ? 200 : shortStep;
   const segments = buildRecipe(recipe, kind);
   return (
     <div className="recipe" role="group" aria-label="Set up intervals">
       <PlanBar segments={segments} />
       <RecipeRow label="Warm-up" tone="warmup" value={minutesOrOff(recipe.warmupSec)} lessOff={recipe.warmupSec <= 0} moreOff={recipe.warmupSec >= 3600} onLess={() => set({ warmupSec: recipe.warmupSec - 60 })} onMore={() => set({ warmupSec: recipe.warmupSec + 60 })} />
       <RecipeRow label="Hard" tone="hard" value={recipe.hardBy === "distance" ? distanceText(recipe.hardMetres) : formatMmSs(recipe.hardSec)}
-        lessOff={recipe.hardBy === "distance" ? recipe.hardMetres <= 100 : recipe.hardSec <= 15} moreOff={recipe.hardBy === "distance" ? recipe.hardMetres >= 10000 : recipe.hardSec >= 3600}
-        onLess={() => set(recipe.hardBy === "distance" ? { hardMetres: recipe.hardMetres - (recipe.hardMetres > 1000 ? 200 : 100) } : { hardSec: recipe.hardSec - 15 })}
+        lessOff={recipe.hardBy === "distance" ? recipe.hardMetres <= shortStep : recipe.hardSec <= 15} moreOff={recipe.hardBy === "distance" ? recipe.hardMetres >= 10000 : recipe.hardSec >= 3600}
+        onLess={() => set(recipe.hardBy === "distance" ? { hardMetres: recipe.hardMetres - (recipe.hardMetres > 1000 ? 200 : shortStep) } : { hardSec: recipe.hardSec - 15 })}
         onMore={() => set(recipe.hardBy === "distance" ? { hardMetres: recipe.hardMetres + metreStep } : { hardSec: recipe.hardSec + 15 })}>
         <button type="button" onClick={() => set({ hardBy: recipe.hardBy === "distance" ? "time" : "distance" })}>{recipe.hardBy === "distance" ? "Use time" : "Use distance"}</button>
       </RecipeRow>
@@ -313,7 +316,7 @@ export function IntervalSetup({ kind, recipe: given, onRecipe, buildLabel = "Use
       <RecipeRow label="Rounds" tone="rounds" value={String(recipe.rounds)} lessOff={recipe.rounds <= 2} moreOff={recipe.rounds >= 40} onLess={() => set({ rounds: recipe.rounds - 1 })} onMore={() => set({ rounds: recipe.rounds + 1 })} />
       <RecipeRow label="Cool-down" tone="cooldown" value={minutesOrOff(recipe.cooldownSec)} lessOff={recipe.cooldownSec <= 0} moreOff={recipe.cooldownSec >= 3600} onLess={() => set({ cooldownSec: recipe.cooldownSec - 60 })} onMore={() => set({ cooldownSec: recipe.cooldownSec + 60 })} />
       <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d]" onClick={() => onBuild(segments)}>{buildLabel}</Button>
-      {onLogDone && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={() => onLogDone(segments)}>I already ran this</Button>}
+      {onLogDone && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={() => onLogDone(segments)}>{doneLabel}</Button>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { hyroxExport } from "../domain/hyrox";
 import type { TrainingState, TrainingSet } from "../domain/training-types";
 import { performedReps, performedWeight, performedDistance, performedDuration, formatMeasure, exerciseIdentity } from "../domain/training-metrics";
 
-import { hasCompletedActivityWork } from "../domain/completion";
+import { hasCompletedActivityWork, roundsText } from "../domain/completion";
 import { segmentCountLabel } from "../domain/activity-segments";
 const setDescription = (set: TrainingSet) => {
   const detail = [set.rpe.trim() ? `RPE ${set.rpe.trim()}` : "", set.rir.trim() ? `RIR ${set.rir.trim()}` : "", set.failure ? "to failure" : "", set.dropSet ? "drop set" : "", set.warmup ? "warm-up" : ""].filter(Boolean);
@@ -54,7 +54,7 @@ export function exportCompletedHistory(state: TrainingState, filter: { from?: st
       const details = [
         distanceText,
         performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null,
-        (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null,
+        roundsText(activity) || null,
         activity.segments?.length ? segmentCountLabel(activity.segments) : null,
         activity.activityType === "bike" && activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null,
         activity.activityType === "ruck" && activity.ruckLoad !== null ? `${activity.ruckLoad} ${activity.ruckLoadUnit} pack` : null,
