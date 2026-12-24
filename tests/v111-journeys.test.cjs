@@ -345,6 +345,9 @@ test('v111: mobility session card is compact — one row per move, tighter paddi
   const { root } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Morning mobility');
+    assert.equal(document.querySelectorAll('.activity-card .mobility-list > li').length, 3, 'one row per move');
+    button('Edit moves').click();
+    await until(() => document.querySelector('[aria-label="Mobility drill 1"]'), 'fields open');
     const moveInputs = [...document.querySelectorAll('.activity-card input')].map(i => i.value);
     assert.ok(moveInputs.includes('Adductor rock-back'));
     assert.ok(moveInputs.includes('2 × 8/side'));

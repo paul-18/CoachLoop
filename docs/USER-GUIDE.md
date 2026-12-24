@@ -109,7 +109,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
 - **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
-- **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement.
+- **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
 - **Readable intervals**: semicolon-separated run instructions display as stages.
 - **HYROX simulation** *(optional)*: run-and-station timer with division selection.
 

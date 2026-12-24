@@ -28,12 +28,12 @@ import { completedSetValues, convertWeight, roundConvertedWeight, exerciseIdenti
 import { makeBlankExercise, makeSet, uid, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type LoadType, type TrainingSet, type TrainingState, type Unit, type WeightMode, type WorkoutSession } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
 
-import { DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
+import { MobilityMoves, DecimalInput, countLabel, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { insertExerciseSet } from "../domain/exercise-sets";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { duplicateExerciseEntries, emptyFinishMessage, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { dropSetFollows, duplicateExerciseEntries, emptyFinishMessage, exerciseProgressCopy, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldAutoStartRestForSet, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { unusualActivityWarning, unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { planDifferences } from "../domain/plan-review";
 import { RunPlan } from "./run-plan";
@@ -1086,6 +1086,8 @@ function ExerciseEditor({
                 });
                 if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
                   onCompleteSet(set.id, exercise.restSec);
+                } else if (completing && dropSetFollows(latestExercise.current, set.id)) {
+                  onCompleteSet(set.id, 0);
                 }
                 if (completing) {
                   // Do not move focus to the next set: on mobile this opens the keyboard
@@ -2451,6 +2453,7 @@ function CardioEditor({
   const setCardOpen = (nextOpen: boolean) => { setOpen(nextOpen); onOpenChange?.(nextOpen); };
   const [intervalsOpen, setIntervalsOpen] = useState(false);
   const [expandedEffortId, setExpandedEffortId] = useState<string | null>(null);
+  const [editingMoves, setEditingMoves] = useState(() => activity.mobilityMoves.some((move) => !move.name.trim()));
   const style = activityLoggingStyle(activity);
   const efforts = activity.efforts ?? [];
   const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" || (activity.activityType === "other" && (style === "efforts" || Boolean(activity.segments?.length))) ? "m" : "km";
@@ -2523,10 +2526,11 @@ function CardioEditor({
   if (!isOpen && !isActivityComplete) {
     const summary = [activity.skipped ? "Skipped" : null, activity.activityType === "other" ? "Custom activity" : activity.activityType.replace(/_/g, " "), activity.segments?.length ? segmentCountLabel(activity.segments) : activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "", activity.intensity].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
-    return <>
+    return <div className="activity-summary-wrap">
       <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${activity.segments?.length ? "Edit" : "Log"} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong><small>{summary}</small></span><span className="completed-block-edit">{activity.segments?.length ? "Edit" : "Log"} <ChevronDown /></span></button>
+      {mobilitySessionCard && !activity.skipped && <MobilityMoves moves={activity.mobilityMoves} className="is-attached" />}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
-    </>;
+    </div>;
   }
   if (isActivityComplete && !showCompleted) {
     const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? `${formatMeasure(performedDuration(activity)!)} min` : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
@@ -2811,20 +2815,23 @@ function CardioEditor({
           <div className="space-y-2 sm:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <p className="field-label">Movement routine</p>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => update({ mobilityMoves: [...activityRef.current.mobilityMoves, { id: uid("move"), name: "", prescription: "" }] })}
-                className="text-xs font-bold text-[var(--lime)]"
-              >
-                <Plus className="size-3.5" /> Add move
-              </Button>
+              <div className="flex items-center gap-1">
+                {activity.mobilityMoves.length > 0 && <Button type="button" size="sm" variant="ghost" aria-pressed={editingMoves} onClick={() => setEditingMoves((value) => !value)} className="text-xs font-bold text-white/75">{editingMoves ? "Done editing" : "Edit moves"}</Button>}
+                {(editingMoves || !activity.mobilityMoves.length) && <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => { setEditingMoves(true); update({ mobilityMoves: [...activityRef.current.mobilityMoves, { id: uid("move"), name: "", prescription: "" }] }); }}
+                  className="text-xs font-bold text-[var(--lime)]"
+                >
+                  <Plus className="size-3.5" /> Add move
+                </Button>}
+              </div>
             </div>
-            {activity.mobilityMoves.length ? (
+            {activity.mobilityMoves.length && !editingMoves ? <MobilityMoves moves={activity.mobilityMoves} /> : activity.mobilityMoves.length ? (
               <div className="mobility-editor-list divide-y divide-white/8 overflow-hidden rounded-lg border border-white/8 bg-black/15">
                 {activity.mobilityMoves.map((move, index) => (
-                  <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1.75fr)_minmax(76px,0.75fr)_auto] items-center gap-1 px-2 py-0.5">
+                  <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 px-2 py-0.5">
                     <Input
                       name={`mobility-drill-${index}`}
                       autoComplete="off"
@@ -2841,7 +2848,7 @@ function CardioEditor({
                       value={move.prescription}
                       placeholder="2 × 30s"
                       onChange={(e) => update({ mobilityMoves: activityRef.current.mobilityMoves.map((m) => m.id === move.id ? { ...m, prescription: e.target.value } : m) })}
-                      className="min-h-11 border-0 bg-transparent px-1 py-1 text-right text-base font-semibold text-[var(--lime)] shadow-none"
+                      className="min-h-11 border-0 bg-transparent order-1 px-1 py-1 text-base font-semibold text-[var(--lime)] shadow-none"
                     />
                     <Button
                       type="button"
@@ -3406,7 +3413,7 @@ export function WorkoutEditor({
                   onSubstitute={(anchor) => { substitutionAnchor.current = anchor; setSubstitutionId(block.exercise.id); }}
                   onChange={(nextExercise) => { dirtyRef.current = true; updateExercise(nextExercise); }}
                   onNameBlur={() => warnDuplicateName(latestWorkout.current, block.exercise.name)}
-                  onCompleteSet={(setId, seconds) => { if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
+                  onCompleteSet={(setId, seconds) => { if (seconds <= 0) { setRestUntil(null); return; } if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
                   onRemove={() => removeExercise(block.exercise.id)}
                   personalRecords={personalRecords}
                   supersetLabel={supersets.get(block.exercise.id)}
@@ -3576,7 +3583,7 @@ export function WorkoutEditor({
                     <p className="finish-pr-title">New personal {personalRecords.size === 1 ? "record" : "records"} ({personalRecords.size})</p>
                     <ul className="finish-pr-list">
                       {[...personalRecords.values()].map((pr) => (
-                        <li key={pr.setId}><strong>{pr.exerciseName}</strong> · {pr.summary} <span className="set-pr-badge">{pr.label}</span></li>
+                        <li key={pr.setId}><strong>{pr.exerciseName}</strong> · {pr.summary.startsWith(`${pr.exerciseName}: `) ? pr.summary.slice(pr.exerciseName.length + 2) : pr.summary} <span className="set-pr-badge">{pr.label}</span></li>
                       ))}
                     </ul>
                   </div>

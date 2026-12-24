@@ -712,6 +712,13 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
 }
 
 /** Auto-start rest only when a working set finishes with open sets still remaining on this exercise (or after the final partner in a superset round). */
+/** True when an open drop set comes straight after this set, so any rest still counting down is out of date. */
+export function dropSetFollows(exercise: Pick<ExerciseBlock, "sets">, completedSetId: string): boolean {
+  const index = exercise.sets.findIndex((set) => set.id === completedSetId);
+  const next = index >= 0 ? exercise.sets[index + 1] : undefined;
+  return Boolean(next?.dropSet && !next.completed && !next.skipped);
+}
+
 export function shouldAutoStartRestForSet(
   exercise: Pick<ExerciseBlock, "restSec" | "sets"> & { id?: string; supersetId?: string },
   completedSetId: string,
@@ -736,7 +743,6 @@ export function shouldAutoStartRestForSet(
     );
   }
   // A drop set follows straight on, so no rest comes before it.
-  const next = exercise.sets[exercise.sets.indexOf(target) + 1];
-  if (next?.dropSet && !next.completed && !next.skipped) return false;
+  if (dropSetFollows(exercise, completedSetId)) return false;
   return exercise.sets.some((set) => set.id !== completedSetId && !set.warmup && !set.completed && !set.skipped);
 }

@@ -31,7 +31,7 @@ import { formatLoad, performedReps, performedWeight } from "../domain/training-m
 import { type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
 import { useLocalDay } from "../pwa/use-local-day";
 
-import { copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
+import { MobilityMoves, copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
@@ -143,7 +143,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             {item.segments?.length ? <div className="history-segments">{segSummary && segSummary !== badgeLabel && <p className="text-sm text-white/65">{segSummary}</p>}<div className="mt-2 space-y-1">{compactSegments(item).map(row => <p key={row.key} className="text-xs text-white/55">{row.label}</p>)}</div></div> : null}
             {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration") : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration") : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
             {mismatch && <p role="note" className="mt-2 rounded-lg border border-amber-300/25 p-2 text-xs text-amber-100">{mismatch.message}</p>}
-            {item.mobilityMoves.length > 0 && <div className="mobility-list mt-3">{item.mobilityMoves.map((move) => <div key={move.id}><span>{move.name}</span><strong>{move.prescription}</strong></div>)}</div>}
+            <MobilityMoves moves={item.mobilityMoves} className="mt-3" />
             {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">{item.efforts!.map((effort, index) => {
               const parts = [
                 effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m (planned)` : "",

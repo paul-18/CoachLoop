@@ -114,7 +114,7 @@ test("Wave 3: Mobility inputs use text-base (16px) and min-h-11 (44px) and CSS s
   w.status = "active";
   w.exercises = [];
   const mobility = makeCardio("mobility");
-  mobility.mobilityMoves = [{ id: "mm-1", name: "90/90 Hip Switch", prescription: "1 x 8/side" }];
+  mobility.mobilityMoves = [{ id: "mm-1", name: "", prescription: "1 x 8/side" }];
   w.cardio = [mobility];
   w.blockOrder = [{ type: "activity", id: mobility.id }];
 

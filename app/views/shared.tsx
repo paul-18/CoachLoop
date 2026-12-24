@@ -157,16 +157,22 @@ export const formatDuration = (seconds: number) => {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 };
 
+/** Mobility moves as a read-only list: the full name on the left, the full dose on the right. */
+export function MobilityMoves({ moves, className = "" }: { moves: CardioEntry["mobilityMoves"]; className?: string }) {
+  const shown = moves.filter((move) => move.name.trim() || move.prescription.trim());
+  if (!shown.length) return null;
+  return <ul className={`mobility-list ${className}`.trim()}>{shown.map((move) => <li key={move.id}><span>{move.name}</span><strong>{move.prescription.replace(/(\d) x (?=\d)/gi, "$1 × ")}</strong></li>)}</ul>;
+}
+
 export function countLabel(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export const summarizeWorkout = (workout: WorkoutSession) => {
   if (workout.hyrox) return hyroxSummary(workout.hyrox);
-  const sets = workout.exercises.reduce(
-    (sum, exercise) => sum + exercise.sets.filter((set) => set.completed && !set.skipped).length,
-    0,
-  );
+  const doneSets = workout.exercises.flatMap((exercise) => exercise.sets.filter((set) => set.completed && !set.skipped));
+  const warmups = doneSets.filter((set) => set.warmup).length;
+  const sets = doneSets.length - warmups;
   const activities = workout.cardio.filter(activity => !activity.skipped && hasCompletedActivityWork(activity));
   const duration = activities.reduce(
     (sum, activity) => sum + (performedDuration(activity) ?? 0),
@@ -181,7 +187,8 @@ export const summarizeWorkout = (workout: WorkoutSession) => {
   if (usedExercises.length) {
     pieces.push(`${usedExercises.length} exercise${usedExercises.length === 1 ? "" : "s"}`);
   }
-  if (sets) pieces.push(`${sets} completed set${sets === 1 ? "" : "s"}`);
+  if (sets) pieces.push(`${countLabel(sets, "completed set")}${warmups ? ` + ${countLabel(warmups, "warm-up")}` : ""}`);
+  else if (warmups) pieces.push(countLabel(warmups, "warm-up set"));
   const measures = activities.map(performedActivityMeasure);
   const durationIncomplete = measures.some(measure => measure.minutesIncomplete);
   const distanceIncomplete = measures.some(measure => measure.distanceIncomplete);

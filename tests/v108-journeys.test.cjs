@@ -249,6 +249,9 @@ test('v108: mobility session card lists moves read-only with visible notes and l
   try {
     await openActivity(dom, 'Morning mobility');
     const card = document.querySelector('.activity-card');
+    assert.equal(card.querySelector('.mobility-list').textContent, 'Adductor rock-back2 × 8/sideCalf stretch2 × 30 sec/side', 'moves read as a list');
+    button('Edit moves').click();
+    await until(() => card.querySelector('[aria-label="Mobility drill 1"]'), 'fields open');
     const moveInputs = [...card.querySelectorAll('input')].map(i => i.value);
     assert.ok(moveInputs.includes('Adductor rock-back'));
     assert.ok(moveInputs.includes('2 x 8/side'));

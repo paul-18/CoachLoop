@@ -1,5 +1,15 @@
 # Changelog
 
+## v174 — release
+
+- **Bottom bar in the right place:** Opening the app from the iPhone Home Screen no longer leaves the tab bar floating too high.
+- **Mobility you can read:** Full move names and doses show in the preview, the workout and History. **Edit moves** opens the fields.
+- **No more stray arrows:** Rows with their own plus sign or arrow no longer show a second ▶ on some iPhones.
+- **Header stays readable:** The workout header and rest timer stay below the clock while the keyboard is open.
+- **Drop sets keep moving:** Finishing the set before a drop set stops a rest that is still counting down.
+- **Clearer set counts:** History says `14 completed sets + 4 warm-ups` instead of adding them together.
+- **Tidier windows:** Save and Share fit on the share card, and the import window has no empty strip.
+
 ## v173 — release
 
 - **AI can plan drop sets and sets to failure:** Your coach's workout can now mark a set `DROP`, `FAILURE` or both. You see it in the preview and while training, and the rest timer does not start before a drop set.
