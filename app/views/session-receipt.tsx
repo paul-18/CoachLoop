@@ -2,7 +2,7 @@
 
 import { Flame, Share, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatMeasure, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
+import { activityStillOpen, formatMeasure, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
@@ -65,6 +65,8 @@ export function SessionReceiptCard({
   const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
   const isHyrox = Boolean(workout.hyrox);
   const completedCardio = workout.cardio.filter(hasCompletedActivityWork);
+  // Same rule as History: a run with intervals left is started, not done.
+  const finishedCardio = completedCardio.filter((activity) => !activityStillOpen(activity)).length;
   const showCardioSummary = !isHyrox && completedSets === 0 && completedCardio.length > 0;
   const hasMixedCardio = !isHyrox && completedSets > 0 && completedCardio.length > 0;
   const measures = completedCardio.map(performedActivityMeasure);
@@ -87,7 +89,7 @@ export function SessionReceiptCard({
     : showCardioSummary
       ? hasAnyDistance && cardioKm > 0
         ? { label: "Distance", value: `${formatMeasure(cardioKm)} km` }
-        : { label: "Activities", value: `${completedCardio.length} done` }
+        : { label: "Activities", value: finishedCardio ? `${finishedCardio} done` : `${completedCardio.length} started` }
       : { label: "Sets", value: `${completedSets} done` };
   const mixedCardioSummary = [
     hasAnyDuration && cardioMin > 0 ? `${formatMeasure(cardioMin)} min` : null,
