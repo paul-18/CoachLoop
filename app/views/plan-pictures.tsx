@@ -1,8 +1,9 @@
 import { activityTypeSvg, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog } from "../domain/exercise-catalog";
+import { activityPlanLine, exercisePlanLine, unbroken } from "../domain/plan-lines";
 import type { WorkoutSession } from "../domain/training-types";
 import { useEffect, useState } from "react";
 import { ExerciseThumb } from "./exercise-thumb";
-import { countLabel } from "./shared";
+import { countLabel, orderedWorkoutBlocks, type OrderedWorkoutBlock } from "./shared";
 
 /** "4 exercises · 2 activities · 14 sets", leaving out whatever a plan does not have. */
 export function planMeta(workout: Pick<WorkoutSession, "exercises" | "cardio">): string {
@@ -14,8 +15,10 @@ export function planMeta(workout: Pick<WorkoutSession, "exercises" | "cardio">):
   ].filter(Boolean).join(" · ") || "Nothing in it yet";
 }
 
-/** The first few exercises of a plan as pictures, in workout order. Anything without a drawing shows its initials. */
-export function PlanPictures({ workout, iconStyle, limit = 5 }: { workout: WorkoutSession; iconStyle: "light" | "dark"; limit?: number }) {
+export const blockName = (block: OrderedWorkoutBlock) => (block.type === "exercise" ? block.exercise : block.activity).name;
+
+/** Finds the drawing for each row; anything without one shows its initials. */
+export function usePlanArt() {
   const [catalog, setCatalog] = useState(() => getCachedExerciseCatalog() ?? []);
   useEffect(() => {
     if (getCachedExerciseCatalog()) return;
@@ -23,16 +26,20 @@ export function PlanPictures({ workout, iconStyle, limit = 5 }: { workout: Worko
     void loadExerciseCatalog().then((items) => { if (live) setCatalog(items); });
     return () => { live = false; };
   }, []);
-  const byId = new Map<string, { name: string; svg: string }>([
-    ...workout.exercises.map((item) => [item.id, { name: item.name, svg: findCatalogMatch(item.name, catalog)?.svg ?? "" }] as const),
-    ...workout.cardio.map((item) => [item.id, { name: item.name, svg: findCatalogMatch(item.name, catalog)?.svg || activityTypeSvg(item.activityType) }] as const),
-  ]);
-  const order = workout.blockOrder.flatMap((block) => byId.has(block.id) ? [block.id] : []);
-  const ids = [...new Set([...order, ...byId.keys()])];
-  if (!ids.length) return null;
-  const shown = ids.length > limit ? limit - 1 : limit;
-  return <span className="plan-pictures" aria-hidden="true">
-    {ids.slice(0, shown).map((id) => <ExerciseThumb key={id} name={byId.get(id)!.name} svg={byId.get(id)!.svg} size={52} iconStyle={iconStyle} />)}
-    {ids.length > limit && <span className="plan-pictures-more">+{ids.length - shown}</span>}
+  return (block: OrderedWorkoutBlock) => findCatalogMatch(blockName(block), catalog)?.svg || (block.type === "activity" ? activityTypeSvg(block.activity.activityType) : "");
+}
+
+/** Today's plan at a glance: the first four things to do with their targets, then how many more. */
+export function PlanList({ workout, iconStyle, id, limit = 4 }: { workout: WorkoutSession; iconStyle: "light" | "dark"; id?: string; limit?: number }) {
+  const artFor = usePlanArt();
+  const blocks = orderedWorkoutBlocks(workout);
+  if (!blocks.length) return <span id={id} className="today-hero-meta">{workout.hyrox ? "HYROX simulation" : planMeta(workout)}</span>;
+  return <span id={id} className="plan-list">
+    {blocks.slice(0, limit).map((block) => <span key={`${block.type}-${block.type === "exercise" ? block.exercise.id : block.activity.id}`} className="plan-list-row">
+      <ExerciseThumb name={blockName(block)} svg={artFor(block)} size={36} iconStyle={iconStyle} />
+      <span className="plan-list-name">{blockName(block)}</span>{" "}
+      <span className="plan-list-target">{unbroken(block.type === "exercise" ? exercisePlanLine(block.exercise, { short: true }) : activityPlanLine(block.activity, { short: true }))}</span>
+    </span>)}
+    {blocks.length > limit && <span className="plan-list-more">+{blocks.length - limit} more</span>}
   </span>;
 }

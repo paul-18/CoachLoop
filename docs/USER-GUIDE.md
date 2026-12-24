@@ -135,7 +135,8 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **JSON backup**: full, restorable copy of your data.
 - **Drop sets and sets to failure**: included in the summary for your AI, text export, CSV and Copy as FITLOG. Your AI can plan them too.
 - **CSV export**: for spreadsheets and analysis, including warm-up labels, `coach_cues`, and actual activity results (view only, not restorable).
-- **FITLOG v3 export**: **Copy FITLOG** from Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
+- **Plan preview**: Tap today's card, or **Preview** under Coming up. Each exercise is one line; tap it for every set. Tap the date to move the plan. The dots hold **Copy FITLOG**, **Save as template** and **Delete**.
+- **FITLOG v3 export**: **Copy FITLOG** from the dots in Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
 - **Import safeguards**: FITLOG preview, readable validation errors and duplicate warnings with **Open existing** for matching plans or history. **Undo import** is available for the most recent saved import while it remains unstarted.
 
 ## Your data, privacy and backups

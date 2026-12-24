@@ -4,7 +4,7 @@
 
 import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
-import { PlanPictures, planMeta } from "./plan-pictures";
+import { PlanList } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { APP_RELEASE } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
@@ -307,7 +307,7 @@ export function TodayView({
 
   return (
     <div className="page-stack today-stack">
-      <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
+      <SavedPlanPreview iconStyle={state.settings.exerciseIconStyle ?? "light"} workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
       {onUpdateSettings && <StreakGoalDialog open={streakOpen} {...streak} onOpenChange={setStreakOpen} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(false); onTrainingCalendar?.(); }} />}
       <section className="topline">
@@ -382,15 +382,14 @@ export function TodayView({
       {!active && todayScheduled && (() => {
         return (
           <section className="plan-card today-hero-card" data-v152="today-hero" aria-label="Scheduled workout for today">
-            <div className="flex items-start justify-between gap-2">
-              <button type="button" className="today-hero-open" aria-label={`Preview ${todayScheduled.name}`} onClick={() => setPreviewId(todayScheduled.id)}>
+            <div>
+              <button type="button" className="today-hero-open" aria-label={`Preview ${todayScheduled.name}`} aria-describedby="today-plan-list" onClick={() => setPreviewId(todayScheduled.id)}>
                 <span className="today-hero-label">Planned for today</span>
                 <h2>{todayScheduled.name}</h2>
-                <span className="today-hero-meta">{planMeta(todayScheduled)}</span>
-                <PlanPictures workout={todayScheduled} iconStyle={state.settings.exerciseIconStyle ?? "light"} />
+                <PlanList id="today-plan-list" workout={todayScheduled} iconStyle={state.settings.exerciseIconStyle ?? "light"} />
               </button>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" aria-label={`More options for ${todayScheduled.name}`} className="-mt-1 -mr-1 size-11 shrink-0 text-white/75"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" aria-label={`More options for ${todayScheduled.name}`} className="today-hero-options size-11 text-white/75"><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">
                   <DropdownMenuItem className="min-h-11" onSelect={() => setPreviewId(todayScheduled.id)}><Eye /> Preview or move</DropdownMenuItem>
                   <DropdownMenuItem className="min-h-11" onSelect={() => onSkipPlan(todayScheduled.id)}><SkipForward /> Skip</DropdownMenuItem>

@@ -3,12 +3,16 @@ import { ChevronRight, Play, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { WorkoutSession } from "../domain/training-types";
-import { planMeta } from "./plan-pictures";
+import { planNames } from "../domain/plan-lines";
+import { blockName, planMeta } from "./plan-pictures";
+import { orderedWorkoutBlocks } from "./shared";
 
-const dateParts = (date: string) => {
+const dateParts = (date: string, today: string) => {
   const day = new Date(`${date}T12:00:00`);
+  const away = Math.round(Math.abs(day.getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000);
   return {
-    month: day.toLocaleDateString(undefined, { month: "short" }),
+    // Within a week the weekday is the useful part; further out it would be ambiguous.
+    label: day.toLocaleDateString(undefined, away < 7 ? { weekday: "short" } : { month: "short" }),
     day: String(day.getDate()),
     full: day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
   };
@@ -36,18 +40,18 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
       {workouts.map((workout) => {
         const open = workout.id === openId;
         const overdue = workout.date < today;
-        const date = dateParts(workout.date);
+        const date = dateParts(workout.date, today);
         const panelId = `${baseId}-${workout.id}`;
         const meta = [
           overdue ? "Overdue" : workout.date === today ? "Today" : "",
           workout.starterSeed ? "Starter" : "",
-          planMeta(workout),
+          planNames(orderedWorkoutBlocks(workout).map(blockName)) || (workout.hyrox ? "HYROX simulation" : planMeta(workout)),
         ].filter(Boolean).join(" · ");
         return (
           <li key={workout.id} className={`planned-row${open ? " is-open" : ""}`}>
             <h3>
               <button type="button" className="planned-row-header" aria-expanded={open} aria-controls={panelId} onClick={() => setChoice({ day: today, id: open ? null : workout.id })}>
-                <span className={`planned-date${overdue ? " is-overdue" : workout.id === nextUpId ? " is-next" : ""}`} aria-hidden="true"><small>{date.month}</small><strong>{date.day}</strong></span>
+                <span className={`planned-date${overdue ? " is-overdue" : workout.id === nextUpId ? " is-next" : ""}`} aria-hidden="true"><small>{date.label}</small><strong>{date.day}</strong></span>
                 <span className="planned-row-copy">
                   <span className="planned-row-title">{workout.name}</span>
                   <span className="planned-row-meta"><span className="sr-only">{date.full}. </span>{meta}</span>

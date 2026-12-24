@@ -29,8 +29,8 @@ test("v185: Today shows the week, today's plan with pictures, and one button for
   await expect(page.locator(".week-row > span")).toHaveCount(7);
   await expect(page.locator(".week-row .is-today")).toHaveCount(1);
   const hero = page.locator(".today-hero-card");
-  await expect(hero).toContainText(/1 exercise · \d+ sets?/);
-  await expect(hero.locator(".plan-pictures img").first()).toBeVisible();
+  await expect(hero.locator(".plan-list-row")).toHaveCount(1);
+  await expect(hero.locator(".plan-list img").first()).toBeVisible();
   await expect(page.locator('[data-primary-start="true"]')).toHaveCount(1);
   await expect(page.locator(".planned-row")).toHaveCount(1);
   for (const size of [{ width: 320, height: 640 }, { width: 402, height: 874 }, { width: 874, height: 402 }]) { await page.setViewportSize(size); await noOverflow(page); }

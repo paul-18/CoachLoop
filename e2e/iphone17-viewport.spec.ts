@@ -162,7 +162,7 @@ test("iPhone 17 width 402px: Workout Preview modal action buttons fit inside dia
 
   const bounds = await dialog.evaluate((el) => {
     const dialogRect = el.getBoundingClientRect();
-    const buttons = Array.from(el.querySelectorAll(".plan-preview-actions button")).map((btn) => {
+    const buttons = Array.from(el.querySelectorAll(".plan-preview-actions button, .plan-preview-options, [data-slot=dialog-close]")).map((btn) => {
       const rect = btn.getBoundingClientRect();
       return {
         label: btn.textContent?.trim() ?? "",

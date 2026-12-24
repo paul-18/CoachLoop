@@ -1,5 +1,12 @@
 # Changelog
 
+## v190 — release
+
+- **Workout preview on one screen:** Each exercise is one line with its drawing, such as "3 × 8 · 135 lb · RPE 7–8". Tap it for every set, the rest and any coach cue.
+- **Move a plan by tapping its date.** Copy, Save as template and Delete are behind the dots, away from Start.
+- **Coming up names the exercises:** "Squat, Romanian Deadlift, Lunge +1" instead of counts that all look alike. Days within a week show the weekday.
+- **Today's card is the plan:** The first four exercises with their weights, then how many more.
+
 ## v189 — release
 
 - **Sleds log like a lift:** Every sled push, drag or carry is a row in a table: weight, metres, tick. Type straight into the boxes. The plan shows as a hint, and only appears underneath if you did something different.

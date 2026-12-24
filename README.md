@@ -87,15 +87,14 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v189**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v190**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Sleds log like a lift:** Every sled push, drag or carry is a row in a table: weight, metres, tick. Type straight into the boxes. The plan shows as a hint, and only appears underneath if you did something different.
-- **History is one line:** Four matching sets read "4 × 20 m · 90 lb" instead of four separate cards.
-- **Tank M4 and other sleds with levels:** Tap a set number and choose **Add level (Tank sled)**. The box stays hidden for everyone else, and comes back by itself when you repeat that workout or import a plan that uses levels.
-- **Clearer count:** The workout header names the sled and counts its sets.
-- **FITLOG:** An optional fourth `EFFORT` column holds the level, such as `EFFORT|16 m|38 lb||level 3`. Older plans read exactly as before.
+- **Workout preview on one screen:** Each exercise is one line with its drawing, such as "3 × 8 · 135 lb · RPE 7–8". Tap it for every set, the rest and any coach cue.
+- **Move a plan by tapping its date.** Copy, Save as template and Delete are behind the dots, away from Start.
+- **Coming up names the exercises:** "Squat, Romanian Deadlift, Lunge +1" instead of counts that all look alike. Days within a week show the weekday.
+- **Today's card is the plan:** The first four exercises with their weights, then how many more.
 
-See the [v189 release notes](docs/releases/V189-UPDATE-NOTES.md) for details.
+See the [v190 release notes](docs/releases/V190-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
