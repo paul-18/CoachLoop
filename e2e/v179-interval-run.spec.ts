@@ -19,7 +19,8 @@ test("v179: a run is followed on one screen, times itself, and is saved only whe
   await startTrack(page);
   await page.getByRole("button", { name: "Start run" }).click();
   const run = page.getByRole("dialog", { name: "Track intervals" });
-  await page.clock.runFor(1000);
+  // Only the test moves time from here, so a slow machine reads the same times as a fast one.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await expect(run.getByText("Next: Hard")).toBeVisible();
   // The warm-up ends by itself; a distance waits.
   await page.clock.fastForward(600_000);
@@ -55,6 +56,7 @@ test("v179: a run is followed on one screen, times itself, and is saved only whe
   await run.getByRole("button", { name: "Finish run" }).click();
   await expect(run.getByRole("heading", { name: "Your last round was the fastest" })).toBeVisible();
   await expect(run.getByRole("listitem")).toHaveCount(2);
+  await page.clock.resume();
   await run.getByRole("button", { name: "Save run" }).click();
   await expect(run).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit completed Track intervals" })).toBeVisible();
