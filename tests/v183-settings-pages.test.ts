@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -57,4 +58,11 @@ test("v183: demo mode cannot save, restore or erase from any page", () => {
   assert.match(show(defaultState(), undefined, true), /<button[^>]*disabled=""[^>]*aria-label="Download full backup"|<button[^>]*aria-label="Download full backup"[^>]*disabled=""/);
   const backup = show(defaultState(), "backup", true);
   for (const label of ["Restore a backup", "Check a saved backup", "Erase this device"]) assert.match(backup, new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`), label);
+});
+
+test("v188: Update on Today opens the page that has the restart button", () => {
+  const state = defaultState();
+  const props = { state, canonicalState: state, setState: () => {}, onResolveConflict: () => {}, openSection: "about", updateReady: true, offlineReady: "ready", release: "v188", onCheckUpdates: async () => "update-ready", onApplyUpdate: async () => {} };
+  assert.match(renderToStaticMarkup(createElement(SettingsView, props as unknown as Parameters<typeof SettingsView>[0])), /Restart to update/);
+  assert.match(readFileSync(new URL("../app/shell/app-screens.tsx", import.meta.url), "utf8"), /onOpenUpdate=\{\(\) => openSettingsSection\("about"\)\}/);
 });

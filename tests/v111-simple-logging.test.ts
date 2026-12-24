@@ -28,7 +28,7 @@ test("v111: plain words — no user-visible stepper string literal still contain
   // steppers is user-visible text (or a class list, which is skipped because it
   // contains "stepper-"). Code identifiers are not literals, so they cannot trip
   // this; rendered text and aria labels are covered by the v111 journeys.
-  const src = readFileSync(join(root, "app/views/workout-editor.tsx"), "utf8");
+  const src = ["workout-editor", "activity-editor", "exercise-editor"].map((name) => readFileSync(join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   const body = src.slice(src.indexOf("function GroupedActivityStepper"), src.indexOf("function CardioEditor"));
   const withoutComments = body.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
   const withoutClasses = withoutComments.replace(/className="[^"]*"/g, "").replace(/className=\{`[^`]*`\}/g, "");

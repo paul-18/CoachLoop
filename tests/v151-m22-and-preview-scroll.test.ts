@@ -141,7 +141,7 @@ test("v151 M22: CSV export includes coach_cues column", () => {
 
 test("v151: Coach preview pre blocks enforce vertical-only scroll and wrapping", () => {
   const coachView = fs.readFileSync(path.join(process.cwd(), "app/views/coach-view.tsx"), "utf8");
-  const todayView = fs.readFileSync(path.join(process.cwd(), "app/views/today-view.tsx"), "utf8");
+  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(process.cwd(), `app/views/${name}.tsx`), "utf8")).join("\n");
   assert.match(coachView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{quickPrompt\}/);
   assert.match(todayView, /overflow-y-auto overflow-x-hidden.*\[overflow-wrap:anywhere\].*\{prompt\}/);
 });

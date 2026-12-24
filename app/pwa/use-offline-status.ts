@@ -15,12 +15,11 @@ export function useOfflineStatus() {
   const refreshRef = useRef<(() => boolean) | null>(null);
   const coordinator = useRef<ReturnType<typeof createUpdateCoordinator> | null>(null);
   const checkUpdates = useCallback(async (): Promise<UpdateCheckResult> => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      throw new Error("Update check failed; try again while online.");
-    }
     const registration = registrationRef.current;
     if (!registration) throw new Error("Offline installation is not ready yet. Open online and try again.");
-    await registration.update();
+    // iPhones can keep reporting offline while the network works, so only a failed request counts as offline.
+    try { await registration.update(); } catch { throw new Error("Update check failed; try again while online."); }
+    setIsOffline(false);
     const installing = registration.installing;
     if (installing && (installing.state === "installing" || installing.state === "parsed")) {
       let timedOut = false;
@@ -99,7 +98,10 @@ export function useOfflineStatus() {
       if (["installed", "activated"].includes(observedWorker?.state ?? "")) refresh();
     };
     const maybeUpdateRegistration = () => {
-      if (navigator.onLine !== false && Date.now() - lastCheck > 60_000) { lastCheck = Date.now(); void registration?.update().catch(() => undefined); }
+      if (registration && Date.now() - lastCheck > 60_000) {
+        lastCheck = Date.now();
+        void registration.update().then(() => { if (!disposed) setIsOffline(false); }, () => undefined);
+      }
     };
     const foreground = () => {
       if (document.visibilityState !== "visible") return;

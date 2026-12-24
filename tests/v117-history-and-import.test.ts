@@ -23,7 +23,7 @@ test("v117: safe import example showcases leg press and interval run without seg
 });
 
 test("v117: import dialog has only one safe example button without load segments", () => {
-  const todayView = fs.readFileSync(path.join(root, "app/views/today-view.tsx"), "utf8");
+  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   assert.ok(todayView.includes("Load a safe example"));
   assert.ok(!todayView.includes("Load a segments example"));
 });
@@ -43,7 +43,7 @@ test("v117: export history inputs are block-aligned with left-aligned date value
 });
 
 test("v119 maintenance: completing a set does not auto-focus the next reps field", () => {
-  const editor = fs.readFileSync(path.join(root, "app/views/workout-editor.tsx"), "utf8");
+  const editor = ["workout-editor", "activity-editor", "exercise-editor"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   assert.ok(editor.includes('document.getElementById(`reps-${set.id}`)?.focus()'), "validation still focuses the current reps field when confirmation is required");
   assert.ok(!editor.includes("nextIncomplete"), "completion must not move focus to the next set and open the mobile keyboard");
   assert.ok(!editor.includes("queueMicrotask(() => document.getElementById"), "completion must not schedule an automatic input focus");

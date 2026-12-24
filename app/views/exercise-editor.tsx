@@ -1,0 +1,1009 @@
+"use client";
+/** One lifting exercise inside a workout: its set rows, plates, effort and notes. */
+
+import { ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { PlateKeypadSheet } from "./plate-keypad-sheet";
+import { ExerciseThumb } from "./exercise-thumb";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { matchedPreviousSetValues } from "../domain/training-workflow";
+import { type SetPersonalRecord } from "../domain/personal-records";
+import { completedSetValues, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
+import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit, type WeightMode } from "../domain/training-types";
+import { DecimalInput } from "./shared";
+import { insertExerciseSet } from "../domain/exercise-sets";
+import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
+import { editedSet, setEvidenceError } from "../domain/completion";
+import { dropSetFollows, exerciseProgressCopy, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
+import { type ExerciseMemory } from "../domain/exercise-memory";
+import { ExerciseMemoryCard } from "./exercise-memory-card";
+import { CoachCue } from "./workout-badges";
+
+export const cardProgress = (text: string) => text.replace(/\bworking\b/g, "sets").replace(/\bwarm-up done\b/g, "warm-up");
+export function compactSetSummary(sets: TrainingSet[]) {
+  const groups: Array<{ load: string; reps: string[] }> = [];
+  for (const set of sets.filter((item) => item.completed && !item.warmup)) {
+    const load = formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode);
+    const last = groups.at(-1);
+    if (last?.load === load) last.reps.push(performedReps(set) || "—");
+    else groups.push({ load, reps: [performedReps(set) || "—"] });
+  }
+  return groups.map(({ load, reps }) => `${load.replace(/ total$/, "")} × ${reps.every((rep) => rep === reps[0]) ? `${reps[0]}${reps.length > 1 ? ` (${reps.length} sets)` : ""}` : reps.join("/")}`).join(" · ");
+}
+
+const isBarbellExercise = (name: string) => {
+  const value = name.toLowerCase();
+  if (/dumbbell|machine|smith|kettlebell|cable/.test(value)) return false;
+  return /barbell|bench press|deadlift|back squat|front squat|overhead press|military press/.test(value);
+};
+
+const isLegPress = (name: string) => /leg press/i.test(name);
+
+function formatGroupedPlates(plates: number[]): string {
+  const counts = new Map<number, number>();
+  for (const p of plates) counts.set(p, (counts.get(p) ?? 0) + 1);
+  const parts: string[] = [];
+  counts.forEach((count, plate) => {
+    parts.push(count > 1 ? `${plate} × ${count}` : `${plate}`);
+  });
+  return parts.join(" + ");
+}
+
+const plateColors: Record<string, string> = {
+  "45": "#4f83ff",
+  "35": "#ffcf4a",
+  "25": "#5bd58b",
+  "20": "#4f83ff",
+  "15": "#ffcf4a",
+  "10": "#5bd58b",
+  "5": "#f3f3ef",
+  "2.5": "#ef5d63",
+  "1.25": "#a9b0a3",
+};
+
+interface SupersetPlateSpec {
+  exerciseId: string;
+  setId: string;
+  supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
+  exerciseName: string;
+  total: number | null;
+  unit: Unit;
+  barWeight: number;
+  isLegPress: boolean;
+}
+
+export function plateSpecForExercise(
+  exercise: ExerciseBlock,
+  barWeightLb: number,
+  barWeightKg: number,
+  supersetLabel?: string,
+): SupersetPlateSpec | null {
+  const openSet = exercise.sets.find((s) => !s.completed && !s.skipped);
+  if (!openSet || openSet.loadType !== "weighted" || openSet.weightMode !== "total") return null;
+  const legPress = isLegPress(exercise.name);
+  if (!legPress && !isBarbellExercise(exercise.name)) return null;
+  const total = openSet.completedAsPlanned ? openSet.plannedWeight : openSet.actualWeight ?? openSet.plannedWeight;
+  const barWeight = legPress ? 0 : (openSet.unit === "lb" ? barWeightLb : barWeightKg);
+  if (total === null || !Number.isFinite(total) || total > 5000 || total <= 0 || !Number.isFinite(barWeight) || barWeight < 0 || (!legPress && total < barWeight)) return null;
+  return {
+    exerciseId: exercise.id,
+    setId: openSet.id,
+    supersetLabel,
+    exerciseName: exercise.name,
+    total,
+    unit: openSet.unit,
+    barWeight,
+    isLegPress: legPress,
+  };
+}
+
+function PlateVisualizer({
+  total,
+  unit,
+  barWeight,
+  isLegPress = false,
+  supersetLabel,
+  exerciseName,
+}: {
+  total: number | null;
+  unit: Unit;
+  barWeight: number;
+  isLegPress?: boolean;
+  supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
+  exerciseName?: string;
+}) {
+  if (total === null || !Number.isFinite(total) || total > 5000 || total <= 0 || !Number.isFinite(barWeight) || barWeight < 0 || (!isLegPress && total < barWeight)) return null;
+  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5, 1.25] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  const prefix = (supersetLabel || exerciseName) ? (
+    <span className="inline-flex items-center gap-1.5 mr-1">
+      {supersetLabel && <span className="superset-badge">{supersetLabel}</span>}
+      {exerciseName && <span className="text-xs font-bold text-white/80">{exerciseName}</span>}
+    </span>
+  ) : null;
+
+  if (isLegPress) {
+    let remaining = total;
+    const plateCounts: Array<{ plate: number; count: number }> = [];
+    for (const plate of available) {
+      const count = Math.floor((remaining + 0.001) / plate);
+      if (count > 0) {
+        plateCounts.push({ plate, count });
+        remaining -= count * plate;
+      }
+    }
+
+    return (
+      <div className="plate-visualizer" aria-label={`${exerciseName ? `${exerciseName}: ` : ""}Leg press plate loading for ${total} ${unit}`}>
+        {prefix}
+        {plateCounts.map(({ plate, count }, idx) => (
+          <span key={plate} className="inline-flex items-center gap-1.5">
+            {idx > 0 && <span className="text-xs text-white/55">+</span>}
+            <span
+              className="plate-disc"
+              style={{ backgroundColor: plateColors[String(plate)] ?? "#4f83ff" }}
+            >
+              {plate}
+            </span>
+            <span className="text-xs font-bold text-white/90">× {count}</span>
+          </span>
+        ))}
+        <span className="plate-copy">
+          {total} {unit} total
+          {remaining > 0.01 ? ` · ${remaining.toFixed(2).replace(/\.00$/, "")} ${unit} unfilled` : ""}
+        </span>
+      </div>
+    );
+  }
+
+  let remaining = Math.max(0, (total - barWeight) / 2);
+  const plates: number[] = [];
+  for (const plate of available) {
+    const count = Math.min(24 - plates.length, Math.floor((remaining + 0.001) / plate));
+    for (let i = 0; i < count; i++) plates.push(plate);
+    remaining -= count * plate;
+  }
+  const grouped = formatGroupedPlates(plates);
+
+  return (
+    <div className="plate-visualizer" aria-label={`${exerciseName ? `${exerciseName}: ` : ""}Barbell loading for ${total} ${unit}`}>
+      {prefix}
+      <span className="plate-bar" />
+      {plates.map((plate, index) => (
+        <span
+          key={`${plate}-${index}`}
+          className="plate-disc"
+          style={{ backgroundColor: plateColors[String(plate)] ?? "#888f82" }}
+        >
+          {plate}
+        </span>
+      ))}
+      <span className="plate-copy">
+        {plates.length ? `${grouped} ${unit} per side` : `Empty ${barWeight} ${unit} bar`}
+        {remaining > 0.01 ? ` · ${remaining.toFixed(2).replace(/\.00$/, "")} ${unit} unfilled` : ""}
+      </span>
+    </div>
+  );
+}
+
+function EffortInput({
+  id,
+  value,
+  isRir,
+  placeholder = "—",
+  onCommit,
+}: {
+  id: string;
+  value: string;
+  isRir: boolean;
+  placeholder?: string;
+  onCommit: (next: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setDraft(value);
+  }, [value]);
+  const isValidEffort = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return true;
+    const min = isRir ? 0 : 1;
+    return /^\d+(?:\.\d+)?$/.test(trimmed) && Number(trimmed) >= min && Number(trimmed) <= 10;
+  };
+  return (
+    <Input
+      id={id}
+      inputMode="decimal"
+      value={draft}
+      placeholder={placeholder}
+      aria-invalid={!isValidEffort(draft) || undefined}
+      onFocus={() => { focused.current = true; }}
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.currentTarget.blur();
+        }
+      }}
+      onBlur={() => {
+        focused.current = false;
+        let normalized = draft.trim();
+        if (/^\d+\.$/.test(normalized)) normalized = normalized.slice(0, -1);
+        if (isValidEffort(normalized)) {
+          setDraft(normalized);
+          if (normalized !== value) onCommit(normalized);
+        } else {
+          setDraft(value);
+          toast.error(isRir ? "Actual RIR must be a number from 0 to 10" : "Actual RPE must be a number from 1 to 10");
+        }
+      }}
+    />
+  );
+}
+
+function SetRow({
+  exerciseName,
+  isNext,
+  numberLabel,
+  numberShort,
+  set,
+  pr,
+  barWeightLb,
+  barWeightKg,
+  onChange,
+  onToggle,
+  onMatchPrevious,
+  onToggleWarmup,
+  onInsert,
+  increment,
+  onSkip,
+  onRemove,
+  showMixedUnit = false,
+  timed = false,
+}: {
+  /** A hold such as a plank: a plain 45 is saved as 45 sec. */
+  timed?: boolean;
+  exerciseName: string;
+  isNext: boolean;
+  numberLabel: string;
+  numberShort: string;
+  set: TrainingSet;
+  pr?: SetPersonalRecord;
+  barWeightLb: number;
+  barWeightKg: number;
+  onChange: (changes: Partial<TrainingSet>) => void;
+  onToggle: () => void;
+  onMatchPrevious?: () => void;
+  onToggleWarmup: () => void;
+  onInsert: (position: "before" | "after") => void;
+  increment?: number;
+  onSkip: () => void;
+  onRemove: () => void;
+  showMixedUnit?: boolean;
+}) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
+  const optionsTrigger = useRef<HTMLButtonElement>(null);
+  const context = `${exerciseName || "Unnamed exercise"}, ${numberLabel}`;
+  const evidenceError = (set.completed || set.actualReps.trim() || set.rpe.trim() || set.rir.trim()) ? setEvidenceError(set) : null;
+  const errorId = `evidence-${set.id}`;
+  const targetEffort = set.plannedRpe ? `RPE ${set.plannedRpe}` : set.plannedRir ? `RIR ${set.plannedRir}` : "";
+  const isSpecialType = Boolean(set.warmup || set.failure || set.dropSet);
+  const badgePrefix = set.warmup ? "" : `${set.dropSet ? "D" : ""}${set.failure ? "F" : ""}`;
+  const badgeLabel = `${badgePrefix}${numberShort}${set.notes ? "•" : ""}`;
+  const badgeTone = set.warmup ? "" : set.failure ? "text-amber-200" : set.dropSet ? "text-sky-200" : "";
+  const isNormalType = !isSpecialType;
+  return (
+    <>
+    {/* [V152-2: SET-CARD-GRID] */}
+    <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
+          <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
+            <span className="block px-1 pb-1.5 text-[11px] font-bold tracking-wider text-white/50 uppercase">Set type</span>
+            <div className="grid grid-cols-4 gap-1">
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={isNormalType}
+                aria-label="Normal set"
+                onClick={() => onChange({ warmup: false, failure: false, dropSet: false })}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${isNormalType ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >Norm</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.warmup)}
+                aria-label="Warm-up set"
+                onClick={onToggleWarmup}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.warmup ? "border-amber-300/40 bg-amber-300/20 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >W</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.failure)}
+                aria-label="Failure set"
+                onClick={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.failure ? "border-amber-400/50 bg-amber-400/25 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >F</button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={Boolean(set.dropSet)}
+                aria-label="Drop set"
+                onClick={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}
+                className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.dropSet ? "border-sky-400/50 bg-sky-400/25 text-sky-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
+              >D</button>
+            </div>
+          </div>
+          <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
+          <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
+          {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
+          {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
+          {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
+          <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
+          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
+          <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <label className="set-input">
+        <span>Weight{showMixedUnit && set.loadType !== "bodyweight" ? ` (${set.unit})` : ""}{set.completed && set.completedAsPlanned ? " · Suggested" : ""}</span>
+        <DecimalInput entryUnit={set.unit}
+          min={0}
+          max={5000}
+          aria-label={`${context}, actual weight in ${set.unit === "lb" ? "pounds" : "kilograms"}${set.weightMode === "per_hand" ? " per hand" : set.weightMode === "added" ? " added" : " total"}${set.loadType === "bodyweight" ? ", bodyweight only" : ""}`}
+          aria-describedby={evidenceError ? errorId : undefined}
+          value={set.actualWeight}
+          disabled={set.loadType === "bodyweight"}
+          onValueChange={(actualWeight) => onChange({
+            actualWeight,
+            loadType: actualWeight === null ? set.loadType : "weighted",
+          })}
+          placeholder={set.loadType === "bodyweight" ? "BW" : set.plannedWeight === null ? "—" : String(set.plannedWeight)}
+          className={set.actualWeight == null ? "is-target" : "has-actual"}
+        />
+      </label>
+      <label className="set-input">
+        <span>Reps</span>
+        <Input
+          id={`reps-${set.id}`}
+          aria-label={`${context}, actual ${timed ? "time" : "reps"}`}
+          aria-invalid={Boolean(evidenceError)}
+          aria-describedby={evidenceError ? errorId : undefined}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          value={(timed && editingTime ? holdNumber(set.actualReps, set.plannedReps) : null) ?? set.actualReps}
+          onFocus={() => setEditingTime(true)}
+          onChange={(event) => onChange({ actualReps: event.target.value })}
+          onBlur={() => { setEditingTime(false); const trimmed = timed ? asHoldResult(set.actualReps, set.plannedReps) : set.actualReps.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
+          placeholder={set.plannedReps || "—"}
+          className={set.actualReps.trim() ? "has-actual" : "is-target"}
+        />
+      </label>
+      <Button
+        type="button"
+        size="icon"
+        onClick={onToggle}
+        aria-label={set.completed ? `Mark ${context} incomplete` : set.skipped ? `Unskip ${context}` : `Complete ${context}`}
+        aria-pressed={set.completed}
+        className={set.completed ? "set-check complete" : set.skipped ? "set-check is-skipped" : "set-check"}
+      >
+        {set.skipped ? <span aria-label="Skipped">—</span> : <Check />}
+      </Button>
+    </div>
+    <PlateKeypadSheet
+      open={keypadOpen}
+      onOpenChange={setKeypadOpen}
+      exerciseName={exerciseName || "Barbell"}
+      initialWeight={set.actualWeight ?? set.plannedWeight}
+      unit={set.unit}
+      barWeight={set.unit === "lb" ? barWeightLb : barWeightKg}
+      onApply={(weight) => onChange({ actualWeight: weight, loadType: "weighted" })}
+    />
+    {evidenceError && <p id={errorId} className="px-3 text-xs text-amber-100" role="status" aria-live="polite">{context}: {set.completed ? "Older result needs review; its original text is preserved. " : "Incomplete draft: "}{evidenceError}</p>}
+    <Dialog open={noteOpen} onOpenChange={setNoteOpen}><DialogContent onCloseAutoFocus={event => { event.preventDefault(); optionsTrigger.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm"><DialogHeader><DialogTitle>{context} note</DialogTitle><DialogDescription className="text-white/50">Only for this set. Included in History and the summary for your AI.</DialogDescription></DialogHeader><Textarea aria-label={`Note for ${context}`} value={set.notes} onChange={(event) => onChange({ notes: event.target.value })} placeholder="Technique, pain, or what changed…" className="min-h-20 border-white/10 bg-black/20" /><Button type="button" onClick={() => setNoteOpen(false)} className="bg-[var(--lime)] text-[#11140d]">Done</Button></DialogContent></Dialog>
+    </>
+  );
+}
+
+export function ExerciseEditor({
+  nextSetId,
+  exercise,
+  previous,
+  recentHistory,
+  defaultUnit,
+  barWeightLb,
+  barWeightKg,
+  defaultWeightStepLb = 5,
+  defaultWeightStepKg = 2.5,
+  collapsed = false,
+  onToggleCollapse,
+  onCollapseOthers,
+  onChange,
+  onCompleteSet,
+  onRemove,
+  onLater,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp,
+  canMoveDown,
+  onSubstitute,
+  increment,
+  personalRecords,
+  supersetLabel,
+  supersetGroup,
+  supersetPlates,
+  nextExerciseName,
+  onLinkSuperset,
+  onUnlinkSuperset,
+  onNameBlur,
+  swappedTo,
+  suggestedNames = [],
+  catalogSvg,
+  catalogSubtitle,
+  timedHold = false,
+  iconStyle = "light",
+  onPreviewThumb,
+}: {
+  exercise: ExerciseBlock;
+  nextSetId?: string;
+  previous: string | null;
+  recentHistory: ExerciseMemory;
+  defaultUnit: Unit;
+  barWeightLb: number;
+  barWeightKg: number;
+  defaultWeightStepLb?: number;
+  defaultWeightStepKg?: number;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  onCollapseOthers?: () => void;
+  onChange: (exercise: ExerciseBlock) => void;
+  onCompleteSet: (setId: string, seconds: number) => void;
+  onRemove: () => void;
+  onLater: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onSubstitute: (anchor: HTMLButtonElement | null) => void;
+  increment: number;
+  onIncrement?: (value: number) => void;
+  personalRecords?: Map<string, SetPersonalRecord>;
+  supersetLabel?: string;
+  supersetGroup?: ExerciseBlock[];
+  supersetPlates?: SupersetPlateSpec[];
+  isActiveSuperset?: boolean;
+  nextExerciseName?: string;
+  onLinkSuperset?: () => void;
+  onUnlinkSuperset?: () => void;
+  onNameBlur?: () => void;
+  swappedTo?: string;
+  suggestedNames?: string[];
+  catalogSvg?: string | null;
+  catalogSubtitle?: string;
+  timedHold?: boolean;
+  iconStyle?: "light" | "dark";
+  onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
+}) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [loadUnitOpen, setLoadUnitOpen] = useState(false);
+  const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const latestExercise = useRef(exercise);
+  useLayoutEffect(() => { latestExercise.current = exercise; }, [exercise]);
+  const handleNameChange = (name: string) => {
+    const updatedAt = new Date().toISOString();
+    const next = { ...latestExercise.current, name, updatedAt };
+    latestExercise.current = next;
+    onChange(next);
+  };
+  const handleNameBlur = () => {
+    onChange({ ...latestExercise.current, updatedAt: new Date().toISOString() });
+    onNameBlur?.();
+  };
+  const updateSet = (setId: string, changes: Partial<TrainingSet>) => {
+    const updatedAt = new Date().toISOString();
+    const current = latestExercise.current;
+    const next = {
+      ...current,
+      updatedAt,
+      sets: current.sets.map((set) => set.id === setId ? editedSet(set, changes, updatedAt) : set),
+    };
+    latestExercise.current = next;
+    const before = current.sets.find(s => s.id === setId), after = next.sets.find(s => s.id === setId);
+    if (before?.completed && after && !after.completed && setEvidenceError(after)) toast.info("This set is now incomplete. Correct its actual values and mark it complete again.");
+    onChange(next);
+  };
+  const removeSet = (setId: string) => {
+    const current = latestExercise.current;
+    const removed = current.sets.find((set) => set.id === setId);
+    if (!removed) return;
+    const index = current.sets.findIndex((set) => set.id === setId);
+    const next = { ...current, updatedAt: new Date().toISOString(), deletedSetIds: [...(current.deletedSetIds ?? []), setId], sets: current.sets.filter((set) => set.id !== setId) };
+    latestExercise.current = next;
+    onChange(next);
+    const toastId = toast("Set removed", {
+      action: { label: "Undo", onClick: () => {
+        toast.dismiss(toastId);
+        const latest = latestExercise.current;
+        if (latest.sets.some((item) => item.id === removed.id)) return;
+        const sets = [...latest.sets];
+        sets.splice(Math.min(index, sets.length), 0, { ...removed, updatedAt: new Date().toISOString() });
+        const restored = { ...latest, deletedSetIds: (latest.deletedSetIds ?? []).filter((id) => id !== removed.id), sets, updatedAt: new Date().toISOString() };
+        latestExercise.current = restored;
+        onChange(restored);
+      } },
+    });
+  };
+  const setNumbers = setDisplayNumbers(exercise.sets);
+  const hasMixedUnits = new Set(exercise.sets.map((s) => s.unit)).size > 1;
+  const quickPickNames = (() => {
+    const q = exercise.name === "New exercise" ? "" : exercise.name.trim().toLowerCase();
+    return suggestedNames
+      .filter((n) => n.trim().toLowerCase() !== "new exercise" && n.toLowerCase() !== exercise.name.trim().toLowerCase() && (!q || n.toLowerCase().includes(q)))
+      .slice(0, 6);
+  })();
+  const refSet = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0];
+  const timed = isTimedHold(exercise.sets, timedHold);
+  const setupRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (setupRef.current?.open && !setupRef.current.contains(event.target as Node)) {
+        setupRef.current.open = false;
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+  const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
+  const completedBlockRef = useRef<HTMLButtonElement>(null);
+  const wasAllDoneRef = useRef(allDone);
+  useEffect(() => {
+    // Finishing the last set removes the button that had focus; keep keyboard and VoiceOver users on this exercise.
+    if (allDone && !wasAllDoneRef.current && (!document.activeElement || document.activeElement === document.body)) completedBlockRef.current?.focus({ preventScroll: true });
+    wasAllDoneRef.current = allDone;
+  }, [allDone]);
+  const isSupersetPartner = Boolean(supersetGroup && supersetGroup.length > 1);
+  const [expandSupersetSets, setExpandSupersetSets] = useState(false);
+  const activeSupersetSet = isSupersetPartner && !allDone
+    ? (exercise.sets.find((s) => !s.completed && !s.skipped) ?? exercise.sets[0])
+    : undefined;
+  const compactSuperset = Boolean(isSupersetPartner && !expandSupersetSets && !allDone && exercise.sets.length > 1 && activeSupersetSet);
+  const visibleSetEntries = compactSuperset
+    ? exercise.sets.map((set, index) => ({ set, index })).filter(({ set }) => set.id === activeSupersetSet!.id || Boolean(personalRecords?.has(set.id)))
+    : exercise.sets.map((set, index) => ({ set, index }));
+  const hasExercisePr = exercise.sets.some((set) => personalRecords?.has(set.id));
+  if (allDone && !showCompleted) {
+    const completedSets = exercise.sets.filter((set) => set.completed);
+    const summary = compactSetSummary(exercise.sets);
+    const progressLabel = swappedTo
+      ? (completedSets.length > 0 ? `${exerciseProgressCopy(completedSets)} · Swapped to ${swappedTo}` : `Swapped to ${swappedTo}`)
+      : `${exerciseProgressCopy(exercise.sets)}${summary ? ` · ${summary}` : ""}`;
+    return <button ref={completedBlockRef} type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
+  }
+  if (collapsed && !allDone) {
+    return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
+  }
+  return (
+    <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
+      <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
+          <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
+            value={exercise.name}
+            onChange={(event) => handleNameChange(event.target.value)}
+            onBlur={handleNameBlur}
+            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
+            aria-label="Exercise name"
+            data-long={exercise.name.length > 30 || undefined}
+            className="exercise-name-input h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
+          /></div>
+          <div className="exercise-control-line">
+            {catalogSvg && (
+              <button
+                type="button"
+                aria-label={`Preview illustration for ${exercise.name}`}
+                onClick={() => onPreviewThumb?.({ name: exercise.name, svg: catalogSvg, subtitle: catalogSubtitle })}
+                className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+              >
+                <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
+              </button>
+            )}
+          <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
+            <div className="col-span-2 flex flex-wrap items-center gap-1.5">
+              {[30, 60, 90, 120, 180].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  aria-pressed={exercise.restSec === sec}
+                  onClick={() => {
+                    const next = { ...latestExercise.current, restSec: sec, updatedAt: new Date().toISOString() };
+                    latestExercise.current = next;
+                    onChange(next);
+                  }}
+                  className={exercise.restSec === sec ? "min-h-11 min-w-11 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-11 min-w-11 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
+                >{sec}s</button>
+              ))}
+            </div>
+            <div className="col-span-2 flex items-center gap-1.5">
+              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.max(0, cur.restSec - 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+              <DecimalInput entryUnit="s"
+                min={0}
+                max={3600}
+                aria-label="Custom rest seconds"
+                value={exercise.restSec}
+                onValueChange={(restSec) => { if (restSec !== null) { const next = { ...latestExercise.current, restSec, updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); } }}
+                className="min-h-11 min-w-[44px] flex-1 border-white/10 bg-black/25 px-2 text-center text-base font-bold"
+              />
+              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.min(3600, cur.restSec + 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+            </div>
+            <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
+          </div></details>
+        <div className="exercise-header-actions flex items-center gap-0">
+          {exercise.sets.some((set) => !set.completed && !set.skipped) && (
+            <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
+          )}
+          <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
+            <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
+              <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
+              {(() => {
+                const hasRemaining = exercise.sets.some((set) => !set.completed && !set.skipped);
+                const currentUnit = exercise.sets.find((set) => !set.completed && !set.skipped)?.unit ?? exercise.sets[0]?.unit ?? defaultUnit;
+                const targetUnit: Unit = currentUnit === "lb" ? "kg" : "lb";
+                return (
+                  <div className="space-y-3">
+                    {!hasRemaining && (
+                      <p role="status" className="rounded-lg border border-amber-300/25 bg-amber-300/8 p-2.5 text-xs text-amber-100/90">
+                        All sets are finished — edit individual sets via the set menu.
+                      </p>
+                    )}
+                    <label className="field-label">Load for remaining sets
+                      <NativeSelect
+                        disabled={!hasRemaining}
+                        value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
+                        onChange={(event) => {
+                          const value = event.target.value as LoadType | WeightMode;
+                          const updatedAt = new Date().toISOString();
+                          const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
+                          const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
+                          onChange({
+                            ...exercise,
+                            updatedAt,
+                            sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.plannedWeight, updatedAt })),
+                          });
+                        }}
+                        className="mt-1.5 w-full border-white/10 bg-black/20"
+                      >
+                        <NativeSelectOption value="total">Total load</NativeSelectOption>
+                        <NativeSelectOption value="per_hand">Per hand</NativeSelectOption>
+                        <NativeSelectOption value="added">Added weight</NativeSelectOption>
+                        <NativeSelectOption value="bodyweight">Bodyweight</NativeSelectOption>
+                        <NativeSelectOption value="unrecorded">Load not recorded</NativeSelectOption>
+                      </NativeSelect>
+                    </label>
+                    <label className="field-label">Units for remaining sets (converts weights)
+                      <NativeSelect
+                        disabled={!hasRemaining}
+                        value={currentUnit}
+                        onChange={(event) => {
+                          const updatedAt = new Date().toISOString();
+                          const unit = event.target.value as Unit;
+                          onChange({
+                            ...exercise,
+                            updatedAt,
+                            sets: exercise.sets.map((set) => {
+                              if (set.completed || set.skipped) return set;
+                              const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit);
+                              return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
+                            }),
+                          });
+                        }}
+                        className="mt-1.5 w-full border-white/10 bg-black/20"
+                      >
+                        <NativeSelectOption value="lb">lb</NativeSelectOption>
+                        <NativeSelectOption value="kg">kg</NativeSelectOption>
+                      </NativeSelect>
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!hasRemaining}
+                      onClick={() => {
+                        const updatedAt = new Date().toISOString();
+                        onChange({
+                          ...exercise,
+                          updatedAt,
+                          sets: exercise.sets.map((set) =>
+                            set.completed || set.skipped ? set : { ...set, unit: targetUnit, updatedAt },
+                          ),
+                        });
+                        toast.success(`Changed remaining unit label to ${targetUnit} (kept weight numbers)`);
+                      }}
+                      className="w-full min-h-10 border-white/15 bg-black/20 text-xs font-bold text-white hover:bg-white/10"
+                    >
+                      Change unit label to {targetUnit} (keep number)
+                    </Button>
+                    <Button type="button" onClick={() => setLoadUnitOpen(false)} className="w-full bg-[var(--lime)] font-black text-[#11140d]">Done</Button>
+                  </div>
+                );
+              })()}
+            </DialogContent>
+          </Dialog>
+        </div>
+          </div>
+          {(exercise.name === "New exercise" || !exercise.name.trim()) && quickPickNames.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Exercise quick picks">
+              {quickPickNames.map((pick) => (
+                <button
+                  key={pick}
+                  type="button"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { handleNameChange(pick); onNameBlur?.(); }}
+                  className="min-h-11 rounded-full border border-white/12 bg-white/[0.04] px-3 text-xs font-semibold text-white/80 hover:border-[var(--lime)]/40 hover:text-[var(--lime)]"
+                >
+                  {pick}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{cardProgress(exerciseProgressCopy(exercise.sets))}</span>
+              {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
+              {recentHistory.rows.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen((open) => !open)}
+                  aria-expanded={historyOpen}
+                  aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
+                  aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
+                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                >
+                  <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
+                  <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>
+                </button>
+              ) : previous ? (
+                <p className="previous-result text-xs text-white/55">Last: {previous}</p>
+              ) : (
+                <p className="previous-result text-xs text-white/55">No previous result</p>
+              )}
+            </div>
+          </div>
+      </CardHeader>
+      {historyOpen && recentHistory.rows.length > 0 && <ExerciseMemoryCard id={`memory-${exercise.id}`} name={exercise.name} memory={recentHistory} />}
+      <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
+        {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
+        {/* [V152-2: SET-CARD-GRID] */}
+        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span><span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
+        {visibleSetEntries.map(({ set, index }) => (
+          <div key={set.id}>
+            <SetRow
+              exerciseName={exercise.name}
+              isNext={set.id === nextSetId}
+              numberLabel={setNumbers[index].label}
+              numberShort={setNumbers[index].short}
+              set={set}
+              showMixedUnit={hasMixedUnits}
+              timed={timed}
+              pr={personalRecords?.get(set.id)}
+              barWeightLb={barWeightLb}
+              barWeightKg={barWeightKg}
+              increment={set.unit === (refSet?.unit ?? defaultUnit) && set.weightMode === (refSet?.weightMode ?? "total") ? increment : 0}
+              onSkip={() => updateSet(set.id, {skipped:!set.skipped,completed:false,completedAsPlanned:false})}
+              onChange={(changes) => updateSet(set.id, changes)}
+              onToggleWarmup={() => updateSet(set.id, { warmup: !set.warmup, ...(!set.warmup ? { failure: false, dropSet: false } : {}) })}
+              onInsert={position => {
+                const current = latestExercise.current;
+                const anchor = current.sets.find(item => item.id === set.id);
+                const next = insertExerciseSet(current, set.id, position);
+                latestExercise.current = next;
+                onChange(next);
+                toast.success(`${anchor?.warmup ? "Warm-up" : "Set"} inserted ${position} ${setNumbers[index].label}`);
+              }}
+              onMatchPrevious={index > 0 ? () => {
+                const current = latestExercise.current;
+                const previousSet = current.sets[index - 1];
+                const target = current.sets.find((item) => item.id === set.id) ?? set;
+                updateSet(set.id, matchedPreviousSetValues(previousSet, target));
+              } : undefined}
+              onToggle={() => {
+                // A focused weight field commits on blur just before this click.
+                // Read its committed value, even when React has not rendered yet.
+                const currentSet = latestExercise.current.sets.find((item) => item.id === set.id) ?? set;
+                if (currentSet.skipped) {
+                  updateSet(set.id, { skipped: false, completed: false, completedAsPlanned: false });
+                  return;
+                }
+                const completing = !currentSet.completed;
+                if (completing && !currentSet.actualReps.trim() && !currentSet.plannedReps.trim()) {
+                  toast.error("Enter reps before completing this set");
+                  return;
+                }
+                let values: ReturnType<typeof completedSetValues> | null = null;
+                try { values = completing ? completedSetValues(currentSet) : null; }
+                catch (error) {
+                  const message = error instanceof Error ? error.message : "Enter the reps you performed";
+                  toast.error(message);
+                  if (/RIR/i.test(message)) {
+                    const effortEl = document.getElementById(`rir-${set.id}`);
+                    effortEl?.closest("details")?.setAttribute("open", "");
+                    effortEl?.focus();
+                  } else if (/RPE/i.test(message)) {
+                    const effortEl = document.getElementById(`rpe-${set.id}`);
+                    effortEl?.closest("details")?.setAttribute("open", "");
+                    effortEl?.focus();
+                  } else {
+                    document.getElementById(`reps-${set.id}`)?.focus();
+                  }
+                  return;
+                }
+                const clearingAcceptedPlan = !completing && currentSet.completedAsPlanned;
+                updateSet(set.id, {
+                  completed: completing,
+                  skipped: false,
+                  completedAsPlanned: values?.completedAsPlanned ?? false,
+                  actualReps: values?.actualReps ?? (clearingAcceptedPlan ? "" : currentSet.actualReps),
+                  actualWeight: values ? values.actualWeight : clearingAcceptedPlan ? null : currentSet.actualWeight,
+                });
+                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
+                  onCompleteSet(set.id, exercise.restSec);
+                } else if (completing && dropSetFollows(latestExercise.current, set.id)) {
+                  onCompleteSet(set.id, 0);
+                }
+                if (completing) {
+                  // Do not move focus to the next set: on mobile this opens the keyboard
+                  // after every Done tap. Only validation errors focus the current reps field.
+                  setShowCompleted(false);
+                }
+              }}
+              onRemove={() => removeSet(set.id)}
+            />
+            {set.id === nextSetId && supersetPlates && supersetPlates.length > 0 ? (
+              <div className="superset-plate-visualizers space-y-1.5">
+                {supersetPlates.map((spec) => (
+                  <PlateVisualizer
+                    key={spec.exerciseId}
+                    total={spec.total}
+                    unit={spec.unit}
+                    barWeight={spec.barWeight}
+                    isLegPress={spec.isLegPress}
+                    supersetLabel={spec.supersetLabel}
+                    exerciseName={supersetPlates.length > 1 || spec.exerciseId !== exercise.id ? spec.exerciseName : undefined}
+                  />
+                ))}
+              </div>
+            ) : set.id === nextSetId && set.loadType === "weighted" && set.weightMode === "total" && (isBarbellExercise(exercise.name) || isLegPress(exercise.name)) ? (
+              <PlateVisualizer
+                total={set.completedAsPlanned ? set.plannedWeight : set.actualWeight ?? set.plannedWeight}
+                unit={set.unit}
+                barWeight={isLegPress(exercise.name) ? 0 : (set.unit === "lb" ? barWeightLb : barWeightKg)}
+                isLegPress={isLegPress(exercise.name)}
+                supersetLabel={supersetLabel}
+              />
+            ) : null}
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const current = latestExercise.current;
+                const last = current.sets.at(-1);
+                onChange({
+                  ...current,
+                  sets: [...current.sets, makeSet(last?.unit ?? defaultUnit, last ? {
+                    plannedReps: last.plannedReps,
+                    plannedWeight: last.plannedWeight,
+                    loadType: last.loadType,
+                    weightMode: last.weightMode,
+                  } : { plannedReps: "" })],
+                  updatedAt: new Date().toISOString(),
+                });
+              }}
+              className="text-[var(--lime)] hover:bg-[var(--lime)]/8 hover:text-[var(--lime)]"
+            >
+              <Plus /> Add set
+            </Button>
+            {(() => {
+              const working = exercise.sets.filter((s) => !s.warmup);
+              const sourceSet = working.find((s) => (s.actualWeight ?? s.plannedWeight) != null || (s.actualReps || s.plannedReps).trim()) ?? working[0];
+              const remaining = working.filter((s) => s.id !== sourceSet?.id && !s.completed && !s.skipped);
+              if (!sourceSet || !remaining.length) return null;
+              const copyWeight = sourceSet.actualWeight ?? sourceSet.plannedWeight;
+              const copyReps = (sourceSet.actualReps || sourceSet.plannedReps).trim();
+              if (copyWeight == null && !copyReps) return null;
+              const activeUnit = sourceSet.unit;
+              const step = sourceSet.unit === (refSet?.unit ?? defaultUnit) && sourceSet.weightMode === (refSet?.weightMode ?? "total") && increment > 0
+                ? increment
+                : (activeUnit === "kg" ? defaultWeightStepKg : defaultWeightStepLb);
+              const weightedRemaining = remaining.filter((s) => s.loadType !== "bodyweight" && s.unit === activeUnit && s.weightMode === sourceSet.weightMode);
+              if (step <= 0 || weightedRemaining.length === 0 || sourceSet.loadType === "bodyweight") return null;
+              return (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const current = latestExercise.current;
+                    const updatedAt = new Date().toISOString();
+                    const ids = new Set(weightedRemaining.map((s) => s.id));
+                    onChange({
+                      ...current,
+                      updatedAt,
+                      sets: current.sets.map((s) => {
+                        if (!ids.has(s.id)) return s;
+                        const base = s.plannedWeight ?? copyWeight ?? 0;
+                        return s.actualWeight != null
+                          ? { ...s, actualWeight: Number((s.actualWeight + step).toFixed(2)), loadType: "weighted", updatedAt }
+                          : { ...s, plannedWeight: Number((base + step).toFixed(2)), loadType: "weighted", updatedAt };
+                      }),
+                    });
+                  }}
+                  className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
+                >
+                  +{step} {activeUnit}
+                </Button>
+              );
+            })()}
+            {exercise.restSec > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-11 text-white/70 hover:text-white"
+                onClick={() => {
+                  const targetId = nextSetId ?? exercise.sets.find((s) => !s.completed && !s.skipped)?.id ?? exercise.sets[0]?.id ?? "";
+                  if (targetId) onCompleteSet(targetId, exercise.restSec);
+                }}
+              >
+                Start rest
+              </Button>
+            )}
+            {isSupersetPartner && !allDone && exercise.sets.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setExpandSupersetSets((prev) => !prev)}
+                className="min-h-11 text-xs font-semibold text-white/65 hover:text-white"
+              >
+                {expandSupersetSets ? "Show active set only" : `Show all ${exercise.sets.length} sets`}
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="exercise-footer-disclosures">
+          <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
+          <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
+            value={exercise.notes}
+            onChange={(event) => {
+              const next = { ...latestExercise.current, notes: event.target.value, updatedAt: new Date().toISOString() };
+              latestExercise.current = next;
+              onChange(next);
+            }}
+            placeholder="Your personal note — what you changed or how it felt…"
+            aria-label="Your exercise notes"
+            className="border-white/7 bg-black/15 text-base"
+          /></details>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** v109 grouped stepper for circuit/swim WITH segments: one REPEAT iteration = one round (circuit) / one set (swim), in stored order; ungrouped segments are single-segment units. It mirrors ActivityStepper (tap-to-expand editing, Add/Repeat, group footers, Undo toasts). Circuit is prescription-and-completion only: no station-result fields exist, differences go in notes. */

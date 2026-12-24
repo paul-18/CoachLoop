@@ -5,7 +5,7 @@ const change = (dom, el, value) => { Object.getOwnPropertyDescriptor(el.tagName 
 
 test('controlled Coach dialog returns focus; collapsed reviews defer work and failed copy exposes complete selectable text', async () => {
   const dom = environment(), React = require('react'), { createRoot } = require('react-dom/client');
-  const { CoachDialog } = require('../app/views/today-view.tsx'), { MonthSummaryDialog } = require('../app/views/month-summary.tsx');
+  const { CoachDialog } = require('../app/views/coach-dialog.tsx'), { MonthSummaryDialog } = require('../app/views/month-summary.tsx');
   const { defaultState } = require('../app/domain/training-types.ts');
   const state = defaultState(), root = createRoot(document.getElementById('root'));
   function Harness() {

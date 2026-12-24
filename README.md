@@ -87,13 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v187**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v188**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Simpler words:** "Brief" is now the summary for your AI, and "e1RM" is your estimated best. FITLOG, RPE and RIR stay as they are.
-- **Planks, wall sits and hangs are in seconds:** The box says Seconds, and 45 is saved as 45 sec. Exercises planned in reps are not touched.
-- **Still going?** If a workout has been open for five hours with no changes, Today says when it started and asks you to finish or discard it.
+- **Update button works in one step:** Tapping Update on Today opens the page with the restart button. It had been landing on the main Settings list.
+- **Stuck on "Offline":** iPhones sometimes keep reporting offline while the network works. Coach Loop now checks for itself, clears the label and lets you check for updates.
+- **Easier to fix a hold:** Tap 50 sec and the box shows 50, so the number pad is enough.
+- **Progress buttons match History and Coach.**
+- **Under the hood:** The two largest code files are now eight smaller ones, and styles nothing used are gone.
 
-See the [v187 release notes](docs/releases/V187-UPDATE-NOTES.md) for details.
+See the [v188 release notes](docs/releases/V188-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

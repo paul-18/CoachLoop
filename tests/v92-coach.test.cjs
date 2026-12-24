@@ -3,7 +3,7 @@ const { environment, until, wait } = require('./helpers/dom-environment.cjs');
 
 test('Coach clear persists empty check-in, preserves durable data and filters per-brief notes on reopen', async () => {
   const dom = environment(), React = require('react'), { createRoot } = require('react-dom/client');
-  const { CoachDialog } = require('../app/views/today-view.tsx');
+  const { CoachDialog } = require('../app/views/coach-dialog.tsx');
   const { useTrainingPersistence } = require('../app/persistence/use-training-persistence.ts');
   const { defaultState, localDate } = require('../app/domain/training-types.ts');
   const storage = require('../app/persistence/training-storage.ts');

@@ -1,5 +1,7 @@
 import { Suspense, lazy } from "react";
-import { ImportWorkoutDialog, SkipWorkoutDialog, CoachDialog } from "../views/today-view";
+import { CoachDialog } from "../views/coach-dialog";
+import { ImportWorkoutDialog } from "../views/import-workout-dialog";
+import { SkipWorkoutDialog } from "../views/skip-workout-dialog";
 import type { ShellModel } from "./use-shell-model";
 
 const HyroxSetup = lazy(() => import("../views/hyrox-ui").then((m) => ({ default: m.HyroxSetup })));

@@ -12,7 +12,7 @@ test("Step 2: CoachDialog What is included toggles persist includeSections to dr
     const { createRoot } = await import("react-dom/client");
     const { defaultCoachDraft } = await import("../app/domain/coach-draft");
     const { defaultState } = await import("../app/domain/training-types");
-    const { CoachDialog } = await import("../app/views/today-view");
+    const { CoachDialog } = await import("../app/views/coach-dialog");
 
     const state = defaultState();
     state.goals = ["Squat 405 lb"];

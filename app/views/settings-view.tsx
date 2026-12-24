@@ -35,7 +35,7 @@ const PAGES = {
 } as const satisfies Record<string, readonly [string, LucideIcon]>;
 export type SettingsPage = keyof typeof PAGES;
 
-const SECTION_PAGE: Record<SettingsSection, SettingsPage | null> = { "training-goals": "goals", "coach-profile": "you", backup: "backup", home: null };
+const SECTION_PAGE: Record<SettingsSection, SettingsPage | null> = { "training-goals": "goals", "coach-profile": "you", backup: "backup", about: "about", home: null };
 const restText = (seconds: number) => seconds > 0 ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")} rest` : "no rest timer";
 const isPage = (value: unknown): value is SettingsPage => typeof value === "string" && Object.hasOwn(PAGES, value);
 /** The open page lives in the browser history, so the iPhone back swipe returns to the list. */

@@ -20,7 +20,7 @@ function initialViewFromLocation(): MainView {
 }
 
 /** Places in Settings that other tabs can open. "home" is its front list. */
-export type SettingsSection = "coach-profile" | "training-goals" | "backup" | "home";
+export type SettingsSection = "coach-profile" | "training-goals" | "backup" | "about" | "home";
 
 export type LeaveTodayInfo = { fromPopState?: boolean; targetView?: MainView };
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { leftRunningCopy, repEvidence } from "../app/domain/completion";
-import { asHoldResult, isRecordedRepResult, isTimedHold } from "../app/domain/rep-target";
+import { asHoldResult, holdNumber, isRecordedRepResult, isTimedHold } from "../app/domain/rep-target";
 
 const set = (plannedReps = "", actualReps = "") => ({ plannedReps, actualReps });
 
@@ -33,4 +33,13 @@ test("v187: Still going appears only after five quiet hours", () => {
   assert.equal(leftRunningCopy({ startedAt: at(23, 9), updatedAt: at(23, 10) }, "2026-12-24", now), "Started yesterday");
   assert.equal(leftRunningCopy({ startedAt: at(20, 9), updatedAt: at(20, 10) }, "2026-12-24", now), "Started 4 days ago");
   assert.equal(leftRunningCopy({ startedAt: null, updatedAt: at(20, 10) }, "2026-12-24", now), null);
+});
+
+test("v188: a saved hold is edited as a plain number, unless the unit would change", () => {
+  assert.equal(holdNumber("50 sec", ""), "50");
+  assert.equal(holdNumber("25 sec/side", "30 sec/side"), "25");
+  assert.equal(holdNumber("2 min", "3 min"), "2");
+  assert.equal(holdNumber("2 min", ""), null, "minutes typed by hand must not turn into seconds");
+  assert.equal(holdNumber("25 sec/side", ""), null);
+  assert.equal(holdNumber("5", ""), null);
 });

@@ -20,7 +20,7 @@ test("v116: exercise-setup options row is contained within the card header", () 
 });
 
 test("v116: coach brief dialog has header right padding and clear button in body", () => {
-  const todayView = fs.readFileSync(path.join(root, "app/views/today-view.tsx"), "utf8");
+  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   // DialogHeader pr-12 prevents X button overlap
   assert.ok(todayView.includes('DialogHeader className="shrink-0 border-b border-white/8 p-4 pr-12 pb-3 text-left"'));
   // Clear today's fields is placed above today's readiness, not inside DialogHeader
@@ -29,7 +29,7 @@ test("v116: coach brief dialog has header right padding and clear button in body
 });
 
 test("v116: dropdown menus have safe collision padding and align end", () => {
-  const workoutEditor = fs.readFileSync(path.join(root, "app/views/workout-editor.tsx"), "utf8");
+  const workoutEditor = ["workout-editor", "activity-editor", "exercise-editor"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   // Exercise card menu
   assert.ok(workoutEditor.includes('DropdownMenuContent align="end" sideOffset={6} collisionPadding={16}'));
 });

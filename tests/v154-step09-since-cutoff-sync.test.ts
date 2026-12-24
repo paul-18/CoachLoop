@@ -11,7 +11,7 @@ test("Step 9: CoachDialog Copy advances active since/sinceAt to the new stampedA
   const { createRoot } = await import("react-dom/client");
   const { defaultCoachDraft } = await import("../app/domain/coach-draft");
   const { defaultState, localDate } = await import("../app/domain/training-types");
-  const { CoachDialog } = await import("../app/views/today-view");
+  const { CoachDialog } = await import("../app/views/coach-dialog");
 
   Object.defineProperty(globalThis.navigator, "clipboard", {
     configurable: true,

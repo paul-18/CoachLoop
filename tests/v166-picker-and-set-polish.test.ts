@@ -13,7 +13,7 @@ import { SettingsView } from "../app/views/settings-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v166: APP_RELEASE is current and exerciseIconStyle defaults to light with Zod validation", () => {
-  assert.equal(APP_RELEASE, "v187");
+  assert.equal(APP_RELEASE, "v188");
   const base = defaultState();
   assert.equal(base.settings.exerciseIconStyle, "light");
 
@@ -149,13 +149,13 @@ test("v166: ExerciseActivityPicker disables open autofocus to keep iOS keyboard 
   assert.match(pickerSrc, /onOpenAutoFocus=\{\(event\) => event\.preventDefault\(\)\}/);
   assert.doesNotMatch(pickerSrc, /\bautoFocus\b/);
 
-  const editorSrc = fs.readFileSync(path.join(process.cwd(), "app/views/workout-editor.tsx"), "utf8");
+  const editorSrc = ["workout-editor", "activity-editor", "exercise-editor"].map((name) => fs.readFileSync(path.join(process.cwd(), `app/views/${name}.tsx`), "utf8")).join("\n");
   assert.match(editorSrc, /aria-label="Set type"/);
   assert.match(editorSrc, /size=\{48\}\s+iconStyle=\{iconStyle\}/);
 });
 
 test("v166: ImportWorkoutDialog has 1-tap Paste button and prevents open autofocus", () => {
-  const todaySrc = fs.readFileSync(path.join(process.cwd(), "app/views/today-view.tsx"), "utf8");
+  const todaySrc = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(process.cwd(), `app/views/${name}.tsx`), "utf8")).join("\n");
   const start = todaySrc.indexOf("export function ImportWorkoutDialog");
   assert.ok(start >= 0);
   const block = todaySrc.slice(start, start + 14000);

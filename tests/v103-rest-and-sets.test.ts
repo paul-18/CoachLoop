@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { nextRestTarget, setDisplayNumbers } from "../app/domain/completion";
 import { makeCardio, makeExercise, makeSet, makeWorkout, defaultState } from "../app/domain/training-types";
-import { PlanPreviewExercise } from "../app/views/today-view";
+import { PlanPreviewExercise } from "../app/views/plan-preview";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("rest_timer_next_advances_past_current_block", () => {

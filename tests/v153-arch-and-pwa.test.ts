@@ -6,7 +6,7 @@ import test from "node:test";
 test("V153-1: WorkoutEditor and HyroxWorkout are lazy-loaded and decoupled from TodayView/HistoryView", () => {
   const root = process.cwd();
   const badges = fs.readFileSync(path.join(root, "app/views/workout-badges.tsx"), "utf8");
-  const todayView = fs.readFileSync(path.join(root, "app/views/today-view.tsx"), "utf8");
+  const todayView = ["today-view", "import-workout-dialog", "skip-workout-dialog", "coach-dialog", "plan-preview"].map((name) => fs.readFileSync(path.join(root, `app/views/${name}.tsx`), "utf8")).join("\n");
   const historyView = fs.readFileSync(path.join(root, "app/views/history-view.tsx"), "utf8");
   const workoutScreen = fs.readFileSync(path.join(root, "app/shell/workout-screen.tsx"), "utf8");
 

@@ -66,7 +66,7 @@ test("V152-1: Today state machine renders Scheduled Today hero above split, Acti
 });
 
 test("V152-2: Workout Editor uses set-card grid markers and unit-aware heading", () => {
-  const editor = fs.readFileSync(path.join(process.cwd(), "app/views/workout-editor.tsx"), "utf8");
+  const editor = ["workout-editor", "activity-editor", "exercise-editor"].map((name) => fs.readFileSync(path.join(process.cwd(), `app/views/${name}.tsx`), "utf8")).join("\n");
   const css = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
   assert.match(editor, /data-v152="set-card"/);
   assert.match(editor, /Weight\{hasMixedUnits \? "" : ` \(\$\{refSet\?\.unit \?\? defaultUnit\}\)`\}/);

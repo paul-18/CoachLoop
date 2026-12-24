@@ -34,6 +34,12 @@ export function asHoldResult(typed: string, plannedReps: string): string {
   return `${text} ${/\d\s*m/i.test(plannedReps) ? "min" : "sec"}${planned?.perSide ? "/side" : ""}`;
 }
 
+/** The plain number inside a saved hold, for editing on the number pad; null when putting the unit back would change it. */
+export function holdNumber(saved: string, plannedReps: string): string | null {
+  const number = /^\d+(?=\s*(?:s|m))/i.exec(saved.trim())?.[0];
+  return number && asHoldResult(number, plannedReps) === saved.trim() ? number : null;
+}
+
 export const validRepTarget = (value: string) => parseRepTarget(value) !== null;
 
 /** A single recorded result such as 12, 12/side or 30 sec. Ranges and AMRAP are targets, not results. */

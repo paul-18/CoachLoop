@@ -35,7 +35,8 @@ async function assertNoHorizontalOverflow(page: import("@playwright/test").Page,
 
 test("v140 E-M1: offline reload and workout mutation persist after SW activation", async ({ context, page }) => {
   const pageErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  // Reloading cancels an update check that is still running; Safari reports that as this one message.
+  page.on("pageerror", (error) => { if (!/sw\.js due to access control checks\.$/.test(error.message)) pageErrors.push(error.message); });
 
   await page.goto("/");
   await seedTrainingState(page, makeSeedState([makeSeedWorkout("Prior Session", 1, "Squat")]));
