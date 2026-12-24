@@ -13,25 +13,25 @@ Free · No account · Works offline · Your log stays on your device
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="260" alt="Today screen with a scheduled workout, planned workouts and a weekly streak" />
-  <img src="docs/screenshots/02-workout.png" width="260" alt="Workout screen with completed sets, plate breakdown and rest timer" />
-  <img src="docs/screenshots/03-progress.png" width="260" alt="Progress screen with a muscle coverage map" />
+  <img src="docs/screenshots/01-today.png" width="260" alt="iPhone showing Today: the week, today’s planned workout and what is coming up" />
+  <img src="docs/screenshots/02-workout.png" width="260" alt="iPhone showing a workout with two sets done, plates per side and the rest timer" />
+  <img src="docs/screenshots/03-best-lifts.png" width="260" alt="iPhone showing Best lifts, each with how close it is to the best ever" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/04-coach.png" width="260" alt="Coach screen for copying a summary for your AI" />
-  <img src="docs/screenshots/05-history.png" width="260" alt="History screen with one workout open" />
-  <img src="docs/screenshots/06-share-card.png" width="260" alt="Share card preview for a completed workout" />
+  <img src="docs/screenshots/04-coach.png" width="260" alt="iPhone showing Coach, which copies a summary for your AI chat" />
+  <img src="docs/screenshots/05-muscles.png" width="260" alt="iPhone showing a muscle map of the last 7 days" />
+  <img src="docs/screenshots/06-share-card.png" width="260" alt="iPhone showing a finished workout as one picture to share" />
 </p>
 
 <p align="center"><sub>Sample data</sub></p>
 
 ## What it does
 
-- **Logs strength, cardio, circuits, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, plate maths and rest timers.
+- **Logs strength, cardio, intervals, CrossFit, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, plate maths and rest timers.
 - **Works with the AI you already use.** Coach Loop writes a summary from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
-- **Shows your progress.** Personal records, strength trends, muscle coverage, bodyweight, benchmarks and a training calendar.
+- **Shows your progress.** Best lifts, strength trends, a muscle map, bodyweight, tests, goals and a training calendar.
 - **Fits your week.** Choose a streak goal from 1 to 7 days, save templates, and log field work, travel or poor sleep as context for your coach.
-- **Makes a share card.** Turn a strength workout into an image for a story or post.
+- **Shares your workout.** Turn the whole session into one picture to post or send.
 
 Coach Loop has no built-in AI and never sends your training anywhere. You choose what to copy.
 
