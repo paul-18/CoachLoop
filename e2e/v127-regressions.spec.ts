@@ -51,7 +51,7 @@ test("Browser Back closes History workout editor and returns cleanly to History"
   expect(pageErrors).toEqual([]);
 });
 
-test("Today streak link opens Progress Training Calendar directly", async ({ page }) => {
+test("Today streak pill opens the Training Calendar through its goal dialog", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -63,6 +63,7 @@ test("Today streak link opens Progress Training Calendar directly", async ({ pag
   const streakLink = page.locator(".today-streak-link");
   await expect(streakLink).toBeVisible();
   await streakLink.click();
+  await page.getByRole("dialog", { name: "Weekly streak goal" }).getByRole("button", { name: "Open training calendar" }).click();
 
   await expect(page.locator("#panel-progress")).toHaveAttribute("data-state", "active");
   const calendarDisclosure = page.locator("details.training-calendar-disclosure");

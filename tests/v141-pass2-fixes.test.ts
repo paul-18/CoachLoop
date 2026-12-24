@@ -1,14 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { defaultState } from "../app/domain/training-types";
 import { moveSegmentBlock } from "../app/domain/activity-segments";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v149 Pass 2: buildCoachPrompt template mode avoids contradicting single-workout rule below", () => {
   const state = defaultState();

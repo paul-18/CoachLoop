@@ -1,191 +1,65 @@
 <div align="center">
 
-# 🔁 Coach Loop
+# Coach Loop
 
-**A local-first training log with a copy-and-paste bridge to the AI coach of your choice.**
+**A private training log that works with any AI coach.**
 
-Plan it. Log it. Review it. Hand it to your AI. Bring the next workout back.
+Log your training. Copy a brief to your AI. Import the workout it writes.
 
 [![Open the app](https://img.shields.io/badge/Open-Coach%20Loop-brightgreen?style=for-the-badge)](https://paul-18.github.io/CoachLoop/)
 
-![PWA](https://img.shields.io/badge/PWA-installable-blue)
-![Offline](https://img.shields.io/badge/works-offline-success)
-![Local-first](https://img.shields.io/badge/data-stays%20on%20your%20device-informational)
-![No account](https://img.shields.io/badge/accounts-none-lightgrey)
-![No built-in AI](https://img.shields.io/badge/AI-bring%20your%20own-orange)
+Free · No account · Works offline · Your log stays on your device
 
 </div>
 
-
----
-
-## Table of contents
-
-- [What is Coach Loop?](#what-is-coach-loop)
-- [Screenshots](#screenshots)
-- [Quick start](#quick-start)
-- [Install on iPhone](#install-on-iphone)
-- [First-time setup](#first-time-setup)
-- [The coaching loop](#the-coaching-loop)
-- [Features](#features)
-- [App sections](#app-sections)
-- [Your data, privacy and backups](#your-data-privacy-and-backups)
-- [FAQ and troubleshooting](#faq-and-troubleshooting)
-- [Updates](#updates)
-- [Contributing](#contributing)
-- [Disclaimer](#disclaimer)
-- [Credits](#credits)
-
----
-
-## What is Coach Loop?
-
-Coach Loop is a training log for people who lift, run, ruck, and do everything in between. It keeps your goals and history in one place, turns them into a **coach brief** you paste into an AI chat, and lets you import the workout the AI writes back.
-
-It covers strength workouts, cardio, sports, conditioning, and mobility.
-
-### Bring your own AI
-
-- Chat with your AI **outside** Coach Loop, in its own app or website.
-- The buttons say **your AI chat**. The workflow is plain copied text. Any assistant that can follow the **FITLOG** format should work.
-- Coach Loop has **no built-in AI chat, no API connection, and no account**. Any subscription belongs to the AI service you choose.
-
-### At a glance
-
-| | |
-| --- | --- |
-| 📱 **Platform** | Web app / installable PWA (no App Store) |
-| 💾 **Storage** | On your device (no automatic sync) |
-| 🔌 **Offline** | Yes, once offline files are ready |
-| 🤖 **AI** | Your choice, via copy and paste |
-| 💸 **Cost** | Free (your AI service may charge) |
-
----
-
-## Screenshots
-
-Captured on iPhone 17 (`402×874`) from Coach Loop **`v153`** (Peach accent theme).
-
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="165" alt="Today — Streak pill, weekly glance, and split rotation" />
-  <img src="docs/screenshots/02-strength-editor.png" width="165" alt="Strength Editor — 145 lb per-side plates, set cards, and rest timer" />
-  <img src="docs/screenshots/03-progress-weekly.png" width="165" alt="Progress Weekly — Strength, Runs, Circuits, and HYROX" />
-  <img src="docs/screenshots/04-progress-coverage.png" width="165" alt="Progress Strength — Multi-tier muscle coverage map" />
-  <img src="docs/screenshots/05-coach.png" width="165" alt="Coach — Quick note, 1–10 energy controls, section toggles & Preview exact text" />
-  <img src="docs/screenshots/06-hyrox.png" width="165" alt="HYROX — Live segment timer and PB split delta" />
-  <img src="docs/screenshots/07-history.png" width="165" alt="History — PR badges and direct export" />
+  <img src="docs/screenshots/01-today.png" width="260" alt="Today screen with a scheduled workout, planned workouts and a weekly streak" />
+  <img src="docs/screenshots/02-workout.png" width="260" alt="Workout screen with completed sets, plate breakdown and rest timer" />
+  <img src="docs/screenshots/03-progress.png" width="260" alt="Progress screen with a muscle coverage map" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/04-coach.png" width="260" alt="Coach screen for building and copying a brief" />
+  <img src="docs/screenshots/05-history.png" width="260" alt="History screen with one workout open" />
+  <img src="docs/screenshots/06-share-card.png" width="260" alt="Share card preview for a completed workout" />
 </p>
 
-1. **Today** — Streak pill, weekly glance &amp; split rotation
-2. **Strength Editor** — `145 lb` per-side plate breakdown, breathable set cards &amp; active rest timer
-3. **Progress (Weekly)** — Strength, Runs, Circuits &amp; HYROX cards
-4. **Progress (Strength)** — Multi-tier muscle coverage heat map
-5. **Coach** — Quick note, `1–10` + `Unspecified` energy grid, `Included in brief` toggles &amp; `Preview exact text`
-6. **HYROX** — Live segment timer &amp; PB split delta
-7. **History** — PR badges &amp; direct export
+<p align="center"><sub>Sample data</sub></p>
 
----
+## What it does
 
-## Quick start
+- **Logs strength, cardio, circuits, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, plate maths and rest timers.
+- **Works with the AI you already use.** Coach Loop writes a brief from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
+- **Shows your progress.** Personal records, strength trends, muscle coverage, bodyweight, benchmarks and a training calendar.
+- **Fits your week.** Choose a streak goal from 1 to 7 days, save templates, and log field work, travel or poor sleep as context for your coach.
+- **Makes a share card.** Turn a strength workout into an image for a story or post.
 
-1. **Open** the app: **[paul-18.github.io/CoachLoop](https://paul-18.github.io/CoachLoop/)**
-2. **Set up** your coach profile and ranked goals ([details](#first-time-setup)).
-3. Go to **Coach → Build coach brief → Start a new chat → Copy full context**.
-4. **Paste** the brief into your AI and ask for your next workout as a single `[FITLOG:3] ... [/FITLOG]` block.
-5. **Import** the block in **Today → Import workout**, review the preview, and train.
+Coach Loop has no built-in AI and never sends your training anywhere. You choose what to copy.
 
-You can start with an empty log. Tell the AI what you know about your training and let history build over time.
+## Get started
 
----
+1. Open **[paul-18.github.io/CoachLoop](https://paul-18.github.io/CoachLoop/)**.
+2. Add your goals and coach profile in **Settings**, or explore the sample log first.
+3. In **Coach**, copy your brief and paste it into your AI chat.
+4. Copy the workout it returns, then use **Today → Import workout**.
 
-## Install on iPhone
+You can also skip the AI and start a blank workout.
 
-Installing as a Home Screen app gives you an icon, full-screen use, and offline support.
+### Install on iPhone
 
-1. Open the [live app](https://paul-18.github.io/CoachLoop/) in **Safari** (not the GitHub repository page).
-2. Tap **Share**. Depending on your layout, it may be inside the page menu.
-3. Choose **Add to Home Screen**. If it is missing, look under **Edit Actions** in the Share menu.
-4. Leave **Open as Web App** enabled if shown, then tap **Add**.
-5. Launch Coach Loop from the new icon **while online**.
-6. Check **Settings → On this device → Offline files** for **Ready for offline use** before relying on it without a connection.
+1. Open the app in **Safari** and tap **Share**.
+2. Choose **Add to Home Screen**, then **Add**.
+3. Open it once from the new icon while online. **Settings → Offline files** shows when it is ready to use offline.
 
-> [!NOTE]
-> Offline covers logging. Your AI conversation still needs whatever connection your AI service requires.
+## Back up your log
 
-[Apple's Home Screen guide](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios)
+> [!IMPORTANT]
+> Your log is stored only on your device. It does not sync, and clearing browser data can erase it.
 
+Use **Settings → Download full backup** regularly and keep the file in Files or iCloud Drive. Use **Restore backup** to move to another device. Backups contain personal training data, so do not upload them to GitHub.
 
----
+## FITLOG
 
-## First-time setup
-
-### 1. Write your coach profile
-
-**Settings → Coach profile.** Tap **Insert starter guidance** for a template, then edit it. Good things to include:
-
-- Training background and activities you enjoy
-- Long-term goals (stronger, bigger, faster, more endurance)
-- Usual schedule, equipment, and time limits
-- Limitations and lasting preferences (short warm-ups, preferred session length)
-- How you want to be coached: explanations, progression style, workout format
-
-> [!TIP]
-> Keep **lasting** context here. Put **today's** sleep, soreness, energy, and schedule in the coach brief instead.
-
-> [!WARNING]
-> Only include details you're comfortable sending to your chosen AI.
-
-### 2. Rank your goals
-
-**Settings → Training goals.** Add specific goals, delete ones that don't apply, and use the arrows to order them. **Your most important goal goes first.**
-
-Example order: strength → muscle growth → running endurance. Tell your AI to respect the ranking when goals compete for time or recovery.
-
-Need ideas? Expand **Example goals** to try a consistency, strength, or cardio draft. Edit it for your own baseline and schedule, then tap **Save**. Cancel adds nothing; examples never replace your existing goals.
-
-On first launch, choose **Explore a sample log**, **Preview one workout**, or **Set up my log**. Explore opens an isolated demo whose edits are discarded when you exit or refresh. Preview shows one plan; it is not saved unless you choose to add it. Set up offers example goals or a blank log. The guided steps then walk through profile → ranked goals → AI brief → FITLOG import → logged results and Finish workout. They disappear after your first completed workout. You can also use Blank workout or Quick log without an AI.
-
-On **Coach**, tap **Your priorities** to expand your full ranked goals. Keep it collapsed when you want a simpler screen. Profile and goal editors support multiline text with Save and Cancel.
-
-### 3. Set workout defaults
-
-**Settings → Workout defaults:** pounds or kilograms, usual rest time, bar weight.
-
-Already have a backup? Restore it with **Settings → Restore backup**.
-
-### 4. Start your first AI chat
-
-1. **Coach → Build coach brief**
-2. Choose **Start a new chat** (includes your full profile and goals).
-3. Add today's energy, sleep, soreness, restrictions, and upcoming activity. Use **Optional request details** for available time, equipment, and what you want planned.
-4. Tap **Copy full context**.
-5. Paste it into a new conversation in your AI of choice.
-6. Discuss your goals, then ask for your next workout as **one** `[FITLOG:3] ... [/FITLOG]` block, following the instructions in the brief.
-
----
-
-## The coaching loop
-
-Ask your AI → import the plan → log what you actually do → review → send your next brief.
-
-| Step | What you do |
-| --- | --- |
-| **1.&nbsp;Ask** | Send your coach brief to the AI and discuss the next session. |
-| **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste or save workout** or **Today → Import workout**, paste it and check the preview before starting or saving. |
-| **3.&nbsp;Train** | Log actual reps, loads, effort, and activity results. Mark work complete as you go. If you change the plan, log what you really did. |
-| **4.&nbsp;Review** | Check **History** and **Progress**. Download a backup regularly. |
-| **5.&nbsp;Continue** | In **Coach → Build coach brief**, choose **Continue existing chat**, copy the recent update, and paste it into the *same* conversation. Choose **Start a new chat** whenever the AI needs the full background again. |
-
-### Brief shortcuts
-
-- **Mark sent** records that you shared a brief (it doesn't send anything). Choose the “since last brief” option to include newer sessions and later corrections.
-- For a shorter update, copy your **last workout**, **today's training**, or **last 2, 7, 14, 30, or 60 days**.
-- **Copy format** shares only the FITLOG instructions.
-- **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs and brief modes. Use **Included in brief** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
-
-### FITLOG at a glance
-
-FITLOG is the plain-text format the AI uses to hand you a workout. It's wrapped in one block:
+FITLOG is the plain-text format your AI uses to send a workout back. The app includes the full instructions in your brief.
 
 ```text
 [FITLOG:3]
@@ -203,180 +77,39 @@ INTENSITY|easy
 [/FITLOG]
 ```
 
+This is a format example, not a training plan.
 
-This is a format example, not a personalized prescription. Change its date, load and activities before using it. The in-app **Copy format** button provides the current full instructions.
+## More help
 
-Use one `REST` line per exercise or repeated-effort activity. It applies to the whole block; different rest times between individual sets are not stored separately. Put exceptions in `NOTES`. Conflicting repeated rest values are rejected rather than silently replaced.
-
-The SET reps column accepts numbers or ranges, such as `10` or `8-10`. For unilateral work, add `/side`: `SET|10/side|10 lb total|RPE 7`. Volume counts both sides, so `10/side` is 20 reps. If the target is `10/side` and you log `9`, that also means 9 per side. Per-hand loads (`40 lb each`) already count both hands and are not doubled again.
-
-If an import fails, see [troubleshooting](#faq-and-troubleshooting).
-
----
-
-## Features
-
-### Training
-
-- **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
-- **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
-- **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement.
-- **Readable intervals**: semicolon-separated run instructions display as stages.
-- **HYROX simulation** *(optional)*: run-and-station timer with division selection.
-
-### Insight
-
-- **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
-- **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
-- **Benchmarks**: pin repeatable tests, record dated attempts and protocols, and set optional re-test intervals (**Settings → Pinned benchmarks**).
-- **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Appearance & quick log**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. At the bottom of **Progress**, tap **Modify Progress** to hide or show sections such as Lift balance. Hiding a section keeps its saved data.
-- **Personalize Today**: choose and reorder quick-log activities in Settings → Appearance & quick log. Select the male or corrected female strength-coverage diagram there; the choice changes the illustration only.
-- **Weekly streak**: five distinct completed training days in a Monday–Sunday week qualify. Tap the streak to open the training calendar.
-
-### Data
-
-- **JSON backup**: full, restorable copy of your data.
-- **CSV export**: for spreadsheets and analysis, including warm-up labels, `coach_cues`, and actual activity results (view only, not restorable).
-- **FITLOG v3 export**: **Copy FITLOG** from Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
-- **Import safeguards**: FITLOG preview, readable validation errors and duplicate warnings with **Open existing** for matching plans or history. **Undo import** is available for the most recent saved import while it remains unstarted.
-
----
-
-## App sections
-
-| Section | Use it to |
-| --- | --- |
-| **Today** | Start or resume a workout, preview saved plans, import a session, quick-log an activity, see upcoming events and your weekly streak. |
-| **History** | Review past sessions and results. Edit a workout, including its date. |
-| **Progress** | Explore exercise trends, records, bodyweight, recent activity, the training calendar, strength coverage, and Lift balance. |
-| **Coach** | Expand your ranked goals, build context for an external AI chat, copy recent training or FITLOG instructions, and bring a workout plan back in. |
-| **Settings** | Edit profile, ranked goals, units, and defaults. Manage benchmarks, muscle mappings, backups, exports, and offline status. |
-
-
----
-
-## Your data, privacy and backups
-
-> [!IMPORTANT]
-> This GitHub Pages edition stores data **locally on your device**. It does **not** sync between phones, computers, or browsers. Another device means a separate log.
-
-**Privacy**
-
-- Your training is never sent to an AI automatically. You decide what to copy and share.
-- The website is public, but every visitor gets their own local log.
-- Other projects on the same `paul-18.github.io` hostname share a browser origin. Keep their scripts trusted; a different repository path is not storage security isolation. See [hosting and storage boundaries](docs/maintenance/HOSTING-AND-STORAGE.md).
-
-**Backups**
-
-- Use **Settings → Download full backup** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
-- Choose **Verify saved backup** to inspect the JSON saved in Files without restoring or changing your log. It reports compatibility, counts, dates and supported legacy migration notices; it does not confirm latest-export matching. Malformed measurement records are rejected instead of being silently discarded or assigned a different unit.
-- To move to another device, open Coach Loop there and choose **Restore backup**, then review the preview.
-- **Merge** combines records and keeps newer revisions. An older backup may therefore leave newer local goals, profile or measurements unchanged.
-- **Complete restore** makes workouts, goals, coach profile, measurements and settings match the backup. Current-only records are removed, so download a current backup first. A local recovery copy is also saved before the restore.
-- Full JSON backup export and restore use the same **50 MB** limit. Larger-than-10-MB backups are supported, but allow extra time on a phone. If your log exceeds 50 MB, the app refuses to create a file labelled a restorable full backup; keep the log and request a split-backup solution rather than clearing storage.
-- If the saved log cannot open, the error screen offers **individual recovery checkpoint JSON files**, plus a diagnostic bundle containing the saved raw data and all readable checkpoints. Restore an individual checkpoint on a working installation; the diagnostic bundle is not a normal backup. Keep both kinds of file private.
-- Neither restore option creates ongoing sync between devices.
-- Expand **Review exact changes** before restoring to inspect changed results, notes and other sections. Distinct workout IDs are preserved even if they share an old import origin. Contradictory live/deleted records are rejected; keep the original file for recovery. A failed merge preview leaves Cancel and Complete restore available. The app saves the exact reviewed candidate and requires a new review if your log changes meanwhile.
-- Local recovery copies live on the same device, so they don't replace an external backup.
-- Clearing browser site data or losing your device can erase locally stored training.
-- Keep private backups **out of this public repository**.
-
----
-
-## FAQ and troubleshooting
-
-<details>
-<summary><b>Do I need a specific AI service?</b></summary>
-
-No. Any AI assistant that can follow the FITLOG format should work. Coach Loop copies text; it does not connect to a specific AI provider.
-</details>
-
-<details>
-<summary><b>Does my data sync between my phone and laptop?</b></summary>
-
-Not automatically. Download a JSON backup on one device and restore it on the other.
-</details>
-
-<details>
-<summary><b>My workout import failed or the preview looks wrong.</b></summary>
-
-- Make sure you copied the **whole** block, from `[FITLOG:1]` to `[/FITLOG]`.
-- Ask for a fenced, copyable **text code block** with one command per actual line; use the code block’s Copy button. Visual word wrapping is not a newline. Write SET reps as `10`, `8-10` or `10/side`.
-- Ask the AI for **one** FITLOG block, with nothing inside it other than the format.
-- Use **Copy format** and paste it into your chat to remind the AI of the rules.
-- Review the preview before saving. Nothing is imported until you confirm.
-</details>
-
-<details>
-<summary><b>It won't work offline.</b></summary>
-
-Open the installed app while online, then check **Settings → On this device → Offline files** for **Ready for offline use**.
-</details>
-
-<details>
-<summary><b>I lost my data.</b></summary>
-
-If you have a backup file, use **Settings → Restore backup**. Choose **Merge** to combine records and keep newer changes, or **Complete restore** to replace workouts, goals, profile, measurements and settings with the backup. Complete restore removes current records absent from that backup; a recovery copy is saved first. If a workout was accidentally deleted, use **Merge** with **Recover deleted records with new IDs** in the restore preview. Ordinary restore preserves deletion protection. Without an external backup, data cleared from browser storage cannot be recovered, so back up regularly.
-</details>
-
-<details>
-<summary><b>A restore did not bring back my old goals or profile.</b></summary>
-
-Merge keeps newer local revisions, including your profile and goals. If you want the entire saved state from a backup, download your current log first, then choose **Complete restore** and review what will be replaced.
-</details>
-
-<details>
-<summary><b>Coach Loop says it is already open elsewhere.</b></summary>
-
-Finish saving and close the other Coach Loop window. Only one window can edit the local log at a time; the waiting window opens automatically when the editor is released. If it instead says the editor lock stopped, use Try again. That reopens the same log and does not delete it.
-</details>
-
-<details>
-<summary><b>The AI forgot my background.</b></summary>
-
-Start a new chat with **Start a new chat → Copy full context**.
-</details>
-
----
+- [User guide](docs/USER-GUIDE.md): setup, backups, restore options and troubleshooting
+- [Changelog](CHANGELOG.md) and [all releases](https://github.com/paul-18/CoachLoop/releases)
+- [Report a bug or suggest an idea](../../issues). Include your device and steps to reproduce, but no backups or training data.
 
 ## Updates
 
-The latest release on `main` is **v171**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v172**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- Added a share card for completed strength workouts: Story, Square and transparent Overlay images, drawn on the device and offline.
-- Added a training context log on Today for field work, unit PT, poor sleep, travel, heavy work and adverse conditions. It is included in the Coach Brief and never counts as training.
+- **Your own streak goal:** Tap the streak at the top of Today and choose 1 to 7 days a week. Earlier weeks keep the goal they had.
+- **Share card preview fixed:** The card now appears as soon as it opens, and it uses your accent colour.
+- **Colours follow your theme:** The next planned date uses your accent, and calendar dots and chart lines no longer share a colour in some themes.
+- **Clearer workout cards:** The exercise drawing no longer covers your last result, and long names end neatly.
+- **Drop sets and failure in FITLOG:** Copy as FITLOG now includes them as a note.
 
-See the [v171 release notes](docs/releases/V171-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v172 release notes](docs/releases/V172-UPDATE-NOTES.md) for details.
 
-### Developer setup
+<details>
+<summary><b>For developers</b></summary>
 
 Use Node 24 and the pinned pnpm version from `package.json`. From the repository root, run `npx --yes pnpm@11.25.0 install --frozen-lockfile`, then `npx --yes pnpm@11.25.0 exec playwright install webkit` once and `npx --yes pnpm@11.25.0 run dev` for local development. Before publishing, run `npx --yes pnpm@11.25.0 run release:check`. Local backups contain private data; keep them out of commits. The current upload procedure is [UPDATE-INSTRUCTIONS.txt](UPDATE-INSTRUCTIONS.txt); release-specific instructions are linked from [docs/README.md](docs/README.md).
 
 For repository owners, see [upload and cleanup instructions](UPDATE-INSTRUCTIONS.txt).
 
----
+[Documentation archive](docs/README.md): release notes, testing and maintenance records.
 
-## Contributing
-
-Bug reports and ideas are welcome. Please [open an issue](../../issues) and include your device, browser or OS version, and steps to reproduce. Do **not** attach personal backups or training data.
-
-
----
+</details>
 
 ## Disclaimer
 
-Coach Loop is a logging tool and a way to move text between you and an AI. It is not medical advice, a physical therapist, or a replacement for a qualified coach. AI-generated workouts can be wrong, so use your judgment, scale to how you feel, and talk to a professional about injuries or health concerns.
+Coach Loop is a logging tool, not medical advice or a replacement for a qualified coach. AI-written workouts can be wrong, so use your judgment and ask a professional about injuries or health concerns.
 
-## License
-
-No reuse license is currently provided. The repository is public to read; public visibility alone does not grant permission to reuse or redistribute the code. A license can be added once the owner chooses the intended terms.
-
----
-
-## Credits
-
-
-*Created using AI.*
-
-
-[Documentation archive](docs/README.md): release notes, version-specific QC checklists, general iPhone testing and maintenance records.
+No reuse license is provided. The code is public to read, but that does not grant permission to reuse or redistribute it. Created using AI.

@@ -834,7 +834,7 @@ function ExerciseEditor({
             onBlur={handleNameBlur}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
             aria-label="Exercise name"
-            className="h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
+            className="exercise-name-input h-auto min-h-11 border-0 bg-transparent px-0 py-0 text-base font-black tracking-[-0.035em] shadow-none focus-visible:ring-2 sm:text-lg"
           />
           <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
             <div className="col-span-2 flex flex-wrap items-center gap-1.5">
@@ -893,7 +893,7 @@ function ExerciseEditor({
                   aria-expanded={historyOpen}
                   aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
                   aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
-                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 shrink-0 items-center gap-1 rounded-full border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
                 >
                   <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
                   <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>

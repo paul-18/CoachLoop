@@ -153,6 +153,7 @@ export const storedStateBoundary = z.object({
       lastCompletedTemplateId: identifier.nullable().optional(),
       updatedAt: timestamp.optional(),
     }).optional(),
+    streakGoals: z.array(z.object({ from: date, days: z.number().int().min(1).max(7) })).max(1000).optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),

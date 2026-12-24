@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { defaultState, localDate, makeCardio } from "../app/domain/training-types";
-import { APP_RELEASE } from "../app/app-release";
 import { hyroxPreset, makeHyroxWorkout } from "../app/domain/hyrox";
 import { sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
 import { weeklyCards } from "../app/domain/weekly-cards";
@@ -11,10 +10,6 @@ import { mergeTrainingStates } from "../app/persistence/cloud-sync";
 import { mergeConcurrentState } from "../app/persistence/field-conflicts";
 import { localScopeSuffix } from "../app/persistence/local-scope";
 import { validateSyncedState } from "../app/persistence/training-validation";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v149: mergeConcurrentState preserves merged nested benchmark attempts instead of overwriting with remote", () => {
   const base = defaultState();

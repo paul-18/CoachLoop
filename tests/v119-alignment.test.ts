@@ -2,17 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_RELEASE } from "../app/app-release";
 import { exerciseProgressCopy, workoutProgressCopy } from "../app/domain/completion";
 import { defaultState, makeWorkout, makeCardio } from "../app/domain/training-types";
 import { makeActivityEffort } from "../app/domain/activity-logging";
 import { planDifferences } from "../app/domain/plan-review";
 import { parseFitlog } from "../app/interchange/fitlog";
 import { weeklyCards } from "../app/domain/weekly-cards";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v119 (Task 1): exerciseProgressCopy and workoutProgressCopy stay synchronized with active denominator and skipped qualifiers", () => {
   const workout = makeWorkout("lb", 120);

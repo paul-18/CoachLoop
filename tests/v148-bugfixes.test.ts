@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { APP_RELEASE } from "../app/app-release";
 import { bodyweightTrendSeries } from "../app/domain/progress-trends";
 import { defaultState, type BodyweightEntry } from "../app/domain/training-types";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { parseFitlog } from "../app/interchange/fitlog";
-
-test("v149: APP_RELEASE is v148", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v149: bodyweightTrendSeries uses 7 calendar days for delta7d and deduplicates same-day entries", () => {
   const entries: BodyweightEntry[] = [

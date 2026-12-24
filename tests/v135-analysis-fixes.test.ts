@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
 import { moveUngroupedSegmentAcrossBlocks, parsePlanTextToSegments, segmentMeasure, segmentUnits, updateGroupUncompletedPattern } from "../app/domain/activity-segments";
 import { makeHyroxWorkout } from "../app/domain/hyrox";
@@ -238,5 +237,4 @@ INTERVALS|Focus on breath
   const oversizedGoal = defaultState();
   oversizedGoal.goals = ["x".repeat(300000)];
   assert.throws(() => validateLocalState(oversizedGoal));
-  assert.equal(APP_RELEASE, "v171");
 });

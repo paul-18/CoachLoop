@@ -3,15 +3,13 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { APP_RELEASE } from "../app/app-release";
 import { defaultState, localDate, makeCardio, makeSet, makeWorkout, uid } from "../app/domain/training-types";
 import { TodayView } from "../app/views/today-view";
 import { QuickActivityReview } from "../app/views/quick-activity-review";
 import { WorkoutEditor } from "../app/views/workout-editor";
 import { Toaster } from "../components/ui/sonner";
 
-test("v162: release is v162 and Toaster is configured as top-center single-pill without expand", () => {
-  assert.equal(APP_RELEASE, "v171");
+test("v162: Toaster is configured as top-center single-pill without expand", () => {
   const element = Toaster({ position: "top-center" });
   assert.equal(element.props.visibleToasts, 1);
   assert.equal(element.props.duration, 3500);

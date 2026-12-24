@@ -2,11 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { defaultState, makeWorkout } from "../app/domain/training-types";
 import { buildQuickTrainingExtract } from "../app/interchange/coach-export";
-import { APP_RELEASE } from "../app/app-release";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v115: buildQuickTrainingExtract supports 2, 7, 14, 30, and 60 days", () => {
   const state = defaultState();

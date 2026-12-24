@@ -240,7 +240,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .trend-series-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .trend-legend button svg { flex-shrink:0; width: 12px; height: 12px; opacity: .5; }
 .trend-bodyweight-toggle { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; border: 1px solid rgba(255,184,77,.2); border-radius: 999px; background: rgba(255,184,77,.06); padding: 6px 9px; color: rgba(255,235,204,.62); font-size: .68rem; font-weight: 800; white-space: nowrap; }
-.trend-bodyweight-toggle i { width: 7px; height: 7px; border-radius: 50%; background: #ffb84d; }
+.trend-bodyweight-toggle i { width: 7px; height: 7px; border-radius: 50%; background: var(--series-body); }
 .trend-bodyweight-toggle.active { border-color: rgba(255,184,77,.46); background: rgba(255,184,77,.14); color: #ffd498; }
 .coverage-panel { overflow: hidden; }
 .coverage-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }.coverage-heading h2 { margin-top: 5px; font-size: 1.2rem; font-weight: 920; letter-spacing: -.045em; }
@@ -273,14 +273,14 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .calendar-nav svg { width: 16px; height: 16px; }
 .calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: -5px 0 14px; color: rgba(255,255,255,.56); font-size: .6875rem; font-weight: 750; }
 .calendar-legend span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; }
-.calendar-legend .strength { color: rgba(var(--theme-accent-rgb),.7); } .calendar-legend .cardio { color: rgba(102,199,255,.75); } .calendar-legend .planned { color: #a78bfa; } .calendar-legend .skipped { color: rgba(255,186,102,.75); } .calendar-legend .active { color: #fff; } .calendar-legend .event { color: #f472b6; } .calendar-legend .period { color: rgba(255,255,255,.65); } .calendar-legend .period::before { border-radius: 2px; background: rgba(var(--theme-accent-rgb),.28); border: 1px solid rgba(var(--theme-accent-rgb),.45); }
+.calendar-legend .strength { color: rgba(var(--theme-accent-rgb),.7); } .calendar-legend .cardio { color: var(--mark-cardio); } .calendar-legend .planned { color: var(--mark-planned); } .calendar-legend .skipped { color: var(--mark-skipped); } .calendar-legend .active { color: #fff; } .calendar-legend .event { color: var(--mark-event); } .calendar-legend .period { color: rgba(255,255,255,.65); } .calendar-legend .period::before { border-radius: 2px; background: rgba(var(--theme-accent-rgb),.28); border: 1px solid rgba(var(--theme-accent-rgb),.45); }
 .activity-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
 .calendar-weekday { padding: 4px 0 6px; color: rgba(255,255,255,.56); font-size: .6875rem; font-weight: 850; text-align: center; }
 .calendar-day { display: flex; min-width: 0; aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(255,255,255,.05); border-radius: 11px; background: rgba(0,0,0,.12); color: rgba(255,255,255,.58); font-size: .71rem; font-weight: 750; }
 .calendar-day.outside { opacity: .45; } .calendar-day.in-period { background: rgba(var(--theme-accent-rgb),.07); border-color: rgba(var(--theme-accent-rgb),.18); } .calendar-day.is-today { border-color: rgba(var(--theme-accent-rgb),.45); color: var(--lime); font-weight: 900; } .calendar-day.selected { border-color: rgba(var(--theme-accent-rgb),.45); background: rgba(var(--theme-accent-rgb),.14); color: #fff; }
 .calendar-markers { display: flex; align-items: center; min-height: 4px; gap: 2px; }
 .calendar-markers i { display: block; width: 4px; height: 4px; border-radius: 50%; }
-.calendar-markers i.strength { background: var(--lime); } .calendar-markers i.cardio { background: #66c7ff; } .calendar-markers i.planned { background: #a78bfa; } .calendar-markers i.active { background: #fff; } .calendar-markers i.skipped { background: #ffba66; } .calendar-markers i.event { background: #f472b6; }
+.calendar-markers i.strength { background: var(--lime); } .calendar-markers i.cardio { background: var(--mark-cardio); } .calendar-markers i.planned { background: var(--mark-planned); } .calendar-markers i.active { background: #fff; } .calendar-markers i.skipped { background: var(--mark-skipped); } .calendar-markers i.event { background: var(--mark-event); }
 .calendar-marker-more { font-size: .6875rem; line-height: 1; font-weight: 800; color: rgba(255,255,255,.65); }
 .calendar-detail { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; margin-top: 12px; border-top: 1px solid rgba(255,255,255,.055); padding-top: 12px; color: rgba(255,255,255,.68); font-size: .75rem; line-height: 1.45; }
 .calendar-detail strong { color: rgba(255,255,255,.88); }
@@ -880,7 +880,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .monthly-review-weight { color: #aeb9a5; font-size: .78rem; }
 .monthly-review-weight strong { color: #e1ebd5; }
 .monthly-review-footnote { color: #939e90; font-size: .72rem; line-height: 1.4; }
-.today-context-line { overflow-wrap: anywhere; color: #b9c6a5; font-size: .82rem; }
+.today-context-line { overflow-wrap: anywhere; color: rgba(255,255,255,.72); font-size: .82rem; }
 .today-context-list { display: grid; gap: 2px; }
 .today-context-list + .today-streak-link { margin-top: -18px; }
 @media (min-width: 641px) { .today-context-list + .today-streak-link { margin-top: -26px; } }
@@ -902,7 +902,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .benchmark-row p { margin-top: 3px; color: #adb8a5; font-size: .78rem; }
 .benchmark-edit { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; min-width: 0; padding-block: 8px; }
 .benchmark-edit input { width: 100%; min-width: 0; }
-.today-bodyweight-nudge { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; color: #bfd49d; font-size: .82rem; }
+.today-bodyweight-nudge { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; color: rgba(255,255,255,.74); font-size: .82rem; }
 .today-bodyweight-nudge button:first-child { text-align: left; }
 .today-bodyweight-nudge button { min-height: 44px; }
 .today-bodyweight-nudge button:last-child { flex: 0 0 44px; display: grid; place-items: center; color: #a1a99a; }
@@ -2010,7 +2010,7 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .planned-date { display: grid; width: 42px; height: 42px; flex: 0 0 42px; align-content: center; justify-items: center; border-radius: 11px; background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .8); line-height: 1.05; }
 .planned-date small { font-size: .625rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .planned-date strong { font-size: 1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-.planned-date.is-next { background: rgba(255, 138, 118, .2); color: #ffb3a4; }
+.planned-date.is-next { background: rgba(var(--theme-accent-rgb), .16); color: var(--lime); }
 .planned-date.is-overdue { background: rgba(255, 191, 105, .14); color: #ffd08f; }
 .planned-row-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
 .planned-row-title { overflow: hidden; font-size: .92rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
@@ -2054,3 +2054,17 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .context-entry span { display: grid; min-width: 0; }
 .context-entry strong { font-size: .86rem; }
 .context-entry small { overflow: hidden; color: rgba(255, 255, 255, .64); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+
+/* v172: fixed marker colours move aside when the chosen accent is nearly the same */
+:root { --mark-cardio: #66c7ff; --mark-planned: #a78bfa; --mark-skipped: #ffba66; --mark-event: #f472b6; --series-2: #66c7ff; --series-3: #d59cff; --series-body: #ffb84d; }
+html[data-coach-theme="sky"] { --mark-cardio: #5fe0a8; --series-2: #5fe0a8; }
+html[data-coach-theme="violet"] { --mark-planned: #5fe0a8; --series-3: #5fe0a8; }
+html[data-coach-theme="peach"] { --mark-skipped: #ffe27a; --series-body: #ffe27a; }
+html[data-coach-theme="amber"] { --mark-skipped: #ff8d8d; --series-body: #ff8d8d; }
+html[data-coach-theme="rose"] { --mark-event: #5fe0a8; }
+html[data-coach-theme="amber"] .planned-date.is-overdue { background: rgba(255, 141, 141, .15); color: #ffb4b0; }
+
+/* v172: long names end in an ellipsis, and small text links get a full-size tap area */
+.exercise-name-input:not(:focus) { text-overflow: ellipsis; }
+.history-exercise > summary { margin: -14px; padding: 14px; }
+@media (pointer: coarse) { [data-slot="input"], select[data-slot="native-select"] { min-height: 44px; } .mobile-tab { min-height: 44px; } }

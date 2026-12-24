@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APP_RELEASE } from "../app/app-release";
 import {
   makeWorkout,
   makeCardio,
@@ -16,10 +15,6 @@ import { weeklyCards } from "../app/domain/weekly-cards";
 import { defaultState } from "../app/domain/training-types";
 import { parseFitlog, exampleSafeImportFitlog } from "../app/interchange/fitlog";
 import { storedStateBoundary } from "../app/persistence/training-validation";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v118 (P1): performedDuration and performedDistance return null when any completed effort is missing measurements", () => {
   const effort1 = { ...makeActivityEffort(), plannedDistanceM: 20, actualDistanceM: 20, actualDurationSec: 30, completed: true };

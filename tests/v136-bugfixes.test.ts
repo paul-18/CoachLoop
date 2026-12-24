@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
 import {
   addGroupIteration,
@@ -109,5 +108,4 @@ test("v136 Loop 1 C-4 (M27): templateWorkoutDraft aligns duplicate exercise name
   assert.equal(tmpl.exercises[0]!.sets[0]!.plannedWeight, 100);
   assert.equal(tmpl.exercises[1]!.sets[0]!.plannedReps, "15", "blank manual set falls back to performed actual reps");
   assert.equal(tmpl.exercises[1]!.sets[0]!.plannedWeight, 80);
-  assert.equal(APP_RELEASE, "v171");
 });

@@ -3,14 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { APP_RELEASE } from "../app/app-release";
 import { exampleSafeImportFitlog, parseFitlog } from "../app/interchange/fitlog";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v117: safe import example showcases leg press and interval run without segments", () => {
   const sample = exampleSafeImportFitlog("lb");

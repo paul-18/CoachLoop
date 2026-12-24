@@ -36,11 +36,12 @@ import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { PlannedAccordion } from "./planned-accordion";
 import { TrainingContext } from "./training-context";
-import type { TrainingContextEntry } from "../domain/training-types";
+import { StreakGoalDialog } from "./streak-goal-dialog";
+import type { AppSettings, TrainingContextEntry } from "../domain/training-types";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
-import { trainingWeekStreak } from "../domain/training-streak";
+import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
@@ -1357,6 +1358,7 @@ export function TodayView({
   onResume,
   onToggleQuickLog,
   onSaveContext,
+  onUpdateSettings,
   onStartPlan,
   onSaveTemplate,
   onQueueTemplate,
@@ -1390,6 +1392,7 @@ export function TodayView({
   onQuickCardio: (type: CardioEntry["activityType"]) => void;
   onToggleQuickLog?: (type: QuickLogActivityType) => void;
   onSaveContext?: (entry: TrainingContextEntry) => void;
+  onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
   onImport: () => void;
   onImportTemplates?: () => void;
   onCoach: () => void;
@@ -1447,6 +1450,7 @@ export function TodayView({
   const backupReminder = useMemo(() => backupReminderState(state, today), [state, today]);
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
   const streak = trainingWeekStreak(state, today);
+  const [streakOpen, setStreakOpen] = useState(false);
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
   const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
@@ -1493,6 +1497,7 @@ export function TodayView({
     <div className="page-stack today-stack">
       <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
+      {onUpdateSettings && <StreakGoalDialog open={streakOpen} {...streak} onOpenChange={setStreakOpen} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(false); onTrainingCalendar?.(); }} />}
       <section className="topline">
         <div className="min-w-0">
           <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>
@@ -1502,8 +1507,9 @@ export function TodayView({
             <button
               type="button"
               className="today-streak-link min-h-11 min-w-11"
-              onClick={onTrainingCalendar}
-              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week (Mon–Sun). 5+ days Mon–Sun counts a week; rest days keep it. Open training calendar.`}
+              onClick={() => onUpdateSettings ? setStreakOpen(true) : onTrainingCalendar?.()}
+              aria-haspopup={onUpdateSettings ? "dialog" : undefined}
+              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week (Mon–Sun). ${onUpdateSettings ? "Change weekly goal or open training calendar." : "Open training calendar."}`}
             >
               {streak.weeks >= 1 && (
                 <>

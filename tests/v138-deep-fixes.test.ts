@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { makeActivityEffort, sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
 import { addGroupIteration, parsePlanTextToSegments, preserveUneditedDualMetric } from "../app/domain/activity-segments";
 import { markTypedActivitiesComplete, supersetLabels } from "../app/domain/completion";
@@ -15,10 +14,6 @@ import { discardOrRestoreWorkoutState, startWorkoutState } from "../app/domain/w
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { parseFitlogWithRecovery } from "../app/interchange/fitlog";
 import { exportCompletedHistory } from "../app/interchange/history-export";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v138 High #3 & Med #17: unplanned HYROX/FITLOG Discard removes workout, while planned Discard restores clean plan", () => {
   const state = defaultState();

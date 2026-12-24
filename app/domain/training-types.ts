@@ -235,6 +235,8 @@ export interface AppSettings {
   restTimerSound?: boolean;
   restTimerVisualCue?: boolean;
   splitRotation?: SplitRotation;
+  /** Training days a week needed for the streak, each from the Monday it was chosen. Earlier weeks keep their own goal. */
+  streakGoals?: { from: string; days: number }[];
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";

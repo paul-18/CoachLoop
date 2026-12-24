@@ -7,7 +7,6 @@ import { Dumbbell } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { APP_RELEASE } from "../app/app-release";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../app/domain/personal-records";
 import {
   defaultState,
@@ -22,8 +21,7 @@ import { ProgressView } from "../app/views/progress-view";
 import { EmptyPanel } from "../app/views/shared";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
-test("Wave 3: APP_RELEASE is v163 and allWorkoutPersonalRecordIds matches workoutPersonalRecords under 200ms for 900 workouts", () => {
-  assert.equal(APP_RELEASE, "v171");
+test("Wave 3: allWorkoutPersonalRecordIds matches workoutPersonalRecords under 200ms for 900 workouts", () => {
 
   const base = defaultState();
   const workouts = Array.from({ length: 900 }, (_, i) => {

@@ -1,8 +1,9 @@
-import { localDate, type TrainingState } from "./training-types";
+import { localDate, type AppSettings, type TrainingState } from "./training-types";
 import { hasTrainingEvidence } from "./completion";
 import { validMeasurementDate } from "./training-workflow";
 
-const WEEKLY_DAYS = 5;
+export const DEFAULT_STREAK_DAYS = 5;
+export const STREAK_DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 function monday(date: string) {
   const day = new Date(`${date}T12:00:00Z`);
@@ -16,6 +17,20 @@ function priorWeek(start: string) {
   return date.toISOString().slice(0, 10);
 }
 
+/** The goal in force for the week starting on this Monday. */
+function goalForWeek(goals: AppSettings["streakGoals"], week: string) {
+  let best: { from: string; days: number } | undefined;
+  for (const goal of goals ?? []) if (goal.from <= week && (!best || goal.from >= best.from)) best = goal;
+  return best?.days ?? DEFAULT_STREAK_DAYS;
+}
+
+/** Applies from this week on, so lowering the goal cannot inflate past weeks and raising it cannot erase them. */
+export function withStreakGoal(settings: AppSettings, days: number, today = localDate()): AppSettings {
+  const from = monday(today);
+  const kept = (settings.streakGoals ?? []).filter((goal) => goal.from < from).sort((a, b) => a.from.localeCompare(b.from));
+  return { ...settings, streakGoals: goalForWeek(kept, from) === days ? kept : [...kept, { from, days }] };
+}
+
 /** Completed calendar days, not sessions; a planned rest day does not break a streak. */
 export function trainingWeekStreak(state: TrainingState, today = localDate()) {
   const weeks = new Map<string, Set<string>>();
@@ -27,12 +42,14 @@ export function trainingWeekStreak(state: TrainingState, today = localDate()) {
   }
   const currentWeek = monday(today);
   const rawDaysThisWeek = weeks.get(currentWeek)?.size ?? 0;
-  const daysThisWeek = Math.min(rawDaysThisWeek, WEEKLY_DAYS);
-  let cursor = rawDaysThisWeek >= WEEKLY_DAYS ? currentWeek : priorWeek(currentWeek);
+  const goals = state.settings.streakGoals;
+  const targetDays = goalForWeek(goals, currentWeek);
+  const daysThisWeek = Math.min(rawDaysThisWeek, targetDays);
+  let cursor = rawDaysThisWeek >= targetDays ? currentWeek : priorWeek(currentWeek);
   let count = 0;
-  while ((weeks.get(cursor)?.size ?? 0) >= WEEKLY_DAYS && count < 520) {
+  while ((weeks.get(cursor)?.size ?? 0) >= goalForWeek(goals, cursor) && count < 520) {
     count += 1;
     cursor = priorWeek(cursor);
   }
-  return { weeks: count, daysThisWeek, targetDays: WEEKLY_DAYS };
+  return { weeks: count, daysThisWeek, targetDays };
 }

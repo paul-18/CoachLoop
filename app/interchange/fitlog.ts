@@ -1,7 +1,7 @@
 import { parseRepTarget, validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { hasCompletedActivityWork, performedDistance, performedDuration, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
+import { hasCompletedActivityWork, performedDistance, performedDuration, setDisplayNumbers, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -1153,6 +1153,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       const exercise = exerciseById.get(block.id);
       if (!exercise || exercise.sets.length === 0 || swappedOriginals.has(exercise.id)) continue;
       const setLines: string[] = [];
+      const exported: TrainingSet[] = [];
       for (const set of exercise.sets) {
         if (preferActuals && (set.skipped || !set.completed)) continue;
         const reps = fitlogReps(set, preferActuals);
@@ -1185,6 +1186,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
         }
 
         setLines.push(`SET|${reps}|${load}|${effort}${set.warmup ? "|WARMUP" : ""}`);
+        exported.push(set);
       }
       if (setLines.length === 0) continue;
       lines.push(`EXERCISE|${cleanFitlogText(exercise.name) || "Exercise"}`);
@@ -1195,7 +1197,14 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if (Number.isFinite(exercise.restSec) && exercise.restSec >= 0 && exercise.restSec <= 86400) {
         lines.push(`REST|${Math.round(exercise.restSec)}`);
       }
-      if (exercise.coachNotes.trim()) lines.push(`NOTES|${cleanFitlogText(exercise.coachNotes)}`);
+      // The SET line has no field for these, so they travel as a note instead of being lost.
+      const numbers = setDisplayNumbers(exported);
+      const tagged = exported.flatMap((set, index) => {
+        const tags = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
+        return preferActuals && tags.length ? [`set ${numbers[index]?.short ?? index + 1} ${tags.join(", ")}`] : [];
+      });
+      const notes = [cleanFitlogText(exercise.coachNotes), tagged.length ? `Logged: ${tagged.join("; ")}` : ""].filter(Boolean).join(" ");
+      if (notes) lines.push(`NOTES|${notes}`);
       continue;
     }
 

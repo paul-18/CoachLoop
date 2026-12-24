@@ -1,5 +1,13 @@
 # Changelog
 
+## v172 — release
+
+- **Your own streak goal:** Tap the streak at the top of Today and choose 1 to 7 days a week. Earlier weeks keep the goal they had.
+- **Share card preview fixed:** The card now appears as soon as it opens, and it uses your accent colour.
+- **Colours follow your theme:** The next planned date uses your accent, and calendar dots and chart lines no longer share a colour in some themes.
+- **Clearer workout cards:** The exercise drawing no longer covers your last result, and long names end neatly.
+- **Drop sets and failure in FITLOG:** Copy as FITLOG now includes them as a note.
+
 ## v171 — release
 
 - Added a share card for completed strength workouts: Story, Square and transparent Overlay images, drawn on the device and offline.

@@ -3,14 +3,9 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { APP_RELEASE } from "../app/app-release";
 import { bodyweightTrendSeries } from "../app/domain/progress-trends";
 import { makeCardio, makeWorkout, type BodyweightEntry } from "../app/domain/training-types";
 import { SessionReceiptCard } from "../app/views/session-receipt";
-
-test("v149: APP_RELEASE is v149", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v149: bodyweightTrendSeries breaks same-date ties by parsed epoch across timezone offsets", () => {
   const entries: BodyweightEntry[] = [

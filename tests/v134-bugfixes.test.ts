@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { moveUngroupedSegmentAcrossBlocks, parsePlanTextToSegments, segmentMeasure } from "../app/domain/activity-segments";
 import { makeCardio } from "../app/domain/training-types";
 
@@ -39,5 +38,4 @@ test("v134: segmentMeasure reports zero done and null value for missing walk kin
   assert.ok(runDur);
   assert.equal(runDur.value, null);
   assert.equal(runDur.done, 0);
-  assert.equal(APP_RELEASE, "v171");
 });

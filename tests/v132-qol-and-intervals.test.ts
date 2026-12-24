@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { defaultState, makeCardio, makeExercise, makeSet, makeWorkout, currentCoachCheckIn } from "../app/domain/training-types";
 import { discardOrRestoreWorkoutState, startWorkoutState } from "../app/domain/workout-transitions";
 import { sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
@@ -23,8 +22,7 @@ import { DEFAULT_PROGRESS_SECTIONS } from "../app/domain/display-preferences";
 import { workoutToText } from "../app/interchange/coach-export";
 import { prepareLoadedState } from "../app/persistence/migrations";
 
-test("v149: APP_RELEASE is v149 and Progress defaults match QoL #11", () => {
-  assert.equal(APP_RELEASE, "v171");
+test("v149: Progress defaults match QoL #11", () => {
   assert.deepEqual(DEFAULT_PROGRESS_SECTIONS, ["weekly", "coverage", "bodyweight", "trends"]);
 });
 

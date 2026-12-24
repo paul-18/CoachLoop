@@ -5,7 +5,7 @@ import type { MuscleGroup } from "../domain/training-coverage";
 import { bodyDiagrams } from "./body-coverage-map";
 
 export type ShareFormat = "story" | "square" | "overlay";
-export interface ShareOptions { format: ShareFormat; muscles: boolean; topLift: boolean; volume: boolean; rpe: boolean; brand: boolean; body: "male" | "female"; }
+export interface ShareOptions { format: ShareFormat; muscles: boolean; topLift: boolean; volume: boolean; rpe: boolean; brand: boolean; body: "male" | "female"; accent: { color: string; rgb: string }; }
 
 export const SHARE_SIZES: Record<ShareFormat, { width: number; height: number }> = {
   story: { width: 1080, height: 1920 },
@@ -13,7 +13,7 @@ export const SHARE_SIZES: Record<ShareFormat, { width: number; height: number }>
   overlay: { width: 1080, height: 1920 },
 };
 
-const LIME = "#c6ff4a", WHITE = "#ffffff", MUTED = "rgba(255,255,255,.72)", CORAL = "#ff6f5b", SOFT_CORAL = "#a85a50";
+const WHITE = "#ffffff", MUTED = "rgba(255,255,255,.72)", CORAL = "#ff6f5b", SOFT_CORAL = "#a85a50";
 const FONT = '-apple-system, "SF Pro Display", Inter, "Segoe UI", sans-serif';
 const PAD = 84;
 
@@ -81,6 +81,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser cannot draw the card");
+  const accent = options.accent.color;
   const overlay = options.format === "overlay";
   const square = options.format === "square";
   const inner = width - PAD * 2;
@@ -91,9 +92,11 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
   ctx.clearRect(0, 0, width, height);
   if (!overlay) {
     const background = ctx.createLinearGradient(0, 0, width, height);
-    background.addColorStop(0, "#1d2417");
-    background.addColorStop(.55, "#11140f");
-    background.addColorStop(1, "#0d0f0c");
+    background.addColorStop(0, `rgba(${options.accent.rgb},.11)`);
+    background.addColorStop(.55, `rgba(${options.accent.rgb},.02)`);
+    background.addColorStop(1, `rgba(${options.accent.rgb},0)`);
+    ctx.fillStyle = "#0f110e";
+    ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -113,7 +116,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
     const h = 176;
     bottom -= h;
     panel(PAD, bottom, inner, h);
-    font(800, 30); text(top.isPr ? "TOP LIFT · NEW PR" : "TOP LIFT", PAD + 36, bottom + 54, top.isPr ? LIME : MUTED);
+    font(800, 30); text(top.isPr ? "TOP LIFT · NEW PR" : "TOP LIFT", PAD + 36, bottom + 54, top.isPr ? accent : MUTED);
     font(800, 44); const result = wrap(ctx, top.result, inner * .5, 1)[0]; const resultWidth = ctx.measureText(result).width;
     text(result, width - PAD - 36, bottom + 122, WHITE, "right");
     font(700, 42); text(wrap(ctx, top.name, inner - 72 - resultWidth - 30, 1)[0], PAD + 36, bottom + 122, WHITE);
@@ -131,7 +134,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
 
   let y = PAD + (square ? 28 : 110);
   if (options.brand) {
-    font(900, 36); text("COACH LOOP", PAD, y, LIME);
+    font(900, 36); text("COACH LOOP", PAD, y, accent);
     font(600, 34); text(new Date(`${data.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), width - PAD, y, MUTED, "right");
     y += square ? 88 : 130;
   } else y += 30;
@@ -143,7 +146,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
     font(900, size);
     while (size > 60 && ctx.measureText(value).width > mainWidth) { size -= 6; font(900, size); }
     y += size * .8;
-    text(value, PAD, y, LIME);
+    text(value, PAD, y, accent);
     y += square ? 62 : 84;
     font(700, square ? 34 : 42); text(`${data.unit} volume`, PAD, y, MUTED);
   }

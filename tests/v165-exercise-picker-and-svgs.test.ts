@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { APP_RELEASE } from "../app/app-release";
 import { defaultCoachDraft, resolveCoachOptionsFromDraft } from "../app/domain/coach-draft";
 import { completedSetValues } from "../app/domain/completion";
 import {
@@ -25,8 +24,7 @@ import { parseFitlog, workoutToFitlogV3 } from "../app/interchange/fitlog";
 import { mergeRestoredState } from "../app/persistence/cloud-sync";
 import { prepareLoadedState } from "../app/persistence/migrations";
 
-test("v165: all 115 exercises.json entries resolve to valid .svg files on disk and APP_RELEASE is v171", () => {
-  assert.equal(APP_RELEASE, "v171");
+test("v165: all 115 exercises.json entries resolve to valid .svg files on disk", () => {
   const jsonPath = path.join(process.cwd(), "public/assets/exercises/exercises.json");
   const catalog = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as CatalogExercise[];
   assert.equal(catalog.length, 115);

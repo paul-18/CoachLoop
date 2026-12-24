@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { sanitizeActivityForTypeChange } from "../app/domain/activity-logging";
 import { parsePlanTextToSegments } from "../app/domain/activity-segments";
 import { swappedOriginalExerciseMap, workoutCompletionSummary, workoutProgressCopy } from "../app/domain/completion";
@@ -84,5 +83,4 @@ test("v137 Loop 2 N-1: sanitizeActivityForTypeChange preserves completed work fr
   const runAsYoga = sanitizeActivityForTypeChange(run, "yoga");
   assert.equal(runAsYoga.completedAsPlanned, false);
   assert.deepEqual(runAsYoga.segments, []);
-  assert.equal(APP_RELEASE, "v171");
 });

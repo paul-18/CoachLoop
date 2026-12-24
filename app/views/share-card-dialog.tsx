@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { shareCardData } from "../domain/share-card";
+import { COLOR_THEMES } from "../domain/display-preferences";
+import { shareCardData, type ShareCardData } from "../domain/share-card";
 import type { TrainingState, WorkoutSession } from "../domain/training-types";
 import { drawShareCard, SHARE_SIZES, type ShareFormat, type ShareOptions } from "./share-card-canvas";
 
@@ -14,12 +15,24 @@ const FORMATS: Array<[ShareFormat, string]> = [["story", "Story"], ["square", "S
 
 export function ShareCardDialog({ state, workout, onClose }: { state: TrainingState; workout: WorkoutSession; onClose: () => void }) {
   const data = useMemo(() => shareCardData(state, workout), [state, workout]);
+  if (!data) return null;
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-[92dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md">
+        <ShareCardBody state={state} data={data} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Kept inside the dialog: its content mounts a moment after the dialog, so an effect outside would run before the canvas exists. */
+function ShareCardBody({ state, data }: { state: TrainingState; data: ShareCardData }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [options, setOptions] = useState<ShareOptions>({ format: "story", muscles: true, topLift: true, volume: true, rpe: false, brand: true, body: state.settings.bodyDiagram ?? "male" });
+  const [options, setOptions] = useState<ShareOptions>({ format: "story", muscles: true, topLift: true, volume: true, rpe: false, brand: true, body: state.settings.bodyDiagram ?? "male", accent: COLOR_THEMES.find((theme) => theme.id === state.settings.colorTheme) ?? COLOR_THEMES[0] });
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !data) return;
+    if (!canvas) return;
     let live = true;
     // Prepared before the tap: iOS opens the share sheet only directly from a tap.
     try {
@@ -28,8 +41,6 @@ export function ShareCardDialog({ state, workout, onClose }: { state: TrainingSt
     } catch { toast.error("The card could not be drawn on this device"); }
     return () => { live = false; };
   }, [data, options]);
-  if (!data) return null;
-
   const change = (next: Partial<ShareOptions>) => { setFile(null); setOptions((current) => ({ ...current, ...next })); };
   const download = () => {
     if (!file) return;
@@ -57,8 +68,7 @@ export function ShareCardDialog({ state, workout, onClose }: { state: TrainingSt
   ];
   const size = SHARE_SIZES[options.format];
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="max-h-[92dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-md">
+    <>
         <DialogHeader className="text-left"><DialogTitle>Share card</DialogTitle><DialogDescription className="text-white/65">Made on this device from your logged sets. Nothing is sent until you share it.</DialogDescription></DialogHeader>
         <canvas ref={canvasRef} width={size.width} height={size.height} role="img" aria-label={`Share card preview for ${data.title}`} className={`share-card-preview${options.format === "overlay" ? " is-overlay" : ""}`} />
         <div role="group" aria-label="Card format" className="grid grid-cols-3 gap-2">{FORMATS.map(([value, label]) => <button key={value} type="button" aria-pressed={options.format === value} onClick={() => change({ format: value })} className="context-chip justify-center">{label}</button>)}</div>
@@ -67,7 +77,6 @@ export function ShareCardDialog({ state, workout, onClose }: { state: TrainingSt
           <Button type="button" variant="outline" disabled={!file} onClick={download} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] text-white"><Download /> Save image</Button>
           <Button type="button" disabled={!file} onClick={() => void share()} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Share /> Share</Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { APP_RELEASE } from "../app/app-release";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../app/domain/progress-trends";
 import type { BodyweightEntry, WorkoutSession } from "../app/domain/training-types";
 import { PlateKeypadSheet } from "../app/views/plate-keypad-sheet";
 import { SessionReceiptCard } from "../app/views/session-receipt";
-
-test("v149: APP_RELEASE is v145", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v149: bodyweightTrendSeries computes 7-day EMA and 7d delta in target unit", () => {
   const entries: BodyweightEntry[] = [

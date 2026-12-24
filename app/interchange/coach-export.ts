@@ -1,3 +1,4 @@
+import { trainingWeekStreak } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
 import { performedDuration, performedDistance, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
@@ -427,7 +428,7 @@ ${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "sing
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
   const goalsSection = sections.goals
-    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}`
+    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}${state.settings.streakGoals?.length ? `\n- Weekly training goal: ${trainingWeekStreak(state, today).targetDays} days (Mon–Sun)` : ""}`
     : "";
   const recordsSection = sections.profileAndPrs
     ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No estimated 1RM yet (needs a completed barbell-style squat, bench, deadlift or overhead press set of 1–10 reps). Other lifts are in the training log."}`

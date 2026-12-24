@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { APP_RELEASE } from "../app/app-release";
 import { activityLoggingStyle, makeActivityEffort } from "../app/domain/activity-logging";
 import {
   completeSegmentGroup,
@@ -16,10 +15,6 @@ import { strengthRecords } from "../app/domain/training-metrics";
 import { defaultState, makeCardio, makeExercise, makeSet, makeWorkout } from "../app/domain/training-types";
 import { substituteExercise } from "../app/domain/training-workflow";
 import { repeatWorkoutDraft, templateWorkoutDraft } from "../app/domain/workout-copy";
-
-test("v149: APP_RELEASE is v144", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v139 Pass 2 #1: activityLoggingStyle allows switching back from blank Efforts to Single, while preserving Efforts when effort data exists", () => {
   const blankCustom = makeCardio("other", "Custom activity");

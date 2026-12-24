@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { uid, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { mergeRestoredState } from "./cloud-sync";
 import { validateSyncedState } from "./training-validation";
@@ -126,7 +127,12 @@ export function parseBackupReview(text: string, options?: { skipSizeCheck?: bool
       ? `This backup was written by Coach Loop ${writtenByRelease}, newer than this release (${APP_RELEASE}). Some newer details may not appear here.`
       : null;
     return { state, notices, writtenByRelease, newerReleaseWarning };
-  } catch (error) { throw new Error(`Backup contains invalid data: ${error instanceof Error ? error.message.slice(0, 220) : "check its records"}`); }
+  } catch (error) {
+    // Zod's own message is a block of JSON; name the damaged record instead.
+    const issue = error instanceof ZodError ? error.issues[0] : null;
+    const detail = issue ? `a damaged record at ${issue.path.map((part) => typeof part === "number" ? `#${part + 1}` : String(part)).join(" > ") || "the top level"} (${issue.message.slice(0, 120)}). Your current log has not changed.` : error instanceof Error ? error.message.slice(0, 220) : "check its records";
+    throw new Error(`Backup contains invalid data: ${detail}`);
+  }
 }
 function parseReleaseTuple(value: string | null): number[] | null {
   const match = value?.trim().match(/^v(\d+(?:\.\d+)*)$/i);

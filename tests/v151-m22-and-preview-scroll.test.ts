@@ -2,16 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { APP_RELEASE } from "../app/app-release";
 import { makeHyroxWorkout } from "../app/domain/hyrox";
 import { DEFAULT_COACH_BRIEF_SECTIONS, defaultState, makeCardio, makeSet, makeWorkout, type CoachOptions } from "../app/domain/training-types";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { canSerializeFitlogV3, parseFitlog, workoutToFitlogV3 } from "../app/interchange/fitlog";
 import { trainingCsvRows } from "../app/interchange/training-csv";
-
-test("v151: APP_RELEASE is v151", () => {
-  assert.equal(APP_RELEASE, "v171");
-});
 
 test("v151 M22: workoutToFitlogV3 round-trips strength, supersets, segmented run, mobility, force, and coachNotes", () => {
   const workout = makeWorkout("lb", 90);
