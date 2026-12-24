@@ -6,7 +6,7 @@ import { defaultState, makeSet, makeWorkout, QUICK_LOG_OPTIONS, DEFAULT_QUICK_LO
 import { storedStateBoundary } from "../app/persistence/training-validation";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QuickLogButtons } from "../app/views/quick-log-buttons";
+import { AddActivityGrid } from "../app/views/add-activity";
 import { WorkoutEditor } from "../app/views/workout-editor";
 import { exampleFitlog, parseFitlog } from "../app/interchange/fitlog";
 import { blankStartState, exampleSetupState } from "../app/views/starter-plan";
@@ -33,13 +33,15 @@ test("NaN weight is not treated as a positive load", () => {
   assert.equal(strengthRecords(state, "lb").size, 0);
 });
 
-test("a new log only offers run, bike, circuit and yoga", () => {
+test("a new log puts run, bike, circuit and yoga first", () => {
   for (const next of [exampleSetupState(defaultState()), blankStartState(defaultState())]) {
     assert.deepEqual(next.settings.quickLogActivities, ["run", "bike", "circuit", "yoga"]);
-    const markup = renderToStaticMarkup(createElement(QuickLogButtons, { settings: next.settings, disabled: false, onChoose: () => {} }));
-    assert.match(markup, />Run</);
-    assert.doesNotMatch(markup, />Swim</);
-    assert.doesNotMatch(markup, />Ruck</);
+    const markup = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: next.settings.quickLogActivities, disabled: false, onChoose: () => {} }));
+    const [yours, others] = markup.split("Everything else");
+    assert.match(yours, />Run</);
+    assert.doesNotMatch(yours, />Swim</);
+    assert.doesNotMatch(yours, />Ruck</);
+    assert.match(others, />Swim</);
   }
   assert.ok(QUICK_LOG_OPTIONS.some(option => option.type === "swim"));
   assert.ok((defaultState().settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES).includes("water_polo"));

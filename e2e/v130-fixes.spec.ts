@@ -131,6 +131,7 @@ SET|8|135 lb total|RIR 2
   await expect(splitCard).toContainText("Pull Day");
 
   // B3 + QoL #12: Auto-preview multi-day batch; clearing date disables Schedule
+  await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
   await expect(dialog.getByLabel("FITLOG workout text")).toBeVisible();

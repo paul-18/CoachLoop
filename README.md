@@ -87,18 +87,16 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v184**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v185**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A simpler first screen:** New people see one question, "What are you doing today?", with three choices: Lifting, Run, bike or sport, and I have a plan.
-- **Three ready-made first workouts:** Full body, No equipment and Dumbbells only. Each has three exercises, and you type your own weights.
-- **Add exercise knows you better:** It starts with what you usually do next, based on your own finished workouts. Each exercise shows what you did last time.
-- **Exercises you have done come first:** Pick Chest, Back or any group and yours are at the top. Longer names no longer get cut off.
-- **Add activity is all pictures:** The ones you do most are at the top. Search and your own activities are one tap away.
-- **Shortcuts for Today:** Choose them from the same pictures, under All sports.
-- **Logging a run or sport is shorter:** Big boxes for distance and time, pace worked out for you, and Easy, Medium or Hard. The exact 1 to 10 number and notes are still there.
-- **HYROX is easy to find:** It is also in the activity list, even when its card is hidden on Today.
+- **A calmer Today:** Your week is one row of days at the top. Today's plan is one card with its exercises as pictures and one Start button.
+- **One button for everything else:** Log something else opens a blank workout, a pasted plan, or any activity. The ones you chose come first.
+- **History by week:** Each week has its own group with a workout count. Rows show the day, the name, records and one short line. Share is still right above the arrow.
+- **Find workouts faster:** Filter by Lifting, Cardio or Skipped. Search opens from the magnifier. Edit and Repeat are at the top of an open workout, and Next 50 is under the list.
+- **Coach in two steps:** Copy your summary, then paste the answer. Pick the next workout, a whole week or templates first. What is included is one tap away.
+- **Simpler words:** Plans now say how many exercises they have, not blocks.
 
-See the [v184 release notes](docs/releases/V184-UPDATE-NOTES.md) for details.
+See the [v185 release notes](docs/releases/V185-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

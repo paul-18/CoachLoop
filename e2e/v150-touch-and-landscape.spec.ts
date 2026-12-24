@@ -32,6 +32,7 @@ test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 a
 
   // 2. Workout editor icon buttons >= 44x44
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today" }).click();
+  await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /Blank workout/ }).click();
   await expect(page.locator(".workout-header")).toBeVisible();
 
@@ -102,7 +103,8 @@ test("v151: Coach Preview exact text has zero horizontal scroll at 390x844", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
-  await page.getByPlaceholder(/Today’s note/i).fill("VeryLongUnbrokenTokenWithoutSpaces_1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ_1234567890");
+  await page.getByLabel("Optional note for quick brief").fill("VeryLongUnbrokenTokenWithoutSpaces_1234567890_ABCDEFGHIJKLMNOPQRSTUVWXYZ_1234567890");
+  await page.locator(".coach-change > summary").click();
   await page.getByText("Preview exact text", { exact: true }).click();
   const metrics = await page.evaluate(() => {
     const pre = Array.from(document.querySelectorAll<HTMLElement>("pre")).find((el) => el.offsetParent !== null);

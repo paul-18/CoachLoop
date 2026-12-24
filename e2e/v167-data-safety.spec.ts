@@ -143,5 +143,5 @@ test("v167: a Finish that could not be saved completes on Retry and returns to t
   await expect(page.locator(".mobile-nav")).toBeVisible();
   await page.reload();
   await page.locator(".mobile-nav").getByRole("tab", { name: "History", exact: true }).click();
-  await expect(page.getByText(/1 completed set/).first()).toBeVisible();
+  await expect(page.getByText(/1 exercise · 1 set/).first()).toBeVisible();
 });

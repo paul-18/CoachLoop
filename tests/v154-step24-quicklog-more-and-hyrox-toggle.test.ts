@@ -10,7 +10,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
   try {
     const React = await import("react");
     const { createRoot } = await import("react-dom/client");
-    const { QuickLogButtons } = await import("../app/views/quick-log-buttons");
+    const { LogSomethingElse } = await import("../app/views/log-something-else");
     const { TodayView } = await import("../app/views/today-view");
     const { WorkoutEditor } = await import("../app/views/workout-editor");
     const { SettingsView } = await import("../app/views/settings-view");
@@ -24,7 +24,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
     const container = document.getElementById("root")!;
     const root = createRoot(container);
     root.render(
-      React.createElement(QuickLogButtons, {
+      React.createElement(LogSomethingElse, {
         settings: s1.settings,
         disabled: false,
         onChoose: (type: string) => chosen.push(type),
@@ -32,11 +32,11 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
       }),
     );
 
-    await until(() => container.querySelector('button[aria-label="All sports"]'));
-    (container.querySelector('button[aria-label="All sports"]') as HTMLButtonElement).click();
+    await until(() => container.querySelector('.log-something-else'));
+    (container.querySelector('.log-something-else') as HTMLButtonElement).click();
 
     await until(() => document.body.textContent?.includes("Tap one to log it."));
-    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === "Choose shortcuts for Today") as HTMLButtonElement).click();
+    ([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === "Choose which come first") as HTMLButtonElement).click();
     await until(() => document.querySelector('button[aria-label="Pin Soccer"]'));
     assert.ok(document.querySelector('button[aria-label="Pin Soccer"]'));
     (document.querySelector('button[aria-label="Pin Soccer"]') as HTMLButtonElement).click();
@@ -94,7 +94,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
         syncStatus: "idle",
       } as any),
     );
-    await until(() => container.textContent?.includes("Quick log"));
+    await until(() => container.textContent?.includes("Log something else"));
     assert.equal(container.querySelector(".hyrox-entry"), null);
 
     root.render(

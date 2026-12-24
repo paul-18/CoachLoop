@@ -74,11 +74,11 @@ test("v169: planned workouts share one card, open one at a time, and Skip can be
   await expect(page.getByRole("alertdialog")).toContainText("overdue");
 });
 
-test("v169: a single planned workout keeps its full card", async ({ page }) => {
+test("v169: a single later workout is one calm row", async ({ page }) => {
   await seed(page, [planned("Only One", 1, 2)]);
-  await expect(page.locator(".plan-card")).toHaveCount(1);
-  await expect(page.locator(".planned-row")).toHaveCount(0);
-  await expect(page.locator(".plan-card").getByRole("button", { name: "Preview" })).toBeVisible();
+  await expect(page.locator(".plan-card")).toHaveCount(0);
+  await page.locator(".planned-row-header").click();
+  await expect(page.getByRole("button", { name: "Preview Only One" })).toBeVisible();
 });
 
 test("v169: changing the activity type can be undone, and the activity shows artwork", async ({ page }) => {

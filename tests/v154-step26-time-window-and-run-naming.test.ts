@@ -41,8 +41,9 @@ test("Step 26: disambiguates This week (Mon-Sun) vs Last 7 days, hides streak ru
         syncStatus: "idle",
       } as any),
     );
-    await until(() => /This week.*Mon–Sun/.test(container.textContent ?? ""));
-    assert.match(container.textContent ?? "", /This week.*Mon–Sun/);
+    await until(() => container.querySelector('.week-row'));
+    assert.match(container.querySelector(".week-row")!.getAttribute("aria-label")!, /^This week: \d of \d days/);
+    assert.equal(container.querySelector(".week-row")!.textContent!.replace(/\d/g, ""), "MTWTFSS", "the row runs Monday to Sunday");
     assert.doesNotMatch(container.textContent ?? "", /Streak rule:/);
     assert.equal(container.querySelector(".today-streak-link")?.getAttribute("title"), null);
 

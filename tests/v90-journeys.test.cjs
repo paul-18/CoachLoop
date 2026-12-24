@@ -70,6 +70,7 @@ test('large History stays bounded while search, pagination and remembered expand
     const older = document.querySelector('.history-card > button'); older.click(); await wait(20);
     assert.equal(older.getAttribute('aria-expanded'), 'true');
     const memory = JSON.parse(sessionStorage.getItem('coach-loop-history-view')); assert.equal(memory.page, 2);
+    document.querySelector('[aria-label="Search history"]').click(); await until(() => document.querySelector('[aria-label="Search workouts or exercises"]'), 'search opens');
     inputValue(dom, document.querySelector('[aria-label="Search workouts or exercises"]'), 'SYNTHETIC QC 1 —');
     await until(() => document.querySelectorAll('.history-card').length === 1, 'oldest is searchable from all history');
     assert.ok(document.querySelector('.history-card').textContent.includes('SYNTHETIC QC 1 —'));

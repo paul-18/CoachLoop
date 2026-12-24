@@ -9,7 +9,8 @@ test("Modal close button meets 44x44 touch target and Coach tab shows Build coac
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
 
-  const buildBtn = page.getByRole("button", { name: /detailed brief & notes/i });
+  await page.locator(".coach-change > summary").click();
+  const buildBtn = page.getByRole("button", { name: "All options", exact: true });
   await expect(buildBtn).toBeVisible();
   await buildBtn.click();
 
@@ -37,7 +38,9 @@ test("Workout Preview Close fits inside 390px phone viewport and plans can be de
   await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
 
-  await page.getByRole("button", { name: "Preview", exact: true }).first().click();
+  const row = page.locator(".planned-row-header").first();
+  if (await row.isVisible()) await row.click();
+  await page.getByRole("button", { name: /^Preview / }).first().click();
   const dialog = page.locator(".plan-preview-dialog");
   await expect(dialog).toBeVisible();
 
@@ -53,9 +56,10 @@ test("Workout Preview Close fits inside 390px phone viewport and plans can be de
   await dialog.getByRole("button", { name: "Close", exact: true }).first().click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("button", { name: /^Delete / }).first().click();
+  await page.getByRole("button", { name: /^More options for / }).first().click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete plan", exact: true }).click();
-  await expect(page.locator(".plan-card")).toHaveCount(0);
+  await expect(page.locator(".plan-card, .planned-row")).toHaveCount(0);
 
   expect(pageErrors).toEqual([]);
 });

@@ -16,7 +16,7 @@ test("v162: Toaster is configured as top-center single-pill without expand", () 
   assert.equal("expand" in element.props, false);
 });
 
-test("v162 Option C + P3: Today renders snapshot tiles, Recent session, unified goal copy, and collapses empty Templates", () => {
+test("v162 Option C + P3: Today renders snapshot tiles, no repeated last session, unified goal copy, and collapses empty Templates", () => {
   const today = localDate();
   const yesterday = (() => {
     const d = new Date(`${today}T12:00:00`);
@@ -68,10 +68,8 @@ test("v162 Option C + P3: Today renders snapshot tiles, Recent session, unified 
   assert.match(html, /176\.4 lb/);
   assert.match(html, /Force Test/);
   assert.match(html, /14 days/);
-  assert.match(html, /data-v161="today-recent-session"/);
-  assert.match(html, /Upper Strength/);
-  assert.match(html, /Yesterday/);
-  assert.match(html, /\/5 goal/);
+  assert.doesNotMatch(html, /today-recent-session/, "the last session is on History, not repeated on Today");
+  assert.match(html, /\d of 5 days/);
   assert.match(html, /Import template/);
   assert.doesNotMatch(html, /Save reusable workouts from History/);
 });

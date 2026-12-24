@@ -52,6 +52,7 @@ REST|150
   await expect(splitCard).toContainText("Lower A");
 
   // Multi-day week schedule import (auto-detects multi-block workout schedule)
+  await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplatesFitlog);
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();

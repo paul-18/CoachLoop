@@ -150,7 +150,10 @@ test("iPhone 17 width 402px: Workout Preview modal action buttons fit inside dia
   await page.getByRole("button", { name: /Import workout/ }).click();
   await page.getByRole("button", { name: "Load a safe example", exact: true }).click();
   await page.getByRole("button", { name: "Save for later", exact: true }).click();
-  const previewBtn = page.getByRole("button", { name: "Preview", exact: true }).first();
+  const row = page.locator(".planned-row-header").first();
+  await expect(row.or(page.locator(".today-hero-card")).first()).toBeVisible();
+  if (await row.isVisible()) await row.click();
+  const previewBtn = page.getByRole("button", { name: /^Preview / }).first();
   await expect(previewBtn).toBeVisible();
   await previewBtn.click();
 

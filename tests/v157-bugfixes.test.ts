@@ -187,7 +187,7 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
     await until(() => finishCalls === 1 && !container.querySelector('[role="alert"]'));
     assert.equal(updateCalls, 0);
 
-    // 4. Today weekly summary card is below Quick log and has no "Last:" text
+    // 4. Today weekly summary card is at the top, above the log button, and has no "Last:" text
     const sToday = defaultState();
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -216,10 +216,10 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
     );
     await until(() => container.querySelector('[data-v157="weekly-summary-card"]'));
     const html = container.innerHTML;
-    const quickPos = html.indexOf("Quick log");
+    const quickPos = html.indexOf("Log something else");
     const weeklyPos = html.indexOf('data-v157="weekly-summary-card"');
     const tplPos = html.indexOf("Templates");
-    assert.ok(quickPos >= 0 && weeklyPos > quickPos && tplPos > weeklyPos);
+    assert.ok(weeklyPos >= 0 && quickPos > weeklyPos && tplPos > quickPos);
     assert.doesNotMatch(container.querySelector('[data-v157="weekly-summary-card"]')?.textContent ?? "", /Last:/);
 
     // 5. CoachView shows "Include FITLOG format rules" even in "new" mode

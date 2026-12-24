@@ -3,7 +3,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BodyCoverageMap } from "../app/views/body-coverage-map";
-import { QuickLogButtons } from "../app/views/quick-log-buttons";
+import { AddActivityGrid } from "../app/views/add-activity";
 import { defaultState, localDate, makeCardio, makeWorkout, DEFAULT_QUICK_LOG_ACTIVITIES } from "../app/domain/training-types";
 import { parseFitlog } from "../app/interchange/fitlog";
 import { completedActivityValues } from "../app/domain/completion";
@@ -54,16 +54,17 @@ test("diagram and ordered shortcut choices survive backup restore, while old bac
   assert.throws(() => prepareLoadedState({ ...state, settings: { ...state.settings, quickLogActivities: ["run", "run"] } }));
 });
 
-test("selected quick-log buttons render in saved order and hiding a shortcut keeps history", () => {
+test("chosen activities come first in saved order and hiding a shortcut keeps history", () => {
   const state = defaultState();
   state.workouts = [makeWorkout("lb", 120)];
   state.settings.quickLogActivities = ["water_polo", "run"];
   const before = JSON.stringify(state.workouts);
-  const html = renderToStaticMarkup(createElement(QuickLogButtons, { settings: state.settings, disabled: false, onChoose() {} }));
+  const html = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: state.settings.quickLogActivities, disabled: false, onChoose() {} }));
   assert.ok(html.indexOf("Water polo") < html.indexOf("Run"));
-  assert.doesNotMatch(html, /<span>Circuit<\/span>/);
+  assert.doesNotMatch(html.split("Everything else")[0], /Circuit/);
   state.settings.quickLogActivities = [];
-  assert.match(renderToStaticMarkup(createElement(QuickLogButtons, { settings: state.settings, disabled: false, onChoose() {} })), /Choose your quick-log activities/);
+  const none = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: state.settings.quickLogActivities, disabled: false, onChoose() {} }));
+  for (const label of ["Water polo", "Run", "Circuit"]) assert.ok(none.includes(label), `${label} can still be logged with nothing chosen`);
   assert.equal(JSON.stringify(state.workouts), before);
 });
 

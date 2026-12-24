@@ -52,7 +52,7 @@ test('duplicate FITLOG opens planned/completed/skipped/active copies in their ex
   await storage.saveTrainingState(require('../app/persistence/migrations.ts').prepareLoadedState(state));
   const before = JSON.stringify(await storage.loadTrainingState()), root = createRoot(document.getElementById('root'));
   async function review() {
-    tab('Coach'); await until(() => button('Paste or save workout'), 'Coach import control'); button('Paste or save workout').click();
+    tab('Coach'); await until(() => button('Paste workout'), 'Coach import control'); button('Paste workout').click();
     await until(() => document.querySelector('[role="dialog"] textarea'), 'import opens');
     change(dom, document.querySelector('[role="dialog"] textarea'), fitlog); await wait(30);
     await until(() => button('Open existing'), 'duplicate preview');

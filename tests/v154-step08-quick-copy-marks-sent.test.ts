@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { environment, until } = require("./helpers/dom-environment.cjs");
 
-test("Step 8: 1-tap Copy brief stamps lastCoachBriefAt and remembers check-in on success, skips on failure and in demo mode", async () => {
+test("Step 8: 1-tap Copy for AI stamps lastCoachBriefAt and remembers check-in on success, skips on failure and in demo mode", async () => {
   const dom = environment();
   const React = await import("react");
   const { createRoot } = await import("react-dom/client");
@@ -43,10 +43,10 @@ test("Step 8: 1-tap Copy brief stamps lastCoachBriefAt and remembers check-in on
     );
 
     await until(
-      () => Boolean([...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy brief"))),
-      "Copy brief button exists",
+      () => Boolean([...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy for AI"))),
+      "Copy for AI button exists",
     );
-    const copyBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy brief")) as HTMLButtonElement;
+    const copyBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy for AI")) as HTMLButtonElement;
 
     clipboardShouldSucceed = false;
     copyBtn.click();
@@ -75,7 +75,7 @@ test("Step 8: 1-tap Copy brief stamps lastCoachBriefAt and remembers check-in on
       }),
     );
     await new Promise((r) => setTimeout(r, 40));
-    const demoBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy brief")) as HTMLButtonElement;
+    const demoBtn = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Copy for AI")) as HTMLButtonElement;
     demoBtn.click();
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(markSentCalls, 0, "demo mode must not call onMarkSent");

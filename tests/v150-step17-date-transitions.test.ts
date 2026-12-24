@@ -77,6 +77,6 @@ test("Step 17: future planned cards replace direct Start with Preview, while tod
   state.workouts = [futurePlan];
 
   const html = renderToday(state);
-  assert.doesNotMatch(html, /plan-card-start/);
-  assert.match(html, /plan-card-preview/);
+  assert.doesNotMatch(html, /aria-label="Start Future Only"/);
+  assert.match(html, /aria-label="Preview Future Only"/);
 });

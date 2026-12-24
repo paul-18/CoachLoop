@@ -109,6 +109,6 @@ test("UX-03: CoachView renders section toggles and Preview exact text with chara
     }),
   );
   assert.match(html, /Preview exact text/);
-  assert.match(html, /chars/);
+  assert.match(html, /letters/);
   assert.match(html, /Waist \/ measurements/);
 });

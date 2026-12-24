@@ -184,6 +184,18 @@ export function countLabel(count: number, singular: string, plural = `${singular
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
+/** One short line for a list: "5 exercises · 18 sets · 5 km · 28 min". The full wording is in the opened workout. */
+export const historyLine = (workout: WorkoutSession): string => {
+  if (workout.hyrox) return hyroxSummary(workout.hyrox);
+  const done = workout.exercises.map((exercise) => exercise.sets.filter((set) => set.completed && !set.skipped)).filter((sets) => sets.length);
+  const working = done.flat().filter((set) => !set.warmup).length;
+  const activities = workout.cardio.filter((activity) => !activity.skipped && hasCompletedActivityWork(activity));
+  const minutes = activities.reduce((sum, activity) => sum + (performedDuration(activity) ?? 0), 0);
+  const km = activities.reduce((sum, activity) => sum + (performedDistance(activity) ?? 0), 0);
+  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", minutes ? `${formatMeasure(minutes)} min` : ""].filter(Boolean);
+  return pieces.join(" · ") || summarizeWorkout(workout);
+};
+
 export const summarizeWorkout = (workout: WorkoutSession) => {
   if (workout.hyrox) return hyroxSummary(workout.hyrox);
   const doneSets = workout.exercises.flatMap((exercise) => exercise.sets.filter((set) => set.completed && !set.skipped));

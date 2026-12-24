@@ -1,7 +1,7 @@
 "use client";
 
 import { canonicalExerciseName, nameMatchesQuery } from "../domain/exercise-identity";
-import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, Share, SquarePen, Trash2 } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Search, Share, SquarePen, Trash2, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,10 +28,10 @@ import { exportCompletedHistory } from "../interchange/history-export";
 
 import { formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 
-import { type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
+import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
 import { useLocalDay } from "../pwa/use-local-day";
 
-import { MobilityMoves, copyText, downloadText, formatDate, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
+import { MobilityMoves, copyText, downloadText, countLabel, formatDate, historyLine, summarizeWorkout, orderedWorkoutBlocks, EmptyPanel } from "./shared";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
@@ -44,12 +44,26 @@ import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentM
 import { WorkoutVolume } from "./workout-badges";
 
 const historyUiKey = "coach-loop-history-view";
-function savedHistoryUi(): { search: string; filter: "all" | "completed" | "skipped"; expanded: string | null; page: number | null } {
+type HistoryFilter = "all" | "lifting" | "cardio" | "skipped";
+const FILTERS: [HistoryFilter, string][] = [["all", "All"], ["lifting", "Lifting"], ["cardio", "Cardio"], ["skipped", "Skipped"]];
+
+/** "This week", "Last week" or the Monday it started on. */
+function weekHeading(monday: string, today: string): string {
+  const weeks = Math.round((Date.parse(`${mondayOf(today)}T12:00:00Z`) - Date.parse(`${monday}T12:00:00Z`)) / 604800000);
+  return weeks === 0 ? "This week" : weeks === 1 ? "Last week" : `Week of ${formatDate(monday)}`;
+}
+function mondayOf(date: string): string {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDate(d);
+}
+
+function savedHistoryUi(): { search: string; filter: HistoryFilter; expanded: string | null; page: number | null } {
   try {
     const saved = JSON.parse(sessionStorage.getItem(historyUiKey) ?? "null") as Record<string, unknown> | null;
     return {
       search: typeof saved?.search === "string" ? saved.search : "",
-      filter: saved?.filter === "completed" || saved?.filter === "skipped" ? saved.filter : "all",
+      filter: FILTERS.find(([value]) => value === saved?.filter)?.[0] ?? "all",
       expanded: typeof saved?.expanded === "string" ? saved.expanded : null,
       page: typeof saved?.page === "number" && Number.isSafeInteger(saved.page) && saved.page >= 0 ? saved.page : null,
     };
@@ -206,7 +220,7 @@ export function HistoryView({
   const [initialUi] = useState(() => demoActive ? { search: "", filter: "all" as const, expanded: null, page: null } : savedHistoryUi());
   const today = useLocalDay();
   const [search, setSearch] = useState(initialUi.search);
-  const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "skipped">(initialUi.filter);
+  const [statusFilter, setStatusFilter] = useState<HistoryFilter>(initialUi.filter);
   const [expanded, setExpanded] = useState<string | null>(initialUi.expanded);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
@@ -214,6 +228,10 @@ export function HistoryView({
   const dateEditReturnFocus = useRef<HTMLButtonElement | null>(null);
   const historyOptionsRef = useRef<HTMLButtonElement>(null);
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialUi.search));
+  const searchRef = useRef<HTMLInputElement>(null);
+  const wasSearchOpen = useRef(searchOpen);
+  useEffect(() => { if (searchOpen && !wasSearchOpen.current) searchRef.current?.focus(); wasSearchOpen.current = searchOpen; }, [searchOpen]);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFrom, setExportFrom] = useState("");
   const [exportTo, setExportTo] = useState("");
@@ -242,7 +260,9 @@ export function HistoryView({
     .filter((workout) => {
       if (statusFilter === "all") return true;
       if (statusFilter === "skipped") return isWorkoutFullySkipped(workout);
-      if (statusFilter === "completed") return workout.status === "completed" && !isWorkoutFullySkipped(workout);
+      if (workout.status !== "completed" || isWorkoutFullySkipped(workout)) return false;
+      if (statusFilter === "lifting") return workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed && !set.skipped));
+      if (statusFilter === "cardio") return Boolean(workout.hyrox) || workout.cardio.some((item) => !item.skipped && hasCompletedActivityWork(item));
       return true;
     })
     .filter((workout) => {
@@ -255,7 +275,6 @@ export function HistoryView({
   const pageSize = 50;
   const [requestedPage, setPage] = useState(() => initialUi.page ?? Math.floor(Math.max(0, workouts.findIndex(w => w.id === initialUi.expanded)) / pageSize));
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(workouts.length / pageSize) - 1));
-  const visibleWorkouts = workouts.slice(page * pageSize, (page + 1) * pageSize);
   const historyStart = useRef<HTMLDivElement>(null);
   const pendingExistingScroll = useRef<string | null>(null);
   useEffect(() => {
@@ -266,7 +285,7 @@ export function HistoryView({
     pendingExistingScroll.current = existingWorkoutRequest;
     // A one-shot navigation request synchronizes the destination filters/page.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSearch(""); setStatusFilter("all"); setExpanded(existingWorkoutRequest); setPage(Math.floor(index / pageSize));
+    setSearch(""); setSearchOpen(false); setStatusFilter("all"); setExpanded(existingWorkoutRequest); setPage(Math.floor(index / pageSize));
     onExistingWorkoutOpened?.();
   }, [existingWorkoutRequest, onExistingWorkoutOpened, state.workouts]);
   useEffect(() => {
@@ -284,11 +303,11 @@ export function HistoryView({
     prevDemoActiveRef.current = demoActive;
     if (demoActive) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSearch(""); setStatusFilter("all"); setExpanded(null); setPage(0);
+      setSearch(""); setSearchOpen(false); setStatusFilter("all"); setExpanded(null); setPage(0);
     } else {
       skipNextPersistRef.current = true;
       const restored = savedHistoryUi();
-      setSearch(restored.search); setStatusFilter(restored.filter); setExpanded(restored.expanded); setPage(restored.page ?? 0);
+      setSearch(restored.search); setSearchOpen(Boolean(restored.search)); setStatusFilter(restored.filter); setExpanded(restored.expanded); setPage(restored.page ?? 0);
     }
   }, [demoActive]);
   useEffect(() => {
@@ -299,13 +318,29 @@ export function HistoryView({
     }
     try { sessionStorage.setItem(historyUiKey, JSON.stringify({ search, filter: statusFilter, expanded, page })); } catch { /* Optional view memory. */ }
   }, [search, statusFilter, expanded, page, demoActive]);
-  const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => setPage(page + 1)}>Next 50</Button></nav> : null;
+  const turnPage = (next: number) => { setPage(next); historyStart.current?.scrollIntoView({ block: "start", behavior: "instant" }); };
+  const weeks = useMemo(() => {
+    const groups: { monday: string; items: WorkoutSession[] }[] = [];
+    for (const workout of workouts.slice(page * pageSize, (page + 1) * pageSize)) {
+      const monday = mondayOf(workout.date);
+      const last = groups.at(-1);
+      if (last?.monday === monday) last.items.push(workout); else groups.push({ monday, items: [workout] });
+    }
+    return groups;
+  }, [workouts, page]);
+  // A week split over two pages still says its whole count.
+  const weekTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const workout of workouts) { const monday = mondayOf(workout.date); totals.set(monday, (totals.get(monday) ?? 0) + 1); }
+    return totals;
+  }, [workouts]);
+  const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => turnPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => turnPage(page + 1)}>Next 50</Button></nav> : null;
   const prWorkoutIds = useMemo(() => allWorkoutPersonalRecordIds(state), [state]);
 
   return (
     <div className="page-stack">
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
-      <section className="topline"><h1>History</h1><Button ref={historyOptionsRef} type="button" size="sm" variant="outline" aria-label="Export history" disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onClick={() => setExportOpen(true)} className="min-h-11 border-white/10 bg-transparent text-white"><Download /> Export</Button></section>
+      <section className="topline"><h1>History</h1><Button type="button" size="icon" variant="ghost" aria-label={searchOpen ? "Close search" : "Search history"} aria-expanded={searchOpen} onClick={() => { if (searchOpen) { setSearch(""); setPage(0); } setSearchOpen(!searchOpen); }} className="size-11 rounded-full bg-white/[0.07] text-white">{searchOpen ? <X /> : <Search />}</Button></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
         <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="flex max-h-[85dvh] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-lg">
           <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
@@ -321,13 +356,15 @@ export function HistoryView({
           <DialogFooter className="shrink-0 gap-2 border-t border-white/8 p-5 sm:gap-2"><Button disabled={exportRangeInvalid} variant="outline" className="border-white/10 bg-transparent text-white" onClick={async () => { if (await copyText(exportText)) toast.success("History copied"); else toast.error("Could not copy. Select the history text and copy it manually."); }}><Copy /> Copy text</Button><Button disabled={exportRangeInvalid} className="bg-[var(--lime)] font-bold text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => downloadText(exportText, `coach-loop-history-${today}.txt`, "text/plain;charset=utf-8")}><Download /> Download .txt</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-      <Input aria-label="Search workouts or exercises" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search workouts or exercises…" className="h-12 border-white/9 bg-white/[0.025] px-4" />
-      <div ref={historyStart} className="history-filters" aria-label="Filter history">{(["all", "completed", "skipped"] as const).map((value) => <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setPage(0); }}>{value === "all" ? "All sessions" : value === "completed" ? "Completed" : "Skipped"}</button>)}<span className="text-xs text-white/60">{workouts.length} session{workouts.length === 1 ? "" : "s"}</span></div>
-      {pageControls}
+      {searchOpen && <Input ref={searchRef} aria-label="Search workouts or exercises" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Workout or exercise name" className="h-12 border-0 bg-white/[0.07] px-4 text-base" />}
+      <div ref={historyStart} className="history-filters choice-chips" role="group" aria-label="Filter history">{FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setPage(0); }}>{label}</button>)}</div>
       {shareWorkout && <Suspense fallback={null}><ShareCardDialog state={state} workout={shareWorkout} onClose={() => setShareWorkout(null)} /></Suspense>}
       {workouts.length ? (
-        <div className="space-y-3">
-          {visibleWorkouts.map((workout) => {
+        <div className="history-weeks">
+          {weeks.map((week) => <section key={week.monday} aria-label={weekHeading(week.monday, today)}>
+          <h2 className="today-heading">{weekHeading(week.monday, today)} · {countLabel(weekTotals.get(week.monday) ?? week.items.length, "workout")}</h2>
+          <div className="history-week">
+          {week.items.map((workout) => {
             const isOpen = expanded === workout.id;
             const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
@@ -336,30 +373,19 @@ export function HistoryView({
             const compliance = workoutComplianceSummary(workout, sameDay);
             return (
               <article key={workout.id} id={`history-${workout.id}`} className={`history-card${canShare ? " has-share" : ""}`}>
-                <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : workout.id)} className="flex w-full items-center justify-between gap-4 text-left">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-extrabold tracking-[-0.02em] text-white">{displayTitle}</p>
-                      {hasPr && <Badge variant="outline" className="border-[var(--lime)]/35 bg-[var(--lime)]/10 text-[var(--lime)]">PR</Badge>}
-                      {compliance.badge && <Badge variant="outline" data-v156="compliance-badge" className="border-sky-300/25 bg-sky-300/10 text-sky-200">{compliance.badge}</Badge>}
-                      {compliance.sessionOrdinal && <Badge variant="outline" className="border-white/15 text-white/70">{compliance.sessionOrdinal}</Badge>}
-                      {(workout.status === "skipped" || isWorkoutFullySkipped(workout)) && <Badge variant="outline" className="border-amber-300/20 text-amber-200/70">Skipped</Badge>}
-                    </div>
-                    <p className="mt-1 text-sm text-white/60">{formatDate(workout.date)} · {workout.status === "skipped" ? workout.skipReason || "No reason recorded" : summarizeWorkout(workout)}</p>
-                    {compliance.detail && <p className="mt-0.5 truncate text-xs text-white/50">{compliance.detail}</p>}
+                <button type="button" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : workout.id)} className="flex w-full items-center gap-3 text-left">
+                  <span className="history-day" aria-hidden="true"><b>{Number(workout.date.slice(8))}</b><small>{new Date(`${workout.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}</small></span>
+                  <div className="min-w-0 flex-1">
+                    <span className="sr-only">{formatDate(workout.date)}. </span>
+                    <p className="history-title">{displayTitle}{hasPr && <> <span className="history-pr">PR</span></>}</p>
+                    <p className="history-line">{workout.status === "skipped" || isWorkoutFullySkipped(workout) ? (workout.skipReason ? `Skipped · ${workout.skipReason}` : /skipped/i.test(summarizeWorkout(workout)) ? summarizeWorkout(workout) : "Skipped") : historyLine(workout)}</p>
                   </div>
                   {isOpen ? <ChevronUp className="size-4 text-white/60" /> : <ChevronDown className="size-4 text-white/60" />}
                 </button>
                 {canShare && <Button type="button" size="icon" variant="ghost" aria-label={`Share card for ${displayTitle}`} onClick={() => setShareWorkout(workout)} className="history-share"><Share /></Button>}
                 {isOpen && (
-                  <div className="mt-5 border-t border-white/7 pt-5" onClick={(e) => e.stopPropagation()}>
-                    {workout.status === "skipped" ? (
-                      <div className="rounded-xl border border-amber-300/10 bg-amber-300/[0.035] p-4 text-sm leading-6 text-white/58">
-                        <strong className="text-amber-200/80">Reason recorded</strong>
-                        <p className="mt-1">{workout.skipReason || "No reason recorded."}</p>
-                      </div>
-                    ) : <HistoryWorkoutDetails workout={workout} unit={state.settings.defaultUnit} state={state} />}
-                    <div className="mt-5 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                  <div className="history-open" onClick={(e) => e.stopPropagation()}>
+                    <div className="history-actions" onClick={(e) => e.stopPropagation()}>
                       {workout.status === "skipped" ? (
                         <>
                           <Button size="sm" variant="outline" disabled={committing} onClick={() => onReplan(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Replan</Button>
@@ -374,19 +400,28 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" disabled={committing} onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
-                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
+                          {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white">Save as template</Button>}
                         </>
                       )}
-                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{workout.status === "completed" && canSerializeFitlogV3(workout) && <DropdownMenuItem onSelect={() => void copyWorkoutFitlog(workout)}><Copy /> Copy as FITLOG</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                      <DropdownMenu><DropdownMenuTrigger asChild><Button ref={node => { if (node) deleteButtons.current.set(workout.id, node); else deleteButtons.current.delete(workout.id); }} size="icon" variant="ghost" className="size-11" aria-label={`More options for ${workout.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{workout.status === "completed" && <DropdownMenuItem onSelect={async () => { if (await copyText(workoutToText(workout))) toast.success("Workout copied"); else toast.error("Could not copy this workout."); }}><Copy /> Copy workout</DropdownMenuItem>}{workout.status === "completed" && canSerializeFitlogV3(workout) && <DropdownMenuItem onSelect={() => void copyWorkoutFitlog(workout)}><Copy /> Copy as FITLOG</DropdownMenuItem>}<DropdownMenuItem disabled={committing} onSelect={() => setDeleteId(workout.id)} className="text-red-200"><Trash2 /> Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                       <AlertDialog open={deleteId === workout.id} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
                         <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); const btn = deleteButtons.current.get(workout.id); if (btn?.isConnected) btn.focus(); else historyOptionsRef.current?.focus(); }} className="border-white/10 bg-[#171916] text-white"><AlertDialogHeader><AlertDialogTitle>Delete this workout?</AlertDialogTitle><AlertDialogDescription className="text-white/60">It will be removed from history and future coach exports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="border-white/10 bg-transparent text-white">Cancel</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={committing} onClick={() => onDelete(workout.id)}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
                       </AlertDialog>
                     </div>
+                    {(compliance.badge || compliance.sessionOrdinal) && <p className="history-plan" data-v156="compliance-badge"><strong>{[compliance.badge, compliance.sessionOrdinal && `${compliance.sessionOrdinal} that day`].filter(Boolean).join(" · ")}</strong>{compliance.detail ? ` · ${compliance.detail}` : ""}</p>}
+                    {workout.status === "skipped" ? (
+                      <div className="rounded-xl border border-amber-300/10 bg-amber-300/[0.035] p-4 text-sm leading-6 text-white/58">
+                        <strong className="text-amber-200/80">Reason recorded</strong>
+                        <p className="mt-1">{workout.skipReason || "No reason recorded."}</p>
+                      </div>
+                    ) : <HistoryWorkoutDetails workout={workout} unit={state.settings.defaultUnit} state={state} />}
                   </div>
                 )}
               </article>
             );
           })}
+          </div>
+          </section>)}
         </div>
       ) : (
         <EmptyPanel icon={History} title={trimmedSearch ? "No matching sessions" : "Your history starts here"} text={trimmedSearch ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
@@ -422,7 +457,8 @@ export function HistoryView({
           </AlertDialog>
         );
       })()}
-      {pageControls && <Button variant="outline" onClick={() => historyStart.current?.scrollIntoView({ block: "start", behavior: "instant" })}>Back to history pages</Button>}
+      {pageControls}
+      <Button ref={historyOptionsRef} type="button" size="sm" variant="outline" aria-label="Export history" disabled={demoActive || !state.workouts.some((workout) => workout.status === "completed")} title={demoActive ? "Export history is off in demo mode" : !state.workouts.some((workout) => workout.status === "completed") ? "Log at least one completed workout to export" : undefined} onClick={() => setExportOpen(true)} className="min-h-11 self-center border-0 bg-transparent text-white/70"><Download /> Export history</Button>
     </div>
   );
 }

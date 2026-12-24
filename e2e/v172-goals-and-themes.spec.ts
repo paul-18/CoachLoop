@@ -28,7 +28,7 @@ const noOverflow = async (page: Page) => {
 test("v172: the streak pill sets a weekly goal that is kept after a reload", async ({ page }) => {
   await open(page, [logged(-1)]);
   const pill = page.locator(".today-streak-link");
-  await expect(pill).toContainText("/5d");
+  await expect(pill).toContainText("of 5 days");
   await pill.click();
   const dialog = page.getByRole("dialog", { name: "Weekly streak goal" });
   await expect(dialog.getByRole("button", { name: "5 days a week" })).toHaveAttribute("aria-pressed", "true");
@@ -39,10 +39,10 @@ test("v172: the streak pill sets a weekly goal that is kept after a reload", asy
   for (const width of [320, 402]) { await page.setViewportSize({ width, height: 874 }); await noOverflow(page); }
   expect((await dialog.getByRole("button", { name: "3 days a week" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press("Escape");
-  await expect(pill).toContainText("/3d");
+  await expect(pill).toContainText("of 3 days");
   await page.waitForTimeout(500);
   await page.reload();
-  await expect(pill).toContainText("/3d");
+  await expect(pill).toContainText("of 3 days");
 });
 
 test("v172: the next planned date follows the theme, and calendar marks never share a colour", async ({ page }) => {

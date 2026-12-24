@@ -28,7 +28,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
 
     await page.getByRole("button", { name: /see an example log/i }).first().click();
     await page.getByRole("tab", { name: "Coach" }).click();
-    await page.getByRole("button", { name: /paste or save workout/i }).click();
+    await page.getByRole("button", { name: "Paste workout" }).click();
     await page.getByRole("button", { name: /load a safe example/i }).click();
 
     const saveBtn = page.getByRole("button", { name: /save for later/i });
@@ -39,7 +39,8 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
 
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: /detailed brief & notes/i }).click();
+    await page.locator(".coach-change > summary").click();
+    await page.getByRole("button", { name: "All options", exact: true }).click();
     await page.getByRole("dialog").getByText("Preview exact text").click();
     await expect(page.getByText(/saved workout notes — omits coach cues/i)).toBeVisible();
   });

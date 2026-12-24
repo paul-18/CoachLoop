@@ -70,9 +70,9 @@ test('discarding a quick-log workout leaves the next quick log clean', async () 
   const root = createRoot(document.getElementById('root'));
   const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.includes(text));
   const quickLogButton = label => {
-    const grid = document.querySelector('.quick-grid');
-    if (!grid) return null;
-    return [...grid.querySelectorAll('button')].find(b => b.textContent.includes(label));
+    const open = button('Log something else');
+    if (!document.querySelector('.activity-tile')) { if (open && !open.disabled) open.click(); return null; }
+    return [...document.querySelectorAll('.activity-tile')].find(b => b.textContent.includes(label));
   };
   try {
     root.render(React.createElement(App));

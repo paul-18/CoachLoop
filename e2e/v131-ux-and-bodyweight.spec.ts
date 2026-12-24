@@ -45,20 +45,18 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   await expect(page.locator(".plan-card")).toBeVisible();
   const planLayout = await page.evaluate(() => {
     const card = document.querySelector(".plan-card")!.getBoundingClientRect();
-    const start = document.querySelector(".plan-card-start")!.getBoundingClientRect();
-    const preview = document.querySelector(".plan-card-preview")!.getBoundingClientRect();
+    const start = document.querySelector(".today-hero-card .today-main-button")!.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      combinedWidth: start.width + preview.width,
-      previewWidth: preview.width,
+      startWidth: start.width,
       cardWidth: card.width,
     };
   });
   expect(planLayout.overflow).toBe(0);
-  expect(planLayout.combinedWidth).toBeGreaterThanOrEqual(180);
+  expect(planLayout.startWidth).toBeGreaterThanOrEqual(planLayout.cardWidth - 48);
 
   // Start planned workout -> exercise header title has generous room (>= 135px) with right-aligned controls
-  await page.locator(".plan-card-preview").click();
+  await page.locator(".today-hero-open").click();
   await page.getByRole("button", { name: "Start workout", exact: true }).click();
   await expect(page.locator('input[aria-label="Exercise name"]')).toBeVisible();
   const exHeader = await page.evaluate(() => {
@@ -76,8 +74,10 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   // Return to Today, open Coach -> Design templates outside button
   await page.locator(".workout-back-btn").click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Plan 2–5 workouts", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Design templates", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Whole week", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Templates", exact: true }).click();
+  await page.locator(".coach-change > summary").click();
+  await page.getByRole("button", { name: "All options", exact: true }).click();
 
   const templateDialog = page.getByRole("dialog", { name: "Build your coach brief" });
   await expect(templateDialog).toBeVisible();

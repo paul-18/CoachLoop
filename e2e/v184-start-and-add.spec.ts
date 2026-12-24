@@ -57,7 +57,8 @@ test("v184: Add exercise starts with what you do next, says what you did last ti
     await page.getByRole("button", { name: "Dismiss session summary" }).click();
   }
   await page.getByRole("tab", { name: "Today" }).filter({ visible: true }).click();
-  await page.getByRole("button", { name: /Blank (workout|session)/i }).first().click();
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: "Blank workout" }).click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByRole("button", { name: /Barbell Bench Press/ }).click();
@@ -70,18 +71,17 @@ test("v184: Add exercise starts with what you do next, says what you did last ti
   expect(Math.min(check.width, check.height)).toBeGreaterThanOrEqual(44);
 });
 
-test("v184: shortcuts on Today are chosen from the same pictures", async ({ page }) => {
+test("v184: the activities that come first are chosen from the same pictures", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "All sports" }).click();
+  await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: "HYROX race or practice" }).click();
   await expect(page.getByRole("dialog").getByText(/HYROX/).first()).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "All sports" }).click();
-  await page.getByRole("button", { name: "Choose shortcuts for Today" }).click();
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: "Choose which come first" }).click();
   await page.getByRole("button", { name: "Pin Soccer" }).click();
   await expect(page.getByRole("button", { name: "Unpin Soccer" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".quick-grid").getByRole("button", { name: "Soccer" })).toBeVisible();
+  await expect(page.locator(".activity-tiles").first().getByRole("button", { name: "Soccer" })).toBeVisible();
 });

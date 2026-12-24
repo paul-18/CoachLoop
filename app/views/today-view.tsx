@@ -2,14 +2,16 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 import { useLocalDay } from "../pwa/use-local-day";
-import { QuickLogButtons } from "./quick-log-buttons";
+import { LogSomethingElse } from "./log-something-else";
+import { PlanPictures, planMeta } from "./plan-pictures";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { APP_RELEASE } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 
-import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
+import { Activity, Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
 import { showsHyroxOnToday } from "../domain/display-preferences";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +49,7 @@ import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 
-import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, STARTER_QUICK_LOG_ACTIVITIES, type CardioEntry, type CoachOptions, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, type CardioEntry, type CoachOptions, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { nextOpenBlock, setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
@@ -475,7 +477,7 @@ export function ImportWorkoutDialog({
                           <p className="font-bold text-white">{item.name}</p>
                         )}
                         <p className="mt-1 text-xs text-white/60">
-                          {countLabel(item.exercises.length + item.cardio.length, "block")} · {countLabel(setsCount, "set")}
+                          {countLabel(item.exercises.length + item.cardio.length, "exercise")} · {countLabel(setsCount, "set")}
                           {dup ? " · Already imported before" : ""}
                         </p>
                       </div>
@@ -1346,6 +1348,10 @@ function safeBackupSnooze() {
   try { return localStorage.getItem("coach-loop-backup-nudge-until"); } catch { return null; }
 }
 
+function TodayRow({ icon, title, note, onClick }: { icon: ReactNode; title: string; note: string; onClick: () => void }) {
+  return <button type="button" className="today-row" onClick={onClick}><span className="settings-row-icon" aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{note}</small></span><ChevronRight aria-hidden="true" /></button>;
+}
+
 export function TodayView({
   existingWorkoutRequest,
   onExistingWorkoutOpened,
@@ -1494,6 +1500,8 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
+  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />;
+
   return (
     <div className="page-stack today-stack">
       <SavedPlanPreview workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
@@ -1501,7 +1509,8 @@ export function TodayView({
       {onUpdateSettings && <StreakGoalDialog open={streakOpen} {...streak} onOpenChange={setStreakOpen} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(false); onTrainingCalendar?.(); }} />}
       <section className="topline">
         <div className="min-w-0">
-          <h1 className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</h1>
+          <p className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" }).format(new Date())}</p>
+          <h1>Today</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {!active && state.workouts.length > 0 && (
@@ -1519,7 +1528,7 @@ export function TodayView({
                   <span className="text-white/45">·</span>
                 </>
               )}
-              <span className="tabular-nums text-white/80">{streak.daysThisWeek}/{streak.targetDays}d</span>
+              <span className="tabular-nums text-white/80">{streak.daysThisWeek} of {streak.targetDays} days</span>
             </button>
           )}
           {updateReady ? (
@@ -1539,6 +1548,21 @@ export function TodayView({
         </div>
       </section>
 
+      {!active && state.workouts.length > 0 && (() => {
+        const completedDates = new Set(completedSorted.map((w) => w.date));
+        return (
+          <button type="button" data-v157="weekly-summary-card" className="week-row" onClick={onTrainingCalendar} aria-label={`This week: ${streak.daysThisWeek} of ${streak.targetDays} days, ${countLabel(weekCompletedCount, "workout")}. Open training calendar.`}>
+            {["M", "T", "W", "T", "F", "S", "S"].map((label, offset) => {
+              const d = new Date(`${weekStartDate}T12:00:00`);
+              d.setDate(d.getDate() + offset);
+              const dateKey = localDate(d);
+              const done = completedDates.has(dateKey);
+              return <span key={dateKey} aria-hidden="true" className={`${done ? "is-done" : ""}${dateKey === today ? " is-today" : ""}`}><small>{label}</small><b>{done ? <Check /> : d.getDate()}</b></span>;
+            })}
+          </button>
+        );
+      })()}
+
       {blankStartReversible(state) && <section className="starter-guide" aria-label="Your first workout"><h2>Your first workout</h2><ol><li>Add an exercise, like Bench Press.</li><li>Type your weight and reps, then tap ✓.</li><li>Tap <strong>Finish workout</strong> when you’re done.</li></ol><div className="first-steps-actions"><Button type="button" disabled={committing} onClick={() => onStartBlank()}>Start my first workout</Button><Button type="button" variant="ghost" onClick={onUndoBlank}>Back</Button></div></section>}
 
       {!active && state.workouts.some(workout => workout.starterSeed && workout.status === "planned") && !state.workouts.some(workout => workout.status === "completed") && <section className="starter-guide"><p className="text-sm font-extrabold text-white">Sample plan</p><p>Preview, start, tap sets to log, and finish when done.</p></section>}
@@ -1553,39 +1577,34 @@ export function TodayView({
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
       {!active && todayScheduled && (() => {
-        const exerciseSets = todayScheduled.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-        const blockNames = [...todayScheduled.exercises.map((e) => e.name), ...todayScheduled.cardio.map((c) => c.name)].slice(0, 3);
         return (
           <section className="plan-card today-hero-card" data-v152="today-hero" aria-label="Scheduled workout for today">
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[var(--lime)]/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--lime)]">
-                Scheduled today
-              </span>
-              <span className="text-xs font-semibold text-white/60 tabular-nums">
-                {countLabel(todayScheduled.exercises.length + todayScheduled.cardio.length, "block")} · {countLabel(exerciseSets, "set")}
-              </span>
+            <div className="flex items-start justify-between gap-2">
+              <button type="button" className="today-hero-open" aria-label={`Preview ${todayScheduled.name}`} onClick={() => setPreviewId(todayScheduled.id)}>
+                <span className="today-hero-label">Planned for today</span>
+                <h2>{todayScheduled.name}</h2>
+                <span className="today-hero-meta">{planMeta(todayScheduled)}</span>
+                <PlanPictures workout={todayScheduled} iconStyle={state.settings.exerciseIconStyle ?? "light"} />
+              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" aria-label={`More options for ${todayScheduled.name}`} className="-mt-1 -mr-1 size-11 shrink-0 text-white/75"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setPreviewId(todayScheduled.id)}><Eye /> Preview or move</DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onSelect={() => onSkipPlan(todayScheduled.id)}><SkipForward /> Skip</DropdownMenuItem>
+                  {onDeletePlan && <DropdownMenuItem className="min-h-11" variant="destructive" onSelect={() => setPendingPlanDelete({ id: todayScheduled.id, name: todayScheduled.name })}><Trash2 /> Delete</DropdownMenuItem>}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            <h2 className="mt-2 text-lg font-black tracking-[-0.03em] text-white sm:text-xl">{todayScheduled.name}</h2>
-            {blockNames.length > 0 && (
-              <p className="mt-1 truncate text-xs text-white/65">{blockNames.join(" · ")}</p>
-            )}
             {nextSplit && todayScheduled.templateId !== nextSplit.template.id && (
-              <p className="mt-1.5 text-xs text-white/60">Scheduled today · takes priority over your next split day ({nextSplit.template.name}).</p>
+              <p className="mt-2 text-sm text-white/65">This comes before your next split day ({nextSplit.template.name}).</p>
             )}
-            <div className="plan-card-actions mt-3 flex-wrap">
-              <Button
-                size="sm"
-                variant="default"
-                data-primary-start="true"
-                disabled={committing}
-                aria-label={`Start ${todayScheduled.name}`}
-                onClick={() => onStartPlan(todayScheduled.id)}
-                className="plan-card-start min-h-11 w-full bg-[var(--lime)] px-4 font-black text-[#11140d] hover:bg-[var(--lime)]/90"
-              ><Play /> Start workout</Button>
-              <Button size="sm" variant="outline" onClick={() => setPreviewId(todayScheduled.id)} className="plan-card-preview min-h-11 border-white/12 bg-black/25 px-3 text-white hover:bg-white/8">Preview</Button>
-              <Button size="sm" variant="ghost" aria-label={`Skip ${todayScheduled.name}`} onClick={() => onSkipPlan(todayScheduled.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
-              {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${todayScheduled.name}`} onClick={() => setPendingPlanDelete({ id: todayScheduled.id, name: todayScheduled.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
-            </div>
+            <Button
+              data-primary-start="true"
+              disabled={committing}
+              aria-label={`Start ${todayScheduled.name}`}
+              onClick={() => onStartPlan(todayScheduled.id)}
+              className="today-main-button"
+            ><Play /> Start workout</Button>
           </section>
         );
       })()}
@@ -1607,17 +1626,7 @@ export function TodayView({
 
       {!active && !todayScheduled && todayCompletedCount > 0 && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && (
         <section className="today-two-a-day" data-v154="two-a-day-primary" aria-label="Log another session">
-          <div className="section-heading">
-            <div>
-              <h2>Log another session</h2>
-            </div>
-          </div>
-          <div className="mb-3 flex flex-wrap gap-2">
-            <Button type="button" onClick={onStartBlank} disabled={committing} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90">
-              <Plus /> Start blank session
-            </Button>
-          </div>
-          <QuickLogButtons settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />
+          {logSomethingElse}
         </section>
       )}
 
@@ -1628,7 +1637,7 @@ export function TodayView({
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-base font-black tracking-[-0.03em] text-white sm:text-lg">{nextSplit.template.name}</h2>
               <p className="mt-0.5 text-xs text-white/60">
-                {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "block")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
+                {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "exercise")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -1699,49 +1708,8 @@ export function TodayView({
 
       {!active && otherPlanned.length > 0 && (
         <section>
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Saved for later</p>
-              <h2>Planned workouts</h2>
-            </div>
-            <Badge variant="outline" className="border-white/10 text-white/60">{otherPlanned.length}</Badge>
-          </div>
-          {otherPlanned.length > 1 ? <PlannedAccordion workouts={otherPlanned} today={today} committing={committing} onStart={(workout) => workout.date < today ? setOverduePrompt(workout) : onStartPlan(workout.id)} onPreview={setPreviewId} onSkip={onSkipPlan} onDelete={onDeletePlan ? (workout) => setPendingPlanDelete({ id: workout.id, name: workout.name }) : undefined} /> : <div className="space-y-2">
-            {otherPlanned.map((workout) => {
-                const exerciseSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-                const isFuture = !workout.isTemplate && workout.date > today;
-                const isOverdue = !workout.isTemplate && workout.date < today;
-                const timing = isOverdue ? "Overdue" : workout.date === today ? "Today" : formatDate(workout.date);
-                return (
-                  <article key={workout.id} className="plan-card">
-                    <div className="plan-card-main min-w-0 flex-1">
-                      <div className="plan-card-title-row">
-                        <h3 className="text-[0.95rem] font-extrabold leading-snug tracking-[-0.02em] text-white">{workout.name}</h3>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {workout.starterSeed && <Badge variant="outline" className="border-white/15 text-white/75">Starter</Badge>}
-                          <Badge className="border-sky-300/15 bg-sky-300/8 text-sky-200/85">{timing}</Badge>
-                        </div>
-                      </div>
-                      <p className="mt-1 text-xs text-white/70">{countLabel(workout.exercises.length + workout.cardio.length, "block")} · {countLabel(exerciseSets, "set")}</p>
-                    </div>
-                    <div className="plan-card-actions">
-                      {!isFuture && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={committing}
-                          onClick={() => isOverdue ? setOverduePrompt(workout) : onStartPlan(workout.id)}
-                          className="plan-card-start min-h-11 border-white/15 bg-white/[0.03] px-3.5 font-semibold text-white hover:bg-white/8"
-                        ><Play /> Start</Button>
-                      )}
-                      <Button size="sm" variant="outline" onClick={() => setPreviewId(workout.id)} className="plan-card-preview min-h-11 border-white/12 bg-white/[0.03] px-3 text-white hover:bg-white/8">Preview</Button>
-                      <Button size="sm" variant="ghost" aria-label={`Skip ${workout.name}`} onClick={() => onSkipPlan(workout.id)} className="min-h-11 px-2.5 text-xs text-white/70 hover:bg-white/7 hover:text-white">Skip</Button>
-                      {onDeletePlan && <Button size="icon-sm" variant="ghost" aria-label={`Delete ${workout.name}`} onClick={() => setPendingPlanDelete({ id: workout.id, name: workout.name })} className="min-h-11 min-w-11 text-white/70 hover:bg-destructive/15 hover:text-[var(--destructive-text)]"><Trash2 /></Button>}
-                    </div>
-                  </article>
-                );
-              })}
-          </div>}
+          <h2 className="today-heading">Coming up</h2>
+          <PlannedAccordion workouts={otherPlanned} today={today} committing={committing} onStart={(workout) => workout.date < today ? setOverduePrompt(workout) : onStartPlan(workout.id)} onPreview={setPreviewId} onSkip={onSkipPlan} onDelete={onDeletePlan ? (workout) => setPendingPlanDelete({ id: workout.id, name: workout.name }) : undefined} />
         </section>
       )}
 
@@ -1781,30 +1749,14 @@ export function TodayView({
         </>
       )}
 
-      {active ? <div className="active-secondary-actions"><button type="button" onClick={onImport}>Import a plan</button><button type="button" onClick={onCoach}>Ask your AI chat</button></div> : !welcomePending(state) && <section className="action-grid">
-        <button type="button" className="primary-action" onClick={onImport}>
-          <span className="action-icon"><Clipboard /></span>
-          <span>
-            <strong>Import workout</strong>
-            <small>Paste your AI chat’s FITLOG plan</small>
-          </span>
-          <CirclePlus className="ml-auto size-5 opacity-50" />
-        </button>
-        <button type="button" className="secondary-action" onClick={onCoach}>
-          <span className="action-icon"><Bot /></span>
-          <span>
-            <strong>Ask your AI chat</strong>
-            <small>Copy recent training and goals</small>
-          </span>
-        </button>
-        <button type="button" className="secondary-action" disabled={committing} onClick={() => onStartBlank()}>
-          <span className="action-icon"><Dumbbell /></span>
-          <span>
-            <strong>Blank workout</strong>
-            <small>Build as you train</small>
-          </span>
-        </button>
-      </section>}
+      {active ? <div className="active-secondary-actions"><button type="button" onClick={onImport}>Import a plan</button><button type="button" onClick={onCoach}>Ask your AI chat</button></div> : !welcomePending(state) && !todayScheduled && todayCompletedCount === 0 ? <section className="today-start" aria-label="Start training">
+        {!nextSplit && <button type="button" className="today-main-button" disabled={committing} onClick={() => onStartBlank()}><Plus aria-hidden="true" /> Blank workout</button>}
+        {!nextSplit && otherPlanned.length === 0 && <div className="start-list">
+          <TodayRow icon={<Clipboard />} title="Import workout" note="Paste a plan from a chat or a coach" onClick={onImport} />
+          <TodayRow icon={<Bot />} title="Ask your AI chat" note="Copy a summary and get a plan back" onClick={onCoach} />
+        </div>}
+        {logSomethingElse}
+      </section> : !welcomePending(state) && todayScheduled ? logSomethingElse : null}
 
       {!active && !demoActive && backupReminder && !isBackupNudgeSnoozed(backupSnoozedUntil, today) && onOpenBackup ? (
         <div className="today-bodyweight-nudge today-backup-nudge">
@@ -1833,61 +1785,7 @@ export function TodayView({
         </div>
       ) : null}
 
-      {!active && !(!todayScheduled && todayCompletedCount > 0) && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && <section>
-        <div className="section-heading">
-          <div>
-            <h2>Quick log</h2>
-          </div>
-        </div>
-        <QuickLogButtons settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onChoose={onQuickCardio} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} />
-        {state.settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join() && <p className="mt-2 text-sm text-white/60">More activities are in All sports or Settings.</p>}
-      </section>}
 
-      {!active && state.workouts.length > 0 && (() => {
-        const completedDates = new Set(completedSorted.map((w) => w.date));
-        const weekLetters = ["M", "T", "W", "T", "F", "S", "S"];
-        const weekDots = weekLetters.map((label, offset) => {
-          const d = new Date(`${weekStartDate}T12:00:00`);
-          d.setDate(d.getDate() + offset);
-          const dateKey = localDate(d);
-          return { label, dateKey, done: completedDates.has(dateKey), isToday: dateKey === today };
-        });
-        return (
-          <button
-            type="button"
-            data-v157="weekly-summary-card"
-            onClick={onTrainingCalendar}
-            className="flex min-h-11 w-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#171916] px-4 py-3.5 text-left transition hover:border-white/20"
-          >
-            <div className="flex w-full items-center justify-between gap-3">
-              <div>
-                <span className="text-sm font-black tracking-[-0.02em] text-white">This week</span>
-                <span className="ml-2 text-xs font-semibold text-white/55">Mon–Sun</span>
-              </div>
-              <span className="shrink-0 text-xs font-bold text-[var(--lime)] tabular-nums">
-                {streak.daysThisWeek}/{streak.targetDays} goal · {weekCompletedCount} {weekCompletedCount === 1 ? "session" : "sessions"}
-              </span>
-            </div>
-            <div className="grid w-full grid-cols-7 gap-2" role="group" aria-label="Training days this week">
-              {weekDots.map((dot) => (
-                <span
-                  key={dot.dateKey}
-                  aria-label={`${dot.dateKey}${dot.done ? " trained" : ""}`}
-                  className={`inline-flex h-9 items-center justify-center rounded-xl border text-xs font-extrabold transition ${
-                    dot.done
-                      ? "border-[var(--lime)] bg-[var(--lime)] text-[#11140d]"
-                      : dot.isToday
-                        ? "border-[var(--lime)]/45 bg-white/[0.04] text-white"
-                        : "border-white/10 bg-black/20 text-white/45"
-                  }`}
-                >
-                  {dot.label}
-                </span>
-              ))}
-            </div>
-          </button>
-        );
-      })()}
 
       {!active && state.workouts.length > 0 && (latestBwPoint || primaryEvent) && (
         <div
@@ -1935,46 +1833,13 @@ export function TodayView({
         </div>
       )}
 
-      {!active && todayCompletedCount === 0 && completedSorted.length > 0 && (() => {
-        const recent = completedSorted[0]!;
-        const workingDone = recent.exercises.reduce(
-          (sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.warmup && !s.skipped).length,
-          0,
-        );
-        const firstCardio = recent.cardio.find((c) => c.completed);
-        const cardioSummary = firstCardio
-          ? [
-              firstCardio.actualDistanceKm !== null ? `${Number(firstCardio.actualDistanceKm.toFixed(1))} km` : "",
-              firstCardio.actualDurationMin !== null ? `${Math.round(firstCardio.actualDurationMin)}m` : "",
-            ].filter(Boolean).join(" · ")
-          : "";
-        const meta = [workingDone > 0 ? countLabel(workingDone, "set") : "", cardioSummary].filter(Boolean).join(" · ");
-        const daysAgo = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${recent.date}T12:00:00Z`)) / 86400000);
-        const ageLabel = daysAgo === 1 ? "Yesterday" : daysAgo > 1 ? `${daysAgo}d ago` : formatDate(recent.date);
-        return (
-          <button
-            type="button"
-            data-v161="today-recent-session"
-            onClick={onHistory}
-            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171916] px-4 py-3 text-left transition hover:border-white/20"
-          >
-            <div className="min-w-0 flex-1">
-              <span className="block text-[11px] font-extrabold uppercase tracking-[0.06em] text-white/50">Recent session</span>
-              <strong className="mt-0.5 block truncate text-sm font-black tracking-[-0.02em] text-white">
-                {workoutDisplayTitle(recent)}{meta ? ` · ${meta}` : ""}
-              </strong>
-            </div>
-            <span className="shrink-0 text-xs font-semibold text-white/55 tabular-nums">{ageLabel}</span>
-          </button>
-        );
-      })()}
 
       {!active && showsHyroxOnToday(state) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
       {!active && templates.length > 0 && (
-        <section className="template-library" aria-label="Templates">
+        <details className="template-library" aria-label="Templates" open={templates.length <= 3 || undefined}>
+          <summary className="template-library-summary"><Dumbbell aria-hidden="true" /><strong>Templates</strong><span>{templates.length} saved</span><ChevronRight aria-hidden="true" /></summary>
           <div className="template-library-head">
-            <span className="template-library-title"><Dumbbell className="size-4 text-[var(--lime)]" /><strong>Templates</strong></span>
             <div className="flex flex-wrap items-center gap-1.5">
               {templates.length > 0 && onUpdateSplitRotation && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSplitDialogOpen(true)} className="min-h-11 px-2.5 text-xs font-bold text-white/75 hover:bg-white/8 hover:text-white">
@@ -1986,7 +1851,6 @@ export function TodayView({
                   Import template
                 </Button>
               )}
-              {templates.length > 0 && <span className="text-xs font-semibold text-white/55">{templates.length} saved</span>}
             </div>
           </div>
           {templates.length > 0 ? (() => {
@@ -2010,7 +1874,7 @@ export function TodayView({
                 const exerciseSets = template.exercises.reduce((sum, item) => sum + item.sets.length, 0);
                 const summary = blockNames.length
                   ? `${blockNames.slice(0, 3).join(" · ")}${blockNames.length > 3 ? ` +${blockNames.length - 3}` : ""}${exerciseSets ? ` · ${countLabel(exerciseSets, "set")}` : ""}`
-                  : `${countLabel(template.exercises.length + template.cardio.length, "block")} · ${countLabel(exerciseSets, "set")}`;
+                  : `${countLabel(template.exercises.length + template.cardio.length, "exercise")} · ${countLabel(exerciseSets, "set")}`;
                 const splitIndex = splitIds.indexOf(template.id);
                 const inSplit = splitIndex >= 0;
                 return (
@@ -2089,7 +1953,7 @@ export function TodayView({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </section>
+        </details>
       )}
 
       {!active && templates.length === 0 && onImportTemplates && !demoActive && (

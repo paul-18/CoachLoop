@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarRange, Clipboard, Copy, Layers, SlidersHorizontal } from "lucide-react";
+import { Clipboard, Copy, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,8 @@ export function CoachView({
     }
     toast.success("Draft cleared — equipment, time, profile, goals and history kept");
   };
+  const [kind, setKind] = useState<"single" | "multi_day" | "templates">("single");
+  const planCount = Math.min(5, Math.max(2, Math.round(activeDraft.planCount ?? 3)));
   const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
   const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
   const resolvedQuick = resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
@@ -98,7 +100,8 @@ export function CoachView({
   const quickPrompt = buildCoachPrompt(
     state,
     resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
-      planKind: "single",
+      planKind: kind,
+      ...(kind === "single" ? {} : { planCount }),
       days: quickDays,
       // null clears a saved dialog cutoff; undefined would silently keep it.
       since: null,
@@ -108,21 +111,54 @@ export function CoachView({
     localDate(),
   );
   const includedCount = COACH_BRIEF_SECTION_ITEMS.filter((item) => activeDraft.includeSections[item.key]).length;
+  const on = activeDraft.includeSections;
+  const included = [on.goals && hasGoals ? "goals" : "", on.recentTraining ? `last ${kind === "templates" ? Math.max(14, quickDays) : quickDays} days` : "", on.restrictions ? "limits" : ""].filter(Boolean);
+  const includesText = included.length ? included.join(", ").replace(/, ([^,]*)$/, " and $1") : "only your request";
   return (
     <div className="page-stack">
-      <section className="topline"><h1>Coach</h1></section>
-      <details className="coach-goals"><summary><h2>Your priorities</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary><div className="flex items-center justify-end gap-3">{onEditGoals && <Button variant="ghost" onClick={onEditGoals}>Edit goals</Button>}</div>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals in Settings, with the most important first.</p>}<p className="coach-goals-note">Edit in Settings → Training goals. Copy briefs manually into your AI chat.</p></details>
-      <section className="coach-action-row">
-        <div className="w-full">
-          <h2>Ask for your next workout</h2>
-          <p>{hasGoals && hasProfile ? "Quick-copy your brief with 1 tap, or open the detailed form to add full readiness details." : "Copy this, paste it into ChatGPT, Claude or any AI chat, then bring its reply back below. The AI is not inside this app."}</p>
-          <Input
-            value={quickNote}
-            onChange={(event) => setQuickNote(event.target.value)}
-            placeholder="Today’s note (e.g. tight hamstrings, 45m)"
-            aria-label="Optional note for quick brief"
-            className="mt-2.5 min-h-11 border-white/10 bg-black/25 text-base text-white placeholder:text-white/40"
-          />
+      <section className="topline"><div><h1>Coach</h1><p className="page-subtitle">Use any AI chat to plan your training.</p></div></section>
+      <section className="coach-step" aria-label="Copy your summary">
+        <h2><span aria-hidden="true">1</span>Copy your summary</h2>
+        <div className="choice-chips" role="group" aria-label="What to ask for">
+          {([["single", "Next workout"], ["multi_day", "Whole week"], ["templates", "Templates"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+        </div>
+        {kind !== "single" && <div className="coach-count" role="group" aria-label={kind === "templates" ? "How many templates" : "How many workouts"}><span>{kind === "templates" ? "How many templates?" : "How many workouts?"}</span>
+          <div className="choice-chips">{[2, 3, 4, 5].map((count) => <button key={count} type="button" aria-pressed={planCount === count} onClick={() => setDraft((current) => ({ ...current, planCount: count }))}>{count}</button>)}</div></div>}
+        <Input
+          value={quickNote}
+          onChange={(event) => setQuickNote(event.target.value)}
+          placeholder="Anything to add? 45 min, sore legs"
+          aria-label="Optional note for quick brief"
+          className="h-12 border-0 bg-white/[0.07] text-base text-white placeholder:text-white/55"
+        />
+        <Button
+              onClick={async () => {
+                if ((await copy(quickPrompt, "Copied. Paste it into your AI chat")) && !demoActive) {
+                  const now = new Date();
+                  const stampedAt = now.toISOString();
+                  const today = localDate(now);
+                  onRememberCheckIn?.({
+                    date: today,
+                    energy: resolvedQuick.energy,
+                    sleep: resolvedQuick.sleep,
+                    soreness: resolvedQuick.soreness,
+                    restrictions: resolvedQuick.restrictions,
+                    schedule: resolvedQuick.schedule,
+                    equipment: resolvedQuick.equipment,
+                    timeAvailable: resolvedQuick.timeAvailable,
+                  });
+                  onMarkSent?.(stampedAt);
+                  if (activeDraft.since) {
+                    setDraft((current) => ({ ...current, since: today, sinceAt: stampedAt }));
+                  }
+                }
+              }}
+              className="today-main-button"
+            >
+              <Copy /> Copy for AI
+        </Button>
+        <details className="coach-change">
+          <summary><span>Includes {includesText}.</span> <b>Change</b></summary>
           <div className="mt-2.5 flex items-center gap-2">
             {(() => {
               const trimmedEnergy = quickEnergy.trim();
@@ -132,7 +168,7 @@ export function CoachView({
               const sliderPct = numericEnergy !== null ? `${((numericEnergy - 1) / 9) * 100}%` : "0%";
               return (
                 <div className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 transition-colors ${isTouched ? "border-[var(--lime)]/35 bg-[var(--lime)]/[0.08]" : "border-white/10 bg-black/25"}`}>
-                  <span className={`shrink-0 text-[11px] font-bold ${isTouched ? "text-[var(--lime)]" : "text-white/55"}`}>Energy</span>
+                  <span className={`shrink-0 text-xs font-bold ${isTouched ? "text-[var(--lime)]" : "text-white/55"}`}>Energy</span>
                   <input
                     type="range"
                     min={1}
@@ -161,7 +197,7 @@ export function CoachView({
                       onClick={() => setQuickEnergy(null)}
                       className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center"
                     >
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-2 py-0.5 text-[11px] font-black tabular-nums text-[#11140d]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-2 py-0.5 text-xs font-black tabular-nums text-[#11140d]">
                         <span className="max-w-[56px] truncate">{numericEnergy !== null ? numericEnergy : trimmedEnergy}</span>{" "}
                         <span aria-hidden="true">×</span>
                       </span>
@@ -180,8 +216,8 @@ export function CoachView({
           </div>
           <details className="mt-2.5 rounded-xl border border-white/8 bg-black/15 px-3 py-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
-              <span>Included in brief</span>
-              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length} · {activeDraft.includeSections.coachCues ? "includes coach cues" : "omits coach cues"}</span>
+              <span>What is included</span>
+              <span className="text-white/55">{includedCount}/{COACH_BRIEF_SECTION_ITEMS.length}</span>
             </summary>
             <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {COACH_BRIEF_SECTION_ITEMS.map(({ key, label }) => (
@@ -211,74 +247,30 @@ export function CoachView({
           <details className="mt-2 min-w-0 max-w-full rounded-xl border border-white/8 bg-black/15 px-3 py-2">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-white/80">
               <span>Preview exact text</span>
-              <span className="tabular-nums text-white/55">{quickPrompt.length.toLocaleString()} chars</span>
+              <span className="tabular-nums text-white/55">{quickPrompt.length.toLocaleString()} letters</span>
             </summary>
             <pre className="mt-2 max-h-56 max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y text-xs leading-5 text-white/80">{quickPrompt}</pre>
           </details>
-          <div className="mt-2.5 flex gap-2">
-            <Button
-              onClick={async () => {
-                if ((await copy(quickPrompt, "Coach brief copied")) && !demoActive) {
-                  const now = new Date();
-                  const stampedAt = now.toISOString();
-                  const today = localDate(now);
-                  onRememberCheckIn?.({
-                    date: today,
-                    energy: resolvedQuick.energy,
-                    sleep: resolvedQuick.sleep,
-                    soreness: resolvedQuick.soreness,
-                    restrictions: resolvedQuick.restrictions,
-                    schedule: resolvedQuick.schedule,
-                    equipment: resolvedQuick.equipment,
-                    timeAvailable: resolvedQuick.timeAvailable,
-                  });
-                  onMarkSent?.(stampedAt);
-                  if (activeDraft.since) {
-                    setDraft((current) => ({ ...current, since: today, sinceAt: stampedAt }));
-                  }
-                }
-              }}
-              className="flex-1 bg-[var(--lime)] font-black text-[#11140d]"
-            >
-              <Copy /> Copy brief
-            </Button>
-            <Button type="button" variant="outline" onClick={handleClearDraft} className="min-h-11 shrink-0 border-white/12 px-3 text-xs text-white/80 hover:text-white">
-              Clear draft
-            </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => onBuild(kind)} className="min-h-11 flex-1 border-white/12 text-white"><SlidersHorizontal /> All options</Button>
+            <Button type="button" variant="outline" onClick={handleClearDraft} className="min-h-11 border-white/12 text-white/80">Clear draft</Button>
           </div>
-          <div className="mt-2 space-y-2">
-            <div className="grid grid-cols-3 gap-2">
-              <Button type="button" variant="outline" onClick={() => onBuild("single")} aria-label="Detailed brief & notes…" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
-                <SlidersHorizontal className="size-4 text-[var(--lime)]" aria-hidden="true" />
-                <span className="text-xs font-bold leading-tight">Full brief</span>
-                <span className="text-[10px] font-normal text-white/55 leading-tight">Custom notes</span>
-              </Button>
-              <Button type="button" variant="outline" onClick={() => onBuild("multi_day")} aria-label="Plan 2–5 workouts" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
-                <CalendarRange className="size-4 text-[var(--lime)]" aria-hidden="true" />
-                <span className="text-xs font-bold leading-tight">Multi-day</span>
-                <span className="text-[10px] font-normal text-white/55 leading-tight">2–5 workouts</span>
-              </Button>
-              <Button type="button" variant="outline" onClick={() => onBuild("templates")} aria-label="Design templates" className="h-auto min-h-14 min-w-0 flex-col gap-0.5 border-white/12 px-1.5 py-2 text-center text-white">
-                <Layers className="size-4 text-[var(--lime)]" aria-hidden="true" />
-                <span className="text-xs font-bold leading-tight">Templates</span>
-                <span className="text-[10px] font-normal text-white/55 leading-tight">Reusable split</span>
-              </Button>
-            </div>
-            {(!hasGoals || !hasProfile) && (
-              <div className="flex flex-wrap gap-2">
-                {!hasGoals && onEditGoals && <Button variant="outline" size="sm" onClick={onEditGoals}>Add goals</Button>}
-                {!hasProfile && onEditProfile && <Button variant="outline" size="sm" onClick={onEditProfile}>Add coach profile</Button>}
-              </div>
-            )}
-          </div>
-        </div>
+        </details>
+        {(!hasGoals || !hasProfile) && <div className="flex flex-wrap gap-2">
+          {!hasGoals && onEditGoals && <Button variant="outline" onClick={onEditGoals} className="min-h-11">Add goals</Button>}
+          {!hasProfile && onEditProfile && <Button variant="outline" onClick={onEditProfile} className="min-h-11">Add coach profile</Button>}
+        </div>}
       </section>
-      <section className="coach-action-row"><div><h2>Bring the workout back</h2><p>Review the FITLOG plan, then start or save it.</p></div><Button onClick={onImport} variant="outline" className="border-white/12 text-white"><Clipboard /> Paste or save workout</Button></section>
+      <section className="coach-step" aria-label="Paste the answer">
+        <h2><span aria-hidden="true">2</span>Paste the answer</h2>
+        <p>Copy the AI’s whole reply, then tap here. You check it before anything is saved.</p>
+        <button type="button" className="start-second" onClick={onImport}><Clipboard aria-hidden="true" /> Paste workout</button>
+      </section>
+      <details className="coach-goals"><summary><h2>Your priorities</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary><div className="flex items-center justify-end gap-3">{onEditGoals && <Button variant="ghost" onClick={onEditGoals}>Edit goals</Button>}</div>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals in Settings, with the most important first.</p>}<p className="coach-goals-note">Edit them in Settings, Goals and events.</p></details>
       <section className="coach-quick-copy" aria-label="Quick copy for an existing chat">
-        <h2>Quick update for an existing chat</h2>
-
-        <div className="coach-quick-row"><div><strong>Recent training</strong><small>Completed sessions and logged results only</small></div><div className="coach-quick-controls"><NativeSelect value={range} onChange={(event) => setRange(event.target.value as QuickTrainingRange)} aria-label="Training to copy"><NativeSelectOption value="last">Last workout</NativeSelectOption><NativeSelectOption value="today">Today</NativeSelectOption><NativeSelectOption value="two-days">Last 2 days</NativeSelectOption><NativeSelectOption value="seven-days">Last 7 days</NativeSelectOption><NativeSelectOption value="fourteen-days">Last 14 days</NativeSelectOption><NativeSelectOption value="thirty-days">Last 30 days</NativeSelectOption><NativeSelectOption value="sixty-days">Last 60 days</NativeSelectOption></NativeSelect><Button type="button" variant="outline" onClick={() => copy(buildQuickTrainingExtract(state, range), "Training copied")}><Copy /> Copy</Button></div></div>
-        <details className="coach-format-disclosure"><summary>Need the FITLOG format?</summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>The plain-text workout this app imports. Copy it into your AI chat so replies come back in the right shape.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
+        <h2>Only want to share results?</h2>
+        <div className="coach-quick-row"><div><strong>Recent training</strong><small>Just what you did, for a chat you already have</small></div><div className="coach-quick-controls"><NativeSelect value={range} onChange={(event) => setRange(event.target.value as QuickTrainingRange)} aria-label="Training to copy"><NativeSelectOption value="last">Last workout</NativeSelectOption><NativeSelectOption value="today">Today</NativeSelectOption><NativeSelectOption value="two-days">Last 2 days</NativeSelectOption><NativeSelectOption value="seven-days">Last 7 days</NativeSelectOption><NativeSelectOption value="fourteen-days">Last 14 days</NativeSelectOption><NativeSelectOption value="thirty-days">Last 30 days</NativeSelectOption><NativeSelectOption value="sixty-days">Last 60 days</NativeSelectOption></NativeSelect><Button type="button" variant="outline" onClick={() => copy(buildQuickTrainingExtract(state, range), "Training copied")}><Copy /> Copy</Button></div></div>
+        <details className="coach-format-disclosure"><summary>Need the FITLOG format?</summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>If your AI’s answer does not import, copy these rules into the chat and ask again.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
       </section>
       <Dialog open={Boolean(manualCopy)} onOpenChange={(open) => { if (!open) setManualCopy(null); }}><DialogContent className="max-h-[85dvh] border-white/10 bg-[#151713] text-white sm:max-w-lg"><DialogHeader><DialogTitle>{manualCopy?.title}</DialogTitle><DialogDescription className="text-white/55">Select and copy this text into your existing chat.</DialogDescription></DialogHeader><pre className="max-h-[60dvh] max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-5 select-text">{manualCopy?.text}</pre></DialogContent></Dialog>
     </div>

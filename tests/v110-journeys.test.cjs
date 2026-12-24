@@ -33,8 +33,8 @@ test('v110: import dialog mentions v3 and a v3 block imports end to end with lab
   const { dom, root, storage } = await openApp();
   const block = '[FITLOG:3]\nWORKOUT|V110 label check|2026-11-01\nCARDIO|Garage circuit\nTYPE|circuit\nMODE|segments\nDURATION|20\nREPEAT|4\nSEGMENT|other|||Push-ups x15\nSEGMENT|other|||Goblet squat x12\nSEGMENT|rest|20 sec||\nENDREPEAT\n[/FITLOG]';
   try {
-    tab('Coach'); await until(() => button('Paste or save workout'), 'Coach import control');
-    button('Paste or save workout').click();
+    tab('Coach'); await until(() => button('Paste workout'), 'Coach import control');
+    button('Paste workout').click();
     await until(() => document.querySelector('[role="dialog"] textarea'), 'import opens');
     const dialog = document.querySelector('[role="dialog"]');
     assert.match(dialog.textContent, /FITLOG/, 'dialog names the FITLOG block');

@@ -56,7 +56,8 @@ test("Step 16: when a workout is scheduled for today alongside a split rotation,
   const html = renderToday(state);
   const limeStartMatches = html.match(/<button[^>]*data-primary-start="true"[^>]*>.*?Start<\/button>/g) ?? [];
   assert.equal(limeStartMatches.length, 1, `Expected 1 primary lime Start CTA, got ${limeStartMatches.length}`);
-  assert.match(limeStartMatches[0]!, /plan-card-start/);
+  assert.equal((html.match(/data-primary-start="true"/g) ?? []).length, 1);
+  assert.match(limeStartMatches[0]!, /aria-label="Start [^"]*"[^>]*today-main-button|today-main-button[^>]*aria-label="Start [^"]*"/);
 });
 
 test("Step 16: when no workout is scheduled for today, split rotation keeps the sole primary lime Start CTA", () => {

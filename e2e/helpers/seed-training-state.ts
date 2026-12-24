@@ -127,4 +127,10 @@ export async function seedTrainingState(page: Page, state: unknown) {
       pollForInitialSave();
     };
   }), state);
+  // Tests reload right after seeding. Reloading while the offline worker is still being fetched makes WebKit report the
+  // interrupted request as a page error, so let that request finish first.
+  await page.evaluate(() => Promise.race([
+    "serviceWorker" in navigator ? navigator.serviceWorker.ready.then(() => undefined, () => undefined) : Promise.resolve(),
+    new Promise<void>((resolve) => { setTimeout(resolve, 5000); }),
+  ]));
 }

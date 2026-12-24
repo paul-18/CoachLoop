@@ -3,8 +3,8 @@ import { ChevronRight, Play, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { WorkoutSession } from "../domain/training-types";
+import { planMeta } from "./plan-pictures";
 
-const countLabel = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const dateParts = (date: string) => {
   const day = new Date(`${date}T12:00:00`);
   return {
@@ -37,13 +37,11 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
         const open = workout.id === openId;
         const overdue = workout.date < today;
         const date = dateParts(workout.date);
-        const sets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
         const panelId = `${baseId}-${workout.id}`;
         const meta = [
           overdue ? "Overdue" : workout.date === today ? "Today" : "",
           workout.starterSeed ? "Starter" : "",
-          countLabel(workout.exercises.length + workout.cardio.length, "block"),
-          sets ? countLabel(sets, "set") : "",
+          planMeta(workout),
         ].filter(Boolean).join(" · ");
         return (
           <li key={workout.id} className={`planned-row${open ? " is-open" : ""}`}>

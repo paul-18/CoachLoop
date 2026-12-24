@@ -45,6 +45,7 @@ test("v170: duplicate spellings can be counted together, undone and unlinked", a
 
   // History finds the old spelling by its linked name, and the saved name is unchanged.
   await page.locator("#mobile-tab-history").click();
+  await page.getByRole("button", { name: "Search history" }).click();
   await page.getByLabel("Search workouts or exercises").fill("cable tricep pushdowns");
   await expect(page.locator(".history-card")).toHaveCount(1);
   await page.locator(".history-card > button").first().click();

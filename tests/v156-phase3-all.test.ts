@@ -221,8 +221,8 @@ test("v156 Phase 3 UI: QuickActivityReview saves in 1 tap and Today renders Mon-
         syncStatus: "idle",
       } as any),
     );
-    await until(() => container.querySelector('[aria-label="Training days this week"]'));
-    assert.equal(container.querySelectorAll('[aria-label="Training days this week"] span').length, 7);
+    await until(() => container.querySelector('.week-row'));
+    assert.equal(container.querySelectorAll('.week-row > span').length, 7);
 
     root.unmount();
   } finally {

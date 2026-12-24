@@ -46,7 +46,7 @@ Already have a backup? Restore it with **Settings → Backup and restore → Res
 
 ### 4. Start your first AI chat
 
-1. **Coach → Build coach brief**
+1. **Coach → Change → All options**
 2. Choose **Start a new chat** (includes your full profile and goals).
 3. Add today's energy, sleep, soreness, restrictions, and upcoming activity. Use **Optional request details** for available time, equipment, and what you want planned.
 4. Tap **Copy full context**.
@@ -60,17 +60,17 @@ Ask your AI → import the plan → log what you actually do → review → send
 | Step | What you do |
 | --- | --- |
 | **1.&nbsp;Ask** | Send your coach brief to the AI and discuss the next session. |
-| **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste or save workout** or **Today → Import workout**, paste it and check the preview before starting or saving. |
+| **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste workout** or **Today → Import workout**, paste it and check the preview before starting or saving. |
 | **3.&nbsp;Train** | Log actual reps, loads, effort, and activity results. Mark work complete as you go. If you change the plan, log what you really did. |
 | **4.&nbsp;Review** | Check **History** and **Progress**. Download a backup regularly. |
-| **5.&nbsp;Continue** | In **Coach → Build coach brief**, choose **Continue existing chat**, copy the recent update, and paste it into the *same* conversation. Choose **Start a new chat** whenever the AI needs the full background again. |
+| **5.&nbsp;Continue** | In **Coach → Change → All options**, choose **Continue existing chat**, copy the recent update, and paste it into the *same* conversation. Choose **Start a new chat** whenever the AI needs the full background again. |
 
 ### Brief shortcuts
 
 - **Mark sent** records that you shared a brief (it doesn't send anything). Choose the “since last brief” option to include newer sessions and later corrections.
 - For a shorter update, copy your **last workout**, **today's training**, or **last 2, 7, 14, 30, or 60 days**.
 - **Copy format** shares only the FITLOG instructions.
-- **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs and brief modes. Use **Included in brief** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
+- **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs and brief modes. Use **What is included** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
 
 ### FITLOG at a glance
 
@@ -120,11 +120,12 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Benchmarks**: pin repeatable tests, record dated attempts and protocols, and set optional re-test intervals (**Settings → Exercises and tests**).
 - **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Colors and pictures**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. In **Progress**, tap the button with the sliders at the top (**Modify Progress**) to hide or show sections such as Best lifts. Hiding a section keeps its saved data.
 - **Read your progress**: **Overview** shows this week, the last 8 weeks and the last 7 days. **Lifts**, **Cardio** and **Body** hold the details, and the calendar button opens your training calendar. On **Body**, faint dots are your weigh-ins and the line is your trend; tap or drag to read a day. **Month summary** puts a month on one page and can share it as a picture.
-- **Personalize Today**: choose and reorder quick-log activities in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
+- **Personalize Today**: tap **Log something else** for a blank workout, a pasted plan or any activity. **Choose which come first** there, or reorder them in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
+- **Find a workout**: **History** groups workouts by week. Use the chips for Lifting, Cardio or Skipped, or the magnifier to search by workout or exercise name.
 - **Share card**: turn a completed strength workout into an image (Story, Square, or a transparent overlay for a photo) from **History**. It is drawn on your device in your accent colour.
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the coach brief and never counts as a workout, volume or streak day.
 - **Exercise names**: count different spellings as one exercise in **Settings → Exercises and tests → Exercise names**.
-- **Weekly streak**: tap the streak at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
+- **Weekly streak**: tap the days count at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
 
 ### Data
 
