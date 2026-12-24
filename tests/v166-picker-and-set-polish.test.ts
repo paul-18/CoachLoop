@@ -13,7 +13,7 @@ import { SettingsView } from "../app/views/settings-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v166: APP_RELEASE is current and exerciseIconStyle defaults to light with Zod validation", () => {
-  assert.equal(APP_RELEASE, "v182");
+  assert.equal(APP_RELEASE, "v183");
   const base = defaultState();
   assert.equal(base.settings.exerciseIconStyle, "light");
 
@@ -71,10 +71,7 @@ test("v166: SettingsView exposes Exercise icons Light/Dark toggle", () => {
     onResolveConflict: async () => {},
     onRestoreBackup: async () => {},
     onReset: async () => {},
-    syncStatus: "offline" as const,
-    syncFailure: null,
-    onRetrySync: () => {},
-    lastSyncedAt: null,
+    startPage: "colors" as const,
     offlineReady: "ready" as const,
     updateReady: false,
     updateBlocked: false,

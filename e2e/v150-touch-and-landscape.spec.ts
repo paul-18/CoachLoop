@@ -5,7 +5,8 @@ test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 a
   await page.goto("/");
   await page.getByRole("button", { name: "Get started", exact: true }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
-  await page.getByText("Explore a sample log", { exact: true }).first().click();
+  await page.getByRole("button", { name: /^About and updates/ }).click();
+  await page.getByText("Look around with sample data", { exact: true }).click();
   await page.getByRole("button", { name: "Explore a sample log" }).click();
   await expect(page.locator(".demo-bar")).toBeVisible();
 
@@ -71,7 +72,8 @@ test("Step 19: desktop rail-tab >= 44px at 1280x800 and 874x402 landscape Today 
   // Landscape 874x402 Today clearance
   await page.setViewportSize({ width: 874, height: 402 });
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
-  await page.getByText("Explore a sample log", { exact: true }).first().click();
+  await page.getByRole("button", { name: /^About and updates/ }).click();
+  await page.getByText("Look around with sample data", { exact: true }).click();
   await page.getByRole("button", { name: "Explore a sample log" }).click();
   await expect(page.locator(".demo-bar")).toBeVisible();
   const splitCard = page.locator(".split-next-card");

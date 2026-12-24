@@ -28,7 +28,7 @@ test('update UI blocks active workouts and failed saves; successful restart comm
   try {
     root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'app opens');
-    tab('Settings'); await until(() => restart(), 'waiting update is shown');
+    tab('Settings'); await until(() => document.getElementById('settings-about'), 'Settings list'); document.getElementById('settings-about').click(); await until(() => restart(), 'waiting update is shown');
     assert.equal(restart().disabled, true, 'cannot update during an active workout');
     restart().click(); await wait(30); assert.equal(attempts, 0);
     root.unmount(); await wait(30);
@@ -37,7 +37,7 @@ test('update UI blocks active workouts and failed saves; successful restart comm
     await storage.saveTrainingState(finished);
     root = createRoot(document.getElementById('root')); root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'completed log reopens');
-    tab('Settings'); await until(() => restart() && !restart().disabled, 'saved idle log can restart');
+    tab('Settings'); await until(() => restart() || document.getElementById('settings-about'), 'Settings reopens'); document.getElementById('settings-about')?.click(); await until(() => restart() && !restart().disabled, 'saved idle log can restart');
     IDBObjectStore.prototype.put = function () { throw new DOMException('QC update flush failed', 'QuotaExceededError'); };
     restart().click();
     await until(() => attempts === 1 && restart(), 'failed flush returns to Settings');

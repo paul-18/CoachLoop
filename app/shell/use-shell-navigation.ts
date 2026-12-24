@@ -19,6 +19,9 @@ function initialViewFromLocation(): MainView {
   return "today";
 }
 
+/** Places in Settings that other tabs can open. "home" is its front list. */
+export type SettingsSection = "coach-profile" | "training-goals" | "backup" | "home";
+
 export type LeaveTodayInfo = { fromPopState?: boolean; targetView?: MainView };
 
 export function useShellNavigation() {
@@ -27,7 +30,7 @@ export function useShellNavigation() {
   const [view, setView] = useState<MainView>(initialViewFromLocation);
   const [bodyweightPromptOpen, setBodyweightPromptOpen] = useState(false);
   const [calendarRequest, setCalendarRequest] = useState(0);
-  const [settingsSection, setSettingsSection] = useState<"coach-profile" | "training-goals" | "backup" | null>(null);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const consumeSettingsSection = useCallback(() => setSettingsSection(null), []);
   const consumeCalendarRequest = useCallback(() => setCalendarRequest(0), []);
   const skipScrollResetRef = useRef(false);
@@ -110,7 +113,7 @@ export function useShellNavigation() {
       } catch { /* Ignore history state errors in restricted test contexts. */ }
     }
   }, []);
-  const openSettingsSection = (section: "coach-profile" | "training-goals" | "backup") => {
+  const openSettingsSection = (section: SettingsSection) => {
     setSettingsSection(section);
     navigateTab("settings", { preserveScroll: true });
   };
@@ -131,6 +134,7 @@ export function useShellNavigation() {
   const returnTabToTop = (value: MainView) => {
     if (value !== view) return;
     setCalendarRequest(0);
+    if (value === "settings") setSettingsSection("home");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
   return { existingWorkoutRequest, setExistingWorkoutRequest, consumeExistingWorkoutRequest, view, setView, bodyweightPromptOpen, setBodyweightPromptOpen, calendarRequest, setCalendarRequest, settingsSection, consumeSettingsSection, openSettingsSection, openTrainingCalendar, consumeCalendarRequest, navigateTab, returnTabToTop, setOnLeaveToday, queuePendingScroll, pushEditorHistory };

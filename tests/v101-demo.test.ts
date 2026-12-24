@@ -56,16 +56,13 @@ test("demo code does not touch the service worker, the editor lease, or IndexedD
   assert.match(markup, /Demo mode/);
   assert.match(markup, /Exit demo/);
   const settings = renderToStaticMarkup(createElement(SettingsView, {
+    startPage: "backup",
     state: defaultState(),
     canonicalState: defaultState(),
     setState: () => {},
     onResolveConflict: async () => {},
     onRestoreBackup: async () => {},
     onReset: async () => {},
-    syncStatus: "synced",
-    syncFailure: null,
-    onRetrySync: () => {},
-    lastSyncedAt: null,
     offlineReady: "ready",
     updateReady: false,
     demoActive: true,
@@ -73,22 +70,17 @@ test("demo code does not touch the service worker, the editor lease, or IndexedD
   assert.match(settings, /off in demo mode/);
   assert.match(settings, /disabled/);
   const open = renderToStaticMarkup(createElement(SettingsView, {
+    startPage: "about",
     state: defaultState(),
     canonicalState: defaultState(),
     setState: () => {},
     onResolveConflict: async () => {},
     onRestoreBackup: async () => {},
     onReset: async () => {},
-    syncStatus: "synced",
-    syncFailure: null,
-    onRetrySync: () => {},
-    lastSyncedAt: null,
     offlineReady: "ready",
     updateReady: false,
     onEnterDemo: () => {},
   }));
-  const resetAt = open.indexOf("Erase this device");
-  const demoAt = open.indexOf("Explore a sample log");
-  assert.ok(demoAt >= 0 && resetAt > demoAt);
-  assert.match(open.slice(demoAt - 120, demoAt), /<details/);
+  assert.match(open, /<details[^>]*><summary[^>]*>(?:(?!<\/details>).)*Explore a sample log/);
+  assert.doesNotMatch(open, /Erase this device/, "erasing lives on the backup page");
 });

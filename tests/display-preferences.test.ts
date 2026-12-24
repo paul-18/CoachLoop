@@ -8,7 +8,7 @@ import { defaultState, localDate, makeCardio, makeWorkout } from "../app/domain/
 import { prepareLoadedState } from "../app/persistence/migrations";
 import { mergeRestoredState } from "../app/persistence/cloud-sync";
 import { ActivityBreakdown, ProgressView } from "../app/views/progress-view";
-import { DisplayPreferences } from "../app/views/display-preferences";
+import { AccentColors } from "../app/views/display-preferences";
 
 const noop = () => {};
 test("one or two chosen weekly cards render without showing unselected categories", () => {
@@ -75,9 +75,9 @@ test("theme and display selections round-trip through backups including intentio
 test("display control toggles save preferences without rewriting workouts or shortcut selections", () => {
   const state=defaultState();state.workouts=[makeWorkout("lb",120)];const before=JSON.stringify(state.workouts),quick=JSON.stringify(state.settings.quickLogActivities);
   assert.deepEqual(toggleChoice(["run"],"run",true),["run"]);assert.deepEqual(toggleChoice(["run"],"run",false),[]);
-  const tree=DisplayPreferences({settings:state.settings,onUpdate:update=>{state.settings=update(state.settings);}});
+  const tree=AccentColors({settings:state.settings,onUpdate:update=>{state.settings=update(state.settings);}});
   // Invoke the actual color selector's handler from the rendered element tree.
-  const colors=tree.props.children[0].props.children[2].props.children;
+  const colors=tree.props.children[2].props.children;
   colors[1].props.onClick();assert.equal(state.settings.colorTheme,"peach");
   assert.equal(JSON.stringify(state.workouts),before);assert.equal(JSON.stringify(state.settings.quickLogActivities),quick);
 });

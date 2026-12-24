@@ -7,6 +7,7 @@ import { APP_RELEASE } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 
 import { Activity, ArrowDown, ArrowUp, Bot, Check, ChevronRight, CirclePlus, Clipboard, ClipboardCheck, CloudOff, Copy, Dumbbell, Flame, Import, Play, Plus, Redo2, Save, Trash2, X } from "lucide-react";
+import { showsHyroxOnToday } from "../domain/display-preferences";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -1968,7 +1969,7 @@ export function TodayView({
         );
       })()}
 
-      {!active && state.settings.showHyroxOnToday !== false && (state.workouts.length > 0 || state.settings.welcomeChoice) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
+      {!active && showsHyroxOnToday(state) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
       {!active && templates.length > 0 && (
         <section className="template-library" aria-label="Templates">

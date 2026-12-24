@@ -177,6 +177,7 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
 
   const state = defaultState();
   state.settings.welcomeChoice = 'blank';
+  state.settings.showHyroxOnToday = true;
   const prior = makeWorkout('lb', 120, 'Push Baseline');
   prior.status = 'completed';
   prior.date = '2026-11-01';

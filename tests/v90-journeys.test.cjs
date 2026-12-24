@@ -20,7 +20,7 @@ test('Verify saved backup success, rejection, cancellation and oversized files n
   let writes = 0;
   try {
     root.render(React.createElement(App)); await until(() => document.querySelector('[role="tab"]'), 'opens');
-    tab('Settings'); await until(() => button('Verify saved backup'), 'verify action'); await wait(60);
+    tab('Settings'); await until(() => document.getElementById('settings-backup'), 'Settings list'); document.getElementById('settings-backup').click(); await until(() => button('Check a saved backup'), 'verify action'); await wait(60);
     const before = await storage.loadTrainingState();
     IDBObjectStore.prototype.put = function(...args) { writes++; return put.apply(this, args); };
     const input = document.querySelector('[aria-label="Choose saved backup to verify"]');
@@ -32,7 +32,7 @@ test('Verify saved backup success, rejection, cancellation and oversized files n
     assert.ok(document.querySelector('[role="dialog"]').textContent.includes('3'));
     assert.ok(!document.querySelector('[role="dialog"]').textContent.includes('Merge backup'));
     button('Done').click(); await until(() => !document.querySelector('[role="dialog"]'), 'closed');
-    await until(() => document.activeElement === button('Verify saved backup'), 'focus returns');
+    await until(() => document.activeElement === button('Check a saved backup'), 'focus returns');
     choose({ name: 'corrupt.json', size: 12, text: async () => '{"version":1' });
     await until(() => document.body.textContent.includes('incomplete or corrupt'), 'corrupt file explained');
     button('Done').click(); await wait(30);

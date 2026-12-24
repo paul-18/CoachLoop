@@ -30,10 +30,7 @@ test("Step 28: Settings Training constraints edits state.settings.coachCheckIn a
         onResolveConflict: async () => {},
         onRestoreBackup: async () => {},
         onReset: async () => {},
-        syncStatus: "idle",
-        syncFailure: null,
-        onRetrySync: () => {},
-        lastSyncedAt: null,
+        startPage: "you",
         offlineReady: "ready",
         updateReady: false,
       } as any);

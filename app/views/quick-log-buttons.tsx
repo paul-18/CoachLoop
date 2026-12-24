@@ -68,7 +68,7 @@ export function QuickLogButtons({
         )}
         {!selected.length && (
           <p className="col-span-full text-sm text-white/60">
-            Choose your quick-log activities in Settings → Appearance &amp; quick log.{" "}
+            Choose your quick-log activities in Settings → What shows on screen.{" "}
             <button type="button" className="min-h-11 font-bold text-[var(--lime)] underline" onClick={() => setMoreOpen(true)} disabled={disabled}>
               All sports
             </button>

@@ -23,7 +23,7 @@ test('all real tab screens open repeatedly with offline network state and unique
    const button=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent===name);assert.ok(button,name);
    button.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));button.dispatchEvent(new MouseEvent('click',{bubbles:true,button:0}));
    await wait(40);assert.equal(button.getAttribute('aria-selected'),'true',name);assert.ok(document.querySelector('[role="tabpanel"][data-state="active"]'),`${name} content opens`);assert.equal(document.body.textContent.includes('Opening view…'),false);
-   assert.equal([...document.querySelectorAll('button')].filter(b=>b.textContent==='Check updates').length,name==='Settings'?1:0,'update control belongs only in Settings');
+   assert.equal(document.querySelectorAll('.settings-list .settings-row').length,name==='Settings'?8:0,'Settings opens on its list of eight pages');
   }
   const coach=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Coach');coach.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);
   const goals=document.querySelector('details.coach-goals');assert.ok(goals);assert.equal(goals.open,false,'goals start collapsed');goals.querySelector('summary').click();await wait(20);assert.equal(goals.open,true,'goals expand');goals.querySelector('summary').click();assert.equal(goals.open,false,'goals collapse');
@@ -36,7 +36,7 @@ test('all real tab screens open repeatedly with offline network state and unique
   const trendName=document.querySelector('.trend-series-name');assert.ok(trendName);assert.equal(trendName.textContent,longExerciseName);assert.equal(trendName.title,longExerciseName,'full name remains accessible');
   const historyButton=document.querySelector('.exercise-trend-history-button');assert.equal(historyButton.textContent,'View exercise history');assert.equal(historyButton.getAttribute('aria-label'),`View ${longExerciseName} history`);historyButton.click();await wait(60);assert.ok(document.querySelector('.exercise-history-title').textContent.includes(longExerciseName),'history retains the complete exercise name');
   const close=document.querySelector('[data-slot="dialog-close"]');assert.ok(close);close.click();await wait(60);
-  const settings=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Settings');settings.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);
+  const settings=[...document.querySelectorAll('[role="tab"]')].find(b=>b.textContent==='Settings');settings.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await wait(40);document.getElementById('settings-visible').click();await wait(40);
   const before=[...document.querySelectorAll('[data-quick-log]')].map(e=>e.getAttribute('data-quick-log'));assert.equal(before.at(-1),'mobility');
   document.querySelector('[aria-label="Move Mobility earlier"]').click();await wait(80);
   const after=[...document.querySelectorAll('[data-quick-log]')].map(e=>e.getAttribute('data-quick-log'));assert.equal(after.at(-2),'mobility');assert.equal(after.at(-1),'water_polo');

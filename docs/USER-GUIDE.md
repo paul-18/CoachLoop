@@ -12,7 +12,7 @@ Detailed instructions. For a short overview, see the [README](../README.md).
 
 ### 1. Write your coach profile
 
-**Settings → Coach profile.** Tap **Insert starter guidance** for a template, then edit it. Good things to include:
+**Settings → About you.** Tap **Use starter guidance** for a template, then edit it. Good things to include:
 
 - Training background and activities you enjoy
 - Long-term goals (stronger, bigger, faster, more endurance)
@@ -28,7 +28,7 @@ Detailed instructions. For a short overview, see the [README](../README.md).
 
 ### 2. Rank your goals
 
-**Settings → Training goals.** Add specific goals, delete ones that don't apply, and use the arrows to order them. **Your most important goal goes first.**
+**Settings → Goals and events.** Add specific goals, delete ones that don't apply, and use the arrows to order them. **Your most important goal goes first.**
 
 Example order: strength → muscle growth → running endurance. Tell your AI to respect the ranking when goals compete for time or recovery.
 
@@ -42,7 +42,7 @@ On **Coach**, tap **Your priorities** to expand your full ranked goals. Keep it 
 
 **Settings → Workout defaults:** pounds or kilograms, usual rest time, bar weight.
 
-Already have a backup? Restore it with **Settings → Restore backup**.
+Already have a backup? Restore it with **Settings → Backup and restore → Restore a backup**.
 
 ### 4. Start your first AI chat
 
@@ -117,13 +117,13 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 - **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
 - **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
-- **Benchmarks**: pin repeatable tests, record dated attempts and protocols, and set optional re-test intervals (**Settings → Pinned benchmarks**).
-- **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Appearance & quick log**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. In **Progress**, tap the button with the sliders at the top (**Modify Progress**) to hide or show sections such as Best lifts. Hiding a section keeps its saved data.
+- **Benchmarks**: pin repeatable tests, record dated attempts and protocols, and set optional re-test intervals (**Settings → Exercises and tests**).
+- **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Colors and pictures**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. In **Progress**, tap the button with the sliders at the top (**Modify Progress**) to hide or show sections such as Best lifts. Hiding a section keeps its saved data.
 - **Read your progress**: **Overview** shows this week, the last 8 weeks and the last 7 days. **Lifts**, **Cardio** and **Body** hold the details, and the calendar button opens your training calendar. On **Body**, faint dots are your weigh-ins and the line is your trend; tap or drag to read a day. **Month summary** puts a month on one page and can share it as a picture.
-- **Personalize Today**: choose and reorder quick-log activities in Settings → Appearance & quick log. Select the male or corrected female strength-coverage diagram there; the choice changes the illustration only.
+- **Personalize Today**: choose and reorder quick-log activities in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
 - **Share card**: turn a completed strength workout into an image (Story, Square, or a transparent overlay for a photo) from **History**. It is drawn on your device in your accent colour.
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the coach brief and never counts as a workout, volume or streak day.
-- **Exercise names**: count different spellings as one exercise in **Settings → Exercise names**.
+- **Exercise names**: count different spellings as one exercise in **Settings → Exercises and tests → Exercise names**.
 - **Weekly streak**: tap the streak at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
 
 ### Data
@@ -151,7 +151,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - For intervals, tap **Start run**. Timed parts move on by themselves; tap **Done** after a distance. **Save run** at the end keeps it. You can also log from the list: tap any line to log something different, or **Edit intervals** to change the plan.
 - The app cannot make a sound while your iPhone is locked, but the clock is right when you look again.
 - To share a strength workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
-- Use **Settings → Download full backup** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
+- Use **Save** at the top of **Settings** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
 - Choose **Verify saved backup** to inspect the JSON saved in Files without restoring or changing your log. It reports compatibility, counts, dates and supported legacy migration notices; it does not confirm latest-export matching. Malformed measurement records are rejected instead of being silently discarded or assigned a different unit.
 - To move to another device, open Coach Loop there and choose **Restore backup**, then review the preview.
 - **Merge** combines records and keeps newer revisions. An older backup may therefore leave newer local goals, profile or measurements unchanged.
@@ -191,13 +191,13 @@ Not automatically. Download a JSON backup on one device and restore it on the ot
 <details>
 <summary><b>It won't work offline.</b></summary>
 
-Open the installed app while online, then check **Settings → On this device → Offline files** for **Ready for offline use**.
+Open the installed app while online, then check **Settings → About and updates** for **Ready to use offline**.
 </details>
 
 <details>
 <summary><b>I lost my data.</b></summary>
 
-If you have a backup file, use **Settings → Restore backup**. Choose **Merge** to combine records and keep newer changes, or **Complete restore** to replace workouts, goals, profile, measurements and settings with the backup. Complete restore removes current records absent from that backup; a recovery copy is saved first. If a workout was accidentally deleted, use **Merge** with **Recover deleted records with new IDs** in the restore preview. Ordinary restore preserves deletion protection. Without an external backup, data cleared from browser storage cannot be recovered, so back up regularly.
+If you have a backup file, use **Settings → Backup and restore → Restore a backup**. Choose **Merge** to combine records and keep newer changes, or **Complete restore** to replace workouts, goals, profile, measurements and settings with the backup. Complete restore removes current records absent from that backup; a recovery copy is saved first. If a workout was accidentally deleted, use **Merge** with **Recover deleted records with new IDs** in the restore preview. Ordinary restore preserves deletion protection. Without an external backup, data cleared from browser storage cannot be recovered, so back up regularly.
 </details>
 
 <details>

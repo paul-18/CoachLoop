@@ -68,7 +68,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
     await until(() => updatedBlank.cardio.length === 1);
     assert.equal(updatedBlank.exercises.length, 0);
 
-    // 3. TodayView respects showHyroxOnToday !== false and Settings shows both clarified labels
+    // 3. TodayView respects showHyroxOnToday and Settings shows both clarified labels
     const sHyroxOff = defaultState();
     sHyroxOff.settings.welcomeChoice = "blank";
     sHyroxOff.settings.showHyroxOnToday = false;
@@ -101,17 +101,15 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
         onResolveConflict: async () => {},
         onRestoreBackup: async () => {},
         onReset: async () => {},
-        syncStatus: "idle",
-        syncFailure: null,
-        onRetrySync: () => {},
-        lastSyncedAt: null,
+        startPage: "visible",
         offlineReady: "ready",
         updateReady: false,
       } as any),
     );
     await until(() => container.textContent?.includes("Show HYROX simulation on Today"));
     assert.match(container.textContent ?? "", /Show HYROX simulation on Today/);
-    assert.match(container.textContent ?? "", /Show HYROX in Weekly/);
+    ([...container.querySelectorAll(".settings-tabs button")].find((b) => b.textContent === "Progress") as HTMLButtonElement).click();
+    await until(() => container.textContent?.includes("Show HYROX in Weekly"));
 
     root.unmount();
   } finally {

@@ -34,7 +34,7 @@ test('A.1: Check updates surfaces up-to-date, update-ready, and failure outcomes
   try {
     root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'app opens');
-    tab('Settings');
+    tab('Settings'); await until(() => document.getElementById('settings-about'), 'Settings list'); document.getElementById('settings-about').click();
     const checkBtn = () => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Check updates');
     await until(() => checkBtn(), 'Check updates button rendered');
 

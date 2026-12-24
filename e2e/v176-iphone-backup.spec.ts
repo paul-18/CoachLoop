@@ -19,6 +19,7 @@ test("v176: closing the iPhone save sheet does not count as a backup", async ({ 
   await openInstalled(page, "cancelled");
   await page.getByRole("button", { name: "Save full backup" }).click();
   await expect(page.getByText("No backup saved")).toBeVisible();
+  await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await expect(page.locator("#backup")).toContainText("Last backup export requested: Never");
 });
 
@@ -26,6 +27,7 @@ test("v176: saving through the iPhone sheet records the backup and sends the who
   await openInstalled(page, "saved");
   await page.getByRole("button", { name: "Save full backup" }).click();
   await expect(page.getByText("Backup saved or shared")).toBeVisible();
+  await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await expect(page.locator("#backup")).not.toContainText("Never");
   const [name, text] = await page.evaluate(() => (window as unknown as { shared: string[] }).shared);
   expect(name).toMatch(/^coach-loop-backup-\d{4}-\d{2}-\d{2}\.json$/);

@@ -66,17 +66,17 @@ test("v117: stepper done current button has subdued font weight", () => {
 
 
 test("v119 maintenance: PT schedule archives past events and ended training periods", () => {
-  const settings = fs.readFileSync(path.join(root, "app/views/settings-view.tsx"), "utf8");
+  const settings = fs.readFileSync(path.join(root, "app/views/settings-goals.tsx"), "utf8");
   assert.ok(settings.includes('entry.date >= scheduleToday'));
   assert.ok(settings.includes('entry.date < scheduleToday'));
   assert.ok(settings.includes('phase.end >= scheduleToday'));
   assert.ok(settings.includes('phase.end < scheduleToday'));
-  assert.ok(settings.includes('Archived events · {archivedEvents.length}'));
-  assert.ok(settings.includes('Archived training periods · {archivedPhases.length}'));
+  assert.ok(settings.includes('Past events · {archivedEvents.length}'));
+  assert.ok(settings.includes('Past periods · {archivedPhases.length}'));
 });
 
 test("v119 maintenance: PT schedule date fields use shrinkable mobile grid tracks", () => {
-  const settings = fs.readFileSync(path.join(root, "app/views/settings-view.tsx"), "utf8");
+  const settings = fs.readFileSync(path.join(root, "app/views/settings-goals.tsx"), "utf8");
   assert.ok(settings.includes('className="schedule-form-grid mt-2 grid'));
   assert.ok(settings.includes('className="schedule-form-grid periods mt-2 grid'));
   const css = fs.readFileSync(path.join(root, "app/globals.css"), "utf8");

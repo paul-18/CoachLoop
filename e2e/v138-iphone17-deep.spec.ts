@@ -29,7 +29,8 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   // Enter Demo Mode from Settings -> lands cleanly on Today.
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
   await expectNoHorizontalOverflow(page, "Settings");
-  await page.getByText("Explore a sample log", { exact: true }).first().click();
+  await page.getByRole("button", { name: /^About and updates/ }).click();
+  await page.getByText("Look around with sample data", { exact: true }).click();
   await page.getByRole("button", { name: "Explore a sample log" }).click();
   await expect(page.locator(".demo-bar")).toBeVisible();
   await expect(page.locator("#panel-today")).toHaveAttribute("data-state", "active");
@@ -59,9 +60,10 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(calendarDisclosure.getByRole("button", { name: "+ Log bodyweight" })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Demo Calendar open");
 
-  // Settings in Demo: Verify saved backup must be disabled.
+  // Settings in Demo: Check a saved backup must be disabled.
   await mobileNav.getByRole("tab", { name: "Settings", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Verify saved backup" })).toBeDisabled();
+  await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Check a saved backup" })).toBeDisabled();
   await expectNoHorizontalOverflow(page, "Demo Settings");
 
   // Active Workout Editor in Demo: 0px overflow, Custom chips mutual exclusion, Rest timer -15s.

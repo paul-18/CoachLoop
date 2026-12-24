@@ -23,6 +23,7 @@ const noOverflow = async (page: Page) => expect(await page.evaluate(() => docume
 test("v170: duplicate spellings can be counted together, undone and unlinked", async ({ page }) => {
   await seed(page, [logged("Farmer's Carry", 1, -3), logged("Farmer Carry", 2, -2), logged("Rope Triceps Pushdown", 3, -1)]);
   await page.locator("#mobile-tab-settings").click();
+  await page.locator("#settings-exercises").click();
   const panel = page.locator("#exercise-names");
   await panel.locator("summary").click();
   await expect(panel.getByRole("radio")).toHaveCount(2);
@@ -74,7 +75,7 @@ test("v170: Last 3 opens inside the exercise and finishing keeps focus", async (
 test("v170: chart has one tab stop per line, a removed goal can be restored, and Progress targets fit a thumb", async ({ page }) => {
   await seed(page, [1, 2, 3, 4].map((index) => logged("Barbell Bench Press", index, -index * 3, 100 + index)), { goals: ["Bench 225", "Run 5K"] });
   await page.locator("#mobile-tab-settings").click();
-  await page.locator("#training-goals > summary").click();
+  await page.locator("#settings-goals").click();
   await page.locator("#training-goals").getByRole("button", { name: "Remove goal 1" }).click();
   await expect(page.getByText("Goal removed")).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();

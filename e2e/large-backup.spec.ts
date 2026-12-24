@@ -22,7 +22,8 @@ test("large backup restores through the worker", async ({ page }) => {
   const largePath = join(dir, "large-backup.json");
   writeFileSync(largePath, JSON.stringify(raw));
 
-  await page.locator('input[type="file"]:not([aria-label])').setInputFiles(largePath);
+  await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
+  await page.getByLabel("Choose a backup to restore").setInputFiles(largePath);
   await expect(page.getByRole("dialog", { name: "Review backup restore" })).toBeVisible({ timeout: 30000 });
   const resources = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
   expect(resources.some((name) => name.includes("backup-worker"))).toBe(true);
