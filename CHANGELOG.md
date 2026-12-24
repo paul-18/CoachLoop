@@ -1,5 +1,13 @@
 # Changelog
 
+## v192 — release
+
+- **Intervals stay on the Run screen:** Tap Intervals and set warm-up, hard, easy, rounds and cool-down right there, then Start run. Effort, notes and Save are on the same screen when you finish. If the run already happened, tap "I already ran this".
+- **Stopped early?** "Save what I did" keeps the intervals you finished and marks the rest as skipped.
+- **Pack and sled weights follow your unit.** With kg chosen in Settings, new rucks and sled efforts no longer start in lb.
+- "Offline" goes away by itself when the iPhone reports it by mistake.
+- A new log no longer says "Same as this time last week" before the first workout, and a damaged bodyweight list in a backup is explained in plain words.
+
 ## v191 — release
 
 - **The plan preview scrolls again.** With a long plan, or an exercise opened, the list was cut off and a swipe moved the whole window instead. Now the list scrolls to its last exercise while the title and Start stay put. Sideways, the whole preview scrolls and Start stays at the bottom.

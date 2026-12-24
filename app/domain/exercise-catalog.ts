@@ -345,7 +345,7 @@ export function buildWorkoutItemFromCatalog(
     ?? (item.isCustom && tt === "time" ? undefined : SLUG_ACTIVITY_MAP[item.slug])
     ?? (tt === "weight_distance_time" ? "force" : "other");
 
-  const activity = makeCardio(mappedType, item.name);
+  const activity = { ...makeCardio(mappedType, item.name), ruckLoadUnit: unit, effortLoadUnit: unit };
   if (tt === "weight_distance_time" && mappedType === "force") {
     activity.loggingStyle = "efforts";
   }

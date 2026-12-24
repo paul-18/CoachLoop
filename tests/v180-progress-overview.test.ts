@@ -31,7 +31,7 @@ test("v180: weeks run Monday to Sunday, across a year and a clock change", () =>
 
 test("v180: the headline compares the same days of last week and says so", () => {
   const state = defaultState();
-  assert.deepEqual(weekHeadline(weeklyProgressSummary(state, TODAY)), { title: "No workouts yet", note: "Same as this time last week" });
+  assert.deepEqual(weekHeadline(weeklyProgressSummary(state, TODAY)), { title: "No workouts yet", note: "Finish one and your week shows up here" });
   state.workouts = [lift("2026-12-21"), lift("2026-12-18")]; // last Friday is later in the week than today
   assert.deepEqual(weekHeadline(weeklyProgressSummary(state, TODAY)), { title: "1 workout", note: "1 more than this time last week" });
   state.workouts = [lift("2026-12-14"), lift("2026-12-15")];

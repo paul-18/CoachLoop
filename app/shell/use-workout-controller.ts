@@ -369,7 +369,7 @@ export function useWorkoutController(
     startingRef.current = true;
     const current = liveStateRef.current;
     const workout = makeWorkout(current.settings.defaultUnit, current.settings.defaultRestSec, `${makeCardio(type).name} session`);
-    const activity = makeCardio(type);
+    const activity = { ...makeCardio(type), ruckLoadUnit: current.settings.defaultUnit, effortLoadUnit: current.settings.defaultUnit };
     workout.exercises = [];
     workout.cardio = [activity];
     workout.blockOrder = [{ type: "activity", id: activity.id }];

@@ -98,7 +98,7 @@ export function useOfflineStatus() {
       if (["installed", "activated"].includes(observedWorker?.state ?? "")) refresh();
     };
     const maybeUpdateRegistration = () => {
-      if (registration && Date.now() - lastCheck > 60_000) {
+      if (registration && (navigator.onLine === false || Date.now() - lastCheck > 60_000)) {
         lastCheck = Date.now();
         void registration.update().then(() => { if (!disposed) setIsOffline(false); }, () => undefined);
       }
@@ -139,12 +139,19 @@ export function useOfflineStatus() {
   }, []);
   useEffect(() => {
     const syncNetwork = () => setIsOffline(typeof navigator !== "undefined" && navigator.onLine === false);
-    const goOffline = () => setIsOffline(true);
+    let recheck: ReturnType<typeof setTimeout> | undefined;
+    const goOffline = () => {
+      setIsOffline(true);
+      // iPhones can report offline by mistake, so ask the network once before the message stays.
+      clearTimeout(recheck);
+      recheck = setTimeout(() => { void registrationRef.current?.update().then(() => setIsOffline(false), () => undefined); }, 2_000);
+    };
     const goOnline = () => setIsOffline(false);
     syncNetwork();
     window.addEventListener("offline", goOffline);
     window.addEventListener("online", goOnline);
     return () => {
+      clearTimeout(recheck);
       window.removeEventListener("offline", goOffline);
       window.removeEventListener("online", goOnline);
     };

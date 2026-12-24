@@ -2397,3 +2397,14 @@ summary.preview-row-head:focus-visible { outline:2px solid var(--lime); outline-
 .preview-row .plan-preview-block .coach-cue { margin-top:8px; }
 .preview-row .preview-intervals { display:grid; gap:5px; padding-bottom:8px; }
 .preview-row .preview-intervals li { display:block; }
+
+/* v192: intervals live on the Run screen, with the same open card and round buttons as Outside and Treadmill. */
+.quick-review-card .recipe { padding:0; border-radius:0; background:none; }
+.quick-review-card .recipe-row { min-height:64px; }
+.quick-review-card .recipe-label > span { font-size:1rem; font-weight:700; }
+.quick-review-card .recipe-row output { min-width:72px; font-size:1.25rem; letter-spacing:-.02em; }
+.quick-review-card .recipe > button { margin-top:12px; }
+.quick-review-card .recipe > button + button { margin-top:4px; }
+.run-intervals { display:grid; gap:14px; }
+.run-intervals p { margin:0; }
+.run-intervals ~ .activity-numbers input::placeholder { font-size:1rem; font-weight:600; letter-spacing:0; }

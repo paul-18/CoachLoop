@@ -31,6 +31,7 @@ const writeClock = (activityId: string, clock: RunClock | null) => {
     else localStorage.removeItem(RUN_CLOCK_PREFIX + activityId);
   } catch { /* The run still works; only a restart of the app would lose its clock. */ }
 };
+export const forgetRunClock = (activityId: string) => writeClock(activityId, null);
 export const runWasStarted = (activityId: string) => readClock(activityId) !== null;
 
 /** The whole run as one row of bars: tall is hard, short is easy, and the current one is outlined. */
@@ -283,9 +284,19 @@ function RecipeRow({ label, tone, value, onLess, onMore, lessOff, moreOff, child
 
 const minutesOrOff = (seconds: number) => seconds === 0 ? "Off" : `${seconds / 60} min`;
 /** Four plain rows that make a whole interval session. */
-export function IntervalSetup({ kind, onBuild }: { kind: ActivitySegment["kind"]; onBuild: (segments: ActivitySegment[]) => void }) {
-  const [recipe, setRecipe] = useState<RunRecipe>(DEFAULT_RECIPE);
-  const set = (change: Partial<RunRecipe>) => setRecipe((value) => ({ ...value, ...change }));
+export function IntervalSetup({ kind, recipe: given, onRecipe, buildLabel = "Use this plan", onBuild, onLogDone }: {
+  kind: ActivitySegment["kind"];
+  /** Give both to keep the chosen numbers when this closes. */
+  recipe?: RunRecipe;
+  onRecipe?: (recipe: RunRecipe) => void;
+  buildLabel?: string;
+  onBuild: (segments: ActivitySegment[]) => void;
+  /** The session already happened, so there is nothing to time. */
+  onLogDone?: (segments: ActivitySegment[]) => void;
+}) {
+  const [own, setOwn] = useState<RunRecipe>(DEFAULT_RECIPE);
+  const recipe = given ?? own;
+  const set = (change: Partial<RunRecipe>) => (onRecipe ?? setOwn)({ ...recipe, ...change });
   const metreStep = recipe.hardMetres >= 1000 ? 200 : 100;
   const segments = buildRecipe(recipe, kind);
   return (
@@ -301,7 +312,8 @@ export function IntervalSetup({ kind, onBuild }: { kind: ActivitySegment["kind"]
       <RecipeRow label="Easy" tone="easy" value={recipe.easySec === 0 ? "Off" : formatMmSs(recipe.easySec)} lessOff={recipe.easySec <= 0} moreOff={recipe.easySec >= 1800} onLess={() => set({ easySec: recipe.easySec - 15 })} onMore={() => set({ easySec: recipe.easySec + 15 })} />
       <RecipeRow label="Rounds" tone="rounds" value={String(recipe.rounds)} lessOff={recipe.rounds <= 2} moreOff={recipe.rounds >= 40} onLess={() => set({ rounds: recipe.rounds - 1 })} onMore={() => set({ rounds: recipe.rounds + 1 })} />
       <RecipeRow label="Cool-down" tone="cooldown" value={minutesOrOff(recipe.cooldownSec)} lessOff={recipe.cooldownSec <= 0} moreOff={recipe.cooldownSec >= 3600} onLess={() => set({ cooldownSec: recipe.cooldownSec - 60 })} onMore={() => set({ cooldownSec: recipe.cooldownSec + 60 })} />
-      <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d]" onClick={() => onBuild(segments)}>Use this plan</Button>
+      <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d]" onClick={() => onBuild(segments)}>{buildLabel}</Button>
+      {onLogDone && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={() => onLogDone(segments)}>I already ran this</Button>}
     </div>
   );
 }

@@ -35,6 +35,7 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           backLabel="Back to today"
           demoMode={demoActive}
           isOffline={isOffline}
+          soundEnabled={displayedState.settings.restTimerSound !== false}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
           onDiscard={discardWorkout}

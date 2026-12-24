@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Play, SlidersHorizontal, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { CardioEntry, Unit, WorkoutSession } from "../domain/training-types";
+import type { ActivitySegment, CardioEntry, Unit, WorkoutSession } from "../domain/training-types";
+import { completeActivity } from "../domain/activity-segments";
+import { DEFAULT_RECIPE, comparableLaps, lapHeadline, type RunRecipe } from "../domain/interval-run";
+import { IntervalRun, IntervalSetup, PlanBar, forgetRunClock, runWasStarted } from "./interval-run";
 import { DecimalInput, formatDate } from "./shared";
 
 const DISTANCE_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "ruck", "bike", "swim", "row"]);
@@ -55,7 +58,7 @@ export function isSimpleQuickActivityWorkout(
   if (workout.hyrox || workout.exercises.length > 0 || workout.cardio.length !== 1) return false;
   const activity = workout.cardio[0];
   if (!activity || activity.id !== quickLogActivityId) return false;
-  if (activity.segments?.length || activity.efforts?.length) return false;
+  if ((activity.segments?.length && activity.activityType !== "run") || activity.efforts?.length) return false;
   return !COMPLEX_TYPES.has(activity.activityType);
 }
 
@@ -65,6 +68,7 @@ export function QuickActivityReview({
   backLabel = "Back to today",
   demoMode = false,
   isOffline = false,
+  soundEnabled = true,
   onUpdate,
   onFinish,
   onDiscard,
@@ -76,6 +80,7 @@ export function QuickActivityReview({
   backLabel?: string;
   demoMode?: boolean;
   isOffline?: boolean;
+  soundEnabled?: boolean;
   onUpdate: (workout: WorkoutSession) => void;
   onFinish: (workout: WorkoutSession) => Promise<boolean | void>;
   onDiscard?: () => void;
@@ -86,6 +91,11 @@ export function QuickActivityReview({
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [extraOpen, setExtraOpen] = useState(() => Boolean(workout.cardio[0]?.notes.trim()));
+  const [intervalsOpen, setIntervalsOpen] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [recipe, setRecipe] = useState<RunRecipe>(DEFAULT_RECIPE);
+  // Rounds ticked in one go were never timed, so the plan can still be changed without losing a result.
+  const [loggedByHand, setLoggedByHand] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const activity = workout.cardio[0];
@@ -115,7 +125,12 @@ export function QuickActivityReview({
     ? (usesMetres ? Math.round(activity.actualDistanceKm * 1000) : activity.actualDistanceKm)
     : null;
 
-  const pace = paceLine(activity);
+  const segments = activity.segments ?? [];
+  const intervals = activity.activityType === "run" && (intervalsOpen || segments.length > 0);
+  const resolved = segments.filter((segment) => segment.status !== "unknown").length;
+  const finishedIntervals = segments.length > 0 && resolved === segments.length;
+  const canChangePlan = resolved === 0 || loggedByHand;
+  const pace = intervals ? "" : paceLine(activity);
   const effortNumber = /^\d+(\.\d+)?$/.test(activity.effort.trim()) ? Number(activity.effort) : null;
 
   const patchActivity = (changes: Partial<CardioEntry>) => {
@@ -128,6 +143,30 @@ export function QuickActivityReview({
         idx === 0 ? { ...c, ...changes, completedAsPlanned: false, updatedAt: now } : c,
       ),
     });
+  };
+
+  const buildIntervals = (built: ActivitySegment[], byHand: boolean) => {
+    forgetRunClock(activity.id);
+    setLoggedByHand(byHand);
+    setFollowing(!byHand);
+    patchActivity({
+      segments: byHand ? built.map((segment) => ({ ...segment, status: "completed" as const })) : built,
+      actualDurationMin: null,
+      actualDistanceKm: null,
+    });
+  };
+  const changePlan = () => {
+    forgetRunClock(activity.id);
+    setLoggedByHand(false);
+    setFollowing(false);
+    setIntervalsOpen(true);
+    patchActivity({ segments: [] });
+  };
+  const chooseKind = (name: string) => {
+    if (segments.length) forgetRunClock(activity.id);
+    setIntervalsOpen(false);
+    setLoggedByHand(false);
+    patchActivity({ name, ...(segments.length ? { segments: [] } : {}) });
   };
 
   const handleSave = async () => {
@@ -143,9 +182,14 @@ export function QuickActivityReview({
       || activity.actualDistanceKm !== null
       || activity.ruckLoad !== null
       || Boolean(activity.notes.trim())
+      || resolved > 0
       || Boolean(effortTrimmed);
     if (!hasAnyInput) {
       setError("Enter a duration, distance, or note before saving.");
+      return;
+    }
+    if (segments.length && !segments.some((segment) => segment.kind !== "rest" && (segment.status === "completed" || segment.status === "modified"))) {
+      setError("Finish at least one interval before saving.");
       return;
     }
     setError(null);
@@ -156,7 +200,10 @@ export function QuickActivityReview({
         ...workout,
         updatedAt: now,
         cardio: workout.cardio.map((c, idx) =>
-          idx === 0 ? { ...c, effort: effortTrimmed, completed: true, skipped: false, completedAsPlanned: false, updatedAt: now } : c,
+          idx !== 0 ? c : c.segments?.length
+            // Rounds that were not reached are saved as skipped, never as done.
+            ? completeActivity({ ...c, effort: effortTrimmed, skipped: false, segments: c.segments.map((segment) => segment.status === "unknown" ? { ...segment, status: "skipped" as const, updatedAt: now } : segment) }, now)
+            : { ...c, effort: effortTrimmed, completed: true, skipped: false, completedAsPlanned: false, updatedAt: now },
         ),
       };
       await onFinish(finished);
@@ -210,20 +257,33 @@ export function QuickActivityReview({
 
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section aria-label={`Log ${activity.name}`} className="quick-review-card">
-          {activity.activityType === "run" && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
-            {["Run", "Treadmill run"].map((name) => <button key={name} type="button" aria-pressed={activity.name === name} onClick={() => patchActivity({ name })}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
-            <button type="button" aria-pressed={false} onClick={onOpenFullEditor}>Intervals</button>
+          {activity.activityType === "run" && canChangePlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
+            {["Run", "Treadmill run"].map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => chooseKind(name)}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
+            <button type="button" aria-pressed={intervals} onClick={() => setIntervalsOpen(true)}>Intervals</button>
           </div>}
-          <div className="activity-numbers grid grid-cols-2 gap-3">
+          {intervals && !segments.length && (
+            <IntervalSetup kind="run" recipe={recipe} onRecipe={setRecipe} buildLabel="Start run" onBuild={(built) => buildIntervals(built, false)} onLogDone={(built) => buildIntervals(built, true)} />
+          )}
+          {segments.length > 0 && (
+            <div className="run-intervals">
+              <p className="text-base font-bold text-white" role="status">{finishedIntervals
+                ? lapHeadline(comparableLaps(segments), segments.filter((segment) => segment.status !== "skipped").length, segments.length)
+                : resolved ? `Stopped at interval ${resolved + 1} of ${segments.length}` : "Your plan is ready"}</p>
+              <PlanBar segments={segments} captions />
+              {!finishedIntervals && <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => setFollowing(true)}><Play /> {resolved || runWasStarted(activity.id) ? "Continue run" : "Start run"}</Button>}
+              {canChangePlan && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={changePlan}>Change intervals</Button>}
+            </div>
+          )}
+          {(!intervals || finishedIntervals) && <div className={`activity-numbers grid grid-cols-2 gap-3${intervals ? " mt-4" : ""}`}>
             {showDistance && (
               <label className="field-label">
-                Distance ({usesMetres ? "m" : "km"})
+                {intervals ? "Total distance" : "Distance"} ({usesMetres ? "m" : "km"})
                 <DecimalInput
                   min={0}
                   max={usesMetres ? 200000 : 500}
                   entryUnit={usesMetres ? "m" : "km"}
                   value={distanceValue}
-                  placeholder={activity.plannedDistanceKm !== null ? String(usesMetres ? Math.round(activity.plannedDistanceKm * 1000) : activity.plannedDistanceKm) : "0"}
+                  placeholder={activity.plannedDistanceKm !== null ? String(usesMetres ? Math.round(activity.plannedDistanceKm * 1000) : activity.plannedDistanceKm) : intervals ? "Optional" : "0"}
                   onValueChange={(val) => patchActivity({
                     actualDistanceKm: val === null ? null : (usesMetres ? Number((val / 1000).toFixed(4)) : val),
                   })}
@@ -232,13 +292,13 @@ export function QuickActivityReview({
               </label>
             )}
             <label className="field-label">
-              Time (min)
+              {intervals ? "Total time" : "Time"} (min)
               <DecimalInput
                 min={0}
                 max={1440}
                 entryUnit="min"
                 value={activity.actualDurationMin}
-                placeholder={activity.plannedDurationMin !== null ? String(activity.plannedDurationMin) : "0"}
+                placeholder={activity.plannedDurationMin !== null ? String(activity.plannedDurationMin) : intervals ? "Optional" : "0"}
                 onValueChange={(actualDurationMin) => patchActivity({ actualDurationMin })}
                 className="mt-1.5 min-h-11 border-white/10 bg-black/25"
               />
@@ -257,10 +317,10 @@ export function QuickActivityReview({
                 />
               </label>
             )}
-          </div>
+          </div>}
           {pace && <p className="mt-2 text-sm text-white/70" role="status">{pace}, worked out for you</p>}
 
-          <fieldset className="mt-5">
+          {(!intervals || resolved > 0) && <><fieldset className="mt-5">
             <legend className="text-base font-bold text-white">How hard was it?</legend>
             <div className="choice-chips mt-2">
               {EFFORT_CHOICES.map((choice) => {
@@ -291,7 +351,7 @@ export function QuickActivityReview({
                 className="mt-1.5 min-h-16 border-white/10 bg-black/25 text-base"
               />
             </label>
-          </details>
+          </details></>}
 
           {error && (
             <p role="alert" className="mt-3 rounded-xl border border-red-400/35 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200">
@@ -300,14 +360,14 @@ export function QuickActivityReview({
           )}
 
           <div className="mt-4 space-y-2">
-            <Button
+            {(!intervals || resolved > 0) && <Button
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
               className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
             >
-              <Check /> {saving ? "Saving…" : `Save ${activity.name.toLowerCase()}`}
-            </Button>
+              <Check /> {saving ? "Saving…" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name.toLowerCase()}`}
+            </Button>}
             <Button
               type="button"
               variant="ghost"
@@ -319,6 +379,16 @@ export function QuickActivityReview({
           </div>
         </section>
       </div>
+      {following && segments.length > 0 && (
+        <IntervalRun
+          activity={activity}
+          soundEnabled={soundEnabled}
+          onProgress={(next) => patchActivity({ segments: next })}
+          onFinish={(next) => { setFollowing(false); patchActivity({ segments: next }); }}
+          onEdit={() => { if (canChangePlan) changePlan(); else { setFollowing(false); onOpenFullEditor(); } }}
+          onClose={() => setFollowing(false)}
+        />
+      )}
     </div>
   );
 }

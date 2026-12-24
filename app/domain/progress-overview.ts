@@ -15,7 +15,7 @@ const count = (value: number, word: string) => `${value} ${word}${value === 1 ? 
 export function weekHeadline({ current, deltas }: WeeklyProgressSummary): { title: string; note: string } {
   const title = current.sessions === 0 ? "No workouts yet" : count(current.sessions, "workout");
   const change = deltas.sessions;
-  const note = change === 0 ? "Same as this time last week" : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than this time last week`;
+  const note = change === 0 && current.sessions === 0 ? "Finish one and your week shows up here" : change === 0 ? "Same as this time last week" : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than this time last week`;
   return { title, note };
 }
 

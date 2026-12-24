@@ -153,6 +153,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 **Backups**
 
 - In the iPhone Home Screen app the button is **Save full backup**. Choose **Save to Files** in the sheet. Closing the sheet does not count as a backup.
+- To build intervals yourself, tap **Log something else → Run → Intervals**, set the rounds, then **Start run**. If the run already happened, tap **I already ran this**.
 - For intervals, tap **Start run**. Timed parts move on by themselves; tap **Done** after a distance. **Save run** at the end keeps it. You can also log from the list: tap any line to log something different, or **Edit intervals** to change the plan.
 - The app cannot make a sound while your iPhone is locked, but the clock is right when you look again.
 - To share a strength workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
