@@ -1,5 +1,12 @@
 # Changelog
 
+## v168 — release
+
+- **Both sides count:** `12/side` is 24 reps in lifting volume, and per-side or timed sets now count toward muscle coverage and training days. Per-hand dumbbell loads were already doubled and are not doubled again. **Past volume totals go up** if you logged per-side sets.
+- **One set of PR rules:** History, the workout and the finish card always agree. A Rep PR now means more reps than ever at that weight or heavier, and a first session is a baseline, not a PR.
+- **Exports that match your log:** Coach Brief shows `Bodyweight + 25 lb`, RIR and notes on unfinished work. CSV lists every set of a skipped workout.
+- **Restore on a new phone:** Choosing **Start blank** or the starter setup no longer beats the goals, profile and settings in your backup.
+
 ## v167 — release
 
 - **Numbers keep their meaning:** `92,5` is read as 92.5, and pasted text in another unit (`100 kg` in a lb box) or an ambiguous `1,000` is refused with a message instead of saved wrong.

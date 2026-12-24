@@ -1,5 +1,6 @@
 import { canonicalExerciseName, exerciseKey as identityExerciseKey } from "./exercise-identity";
-import { convertWeight, parseExactReps, performedReps } from "./training-metrics";
+import { isRecordedWorkingSet } from "./completion";
+import { convertWeight } from "./training-metrics";
 import { localDate, type CoverageMuscle, type ExerciseMuscleTarget, type TrainingState, type Unit } from "./training-types";
 import { dateInWindow } from "./training-insights";
 
@@ -71,7 +72,7 @@ export const coverageSources = (state: TrainingState, selected: MuscleGroup, day
   .flatMap(workout => workout.exercises.flatMap(exercise => {
     const target = coverageTarget(state, exercise.name);
     const credit = target?.primary.includes(selected) ? 1 : target?.secondary?.includes(selected) ? 0.5 : 0;
-    const sets = exercise.sets.filter(set => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null).length;
+    const sets = exercise.sets.filter(isRecordedWorkingSet).length;
     return credit && sets ? [{ id: `${workout.id}:${exercise.id}`, date: workout.date, exercise: exercise.name, sets, effective: sets * credit }] : [];
   })).sort((a, b) => b.date.localeCompare(a.date));
 
@@ -82,7 +83,7 @@ export const coverageForLastDays = (state: TrainingState, days = 7, today = loca
     .forEach((workout) => workout.exercises.forEach((exercise) => {
       const targets = coverageTarget(state, exercise.name);
       if (!targets) return;
-      const workingSets = exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null);
+      const workingSets = exercise.sets.filter(isRecordedWorkingSet);
       if (!workingSets.length) return;
       for (const muscle of targets.primary) {
         const current = totals.get(muscle)!;
@@ -103,7 +104,7 @@ export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, to
   state.workouts
     .filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today))
     .flatMap((workout) => workout.exercises)
-    .filter((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null) && !coverageTarget(state, exercise.name))
+    .filter((exercise) => exercise.sets.some(isRecordedWorkingSet) && !coverageTarget(state, exercise.name))
     .forEach((exercise) => {
       const trimmed = exercise.name.trim();
       const key = exerciseKey(trimmed);
@@ -115,7 +116,7 @@ export const unmappedExerciseNamesLastDays = (state: TrainingState, days = 7, to
 export const exerciseNamesNeedingCoverage = (state: TrainingState) => [...new Set(state.workouts
   .filter((workout) => workout.status === "completed")
   .flatMap((workout) => workout.exercises)
-  .filter((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup && parseExactReps(performedReps(set)) !== null))
+  .filter((exercise) => exercise.sets.some(isRecordedWorkingSet))
   .map((exercise) => exercise.name.trim())
   .filter((name) => name && !coverageTarget(state, name)))].sort((a, b) => a.localeCompare(b));
 

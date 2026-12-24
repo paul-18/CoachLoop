@@ -2,8 +2,8 @@ import { localDate, type TrainingSet, type TrainingState, type WorkoutSession, t
 
 export { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
-export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, formatMeasure, roundedMeasure, displayedDistance } from "./completion";
-import { parseExactReps, performedReps, performedWeight } from "./completion";
+export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, roundedMeasure, displayedDistance } from "./completion";
+import { parseExactReps, performedReps, performedWeight, repEvidence } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
   mode === "per_hand" ? "each" : mode === "added" ? "added" : "total";
 
@@ -13,7 +13,7 @@ export const formatLoad = (
   unit: Unit,
   mode: WeightMode,
 ) => {
-  if (loadType === "bodyweight") return "Bodyweight";
+  if (loadType === "bodyweight") return mode === "added" && weight !== null && weight > 0 ? `Bodyweight + ${weight} ${unit}` : "Bodyweight";
   if (loadType === "unrecorded" || weight === null) return "Load not recorded";
   const suffix = mode === "per_hand" ? " each" : mode === "added" ? " added" : " total";
   return `${weight} ${unit}${suffix}`;
@@ -22,7 +22,8 @@ export const formatLoad = (
 export const formatPerformedSet = (set: TrainingSet) => {
   const reps = performedReps(set);
   const load = formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode);
-  const effort = set.rpe ? ` @ RPE ${set.rpe}` : set.rir ? ` @ RIR ${set.rir}` : "";
+  const effortParts = [set.rpe ? `RPE ${set.rpe}` : "", set.rir ? `RIR ${set.rir}` : ""].filter(Boolean);
+  const effort = effortParts.length ? ` @ ${effortParts.join(" · ")}` : "";
   const result = `${load} × ${reps || "reps not recorded"}${effort}${set.warmup ? " (warm-up)" : ""}`;
   return set.completedAsPlanned ? `completed as prescribed (${result})` : result;
 };
@@ -51,8 +52,14 @@ export const estimatedOneRepMax = (weight: number, reps: number) =>
 export const isPrimaryStrengthExercise = (name: string) => {
   const value = name.trim().toLowerCase().replace(/\s+/g, " ");
   if (/dumbbell|\bdb\b|machine|smith|kettlebell|cable|pull.?up|chin.?up|dip/.test(value)) return false;
-  return /bench press|(?:back|front|barbell) squat|deadlift|overhead press|military press/.test(value);
+  return /bench press|(?:back|front|barbell) squat|deadlift|overhead press|military press/.test(value)
+    // The plain names Strength profile already accepts as the barbell lift.
+    || /^(?:squats?|ohp|(?:standing |barbell |standing barbell )?shoulder press)$/.test(value);
 };
+
+/** "Bodyweight + 25 lb" is one kind of set whether it was typed (bodyweight) or imported (weighted). */
+export const hasAddedLoad = (set: Pick<TrainingSet, "loadType" | "weightMode">, weight: number | null): weight is number =>
+  (set.loadType === "bodyweight" || set.loadType === "weighted") && set.weightMode === "added" && weight !== null && Number.isFinite(weight) && weight > 0;
 
 export type StrengthRecord = {
   weight: number;
@@ -96,20 +103,22 @@ export const strengthRecords = (state: TrainingState, targetUnit: Unit, sinceDat
 };
 
 
-/** External-load volume; never infer reps from ranges or body mass. */
+/** External-load volume; never infer reps from ranges or body mass.
+ * Both hands and both sides count, but a per-hand load done per side is doubled once, not twice. */
 export const workoutLiftingVolume = (workout: WorkoutSession, unit: Unit) => {
   let volume = 0;
   let countedSets = 0;
   let excludedSets = 0;
   for (const exercise of workout.exercises) for (const set of exercise.sets) {
     if (!set.completed || set.skipped || set.warmup) continue;
-    const reps = parseExactReps(performedReps(set));
+    const evidence = repEvidence(set);
     const weight = performedWeight(set);
-    if (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0 || reps === null) {
+    const loaded = set.loadType === "weighted" || hasAddedLoad(set, weight);
+    if (!loaded || weight === null || !Number.isFinite(weight) || weight <= 0 || evidence === null) {
       excludedSets++;
       continue;
     }
-    volume += convertWeight(weight, set.unit, unit) * reps * (set.weightMode === "per_hand" ? 2 : 1);
+    volume += convertWeight(weight, set.unit, unit) * evidence.reps * (set.weightMode === "per_hand" || evidence.perSide ? 2 : 1);
     countedSets++;
   }
   return { volume, countedSets, excludedSets };

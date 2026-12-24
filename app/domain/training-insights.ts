@@ -1,4 +1,4 @@
-import { canonicalExerciseName, convertWeight, estimatedOneRepMax, exerciseIdentity, formatLoad, isPrimaryStrengthExercise, parseExactReps, performedReps, performedWeight } from "./training-metrics";
+import { canonicalExerciseName, convertWeight, estimatedOneRepMax, exerciseIdentity, formatLoad, hasAddedLoad, isPrimaryStrengthExercise, performedWeight, repEvidence } from "./training-metrics";
 import { localDate, type TrainingState } from "./training-types";
 
 export type TrendMetric = "e1rm" | "load" | "reps";
@@ -50,19 +50,21 @@ export function buildExerciseTrends(state: TrainingState, today = localDate()): 
     const name = names.get(exerciseIdentity(exercise.name, state.exerciseAliases))!;
     exercise.sets.forEach((set) => {
       if (!set.completed || set.warmup) return;
-      const reps = parseExactReps(performedReps(set));
-      if (reps === null) return;
+      const evidence = repEvidence(set);
+      if (evidence === null) return;
+      const { reps, perSide } = evidence;
+      const added = hasAddedLoad(set, performedWeight(set));
       let metric: TrendMetric;
       let value: number;
       let suffix = "";
-      if (set.loadType === "bodyweight") {
+      if (set.loadType === "bodyweight" && !added) {
         metric = "reps";
         value = reps;
       } else {
         const weight = performedWeight(set);
-        if (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0) return;
+        if ((set.loadType !== "weighted" && !added) || weight === null || !Number.isFinite(weight) || weight <= 0) return;
         value = convertWeight(weight, set.unit, state.settings.defaultUnit);
-        metric = isPrimaryStrengthExercise(name) && set.weightMode === "total" ? "e1rm" : "load";
+        metric = isPrimaryStrengthExercise(name) && set.weightMode === "total" && !perSide ? "e1rm" : "load";
         if (metric === "e1rm") {
           const estimate = estimatedOneRepMax(value, reps);
           if (estimate === null) return;
@@ -70,10 +72,11 @@ export function buildExerciseTrends(state: TrainingState, today = localDate()): 
         }
         suffix = set.weightMode === "added" ? " · added load" : set.weightMode === "per_hand" ? " · per hand" : metric === "load" ? " · total load" : "";
       }
+      if (perSide) suffix += " · per side";
       const seriesName = name + suffix;
-      const seriesKey = [exerciseIdentity(exercise.name, state.exerciseAliases), metric, set.loadType, set.weightMode].join("|");
+      const seriesKey = [exerciseIdentity(exercise.name, state.exerciseAliases), metric, added ? "weighted" : set.loadType, set.weightMode, ...(perSide ? ["side"] : [])].join("|");
       const current = series.get(seriesKey) ?? { key: seriesKey, name: seriesName, metric, points: [] };
-      const label = set.loadType === "bodyweight" ? `${reps} reps` : `${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${reps}`;
+      const label = set.loadType === "bodyweight" && !added ? `${reps} reps${perSide ? " per side" : ""}` : `${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${reps}${perSide ? "/side" : ""}`;
       const point = { date: workout.date, value, setLabel: label, effort: set.rpe ? `RPE ${set.rpe}` : set.rir ? `RIR ${set.rir}` : "" };
       const days = dayIndices.get(seriesKey) ?? new Map<string, number>();
       dayIndices.set(seriesKey, days);

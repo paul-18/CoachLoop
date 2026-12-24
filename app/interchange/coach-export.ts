@@ -85,6 +85,11 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
   if (workout.hyrox) return [
     ...lines,
     ...hyroxExport(workout, true),
+    ...workout.exercises.flatMap((exercise) => [
+      `\n${exercise.name}:`,
+      ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes),
+      ...(includeNotes && exercise.notes ? [`  Your notes: ${exercise.notes}`] : []),
+    ]),
     ...(workout.sessionRpe ? [`Session effort: ${workout.sessionRpe}/10`] : []),
     ...(includeNotes && workout.notes ? [`Your notes: ${workout.notes}`] : []),
   ].join("\n");
@@ -113,6 +118,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
     lines.push(`\n${activity.name}:`);
     if (activity.skipped) {
       lines.push("- SKIPPED");
+      if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
       return;
     }
     const activityDone = hasCompletedActivityWork(activity);
@@ -207,6 +213,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
         activity.intensity,
       ].filter(Boolean).join(" · ");
       lines.push(`- ${workout.status === "planned" ? "PLANNED" : "NOT COMPLETED"}${planned ? `: ${planned}` : ""}`);
+      if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
       if (activity.efforts?.length) lines.push(`- Prescribed efforts: ${activity.efforts.map((effort) => [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : ""].filter(Boolean).join(" · ")).join("; ")}`);
     } else if (!activity.segments?.length) {
@@ -422,7 +429,7 @@ ${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "sing
     ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}`
     : "";
   const recordsSection = sections.profileAndPrs
-    ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No recorded strength PRs yet"}`
+    ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No estimated 1RM yet (needs a completed barbell-style squat, bench, deadlift or overhead press set of 1–10 reps). Other lifts are in the training log."}`
     : "";
   const bodyweightSection = sections.bodyweight
     ? `\n\nLATEST BODYWEIGHT\n${bodyweight ? `- ${bodyweight.date}: ${bodyweight.weight} ${bodyweight.unit} (use this dated measurement over older profile estimates)` : "- Not logged"}`
@@ -470,7 +477,7 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
     ? `\n\nPINNED BENCHMARKS — RECENT OR DUE (not prescribed training)\n${benchmarks.join("\n")}`
     : "";
   const recentTrainingSection = sections.recentTraining
-    ? `\n\n${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}\n\n${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : "- None recorded"}`
+    ? `\n\n${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}\n\n${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : !options.since && options.days === 0 ? "- Not included when only the most recent session is shared" : "- None recorded"}`
     : "";
   const validEnergy = options.energy && /^(?:10|[1-9])(?:\.\d+)?$/.test(options.energy.trim())
     ? options.energy.trim()

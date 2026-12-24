@@ -48,7 +48,7 @@ test("both brief modes and copied format carry output and unilateral rules; emph
     assert.match(prompt, /```text/);
     assert.match(prompt, /EVERY command on its own actual newline/);
     assert.match(prompt, /positive whole number or increasing range/);
-    assert.match(prompt, /Enter actual reps per side when logging/);
+    assert.match(prompt, /app counts both sides in volume/);
   }
   for (const instructions of [FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER]) assert.match(instructions, /entire corrected multiline block/);
   assert.doesNotMatch(buildCoachPrompt(state, { ...options, emphasis: "  " }, "2026-10-05"), /ATHLETE NOTE/);

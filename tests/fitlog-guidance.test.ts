@@ -17,14 +17,15 @@ test("guided unilateral SET example imports numeric reps and retains per-side in
   }
 });
 
-test("both coaching brief modes carry numeric-only and per-side guidance without changing the log", () => {
+test("both coaching brief modes carry reps and per-side guidance without changing the log", () => {
   const state = defaultState(), before = structuredClone(state);
   for (const mode of ["new", "continue"] as const) {
     const prompt = buildCoachPrompt(state, { mode, days: 7, energy: "", sleep: "", soreness: "", timeAvailable: "", equipment: "", restrictions: "", schedule: "", request: "" });
     assert.ok(prompt.includes(mode === "new" ? FITLOG_V3_INSTRUCTIONS : FITLOG_V3_REMINDER));
     assert.match(prompt, /positive whole number or increasing range/);
-    assert.match(prompt, /10 reps per side/);
-    assert.match(prompt, /SET\|10\|10 lb total\|RPE 7/);
+    // v168: the app counts both sides, so the coach writes 10/side instead of a bare 10.
+    assert.match(prompt, /SET\|10\/side\|10 lb total\|RPE 7/);
+    assert.match(prompt, /app counts both sides in volume/);
   }
   assert.deepEqual(state, before);
 });

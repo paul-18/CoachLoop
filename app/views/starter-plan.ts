@@ -10,17 +10,15 @@ function seedIsClean(workout: WorkoutSession) {
   return !loggedSet && !loggedActivity;
 }
 
+/* First-run choices are not edits, so they never get a timestamp: a backup merged
+ * onto a fresh phone must win over starter goals, profile and default settings. */
 export function exampleSetupState(state: TrainingState): TrainingState {
   if (state.settings.welcomeChoice) return state;
-  const now = new Date().toISOString();
   return {
     ...state,
     goals: starterGoals(state.settings.defaultUnit),
-    goalsUpdatedAt: now,
     coachProfile: DEFAULT_COACH_PROFILE,
-    coachProfileUpdatedAt: now,
     settings: { ...state.settings, welcomeChoice: "starter", quickLogActivities: [...STARTER_QUICK_LOG_ACTIVITIES] },
-    settingsUpdatedAt: now,
   };
 }
 
@@ -44,7 +42,6 @@ export function addSamplePlan(state: TrainingState): TrainingState {
       welcomeChoice: state.settings.welcomeChoice ?? "starter",
       ...(useStarterShortcuts ? { quickLogActivities: [...STARTER_QUICK_LOG_ACTIVITIES] } : {}),
     },
-    settingsUpdatedAt: now,
   };
 }
 
@@ -54,13 +51,12 @@ export function coachingPromptVisible(state: TrainingState) {
 
 export function dismissCoachingPrompt(state: TrainingState): TrainingState {
   if (state.settings.coachingPromptDismissed) return state;
-  return { ...state, settings: { ...state.settings, coachingPromptDismissed: true }, settingsUpdatedAt: new Date().toISOString() };
+  return { ...state, settings: { ...state.settings, coachingPromptDismissed: true } };
 }
 
 export function blankStartState(state: TrainingState): TrainingState {
   if (state.settings.welcomeChoice) return state;
-  const now = new Date().toISOString();
-  return { ...state, settings: { ...state.settings, welcomeChoice: "blank", quickLogActivities: [...STARTER_QUICK_LOG_ACTIVITIES] }, settingsUpdatedAt: now };
+  return { ...state, settings: { ...state.settings, welcomeChoice: "blank", quickLogActivities: [...STARTER_QUICK_LOG_ACTIVITIES] } };
 }
 
 export function blankStartReversible(state: TrainingState) {
@@ -72,7 +68,7 @@ export function undoBlankStart(state: TrainingState): TrainingState {
   const settings = { ...state.settings };
   delete settings.welcomeChoice;
   if (settings.quickLogActivities?.join() === STARTER_QUICK_LOG_ACTIVITIES.join()) delete settings.quickLogActivities;
-  return { ...state, settings, settingsUpdatedAt: new Date().toISOString() };
+  return { ...state, settings };
 }
 
 export function starterRemovable(state: TrainingState) {

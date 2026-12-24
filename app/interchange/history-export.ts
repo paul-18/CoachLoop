@@ -5,14 +5,16 @@ import { performedReps, performedWeight, performedDistance, performedDuration, f
 import { hasCompletedActivityWork } from "../domain/completion";
 import { segmentCountLabel } from "../domain/activity-segments";
 const setDescription = (set: TrainingSet) => {
+  const detail = [set.rpe.trim() ? `RPE ${set.rpe.trim()}` : "", set.rir.trim() ? `RIR ${set.rir.trim()}` : "", set.failure ? "to failure" : "", set.dropSet ? "drop set" : "", set.warmup ? "warm-up" : ""].filter(Boolean);
+  const suffix = detail.length ? ` (${detail.join(", ")})` : "";
   const weight = performedWeight(set);
   if (set.loadType === "unrecorded") {
-    return `Weight unrecorded × ${performedReps(set).trim() || "reps unrecorded"}${set.warmup ? " (warm-up)" : ""}`;
+    return `Weight unrecorded × ${performedReps(set).trim() || "reps unrecorded"}${suffix}`;
   }
   const load = set.loadType === "bodyweight"
     ? weight !== null && set.weightMode === "added" ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight"
     : weight !== null ? `${weight} ${set.unit}${set.weightMode === "per_hand" ? " each" : set.weightMode === "added" ? " added" : ""}` : "Weight unrecorded";
-  return `${load} × ${performedReps(set).trim() || "reps unrecorded"}${set.warmup ? " (warm-up)" : ""}`;
+  return `${load} × ${performedReps(set).trim() || "reps unrecorded"}${suffix}`;
 };
 
 /** A readable personal record. Excludes plans, skipped work, and all notes. */

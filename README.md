@@ -208,7 +208,7 @@ This is a format example, not a personalized prescription. Change its date, load
 
 Use one `REST` line per exercise or repeated-effort activity. It applies to the whole block; different rest times between individual sets are not stored separately. Put exceptions in `NOTES`. Conflicting repeated rest values are rejected rather than silently replaced.
 
-The SET reps column accepts only numbers or ranges, such as `10` or `8-10`. For unilateral work, use `SET|10|10 lb total|RPE 7` and put “Perform 10 reps per side” in the exercise NOTES. Do not write `10 each side` or `10/side` in the reps column. Log reps per side consistently; the app does not automatically double them when calculating volume.
+The SET reps column accepts numbers or ranges, such as `10` or `8-10`. For unilateral work, add `/side`: `SET|10/side|10 lb total|RPE 7`. Volume counts both sides, so `10/side` is 20 reps. If the target is `10/side` and you log `9`, that also means 9 per side. Per-hand loads (`40 lb each`) already count both hands and are not doubled again.
 
 If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
@@ -301,7 +301,7 @@ Not automatically. Download a JSON backup on one device and restore it on the ot
 <summary><b>My workout import failed or the preview looks wrong.</b></summary>
 
 - Make sure you copied the **whole** block, from `[FITLOG:1]` to `[/FITLOG]`.
-- Ask for a fenced, copyable **text code block** with one command per actual line; use the code block’s Copy button. Visual word wrapping is not a newline. Keep SET reps numeric (`10` or `8-10`); put “per side” in NOTES.
+- Ask for a fenced, copyable **text code block** with one command per actual line; use the code block’s Copy button. Visual word wrapping is not a newline. Write SET reps as `10`, `8-10` or `10/side`.
 - Ask the AI for **one** FITLOG block, with nothing inside it other than the format.
 - Use **Copy format** and paste it into your chat to remind the AI of the rules.
 - Review the preview before saving. Nothing is imported until you confirm.
@@ -341,13 +341,14 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v167**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v168**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Numbers keep their meaning:** `92,5` is read as 92.5, and pasted text in another unit (`100 kg` in a lb box) or an ambiguous `1,000` is refused with a message instead of saved wrong.
-- **Honest FITLOG copy:** `12/side`, `8 each leg`, `30 sec` and similar reps now copy and import. Only finished work is copied, and anything left out is named.
-- **Safer saving and recovery:** Retry repeats the action that failed, the save warning no longer covers Back, a log that cannot be opened can be restored from that screen, and erasing twice keeps your good recovery copy.
+- **Both sides count:** `12/side` is 24 reps in lifting volume, and per-side or timed sets now count toward muscle coverage and training days. Per-hand dumbbell loads were already doubled and are not doubled again. **Past volume totals go up** if you logged per-side sets.
+- **One set of PR rules:** History, the workout and the finish card always agree. A Rep PR now means more reps than ever at that weight or heavier, and a first session is a baseline, not a PR.
+- **Exports that match your log:** Coach Brief shows `Bodyweight + 25 lb`, RIR and notes on unfinished work. CSV lists every set of a skipped workout.
+- **Restore on a new phone:** Choosing **Start blank** or the starter setup no longer beats the goals, profile and settings in your backup.
 
-See the [v167 release notes](docs/releases/V167-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v168 release notes](docs/releases/V168-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 

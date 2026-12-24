@@ -1,6 +1,7 @@
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
-import { convertWeight, estimatedOneRepMax, formatLoad, isPrimaryStrengthExercise, parseExactReps, performedReps, performedWeight } from "./training-metrics";
-import { timestampMs, type LoadType, type TrainingState, type WeightMode, type WorkoutSession } from "./training-types";
+import { performedWeight, repEvidence } from "./completion";
+import { convertWeight, estimatedOneRepMax, formatLoad, hasAddedLoad, isPrimaryStrengthExercise } from "./training-metrics";
+import { timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
 
 export type PersonalRecordKind = "Load PR" | "e1RM PR" | "Rep PR";
 
@@ -14,6 +15,7 @@ export interface SetPersonalRecord {
 }
 
 interface BaselineBucket {
+  /** At least one earlier workout holds this lift; a first session is a baseline, not a run of PRs. */
   hasPrior: boolean;
   bestWeight: number;
   bestE1rm: number;
@@ -21,248 +23,100 @@ interface BaselineBucket {
   sets: Array<{ weight: number; reps: number }>;
 }
 
+/** Absorbs lb/kg rounding only; real plate jumps are far larger. */
+const SAME_LOAD = 0.01;
+
+/** One order for every screen: date, then finish time, then ID so ties never depend on storage order. */
+const compareSessions = (a: WorkoutSession, b: WorkoutSession) =>
+  a.date.localeCompare(b.date)
+  || (timestampMs(a.completedAt ?? a.createdAt) || 0) - (timestampMs(b.completedAt ?? b.createdAt) || 0)
+  || a.id.localeCompare(b.id);
+
 const isPriorWorkout = (candidate: WorkoutSession, target: WorkoutSession): boolean => {
   if (candidate.status !== "completed" || candidate.id === target.id) return false;
-  if (candidate.date !== target.date) return candidate.date < target.date;
-  if (target.status !== "completed") return true;
-  return timestampMs(candidate.completedAt ?? candidate.createdAt) < timestampMs(target.completedAt ?? target.createdAt);
+  if (target.status !== "completed") return candidate.date <= target.date;
+  return compareSessions(candidate, target) < 0;
 };
 
-const bucketKey = (identity: string, loadType: LoadType, weightMode: WeightMode) =>
-  `${identity}|${loadType}|${weightMode}`;
-
-/**
- * Computes set-level personal records for a workout against all prior completed sessions.
- * Requires at least one prior completed working set for the same exercise and load mode
- * so brand-new exercises do not mark their initial baseline sets as PRs.
- */
-export function workoutPersonalRecords(
-  state: TrainingState,
-  workout: WorkoutSession,
-): Map<string, SetPersonalRecord> {
-  const result = new Map<string, SetPersonalRecord>();
+/** Scores one workout against the buckets, then adds it to them. The only PR rules in the app. */
+function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Map<string, BaselineBucket>): SetPersonalRecord[] {
+  const records: SetPersonalRecord[] = [];
+  const touched = new Set<BaselineBucket>();
   const targetUnit = state.settings.defaultUnit;
-  const buckets = new Map<string, BaselineBucket>();
-
-  const getBucket = (key: string): BaselineBucket => {
-    let bucket = buckets.get(key);
-    if (!bucket) {
-      bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: [] };
-      buckets.set(key, bucket);
-    }
-    return bucket;
-  };
-
-  for (const prior of state.workouts) {
-    if (!isPriorWorkout(prior, workout)) continue;
-    for (const exercise of prior.exercises) {
-      const identity = exerciseIdentity(exercise.name, state.exerciseAliases);
-      const canonical = canonicalExerciseName(exercise.name, state.exerciseAliases);
-      const primary = isPrimaryStrengthExercise(canonical);
-      for (const set of exercise.sets) {
-        if (!set.completed || set.skipped || set.warmup) continue;
-        const reps = parseExactReps(performedReps(set));
-        if (reps === null) continue;
-        if (set.loadType === "bodyweight") {
-          const addedWeight = set.weightMode === "added" ? performedWeight(set) : null;
-          if (addedWeight !== null && Number.isFinite(addedWeight) && addedWeight > 0) {
-            const normWeight = Number(convertWeight(addedWeight, set.unit, targetUnit).toFixed(4));
-            const bucket = getBucket(bucketKey(identity, "bodyweight", set.weightMode));
-            bucket.hasPrior = true;
-            if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-            bucket.sets.push({ weight: normWeight, reps });
-          } else {
-            const bucket = getBucket(bucketKey(identity, "bodyweight", set.weightMode));
-            bucket.hasPrior = true;
-            if (reps > bucket.bestReps) bucket.bestReps = reps;
-          }
-        } else if (set.loadType === "weighted") {
-          const weight = performedWeight(set);
-          if (weight === null || !Number.isFinite(weight) || weight <= 0) continue;
-          const normWeight = Number(convertWeight(weight, set.unit, targetUnit).toFixed(4));
-          const bucket = getBucket(bucketKey(identity, "weighted", set.weightMode));
-          bucket.hasPrior = true;
-          if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-          if (primary && set.weightMode === "total") {
-            const e1rm = estimatedOneRepMax(normWeight, reps);
-            if (e1rm !== null && e1rm > bucket.bestE1rm) bucket.bestE1rm = e1rm;
-          }
-          bucket.sets.push({ weight: normWeight, reps });
-        }
-      }
-    }
-  }
-
   for (const exercise of workout.exercises) {
     const identity = exerciseIdentity(exercise.name, state.exerciseAliases);
-    const canonical = canonicalExerciseName(exercise.name, state.exerciseAliases);
-    const primary = isPrimaryStrengthExercise(canonical);
+    const primary = isPrimaryStrengthExercise(canonicalExerciseName(exercise.name, state.exerciseAliases));
     for (const set of exercise.sets) {
       if (!set.completed || set.skipped || set.warmup) continue;
-      const reps = parseExactReps(performedReps(set));
-      if (reps === null) continue;
-      if (set.loadType === "bodyweight") {
-        const addedWeight = set.weightMode === "added" ? performedWeight(set) : null;
-        const bucket = buckets.get(bucketKey(identity, "bodyweight", set.weightMode));
-        if (!bucket?.hasPrior) continue;
-        if (addedWeight !== null && Number.isFinite(addedWeight) && addedWeight > 0) {
-          const normWeight = Number(convertWeight(addedWeight, set.unit, targetUnit).toFixed(4));
-          const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
-          const maxRepsAtOrAbove = bucket.sets
-            .filter((item) => item.weight >= normWeight - 1e-6)
-            .reduce((max, item) => Math.max(max, item.reps), 0);
-          let kind: PersonalRecordKind | null = null;
-          if (normWeight > bucket.bestWeight + 1e-6) kind = "Load PR";
-          else if (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove) kind = "Rep PR";
-          if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-          bucket.sets.push({ weight: normWeight, reps });
-          if (kind) {
-            result.set(set.id, {
-              setId: set.id,
-              exerciseId: exercise.id,
-              exerciseName: exercise.name,
-              kind,
-              label: "PR",
-              summary: `${exercise.name}: Bodyweight + ${addedWeight} ${set.unit} × ${reps} (${kind})`,
-            });
-          }
-        } else if (reps > bucket.bestReps) {
-          bucket.bestReps = reps;
-          result.set(set.id, {
-            setId: set.id,
-            exerciseId: exercise.id,
-            exerciseName: exercise.name,
-            kind: "Rep PR",
-            label: "PR",
-            summary: `${exercise.name}: Bodyweight × ${reps} (Rep PR)`,
-          });
-        }
-      } else if (set.loadType === "weighted") {
-        const weight = performedWeight(set);
-        if (weight === null || !Number.isFinite(weight) || weight <= 0) continue;
-        const bucket = buckets.get(bucketKey(identity, "weighted", set.weightMode));
-        if (!bucket?.hasPrior) continue;
-        const normWeight = Number(convertWeight(weight, set.unit, targetUnit).toFixed(4));
-        const e1rm = primary && set.weightMode === "total" ? estimatedOneRepMax(normWeight, reps) : null;
-        const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
-        const maxRepsAtOrAbove = bucket.sets
-          .filter((item) => item.weight >= normWeight - 1e-6)
-          .reduce((max, item) => Math.max(max, item.reps), 0);
+      const evidence = repEvidence(set);
+      if (!evidence) continue;
+      const weight = performedWeight(set);
+      const added = hasAddedLoad(set, weight);
+      const bodyweight = set.loadType === "bodyweight" && !added;
+      if (!bodyweight && !added && (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0)) continue;
 
-        let kind: PersonalRecordKind | null = null;
-        if (normWeight > bucket.bestWeight + 1e-6) {
-          kind = "Load PR";
-        } else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) {
-          kind = "e1RM PR";
-        } else if (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove) {
-          kind = "Rep PR";
-        }
-
-        if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-        if (e1rm !== null && e1rm > bucket.bestE1rm) bucket.bestE1rm = e1rm;
-        bucket.sets.push({ weight: normWeight, reps });
-
-        if (kind) {
-          result.set(set.id, {
-            setId: set.id,
-            exerciseId: exercise.id,
-            exerciseName: exercise.name,
-            kind,
-            label: "PR",
-            summary: `${exercise.name}: ${formatLoad(set.loadType, weight, set.unit, set.weightMode)} × ${reps} (${kind})`,
-          });
-        }
+      const { reps, perSide } = evidence;
+      const family = bodyweight ? "bodyweight" : added ? "added" : set.weightMode;
+      const key = `${identity}|${family}|${perSide ? "side" : "all"}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: [] };
+        buckets.set(key, bucket);
       }
+      touched.add(bucket);
+
+      let kind: PersonalRecordKind | null = null;
+      if (bodyweight) {
+        if (reps > bucket.bestReps) { kind = "Rep PR"; bucket.bestReps = reps; }
+      } else {
+        const load = Number(convertWeight(weight!, set.unit, targetUnit).toFixed(4));
+        const e1rm = primary && family === "total" && !perSide ? estimatedOneRepMax(load, reps) : null;
+        if (load > bucket.bestWeight + SAME_LOAD) kind = "Load PR";
+        else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) kind = "e1RM PR";
+        else {
+          // More reps than ever at this load or heavier, and this load has been done before.
+          let sameLoad = false;
+          let bestReps = 0;
+          for (const item of bucket.sets) {
+            if (item.weight < load - SAME_LOAD) continue;
+            if (item.weight <= load + SAME_LOAD) sameLoad = true;
+            if (item.reps > bestReps) bestReps = item.reps;
+          }
+          if (sameLoad && reps > bestReps) kind = "Rep PR";
+        }
+        bucket.bestWeight = Math.max(bucket.bestWeight, load);
+        if (e1rm !== null) bucket.bestE1rm = Math.max(bucket.bestE1rm, e1rm);
+        bucket.sets.push({ weight: load, reps });
+      }
+      if (!kind || !bucket.hasPrior) continue;
+      const loadText = bodyweight ? "Bodyweight" : added ? `Bodyweight + ${weight} ${set.unit}` : formatLoad(set.loadType, weight, set.unit, set.weightMode);
+      records.push({
+        setId: set.id,
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        kind,
+        label: "PR",
+        summary: `${exercise.name}: ${loadText} × ${reps}${perSide ? "/side" : ""} (${kind})`,
+      });
     }
   }
-
-  return result;
+  for (const bucket of touched) bucket.hasPrior = true;
+  return records;
 }
 
-/** O(N) single chronological pass returning all completed workout IDs that contain at least one PR. */
-export function allWorkoutPersonalRecordIds(state: TrainingState): Set<string> {
-  const prWorkoutIds = new Set<string>();
-  const targetUnit = state.settings.defaultUnit;
+/** Set-level personal records for one workout against every earlier completed session. */
+export function workoutPersonalRecords(state: TrainingState, workout: WorkoutSession): Map<string, SetPersonalRecord> {
   const buckets = new Map<string, BaselineBucket>();
-  const getBucket = (key: string): BaselineBucket => {
-    let bucket = buckets.get(key);
-    if (!bucket) {
-      bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: [] };
-      buckets.set(key, bucket);
-    }
-    return bucket;
-  };
-  const bucketKey = (identity: string, loadType: LoadType, weightMode: WeightMode) => `${identity}::${loadType}::${weightMode}`;
+  for (const prior of state.workouts) if (isPriorWorkout(prior, workout)) scoreWorkout(state, prior, buckets);
+  return new Map(scoreWorkout(state, workout, buckets).map((record) => [record.setId, record]));
+}
 
-  const completed = state.workouts
-    .filter((w) => w.status === "completed")
-    .sort((a, b) => {
-      const dateCmp = a.date.localeCompare(b.date);
-      if (dateCmp !== 0) return dateCmp;
-      const aTime = timestampMs(a.completedAt ?? a.updatedAt ?? a.createdAt) || 0;
-      const bTime = timestampMs(b.completedAt ?? b.updatedAt ?? b.createdAt) || 0;
-      return aTime - bTime;
-    });
-
-  for (const workout of completed) {
-    for (const exercise of workout.exercises) {
-      const identity = exerciseIdentity(exercise.name, state.exerciseAliases);
-      const canonical = canonicalExerciseName(exercise.name, state.exerciseAliases);
-      const primary = isPrimaryStrengthExercise(canonical);
-      for (const set of exercise.sets) {
-        if (!set.completed || set.skipped || set.warmup) continue;
-        const reps = parseExactReps(performedReps(set));
-        if (reps === null) continue;
-        if (set.loadType === "bodyweight") {
-          const addedWeight = set.weightMode === "added" ? performedWeight(set) : null;
-          const key = bucketKey(identity, "bodyweight", set.weightMode);
-          const bucket = getBucket(key);
-          if (addedWeight !== null && Number.isFinite(addedWeight) && addedWeight > 0) {
-            const normWeight = Number(convertWeight(addedWeight, set.unit, targetUnit).toFixed(4));
-            if (bucket.hasPrior) {
-              const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
-              const maxRepsAtOrAbove = bucket.sets
-                .filter((item) => item.weight >= normWeight - 1e-6)
-                .reduce((max, item) => Math.max(max, item.reps), 0);
-              if (normWeight > bucket.bestWeight + 1e-6 || (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove)) {
-                prWorkoutIds.add(workout.id);
-              }
-            }
-            bucket.hasPrior = true;
-            if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-            bucket.sets.push({ weight: normWeight, reps });
-          } else {
-            if (bucket.hasPrior && reps > bucket.bestReps) prWorkoutIds.add(workout.id);
-            bucket.hasPrior = true;
-            if (reps > bucket.bestReps) bucket.bestReps = reps;
-          }
-        } else if (set.loadType === "weighted") {
-          const weight = performedWeight(set);
-          if (weight === null || !Number.isFinite(weight) || weight <= 0) continue;
-          const normWeight = Number(convertWeight(weight, set.unit, targetUnit).toFixed(4));
-          const key = bucketKey(identity, "weighted", set.weightMode);
-          const bucket = getBucket(key);
-          const e1rm = primary && set.weightMode === "total" ? estimatedOneRepMax(normWeight, reps) : null;
-          if (bucket.hasPrior) {
-            const hasPriorAtOrBelow = bucket.sets.some((item) => item.weight <= normWeight + 1e-6);
-            const maxRepsAtOrAbove = bucket.sets
-              .filter((item) => item.weight >= normWeight - 1e-6)
-              .reduce((max, item) => Math.max(max, item.reps), 0);
-            if (
-              normWeight > bucket.bestWeight + 1e-6
-              || (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6)
-              || (hasPriorAtOrBelow && maxRepsAtOrAbove > 0 && reps > maxRepsAtOrAbove)
-            ) {
-              prWorkoutIds.add(workout.id);
-            }
-          }
-          bucket.hasPrior = true;
-          if (normWeight > bucket.bestWeight) bucket.bestWeight = normWeight;
-          if (e1rm !== null && e1rm > bucket.bestE1rm) bucket.bestE1rm = e1rm;
-          bucket.sets.push({ weight: normWeight, reps });
-        }
-      }
-    }
+/** One chronological pass returning every completed workout that holds a PR. */
+export function allWorkoutPersonalRecordIds(state: TrainingState): Set<string> {
+  const buckets = new Map<string, BaselineBucket>();
+  const ids = new Set<string>();
+  for (const workout of state.workouts.filter((item) => item.status === "completed").sort(compareSessions)) {
+    if (scoreWorkout(state, workout, buckets).length) ids.add(workout.id);
   }
-  return prWorkoutIds;
+  return ids;
 }

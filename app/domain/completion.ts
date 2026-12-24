@@ -1,4 +1,4 @@
-import { isRecordedRepResult } from "./rep-target";
+import { isRecordedRepResult, parseRepTarget } from "./rep-target";
 import type { ActivityEffort, CardioEntry, ExerciseBlock, TrainingSet, WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
 import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
@@ -115,6 +115,23 @@ export const parseExactReps = (value: string) => {
   return Number.isFinite(number) && number > 0 && number <= 5000 ? number : null;
 };
 
+const MAX_REPS = 5000;
+
+/** Reps performed and whether they are for one side. Null for times, ranges, AMRAP and free text.
+ * A plain number logged against a per-side target (12/side, logged 10) is still per side. */
+export const repEvidence = (set: Pick<TrainingSet, "actualReps" | "plannedReps">): { reps: number; perSide: boolean } | null => {
+  const actual = isRecordedRepResult(set.actualReps) ? parseRepTarget(set.actualReps) : null;
+  if (!actual || actual.kind === "time" || actual.low > MAX_REPS) return null;
+  const planned = actual.kind === "reps" && !actual.perSide ? parseRepTarget(set.plannedReps) : null;
+  return { reps: actual.low, perSide: actual.perSide || (planned?.kind === "reps" && planned.perSide) };
+};
+
+/** A finished working set with a real result, including per-side and timed work. */
+export const isRecordedWorkingSet = (set: TrainingSet) => {
+  if (!set.completed || set.skipped || set.warmup || !isRecordedRepResult(set.actualReps)) return false;
+  return Number.parseInt(set.actualReps, 10) <= MAX_REPS;
+};
+
 /** Validation for actual evidence, not editable prescription ranges. Legacy
  * records remain readable; an invalid new edit becomes an incomplete draft. */
 export function setEvidenceError(set: TrainingSet): string | null {
@@ -159,7 +176,7 @@ export function editedSet(
   return next;
 }
 
-export const hasWorkingStrength = (workout: WorkoutSession) => workout.exercises.some(e => e.sets.some(s => s.completed && !s.skipped && !s.warmup && parseExactReps(s.actualReps) !== null));
+export const hasWorkingStrength = (workout: WorkoutSession) => workout.exercises.some(e => e.sets.some(isRecordedWorkingSet));
 export const hasTrainingActivity = (workout: WorkoutSession) =>
   workout.cardio.some(hasCompletedActivityWork)
   || !!workout.hyrox?.segments.some(s => s.splitMs !== null)

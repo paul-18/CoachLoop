@@ -1,6 +1,6 @@
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { localDateDaysEarlier } from "./training-insights";
-import { convertWeight, parseExactReps, performedReps, performedWeight } from "./training-metrics";
+import { convertWeight, hasAddedLoad, performedWeight, repEvidence } from "./training-metrics";
 import { localDate, type LoadType, type TrainingState, type Unit, type WeightMode } from "./training-types";
 
 export interface ExerciseComparisonPoint {
@@ -102,26 +102,29 @@ export function exerciseComparisons(
       for (const s of ex.sets) {
         if (!s.completed || s.skipped || s.warmup) continue;
         if (s.loadType === "unrecorded") continue;
-        const reps = parseExactReps(performedReps(s));
-        if (reps === null || reps <= 0) continue;
+        const evidence = repEvidence(s);
+        if (evidence === null) continue;
+        const { reps, perSide } = evidence;
         const rawWeight = performedWeight(s);
+        // Typed and imported "Bodyweight + 25 lb" sets are the same lift.
+        const loadType: LoadType = hasAddedLoad(s, rawWeight) ? "bodyweight" : s.loadType;
         if (s.loadType === "weighted" && (rawWeight === null || rawWeight <= 0)) continue;
 
         const normWeight = rawWeight !== null ? Number(convertWeight(rawWeight, s.unit, unit).toFixed(1)) : null;
-        const e1rm = estimateSetScore(normWeight, reps, s.loadType, s.weightMode);
-        const family = `${s.loadType}:${s.weightMode}`;
+        const e1rm = estimateSetScore(normWeight, reps, loadType, s.weightMode);
+        const family = `${loadType}:${s.weightMode}${perSide ? ":side" : ""}`;
         const key = `${idKey}::${family}`;
         const existing = perWorkoutBest.get(key);
         if (!existing || e1rm > existing.best.e1rm) {
           perWorkoutBest.set(key, {
             name: displayName,
             family,
-            familyLabel: loadFamilyLabel(s.loadType, s.weightMode),
-            loadType: s.loadType,
+            familyLabel: `${loadFamilyLabel(loadType, s.weightMode)}${perSide ? " · per side" : ""}`,
+            loadType,
             best: {
               date: w.date,
               order: seq++,
-              display: formatSetDisplay(s.loadType, normWeight, reps, unit, s.weightMode),
+              display: `${formatSetDisplay(loadType, normWeight, reps, unit, s.weightMode)}${perSide ? "/side" : ""}`,
               e1rm: Number(e1rm.toFixed(1)),
             },
           });
