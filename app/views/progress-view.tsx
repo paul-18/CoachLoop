@@ -61,7 +61,7 @@ function StrengthCoverageCard({
   const unmappedExercises = unmappedExerciseNamesLastDays(state, 7, today);
   return <section className="progress-panel coverage-panel">
     <div className="coverage-heading"><div><p className="eyebrow">Last 7 days</p><h2>Strength coverage</h2></div><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; bronze through pale gold means more completed set credit"><span>Less</span><div className="coverage-swatches">{COVERAGE_LEVELS.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} effective sets`} />)}</div><span>More</span></div></div>
-    <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><Suspense fallback={<div className="coverage-body-map-skeleton flex items-center justify-center" role="status" aria-label="Loading muscle map"><svg viewBox="0 0 120 120" className="h-24 w-24 opacity-25" aria-hidden="true"><circle cx="60" cy="22" r="10" fill="currentColor" /><rect x="42" y="36" width="36" height="40" rx="10" fill="currentColor" /><rect x="44" y="79" width="13" height="32" rx="6" fill="currentColor" /><rect x="63" y="79" width="13" height="32" rx="6" fill="currentColor" /></svg></div>}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
+    <p className="coverage-scale-note">Charcoal → gold: 0 · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ effective sets. Coverage counts completed working sets, not effort intensity.</p><div className="coverage-illustration"><Suspense fallback={<div className="w-full" role="status" aria-label="Loading muscle map"><div className="coverage-body-map-skeleton" />{/* Same buttons, unseen: the page below must not move when the map arrives. */}<div className="invisible mt-3 flex flex-wrap gap-1.5" aria-hidden="true">{coverage.map((entry) => <button key={entry.muscle} type="button" tabIndex={-1} disabled className="min-h-11 rounded-full border px-3 text-xs font-bold">{entry.muscle}</button>)}</div></div>}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
     {active ? (
       <>
         <div className="coverage-detail">
@@ -132,6 +132,7 @@ function StrengthCoverageCard({
 function StrengthProfileCard({ state, today, currentBodyweight }: { state: TrainingState; today: string; currentBodyweight: number | null }) {
   const unit = state.settings.defaultUnit;
   const [windowMode, setWindowMode] = useState<"42d" | "all">("42d");
+  const [compareLimit, setCompareLimit] = useState(12);
   const lifts = useMemo(
     () => strengthProfile(state, unit, windowMode === "all" ? 36500 : 42, today),
     [state, unit, windowMode, today],
@@ -161,7 +162,7 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
     <div className="grid gap-2 sm:grid-cols-2">{order.some(lift => lifts.get(lift)) ? order.map((lift) => {
       const result = lifts.get(lift);
       const bwRatio = result && currentBodyweight && lift !== "Pull-ups" ? ` · ${(result.value / currentBodyweight).toFixed(2)}× BW` : "";
-      return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{result.date}{lift !== "Pull-ups" ? ` · ~${Math.round(result.value)} ${unit} est.${bwRatio}` : ""}</small></> : <span className="font-normal text-white/60">No result</span>}</span></div>;
+      return <div key={lift} className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.025] px-3 ${result ? "pt-2.5 pb-4" : "py-2.5"}`}><span className="text-sm text-white/75">{lift}</span><span className="text-right text-sm font-bold">{result ? <>{result.display}<small className="strength-result-note">{formatDate(result.date)}{lift !== "Pull-ups" ? ` · ~${Math.round(result.value)} ${unit} est.${bwRatio}` : ""}</small></> : <span className="font-normal text-white/60">No result</span>}</span></div>;
     }) : <p className="text-sm text-white/60 sm:col-span-2">Completed bench, squat, deadlift, press, and pull-up sets appear here.</p>}</div>
     <div className="mt-3 space-y-1.5">{comparisons.map((item) => {
       const missing = item.missing?.toLowerCase() ?? "";
@@ -170,8 +171,8 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
     })}</div>
     {allRecords.length > 0 && (
       <details className="coverage-method mt-3">
-        <summary>All lifts ({allRecords.length})</summary>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <summary><span>All lifts ({allRecords.length})</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary>
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {allRecords.map(([name, record]) => (
             <div key={name} className="record-card">
               <div><p>{name}</p><small>{currentBodyweight ? `${(record.e1rm / currentBodyweight).toFixed(2)}× BW` : "Best unambiguous set"}</small></div>
@@ -187,29 +188,30 @@ function StrengthProfileCard({ state, today, currentBodyweight }: { state: Train
       if (!comps.length) return null;
       return (
         <details className="coverage-method mt-2" data-v156="exercise-comparison">
-          <summary>Exercise comparison ({comps.length})</summary>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {comps.slice(0, 12).map((item) => (
-              <div key={item.key} className="rounded-xl border border-white/10 bg-black/20 p-3">
+          <summary><span>Exercise comparison ({comps.length})</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {comps.slice(0, compareLimit).map((item) => (
+              <div key={item.key} className="min-w-0 rounded-xl border border-white/10 bg-black/20 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="truncate text-sm text-white">{item.name}</strong>
+                  <strong className="min-w-0 text-sm break-words text-white">{item.name}</strong>
                   <span className="shrink-0 rounded-full border border-white/12 px-2 py-0.5 text-[10px] font-bold text-white/70">{item.familyLabel}</span>
                 </div>
-                <div className={`mt-2 grid gap-2 text-xs ${item.previous ? "grid-cols-3" : "grid-cols-2"}`}>
+                <div className={`mt-2 grid gap-2 text-xs break-words ${item.previous ? "grid-cols-3" : "grid-cols-2"}`}>
                   {item.previous && (
                     <div><span className="block text-white/50">Previous ({formatDate(item.previous.date)})</span><strong className="text-white/85">{item.previous.display}</strong></div>
                   )}
                   <div><span className="block text-white/50">Latest ({formatDate(item.latest.date)})</span><strong className="text-white">{item.latest.display}</strong></div>
                   <div><span className="block text-white/50">Best ({formatDate(item.best.date)})</span><strong className="text-[var(--lime)]">{item.best.display}</strong></div>
                 </div>
-                {item.trendLabel && <p className="mt-1.5 text-[11px] font-semibold text-white/65">{item.trendLabel}</p>}
+                {item.trendLabel && <p className="mt-1.5 text-[11px] font-semibold text-white/65">{item.trendLabel.replace(/\d{4}-\d{2}-\d{2}/g, formatDate)}</p>}
               </div>
             ))}
           </div>
+          {comps.length > compareLimit && <Button type="button" variant="outline" size="sm" onClick={() => setCompareLimit(comps.length)} className="mt-2 min-h-11 border-white/10 text-white">Show all {comps.length} exercises</Button>}
         </details>
       );
     })()}
-    <details className="coverage-method mt-2"><summary>How estimates work</summary><p>Epley est. 1RM from completed 1–10 rep barbell sets (warm-ups excluded). Guides: squat ~1.25× bench, deadlift ~1.10× squat, press ~0.55× bench.</p></details>
+    <details className="coverage-method mt-2"><summary><span>How estimates work</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary><p>Epley est. 1RM from completed 1–10 rep barbell sets (warm-ups excluded). Guides: squat ~1.25× bench, deadlift ~1.10× squat, press ~0.55× bench.</p></details>
   </section>;
 }
 
@@ -591,6 +593,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
             <summary>
               <strong>Bodyweight history</strong>
               <span>{sortedBodyweights.length} {sortedBodyweights.length === 1 ? "entry" : "entries"}</span>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-white/55" />
             </summary>
             <div className="bodyweight-history-list">
               {sortedBodyweights.slice(0, bodyweightHistoryLimit).map((entry, index) => {
@@ -659,7 +662,7 @@ export function ProgressView({ demoActive = false, committing = false, activeWor
         <DialogContent className="border-white/10 bg-[#151713] text-white sm:max-w-md"><DialogHeader className="text-left"><DialogTitle>{editingBodyweightId ? "Edit bodyweight" : "Log bodyweight"}</DialogTitle><DialogDescription className="text-white/65">One optional measurement. Logging the same date updates that day’s entry.</DialogDescription></DialogHeader><div className="grid gap-4 py-2 sm:grid-cols-[1fr_110px]"><label className="field-label">Weight<Input value={bodyweightValue} onChange={(event) => setBodyweightValue(event.target.value)} inputMode="decimal" pattern="[0-9.]*" placeholder="e.g. 180" className="mt-2 border-white/10 bg-black/20" /></label><label className="field-label">Unit<NativeSelect value={bodyweightUnit} onChange={(event) => { const unit = event.target.value as Unit; const value = Number(bodyweightValue); if (bodyweightValue.trim() && Number.isFinite(value) && value > 0) setBodyweightValue(String(Number(convertWeight(value, bodyweightUnit, unit).toFixed(4)))); setBodyweightUnit(unit); }} className="mt-2 w-full border-white/10 bg-black/20 text-white"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label sm:col-span-2">Date<Input type="date" max={today} value={bodyweightDate} onChange={(event) => setBodyweightDate(event.target.value)} className="mt-2 border-white/10 bg-black/20" /></label></div><DialogFooter><Button variant="outline" onClick={closeBodyweightDialog} className="border-white/10 bg-transparent text-white">Cancel</Button><Button onClick={() => { const value = Number(bodyweightValue); if (!Number.isFinite(value) || value <= 0 || value > 1500) return toast.error("Enter a realistic bodyweight"); if (!validMeasurementDate(bodyweightDate) || bodyweightDate > today) return toast.error("Use a valid date that is not in the future"); onLogBodyweight(value, bodyweightUnit, bodyweightDate, editingBodyweightId ?? undefined); closeBodyweightDialog(); }} className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Save /> Save bodyweight</Button></DialogFooter></DialogContent>
       </Dialog>
 
-      {showSection("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {previous.date}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
+      {showSection("benchmarks") && <details className="page-disclosure"><summary><span>Pinned benchmarks<small>Explicit results and re-test dates</small></span><ChevronDown /></summary><div className="feature-panel">{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? (state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => { const attempts = benchmarkAttempts(item); const previous = attempts.slice(1).find((entry) => entry.protocol === attempts[0]?.protocol); return <div key={item.id} className="benchmark-row"><strong>{item.name}</strong>{item.protocol && <p className="text-xs text-white/50">{item.protocol}</p>}<p>{attempts[0] ? `${attempts[0].result} · ${attempts[0].date}` : "No result yet"}{benchmarkDueDate(item) ? ` · re-test ${benchmarkDueDate(item)}` : ""}</p>{previous && <p className="text-xs text-white/50">Previous same protocol: {previous.result} · {formatDate(previous.date)}</p>}</div>; }) : <p className="text-sm text-white/60">No pinned benchmarks yet. Add one in Settings.</p>}<p className="text-xs text-white/60">Update results and intervals in Settings. Ordinary sessions are not counted as tests.</p></div></details>}
 
       {showSection("activities") && progressTab !== "calendar" && <ActivityHistory state={state} onChangeActivityType={onChangeActivityType} />}
       {showSection("waist") && <WaistTracking state={state} onSave={onSaveWaist} demoActive={demoActive} />}

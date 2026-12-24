@@ -97,10 +97,10 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
       assert.equal(document.querySelector('[role="dialog"]'), null, 'bad backup never reaches restore confirmation');
       assert.deepEqual((await storage.loadTrainingState()).goals, current.goals);
     }
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v178' }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v179' }));
     await until(() => document.querySelector('[role="dialog"]'), 'newer backup opens review');
     const futureWarning = document.querySelector('[role="dialog"]').textContent;
-    assert.ok(futureWarning.includes('This backup was written by Coach Loop v178, newer than this release (v177). Some newer details may not appear here.'));
+    assert.ok(futureWarning.includes('This backup was written by Coach Loop v179, newer than this release (v178). Some newer details may not appear here.'));
     assert.equal(button('Merge backup').disabled, true, 'restore is blocked until acknowledgment');
     const acknowledgment = document.querySelector('[role="dialog"] [role="checkbox"]');
     assert.ok(acknowledgment, 'newer backup has an accessible acknowledgment control');
@@ -109,9 +109,9 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     button('Merge backup').click();
     await until(async () => (await storage.loadTrainingState()).workouts.length === 41, 'acknowledged restore applies');
     await until(() => button('Download full backup'), 'UI returns after acknowledged restore');
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v177.1' }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v178.1' }));
     await until(() => document.querySelector('[role="dialog"]'), 'dotted newer backup opens review');
-    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('This backup was written by Coach Loop v177.1, newer than this release (v177). Some newer details may not appear here.'));
+    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('This backup was written by Coach Loop v178.1, newer than this release (v178). Some newer details may not appear here.'));
     const dottedAcknowledgment = document.querySelector('[role="dialog"] [role="checkbox"]');
     assert.ok(dottedAcknowledgment, 'dotted newer backup has an accessible acknowledgment control');
     dottedAcknowledgment.click();
@@ -154,7 +154,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     const exported = parseBackup(await downloads.at(-1).text());
     assert.deepEqual(exported.goals, backup.goals); assert.equal(exported.coachProfile, backup.coachProfile);
     assert.deepEqual(exported.bodyweightEntries, backup.bodyweightEntries); assert.equal(exported.workouts.length, 1);
-    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v178', goals: ['Future priority'] }));
+    await upload(JSON.stringify({ ...backup, writtenByRelease: 'v179', goals: ['Future priority'] }));
     await until(() => document.querySelector('[role="dialog"]'), 'newer backup opens review for replace');
     await until(() => document.querySelector('select[aria-label="Restore method"]'), 'restore method select appears for replace');
     const replaceMethod = document.querySelector('select[aria-label="Restore method"]');
@@ -280,7 +280,7 @@ test('second finish review keeps candidate edits, cancellation changes nothing, 
     assert.equal(stored.workouts[0].cardio[0].actualDurationMin, 19);
     assert.equal(stored.workouts[0].sessionRpe, '7');
     assert.equal(stored.workouts[0].notes, 'Test note second review');
-    assert.match(document.body.textContent, /Workout saved/);
+    await until(() => /Session saved/.test(document.body.textContent), 'the saved summary appears');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

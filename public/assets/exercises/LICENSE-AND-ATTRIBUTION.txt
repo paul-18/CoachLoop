@@ -23,3 +23,13 @@ Changes made in v176
    All 120 files were rewritten to a smaller size (comments and extra whitespace removed, numbers
    shortened) with no visible change. The 5 files in section 3 also have thicker outlines.
    Files from Open-Exercise-Art remain under CC BY-SA 4.0.
+
+4. Drawings added in v178 (6 SVGs), adapted from Open-Exercise-Art
+   License: CC BY-SA 4.0, the same as the originals.
+   Changes: body parts and equipment from the listed drawings were combined, moved and retraced.
+   power-clean.svg: sumo-deadlift.svg and front-squat.svg
+   sit-up.svg: russian-twist.svg and crunch.svg
+   dead-hang.svg: hanging-leg-raise.svg and skipping.svg
+   wall-sit.svg: seated-cable-row.svg and dumbbell-hip-thrust.svg
+   bird-dog.svg: dead-bug.svg and push-up.svg
+   inverted-row.svg: push-up.svg and hanging-leg-raise.svg

@@ -182,6 +182,7 @@ export const prepareLoadedState = (raw: unknown): TrainingState => {
   const accepted = validateLocalState(raw);
   const currentFormat = accepted.evidenceVersion === 2;
   if (accepted.bodyweightEntries?.some(e => !e || !Number.isFinite(e.weight) || e.weight <= 0 || !validMeasurementDate(e.date) || !["lb", "kg"].includes(e.unit) || ((currentFormat || e.updatedAt !== undefined) && typeof e.updatedAt !== "string"))) throw new Error("Invalid bodyweight record: check weight, date, lb/kg unit and updatedAt timestamp");
+  if (accepted.waistEntries !== undefined && !Array.isArray(accepted.waistEntries)) throw new Error("Invalid waist record: the waist list is damaged");
   if (accepted.waistEntries?.some(e => !e || !Number.isFinite(e.cm) || e.cm <= 0 || e.cm > 500 || !validMeasurementDate(e.date) || ((currentFormat || e.updatedAt !== undefined) && typeof e.updatedAt !== "string"))) throw new Error("Invalid waist record: check measurement, date and updatedAt timestamp");
   const normalized = normalizeLoadedState(migrateAcceptedEvidence(accepted));
   return validateSyncedState({ ...normalized, activeWorkoutId: selectedActiveWorkout(normalized)?.id ?? null });

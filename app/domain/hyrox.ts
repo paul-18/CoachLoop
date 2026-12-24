@@ -59,7 +59,15 @@ export const hyroxSegmentElapsed = (session: HyroxSession, now = Date.now()) => 
 export const hyroxTotal = (session: HyroxSession, now = Date.now()) =>
   session.segments.reduce((sum, segment) => sum + (segment.splitMs ?? 0), 0)
   + (session.endedEarly ? 0 : hyroxSegmentElapsed(session, now));
-export const hyroxTime = (ms: number) => { const s = Math.floor(Math.max(0, ms) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2,"0")}`; };
+export const hyroxTime = (ms: number) => {
+  const s = Math.floor(Math.max(0, ms) / 1000), two = (n: number) => String(n).padStart(2, "0");
+  return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+};
+/** Reads 4:35, 75:30 or 1:15:30. Anything else is 0, never a guess. */
+export const parseHyroxTime = (text: string) => {
+  const match = /^(?:(\d+):(?=[0-5]\d:))?(\d+):([0-5]\d)$/.exec(text.trim());
+  return match ? (Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3])) * 1000 : 0;
+};
 export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" | "complete" | "undo" | "end", now = Date.now()): WorkoutSession {
   if (!workout.hyrox) return workout;
   const session = structuredClone(workout.hyrox);

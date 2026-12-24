@@ -40,16 +40,21 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   if (/\b(?:rows?|face pulls?)\b/.test(name)) return { primary: ["Upper back"], secondary: [/\bface pulls?\b/.test(name) ? "Rear delts" : "Lats", "Biceps"] };
   if (/\blateral raises?\b/.test(name)) return { primary: ["Side delts"] };
   if (/\b(?:rear delts?|reverse fly(?:es|s)?)\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
+  if (/\b(?:incline|decline) (?:\w+ ){0,2}press\b|\b(?:cable|dumbbell|machine) (?:fly(?:es|s)?|flies|crossovers?)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
+  if (/\bstraight arm (?:\w+ )?pull ?downs?\b/.test(name)) return { primary: ["Lats"] };
+  if (/\bshrugs?\b/.test(name)) return { primary: ["Upper back"] };
+  if (/\bfront raises?\b/.test(name)) return { primary: ["Front delts"] };
+  if (/\barnold press\b/.test(name)) return { primary: ["Front delts"], secondary: ["Triceps", "Side delts"] };
   if (/\b(?:shoulder press|overhead press|military press)\b/.test(name)) return { primary: ["Front delts"], secondary: ["Triceps", "Side delts"] };
   if (/\b(?:leg curls?|hamstring curls?|nordic curls?)\b/.test(name)) return { primary: ["Hamstrings"] };
   if (/\bcurls?\b/.test(name)) return { primary: ["Biceps"] };
   if (/\b(?:triceps?|skull crushers?|rope push(?:downs?)?|pushdowns?)\b/.test(name)) return { primary: ["Triceps"] };
-  if (/\b(?:squats?|leg press|split squats?|lunges?|step ups?)\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes"] };
+  if (/\b(?:squats?|wall sits?|leg press|split squats?|lunges?|step ups?)\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes"] };
   if (/\b(?:deadlifts?|romanian|rdls?|good mornings?|back extensions?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
   if (/\bleg extensions?\b/.test(name)) return { primary: ["Quads"] };
-  if (/\b(?:hip thrusts?|glute bridges?)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
+  if (/\b(?:hip thrusts?|glute bridges?|kettlebell swings?)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
   if (/\b(?:calf|calves)\b/.test(name)) return { primary: ["Calves"] };
-  if (/\b(?:crunch(?:es)?|leg raises?|planks?|pallof|dead bugs?|ab wheels?|ab rollouts?)\b/.test(name)) return { primary: ["Abs"] };
+  if (/\b(?:crunch(?:es)?|sit ?ups?|bird dogs?|russian twists?|(?:leg|knee) raises?|planks?|pallof|dead bugs?|ab wheels?|ab rollouts?)\b/.test(name)) return { primary: ["Abs"] };
   return null;
 };
 

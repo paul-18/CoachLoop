@@ -182,7 +182,7 @@ test("v129: split rotation cycles through templates, handles deletion, and survi
 
   const cleaned = removeTemplateFromRotation(state.settings, legs.id, "2026-11-29T13:00:00.000Z");
   assert.deepEqual(cleaned.splitRotation?.templateIds, [push.id, pull.id]);
-  assert.equal(cleaned.splitRotation?.lastCompletedTemplateId, null);
+  assert.equal(cleaned.splitRotation?.lastCompletedTemplateId, pull.id, "the split carries on instead of restarting");
 });
 
 test("v129: quiet 14-day backup reminder respects threshold, new sessions, and 7-day snooze", () => {

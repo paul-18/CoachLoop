@@ -400,7 +400,10 @@ export function useWorkoutController(
       if (typeof window !== "undefined") {
         window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
       }
-      toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
+      // The "Session saved" summary says it for a finished workout; a pop-up would only cover it.
+      if (allSkipped || finishingWorkout.completedAt || demoActiveRef.current) {
+        toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
+      }
       return true;
     } finally {
       finishingRef.current = false;

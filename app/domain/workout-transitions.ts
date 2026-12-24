@@ -24,6 +24,11 @@ export function startWorkoutState(state: TrainingState, workout: WorkoutSession,
     timezone: replaceDate ? timezone : workout.timezone,
     status: "active", startedAt: workout.startedAt ?? now, completedAt: null,
     skippedAt: null, skipReason: "", updatedAt: now,
+    // The marks on a saved plan are the plan, so a mark added or removed mid-workout can be told apart later.
+    ...(wasSavedPlan ? { exercises: workout.exercises.map(exercise => ({ ...exercise, sets: exercise.sets.map(set => (
+      Boolean(set.failure) === Boolean(set.plannedFailure) && Boolean(set.dropSet) === Boolean(set.plannedDropSet)
+        ? set
+        : { ...set, plannedFailure: set.failure || undefined, plannedDropSet: set.dropSet || undefined })) })) } : {}),
     ...(wasSavedPlan ? {
       startedFromPlan: true,
       originPlannedDate: workout.originPlannedDate ?? workout.date,
@@ -205,6 +210,8 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
             actualWeight: null,
             rpe: "",
             rir: "",
+            failure: set.plannedFailure,
+            dropSet: set.plannedDropSet,
             notes: "",
             completed: false,
             skipped: false,

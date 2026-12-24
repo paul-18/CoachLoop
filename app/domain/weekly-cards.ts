@@ -41,7 +41,9 @@ export function weeklyCards(state: TrainingState) {
     const flagDistance = special ? special.distanceIncomplete : totals.distanceIncomplete;
     const flagMinutes = special ? special.minutesIncomplete : totals.minutesIncomplete;
     const noRecordedDistance = distanceTypes.includes(id) && !flagDistance && distance <= 0;
-    const value = flagDistance && distanceTypes.includes(id)
+    // A known distance is worth showing; the detail says some of it is missing.
+    const partDistance = flagDistance && distanceTypes.includes(id) && distance > 0;
+    const value = flagDistance && distanceTypes.includes(id) && !partDistance
       ? "Not fully recorded"
       : distanceTypes.includes(id)
         ? (distance > 0 ? `${Number(distance.toFixed(2))} km` : minutes > 0 ? `${Math.round(minutes)} min` : "—")
@@ -54,7 +56,7 @@ export function weeklyCards(state: TrainingState) {
               : "—";
     const load = id === "ruck" && breakdown.rucks.loadDistance ? ` · ${Math.round(breakdown.rucks.loadDistance)} ${state.settings.defaultUnit}·km` : "";
     const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : (distanceTypes.includes(id) || id === "circuit" || id === "force") && !noRecordedDistance ? (minutes > 0 ? ` · ${Math.round(minutes)} min` : "") : "";
-    const distText = flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${Number(distance.toFixed(2))} km` : "";
+    const distText = partDistance ? " · some distance missing" : flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${Number(distance.toFixed(2))} km` : "";
     const detail = `${sessions} session${sessions === 1 ? "" : "s"}${duration}${distText}${load}`;
     return { id, title, value, detail, dates, empty: sessions === 0 };
   });

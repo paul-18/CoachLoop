@@ -60,11 +60,13 @@ export function removeTemplateFromRotation(
   const wasLast = rotation.lastCompletedTemplateId === templateId;
   if (!hadId && !wasLast) return settings;
   const templateIds = rotation.templateIds.filter((id) => id !== templateId);
+  // Deleting the workout just done must not restart the split: its neighbour before it becomes "last done".
+  const before = rotation.templateIds[rotation.templateIds.indexOf(templateId) - 1] ?? null;
   return {
     ...settings,
     splitRotation: {
       templateIds,
-      lastCompletedTemplateId: wasLast ? null : rotation.lastCompletedTemplateId,
+      lastCompletedTemplateId: wasLast ? before : rotation.lastCompletedTemplateId,
       updatedAt: now,
     },
   };

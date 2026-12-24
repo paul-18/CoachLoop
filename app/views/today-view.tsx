@@ -1605,10 +1605,10 @@ export function TodayView({
       )}
 
       {!active && !todayScheduled && todayCompletedCount > 0 && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && (
-        <section className="today-two-a-day" data-v154="two-a-day-primary" aria-label="Log second session">
+        <section className="today-two-a-day" data-v154="two-a-day-primary" aria-label="Log another session">
           <div className="section-heading">
             <div>
-              <h2>Log second session</h2>
+              <h2>Log another session</h2>
             </div>
           </div>
           <div className="mb-3 flex flex-wrap gap-2">
@@ -1903,7 +1903,7 @@ export function TodayView({
               <strong className="mt-1 text-base font-black tracking-[-0.02em] text-white tabular-nums">
                 {Number(latestBwPoint.raw.toFixed(1))} {unit}
               </strong>
-              <span className={`mt-0.5 text-xs font-semibold tabular-nums ${bwTrend.delta7d !== null && bwTrend.delta7d < 0 ? "text-emerald-300" : "text-white/55"}`}>
+              <span className={`mt-0.5 text-xs font-semibold tabular-nums ${bwTrend.delta7d !== null ? "text-[var(--lime)]" : "text-white/55"}`}>
                 {bwTrend.delta7d !== null
                   ? `${bwTrend.delta7d > 0 ? "+" : ""}${bwTrend.delta7d} ${unit} · 7d`
                   : formatDate(latestBwPoint.date)}

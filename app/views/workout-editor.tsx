@@ -3533,10 +3533,8 @@ export function WorkoutEditor({
             if (!items.length) return;
             let cur = latestWorkout.current;
             const built = items.map((item) => buildWorkoutItemFromCatalog(item, state.settings.defaultUnit, state.settings.defaultRestSec));
-            const addingActivity = built.some((b) => b.kind === "activity");
             const singleEx = cur.cardio.length === 0 && cur.exercises.length === 1 ? cur.exercises[0] : null;
             const isUntouchedPlaceholder = Boolean(
-              addingActivity &&
               singleEx &&
               (singleEx.name.trim() === "" || singleEx.name === "New exercise") &&
               !singleEx.notes.trim() &&

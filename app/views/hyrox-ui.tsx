@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
-import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
+import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, parseHyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
 import { useLocalDay } from "../pwa/use-local-day";
 import { useWakeLock } from "../pwa/use-wake-lock";
 
@@ -59,7 +59,7 @@ export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }
 function SplitEdit({ workout, segment, onUpdate }: { workout: WorkoutSession; segment: HyroxSegment; onUpdate: (workout: WorkoutSession) => void }) {
   const [value, setValue] = useState(hyroxTime(segment.splitMs ?? 0));
   useEffect(() => setValue(hyroxTime(segment.splitMs ?? 0)), [segment.splitMs]);
-  return <details className="hyrox-adjust"><summary>Correct split</summary><div className="hyrox-actions"><Input aria-label={`Time for ${segment.name} in minutes:seconds`} value={value} placeholder="mm:ss" onChange={(event) => setValue(event.target.value)} /><Button variant="outline" onClick={() => { const match = /^(\d+):([0-5]\d)$/.exec(value.trim()); const ms = match ? (Number(match[1])*60+Number(match[2]))*1000 : 0; if (!ms) return toast.error("Enter a time such as 4:35"); onUpdate(correctHyroxSplit(workout, segment.id, ms)); toast.success("Split corrected; total updated"); }}>Save</Button></div></details>;
+  return <details className="hyrox-adjust"><summary>Correct split</summary><div className="hyrox-actions"><Input aria-label={`Time for ${segment.name} in minutes:seconds`} value={value} placeholder="mm:ss" onChange={(event) => setValue(event.target.value)} /><Button variant="outline" onClick={() => { const ms = parseHyroxTime(value); if (!ms) return toast.error("Enter a time such as 4:35"); onUpdate(correctHyroxSplit(workout, segment.id, ms)); toast.success("Split corrected; total updated"); }}>Save</Button></div></details>;
 }
 
 export function HyroxResults({ workout, onUpdate, unit = "kg", history = [] }: { workout: WorkoutSession; history?: WorkoutSession[]; onUpdate?: (workout: WorkoutSession) => void; unit?: Unit }) {

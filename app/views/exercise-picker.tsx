@@ -279,7 +279,7 @@ function ExerciseActivityPickerContent({
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
           <DialogTitle className="pr-8">{title}</DialogTitle>
           <DialogDescription className="text-xs text-white/60">
-            Tap any item to add immediately, or check multiple to add together.
+            Tap a name to add it, or tap + to pick several.
           </DialogDescription>
           <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
@@ -287,7 +287,7 @@ function ExerciseActivityPickerContent({
               ref={searchRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search 115+ exercises, aliases, or activities…"
+              placeholder="Search exercises or activities"
               aria-label="Search exercises and activities"
               className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/45"
             />

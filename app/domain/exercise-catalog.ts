@@ -75,6 +75,12 @@ const CORE_EXTRA_ACTIVITIES: CatalogExercise[] = [
 /* Kept in code, not in exercises.json: phones that already cached that file would never see the change. */
 const EXTRA_EXERCISES: CatalogExercise[] = [
   { id: "core-back-extension-90", slug: "back-extension-90", name: "90-Degree Back Extension Machine", category: "Core", svg: "svgs/back-extension-90.svg", trackingType: "bodyweight_optional_load", aliases: ["90 Degree Back Extension Machine"] },
+  { id: "core-power-clean", slug: "power-clean", name: "Power Clean", category: "FORCE & Power", svg: "svgs/power-clean.svg", trackingType: "weight_reps", aliases: ["Barbell Power Clean", "Clean"] },
+  { id: "core-sit-up", slug: "sit-up", name: "Sit-Up", category: "Core", svg: "svgs/sit-up.svg", trackingType: "bodyweight_optional_load", aliases: ["Situp", "Abdominal Sit-Up"] },
+  { id: "core-dead-hang", slug: "dead-hang", name: "Dead Hang", category: "Back", svg: "svgs/dead-hang.svg", trackingType: "bodyweight_optional_load_time", aliases: ["Bar Hang", "Hang"] },
+  { id: "core-wall-sit", slug: "wall-sit", name: "Wall Sit", category: "Legs", svg: "svgs/wall-sit.svg", trackingType: "bodyweight_optional_load_time", aliases: ["Wall Squat Hold"] },
+  { id: "core-bird-dog", slug: "bird-dog", name: "Bird Dog", category: "Core", svg: "svgs/bird-dog.svg", trackingType: "bodyweight_reps", aliases: ["Bird Dogs"] },
+  { id: "core-inverted-row", slug: "inverted-row", name: "Inverted Row", category: "Back", svg: "svgs/inverted-row.svg", trackingType: "bodyweight_optional_load", aliases: ["Bodyweight Row", "Australian Pull-Up"] },
 ];
 const EXTRA_ALIASES = new Map([
   ["triceps-pushdown", ["Rope Triceps Pushdown", "Rope Tricep Pushdown"]],
@@ -223,7 +229,8 @@ export function recentCatalogItems(
   limit = 20,
 ): CatalogExercise[] {
   const sorted = [...state.workouts]
-    .filter((w) => !w.isTemplate && w.status !== "planned" && w.status !== "skipped")
+    // HYROX segments are "Run 1", "Run 2" and so on: nobody adds those one at a time.
+    .filter((w) => !w.isTemplate && !w.hyrox && w.status !== "planned" && w.status !== "skipped")
     .sort((a, b) => (b.completedAt ?? b.updatedAt ?? b.date).localeCompare(a.completedAt ?? a.updatedAt ?? a.date));
 
   const seen = new Set<string>();

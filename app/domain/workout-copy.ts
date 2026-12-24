@@ -1,9 +1,17 @@
-import { localDate, uid, type ExerciseBlock, type WorkoutSession } from "./training-types";
+import { localDate, uid, type ExerciseBlock, type TrainingSet, type WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
 import { makeHyroxWorkout } from "./hyrox";
 import { performedReps, performedWeight, performedDuration, performedDistance, roundedMeasure } from "./training-metrics";
 
 const currentTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/** Marks to carry into a new plan. On a set that was never done the mark is still the plan;
+ * on a finished set "to failure" is a result, so only a planned one carries over. */
+function plannedSetMarks(set: TrainingSet) {
+  const failure = (set.completed ? set.plannedFailure : set.failure) || undefined;
+  const dropSet = (set.completed ? set.plannedDropSet ?? set.dropSet : set.dropSet) || undefined;
+  return { failure, dropSet, plannedFailure: failure, plannedDropSet: dropSet };
+}
 
 function collapseTemporaryGymSwaps(
   exercises: ExerciseBlock[],
@@ -187,7 +195,7 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
         completed: false,
         skipped: false,
         completedAsPlanned: false,
-        failure: set.plannedFailure,
+        ...plannedSetMarks(set),
         notes: "",
         updatedAt: now,
       })),
@@ -311,7 +319,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
       deletedSetIds: undefined,
       updatedAt: now,
       notes: "",
-      sets: item.sets.map((set) => ({ ...set, id: uid("set"), actualReps: "", actualWeight: null, rpe: "", rir: "", completed: false, skipped: false, completedAsPlanned: false, failure: set.plannedFailure, dropSet: set.plannedDropSet ?? set.dropSet, notes: "", updatedAt: now })),
+      sets: item.sets.map((set) => ({ ...set, id: uid("set"), actualReps: "", actualWeight: null, rpe: "", rir: "", completed: false, skipped: false, completedAsPlanned: false, ...plannedSetMarks(set), notes: "", updatedAt: now })),
     })),
     cardio: original.cardio.map((item) => {
       const groupIds = new Map<string, string>();
