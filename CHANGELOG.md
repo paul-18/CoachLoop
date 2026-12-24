@@ -1,5 +1,10 @@
 # Changelog
 
+## v191 — release
+
+- **The plan preview scrolls again.** With a long plan, or an exercise opened, the list was cut off and a swipe moved the whole window instead. Now the list scrolls to its last exercise while the title and Start stay put. Sideways, the whole preview scrolls and Start stays at the bottom.
+- A long session cue scrolls with the list, so it can no longer squeeze the exercises out.
+
 ## v190 — release
 
 - **Workout preview on one screen:** Each exercise is one line with its drawing, such as "3 × 8 · 135 lb · RPE 7–8". Tap it for every set, the rest and any coach cue.

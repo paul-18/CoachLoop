@@ -87,14 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v190**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v191**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Workout preview on one screen:** Each exercise is one line with its drawing, such as "3 × 8 · 135 lb · RPE 7–8". Tap it for every set, the rest and any coach cue.
-- **Move a plan by tapping its date.** Copy, Save as template and Delete are behind the dots, away from Start.
-- **Coming up names the exercises:** "Squat, Romanian Deadlift, Lunge +1" instead of counts that all look alike. Days within a week show the weekday.
-- **Today's card is the plan:** The first four exercises with their weights, then how many more.
+- **The plan preview scrolls again.** With a long plan, or an exercise opened, the list was cut off and a swipe moved the whole window instead. Now the list scrolls to its last exercise while the title and Start stay put. Sideways, the whole preview scrolls and Start stays at the bottom.
+- A long session cue scrolls with the list, so it can no longer squeeze the exercises out.
 
-See the [v190 release notes](docs/releases/V190-UPDATE-NOTES.md) for details.
+See the [v191 release notes](docs/releases/V191-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

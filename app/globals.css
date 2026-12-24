@@ -655,7 +655,9 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .page-stack { scroll-padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
 }
 .plan-preview-dialog { display: flex; flex-direction: column; max-height: 85dvh; min-width: 0; }
-.plan-preview-body { overflow-y: auto; min-height: 0; min-width: 0; overscroll-behavior-y: contain; display: grid; gap: 12px; }
+/* max-content rows: otherwise the grid squashes the list to the space left and there is nothing to scroll.
+   Positioned, so hidden screen-reader text stays inside and cannot make the whole window slide. */
+.plan-preview-body { position: relative; flex: 1 1 auto; overflow-y: auto; min-height: 0; min-width: 0; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; display: grid; grid-auto-rows: max-content; align-content: start; gap: 12px; }
 .plan-preview-block { min-width: 0; padding: 12px; border: 1px solid #ffffff16; border-radius: 12px; }
 .plan-preview-block h3 { font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
 .plan-preview-block p { overflow-wrap: anywhere; line-height: 1.5; }
@@ -665,6 +667,8 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .plan-preview-block li strong { overflow-wrap: anywhere; font-weight: 600; }
 .plan-preview-actions { display: flex; flex-direction: column; flex-shrink: 0; gap: 8px; }
 .plan-preview-actions > button { min-height: 44px; width: 100%; }
+/* Sideways there is no room for a list between a fixed title and buttons, so the whole preview scrolls. */
+@media (max-height: 500px) { .plan-preview-dialog { overflow-y: auto; } .plan-preview-body { flex: none; overflow: visible; } .plan-preview-actions { position: sticky; bottom: 0; flex-direction: row; background: #151713; } }
 
 /* Compact review lists; full multi-muscle editing stays in a focused dialog. */
 .mapping-content { display: grid; gap: 12px; padding-top: 16px; min-width: 0; }
@@ -2372,7 +2376,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .plan-date svg { width:18px; height:18px; }
 .plan-date input { position:absolute; inset:0; width:100%; height:100%; min-width:0; opacity:0; font-size:1rem; cursor:pointer; }
 .plan-date:focus-within { outline:2px solid var(--lime); outline-offset:2px; }
-.preview-rows { display:grid; min-width:0; overflow:hidden; border-radius:18px; background:var(--inner-fill); }
+.preview-rows { display:grid; min-width:0; overflow:clip; border-radius:18px; background:var(--inner-fill); }
 .preview-row { min-width:0; }
 .preview-row + .preview-row { border-top:1px solid rgba(255,255,255,.07); }
 .preview-row-head { display:flex; min-width:0; min-height:66px; align-items:center; gap:12px; padding:10px 12px; list-style:none; }
@@ -2390,5 +2394,6 @@ summary.preview-row-head:focus-visible { outline:2px solid var(--lime); outline-
 .preview-row .plan-preview-block { padding:0 12px 12px 70px; border-radius:0; background:none; }
 .preview-row .plan-preview-block ol { padding-block:0 8px; }
 .preview-row .plan-preview-block li { font-size:.94rem; }
+.preview-row .plan-preview-block .coach-cue { margin-top:8px; }
 .preview-row .preview-intervals { display:grid; gap:5px; padding-bottom:8px; }
 .preview-row .preview-intervals li { display:block; }
