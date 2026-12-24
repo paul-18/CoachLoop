@@ -2071,7 +2071,7 @@ html[data-coach-theme="amber"] .planned-date.is-overdue { background: rgba(255, 
 .exercise-card .exercise-title-line, .exercise-control-line { min-width: 0; width: 100%; }
 .exercise-control-line { display: flex; align-items: center; gap: 8px; }
 .exercise-control-line > .exercise-header-actions { margin-left: auto; margin-right: -8px; }
-.exercise-title-line > .exercise-name-input { font-size: 1.06rem; font-weight: 800; letter-spacing: -.02em; }
+.exercise-title-line > .exercise-name-input { font-size: 1rem; font-weight: 800; letter-spacing: -.03em; }
 .hyrox-scroll > .field-label:not(:first-child) { margin-top: 14px; }
 /* Date text sits in the middle of its box, as in every other field */
 input[type="date"][data-slot="input"] { display: flex; align-items: center; }
