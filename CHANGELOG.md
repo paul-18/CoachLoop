@@ -1,5 +1,9 @@
 # Changelog
 
+## v198 — release
+
+- **Best lifts** says "6 weeks" instead of "42 days". Same length of time, easier to read.
+
 ## v197 — release
 
 - **Coach Loop is now 2.0.** The long build number is still there, just out of the way.

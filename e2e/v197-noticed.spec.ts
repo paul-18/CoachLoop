@@ -46,6 +46,8 @@ test("v197: a best lift opens its own chart", async ({ page }) => {
   await page.getByRole("tab", { name: "Lifts", exact: true }).click();
   const row = page.locator(".best-lift", { hasText: "Barbell Bench Press" });
   await expect(row).toContainText("Your best ever");
+  await expect(page.getByRole("group", { name: "Best lifts range" }).getByRole("button", { name: "6 weeks", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".trend-when")).toHaveText("best in the last 6 weeks");
   await noOverflow(page);
   await row.click();
   await expect(page.locator(".trend-series-name").first()).toHaveText("Barbell Bench Press");

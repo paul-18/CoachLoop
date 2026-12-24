@@ -13,14 +13,14 @@ Free · No account · Works offline · Your log stays on your device
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="260" alt="iPhone showing Today: the week, today’s planned workout and what is coming up" />
-  <img src="docs/screenshots/02-workout.png" width="260" alt="iPhone showing a workout with two sets done, plates per side and the rest timer" />
-  <img src="docs/screenshots/03-best-lifts.png" width="260" alt="iPhone showing Best lifts, each with how close it is to the best ever" />
+  <img src="docs/screenshots/01-today.png" width="32%" alt="iPhone showing Today: the week, today’s planned workout and what is coming up" />
+  <img src="docs/screenshots/02-workout.png" width="32%" alt="iPhone showing a workout with two sets done, plates per side and the rest timer" />
+  <img src="docs/screenshots/03-best-lifts.png" width="32%" alt="iPhone showing Best lifts, each with how close it is to the best ever" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/04-coach.png" width="260" alt="iPhone showing Coach, which copies a summary for your AI chat" />
-  <img src="docs/screenshots/05-muscles.png" width="260" alt="iPhone showing a muscle map of the last 7 days" />
-  <img src="docs/screenshots/06-share-card.png" width="260" alt="iPhone showing a finished workout as one picture to share" />
+  <img src="docs/screenshots/04-coach.png" width="32%" alt="iPhone showing Coach, which copies a summary for your AI chat" />
+  <img src="docs/screenshots/05-muscles.png" width="32%" alt="iPhone showing a muscle map of the last 7 days" />
+  <img src="docs/screenshots/06-share-card.png" width="32%" alt="iPhone showing a finished workout as one picture to share" />
 </p>
 
 <p align="center"><sub>Sample data</sub></p>
@@ -87,17 +87,11 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v197**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v198**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Coach Loop is now 2.0.** The long build number is still there, just out of the way.
-- **Best lifts looks new.** Each exercise once, with its best set and how close it is to your best ever. Tap one to see its chart.
-- **Share the whole workout** as one picture: every exercise, set and activity. Runs, CrossFit and HYROX can be shared too.
-- **Copy your sets.** Add an exercise and tap **Last time**, or **Same as** the one above it, then change what you like.
-- **Progress:** tapping Tests takes you to your tests, and the month summary keeps its X in reach.
-- **Easier to read:** templates, HYROX, activity cards and the example goals.
-- **Fixed:** messages hiding when the keyboard opens, 8 reps counting as "changed" on a 6-8 plan, and warm-ups counting as missed sets.
+- **Best lifts** says "6 weeks" instead of "42 days". Same length of time, easier to read.
 
-See the [v197 release notes](docs/releases/V197-UPDATE-NOTES.md) for details.
+See the [v198 release notes](docs/releases/V198-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -45,12 +45,12 @@ export function BestLiftsCard({ state, today, currentBodyweight, onOpenChart }: 
     <div className="progress-heading">
       <h2>Best lifts</h2>
       <div className="range-switch" role="group" aria-label="Best lifts range">
-        <button type="button" aria-pressed={recent} className={recent ? "active" : ""} onClick={() => setWindowMode("42d")}>42 days</button>
+        <button type="button" aria-pressed={recent} className={recent ? "active" : ""} onClick={() => setWindowMode("42d")}>6 weeks</button>
         <button type="button" aria-pressed={!recent} className={recent ? "" : "active"} onClick={() => setWindowMode("all")}>All</button>
       </div>
     </div>
     {lifts.length ? <ul className="best-lift-list">{(showAll ? lifts : lifts.slice(0, FIRST)).map((lift) => <Row key={lift.key} lift={lift} unit={unit} recent={recent} onOpen={onOpenChart ? () => onOpenChart(lift.key) : undefined} />)}</ul>
-      : <p className="mt-2 text-sm text-white/65">{recent ? "No finished sets in the last 42 days. Try All." : "Your best sets appear here after your first finished workout."}</p>}
+      : <p className="mt-2 text-sm text-white/65">{recent ? "No finished sets in the last 6 weeks. Try All." : "Your best sets appear here after your first finished workout."}</p>}
     {lifts.length > FIRST && <Button type="button" variant="outline" className="mt-2 min-h-11 w-full border-white/10 text-white" aria-expanded={showAll} onClick={() => setShowAll((open) => !open)}>{showAll ? "Show fewer" : `Show all ${lifts.length} exercises`}</Button>}
     {(compared.length > 0 || toBodyweight.length > 0) && <details className="coverage-method mt-2">
       <summary><span>How your lifts compare</span><ChevronDown aria-hidden="true" className="size-4 shrink-0 opacity-60" /></summary>
