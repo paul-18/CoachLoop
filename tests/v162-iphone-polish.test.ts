@@ -117,7 +117,7 @@ test("v162: WorkoutEditor abbreviates card/header badges, pairs Effort+Note, and
   );
 
   assert.match(html, /0\/1 eff/);
-  assert.match(html, /0\/1 sets · 0\/1 WU/);
+  assert.match(html, /0\/1 sets · 0\/1 warm-up/);
   assert.match(html, /exercise-footer-disclosures/);
   // v174: named moves read as a list; the fields open with Edit moves.
   assert.match(html, /<ul class="mobility-list"><li><span>Gentle hamstring floss<\/span><strong>1 × 8\/side<\/strong>/);

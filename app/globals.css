@@ -240,7 +240,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .coverage-scale { display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,.56); font-size: .66rem; font-weight: 750; }.coverage-scale i { display: block; width: 52px; height: 7px; border-radius: 999px; background: #323b3b; }
 .coverage-illustration { display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.045); border-radius: 16px; background: radial-gradient(ellipse at 50% 45%,rgba(83,111,101,.13),rgba(0,0,0,.12) 70%); padding: 10px 5px 3px; }
 .coverage-body-map { display: block; width: min(100%,430px); height: auto; margin-inline: auto; }
-.coverage-body-map text { fill: rgba(255,255,255,.48); font-size: 9px; font-weight: 800; letter-spacing: .16em; }.anatomy-silhouette { fill: #282d2c; stroke: #69726e; stroke-width: 4; stroke-linejoin: round; }.anatomy-muscle,.anatomy-neutral { stroke: #1b2321; stroke-width: 4; stroke-linejoin: round; }.anatomy-muscle { cursor: pointer; transition: fill .18s ease, stroke .18s ease, filter .18s ease; }.anatomy-muscle:hover,.anatomy-muscle:focus { stroke: var(--lime); outline: none; }.anatomy-muscle.selected { stroke: var(--lime); stroke-width: 7; }
+.coverage-body-map text { fill: rgba(255,255,255,.48); font-size: 13px; font-weight: 700; letter-spacing: 0; }.anatomy-silhouette { fill: #282d2c; stroke: #69726e; stroke-width: 4; stroke-linejoin: round; }.anatomy-muscle,.anatomy-neutral { stroke: #1b2321; stroke-width: 4; stroke-linejoin: round; }.anatomy-muscle { cursor: pointer; transition: fill .18s ease, stroke .18s ease, filter .18s ease; }.anatomy-muscle:hover,.anatomy-muscle:focus { stroke: var(--lime); outline: none; }.anatomy-muscle.selected { stroke: var(--lime); stroke-width: 7; }
 .coverage-detail { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; border: 1px solid rgba(255,255,255,.06); border-radius: 12px; background: rgba(255,255,255,.025); padding: 9px 12px; }.coverage-selected-label { color: rgba(255,255,255,.56); font-size: .62rem; font-weight: 760; }.coverage-detail h3 { margin-top: 2px; font-size: 1.07rem; font-weight: 900; letter-spacing: -.035em; }.coverage-detail > strong { flex: 0 0 auto; color: var(--lime); font-size: 1.3rem; letter-spacing: -.035em; }.coverage-detail > strong small { color: rgba(255,255,255,.56); font-size: .68rem; font-weight: 650; letter-spacing: 0; }.coverage-detail p { color: rgba(255,255,255,.56); font-size: .68rem; }
 .coverage-details-drawer { margin-top: 10px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 4px; }
 .coverage-details-drawer > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; color: rgba(255,255,255,.6); font-size: .75rem; font-weight: 700; }
@@ -2369,3 +2369,81 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .coach-step > .choice-chips { gap:7px; }
 .coach-step > .choice-chips button { padding:0 11px; font-size:.92rem; }
 .planned-row-title { white-space:normal; overflow-wrap:anywhere; }
+
+/* v186: one set of surfaces for the whole app. A card is a soft fill with no outline; a box inside a card is a second, lighter fill. */
+:root { --card-fill:rgba(255,255,255,.055); --inner-fill:rgba(255,255,255,.05); --field-fill:rgba(255,255,255,.075); }
+.progress-panel, .settings-panel, .page-disclosure, .record-card, .starter-guide, .first-workout-note, .hyrox-entry, .workout-volume, .alias-group,
+.overview-rows, .activity-cards, .coach-step, .history-week, .today-stack .planned-accordion, .today-stack .template-library, .today-stack .split-next-card { border:0; border-radius:20px; background:var(--card-fill); }
+[data-v161="today-snapshot-grid"] > * { border:0; border-radius:20px; background:var(--card-fill); }
+.history-exercise, .plan-preview-block, .mapping-group, .goal-read-card, .exercise-memory, .activity-details, .activity-effort-plan, .activity-effort-plan-row, .activity-effort, .activity-stepper-current,
+.activity-stepper-part, .activity-stepper-unit, .stepper-quick-add, .stepper-rounds-bar, .routine-rounds, .recipe, .amrap-plan, .run-plan, .activity-instructions, .coverage-detail, .hyrox-info, .mobility-list { border:0; border-radius:14px; background:var(--inner-fill); }
+
+/* Workout editor: the same places as before, with softer boxes, rounder controls and notes you can read */
+.workout-header { border-bottom:0; background:rgba(16,18,15,.97); }
+.workout-header-title h1 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; font-size:1.08rem; line-height:1.18; }
+.workout-header p.workout-header-progress { font-size:.86rem; color:rgba(255,255,255,.66); }
+.workout-shell.has-rest-timer .workout-header-title h1 { -webkit-line-clamp:1; }
+.workout-header-actions > button:last-child { border-radius:999px; padding-inline:16px; font-weight:800; }
+.workout-main .exercise-card, .workout-main .activity-card { border:0; border-radius:22px; background:var(--card-fill); }
+.workout-main .exercise-card.is-superset-linked { border-left:4px solid var(--lime); }
+.workout-main .activity-card.is-complete { background:rgba(var(--theme-accent-rgb),.09); box-shadow:none; }
+.workout-main .activity-card.is-next-activity { box-shadow:inset 0 0 0 1.5px rgba(var(--theme-accent-rgb),.5); }
+.workout-main .exercise-card [data-slot="card-header"], .workout-main .activity-card [data-slot="card-header"] { border-bottom:0; }
+.workout-main .exercise-card [data-slot="card-header"] { padding:14px 10px 4px 16px; }
+.workout-main .exercise-title-line > .exercise-name-input, .workout-main .activity-title-input { font-size:1.22rem; }
+.exercise-card .exercise-card-progress { border-radius:999px; padding:4px 11px; background:var(--field-fill); font-size:.86rem; }
+.workout-main .completed-block { border:0; border-radius:20px; background:rgba(var(--theme-accent-rgb),.09); }
+.workout-main .completed-block-copy strong { font-size:1.05rem; }
+.workout-main .completed-block-copy small, .workout-main .completed-block-edit { font-size:.88rem; }
+.workout-main .set-table-heading { font-size:.82rem; font-weight:600; letter-spacing:0; text-transform:none; color:rgba(255,255,255,.6); }
+.set-row.compact-set-row[data-v152="set-card"] { border-color:transparent; border-radius:16px; background:none; padding:3px 4px; }
+.set-row.compact-set-row[data-v152="set-card"].is-warmup:not(.is-complete) { border-color:transparent; background:none; }
+.set-row.compact-set-row[data-v152="set-card"].is-next { border-color:transparent; background:rgba(var(--theme-accent-rgb),.13); box-shadow:none; }
+.set-row.compact-set-row[data-v152="set-card"].is-complete { border-color:transparent; background:rgba(var(--theme-accent-rgb),.07); }
+.set-row.compact-set-row[data-v152="set-card"].is-failure { box-shadow:inset 3px 0 0 #f59e0b; }
+.set-row.compact-set-row[data-v152="set-card"].is-drop-set { box-shadow:inset 3px 0 0 #38bdf8; }
+.compact-set-row[data-v152="set-card"] .set-number { border:0; background:none; font-size:1rem; }
+.compact-set-row[data-v152="set-card"] .set-input input { height:48px; border-color:transparent; border-radius:14px; background:var(--field-fill); font-size:1.15rem; }
+.compact-set-row[data-v152="set-card"] .set-check { width:44px; height:44px; border:0; border-radius:50%; background:var(--field-fill); }
+.compact-set-row[data-v152="set-card"] .set-check.complete { background:var(--lime); }
+.coach-cue { border:0; border-radius:14px; background:rgba(102,199,255,.09); padding:11px 14px; color:rgba(226,243,255,.86); font-size:.94rem; line-height:1.45; }
+.coach-cue strong { font-size:.88rem; font-weight:750; letter-spacing:0; text-transform:none; }
+.compact-coach-cue { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 8px; }
+.compact-coach-cue > span { grid-column:1 / -1; grid-row:2; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:pre-line; overflow-wrap:anywhere; }
+.compact-coach-cue.expanded > span { display:block; white-space:pre-wrap; }
+.compact-coach-cue > button { grid-column:2; grid-row:1; margin:-9px -8px -9px 0; font-size:.88rem; font-weight:700; }
+.workout-main > .grid > button { height:54px; border:0; border-radius:16px; background:rgba(255,255,255,.075); font-size:1rem; font-weight:750; }
+.workout-main .log-notes > summary, .workout-main .exercise-footer-disclosures summary { font-size:.92rem; }
+
+/* The running workout on Today uses the same card as a planned one */
+.active-workout-card { display:block; padding:18px; border:0; border-radius:22px; background:rgba(var(--theme-accent-rgb),.13); text-align:left; }
+.active-workout-card h2 { margin-top:4px; font-size:1.55rem; font-weight:850; line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.active-workout-card .pulse-dot { display:inline-block; margin-right:8px; vertical-align:middle; }
+.active-workout-card .active-progress-track { display:block; margin-top:14px; }
+.active-workout-card .active-progress-fill { display:block; }
+.active-workout-card .today-main-button { margin-top:16px; }
+
+/* Nothing on a phone is smaller than 12px */
+.mobile-tab, .mobile-tab span { font-size:.75rem; letter-spacing:0; }
+.workout-main .finish-row { display:flex; flex-direction:column-reverse; align-items:stretch; gap:8px; padding-top:8px; border:0; }
+.workout-main .finish-row > button { height:54px; border-radius:16px; font-size:1.06rem; }
+.exercise-control-line .exercise-setup > summary { border:0; border-radius:999px; background:var(--field-fill); padding:0 14px; }
+.exercise-card [aria-label^="Last "] { border:0; }
+.exercise-card .set-input input.is-target { color:rgba(255,255,255,.62); }
+
+/* v186: fields, outlined buttons and small labels look the same on every screen */
+[data-slot="input"]:not(.exercise-name-input, .activity-title-input, [aria-label="Activity name"], [aria-invalid="true"], [type="checkbox"], [type="file"], [type="range"]), [data-slot="textarea"]:not([aria-invalid="true"]), select[data-slot="native-select"] { border-color:transparent; border-radius:14px; background-color:var(--field-fill); }
+[data-slot="input"]:focus-visible, [data-slot="textarea"]:focus-visible, select[data-slot="native-select"]:focus-visible { border-color:rgba(var(--theme-accent-rgb),.65); }
+[data-slot="button"] { border-radius:14px; }
+[data-slot="button"][data-variant="outline"]:not([aria-pressed="true"], [aria-invalid="true"], [class*="bg-[var(--lime)"], [class*="border-amber"], [class*="text-destructive"], [class*="bg-destructive"]) { border-color:transparent; background-color:rgba(255,255,255,.08); }
+[data-slot="button"][data-variant="outline"]:not([aria-pressed="true"], [aria-invalid="true"], [class*="bg-[var(--lime)"], [class*="border-amber"], [class*="text-destructive"], [class*="bg-destructive"]):hover { background-color:rgba(255,255,255,.12); }
+.eyebrow { font-size:.88rem; font-weight:650; letter-spacing:0; text-transform:none; color:rgba(255,255,255,.65); }
+.quick-review-card { border-radius:22px; background:var(--card-fill); padding:18px; }
+.quick-review-card input[data-slot="input"] { min-height:60px; }
+@media (max-width: 360px) {
+  .mobile-tab, .mobile-tab span { font-size:.68rem; letter-spacing:-.01em; }
+  .mobile-tab { min-width:0; padding-inline:0; }
+  .workout-header { gap:2px; }
+  .workout-header-actions > button { min-width:40px; padding-inline:4px; }
+  .workout-header-actions > button:last-child { padding-inline:12px; font-size:.95rem; }
+}

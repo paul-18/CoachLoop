@@ -57,14 +57,12 @@ type SegmentStepperUpdateOpts = {
   restoreSummary?: SegmentSummarySnapshot;
 };
 
-function compactHeaderProgress(text: string): string {
-  return text
-    .replace(/\bworking\b/g, "sets")
-    .replace(/\bwarm-up done\b/g, "WU")
-    .replace(/\befforts\b/g, "eff")
-    .replace(/\beffort\b/g, "eff")
-    .replace(/\bactivities\b/g, "act")
-    .replace(/\bactivity\b/g, "act");
+const cardProgress = (text: string) => text.replace(/\bworking\b/g, "sets").replace(/\bwarm-up done\b/g, "warm-up");
+/** The header leaves warm-ups out while there is something else to count; each exercise still shows its own. */
+function headerProgress(text: string): string {
+  const parts = cardProgress(text).split(" · ");
+  const rest = parts.filter((part) => !part.endsWith("warm-up"));
+  return (rest.length ? rest : parts).join(" · ");
 }
 
 function compactSetSummary(sets: TrainingSet[]) {
@@ -990,7 +988,7 @@ function ExerciseEditor({
           )}
           <div className="mt-1 flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{compactHeaderProgress(exerciseProgressCopy(exercise.sets))}</span>
+              <span className="exercise-card-progress rounded-md bg-white/6 px-2 py-0.5 text-xs font-semibold text-white/80" title={exerciseProgressCopy(exercise.sets)}>{cardProgress(exerciseProgressCopy(exercise.sets))}</span>
               {exercise.substitutedFor && <span className="rounded-md border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs font-semibold text-sky-200/90">{exercise.substitutionReason === "gym_busy" ? `Gym swap for ${exercise.substitutedFor}` : `Swapped for ${exercise.substitutedFor}`}</span>}
               {recentHistory.rows.length > 0 ? (
                 <button
@@ -3373,7 +3371,7 @@ export function WorkoutEditor({
         <div className="workout-header-title min-w-0 flex-1 overflow-hidden">
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...latestWorkout.current, name: event.target.value })} onBlur={() => { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); }} onKeyDown={(event) => { if (event.key === "Escape") { commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current }); setRenaming(false); } else if (event.key === "Enter") { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); } }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>
-            {compactHeaderProgress(progress) || "Nothing to log"}
+            {headerProgress(progress) || "Nothing to log"}
             {(demoMode || saveStatus === "error" || saveStatus === "saving")
               ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></>
               : isOffline
@@ -3573,7 +3571,7 @@ export function WorkoutEditor({
         />
         <ExerciseThumbPreviewDialog item={thumbPreview} iconStyle={iconStyle} onOpenChange={(open) => { if (!open) setThumbPreview(null); }} />
 
-        <div className="flex items-center justify-between gap-3 pt-3">
+        <div className="finish-row">
           {onDiscard && <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" className="min-h-11 min-w-11 text-red-200 hover:bg-red-400/10 hover:text-red-100"><Trash2 /> Discard</Button>

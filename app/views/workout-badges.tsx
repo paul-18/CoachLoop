@@ -13,7 +13,7 @@ export function CoachCue({ text, label = "Coach cue" }: { text: string; label?: 
   useEffect(() => {
     const element = textRef.current;
     if (!element || expanded || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setFits(element.scrollWidth <= element.clientWidth && !element.textContent?.includes("\n")));
+    const observer = new ResizeObserver(() => setFits(element.scrollHeight <= element.clientHeight + 1));
     observer.observe(element);
     return () => observer.disconnect();
   }, [expanded, text]);

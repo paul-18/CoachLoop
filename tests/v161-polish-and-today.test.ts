@@ -135,7 +135,7 @@ test("v162 D1/D3/P1/P2: WorkoutEditor shows Offline status, abbreviated progress
   );
 
   assert.match(html, /Offline · saved locally/);
-  assert.match(html, /1\/1 sets · 0\/1 WU/);
+  assert.match(html, /1\/1 sets · 0\/1 warm-up/);
   assert.match(html, /Last: 175 lb × 3/);
 
   const circuitOnly = makeWorkout("lb", 90);

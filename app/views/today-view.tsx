@@ -1548,7 +1548,7 @@ export function TodayView({
         </div>
       </section>
 
-      {!active && state.workouts.length > 0 && (() => {
+      {state.workouts.length > 0 && (() => {
         const completedDates = new Set(completedSorted.map((w) => w.date));
         return (
           <button type="button" data-v157="weekly-summary-card" className="week-row" onClick={onTrainingCalendar} aria-label={`This week: ${streak.daysThisWeek} of ${streak.targetDays} days, ${countLabel(weekCompletedCount, "workout")}. Open training calendar.`}>
@@ -1681,28 +1681,12 @@ export function TodayView({
 
       {/* [V152-1: TODAY-STATE] State 1: Active workout with live progress bar */}
       {active && (
-        <button type="button" onClick={onResume} className="active-workout-card group">
-          <div className="flex min-w-0 flex-1 items-start gap-4">
-            <span className="pulse-dot mt-1.5 shrink-0" />
-            <div className="min-w-0 flex-1 text-left">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/75">Workout in progress</p>
-                {activeProgress && activeProgress.total > 0 && (
-                  <span className="text-xs font-bold tabular-nums text-white/75">
-                    {activeProgress.done}/{activeProgress.total} done
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-1.5 truncate text-xl font-black tracking-[-0.035em] text-white">{active.name}</h2>
-              <p className="mt-1 truncate text-xs font-medium text-white/55">{nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"}</p>
-              {activeProgress && activeProgress.total > 0 && (
-                <div className="active-progress-track mt-2.5" aria-hidden="true">
-                  <div className="active-progress-fill" style={{ width: `${activeProgress.percent}%` }} />
-                </div>
-              )}
-            </div>
-          </div>
-          <span className="shrink-0 rounded-xl bg-[var(--lime)] px-4 py-2 text-sm font-black text-[#11140d] transition group-hover:scale-[1.02]">Resume</span>
+        <button type="button" onClick={onResume} className="active-workout-card">
+          <span className="today-hero-label"><span className="pulse-dot" aria-hidden="true" />Workout in progress</span>
+          <h2>{active.name}</h2>
+          <span className="today-hero-meta">{[activeProgress && activeProgress.total > 0 ? `${activeProgress.done}/${activeProgress.total} done` : "", nextActiveLabel ? `Next: ${nextActiveLabel}` : "All logged items complete"].filter(Boolean).join(" · ")}</span>
+          {activeProgress && activeProgress.total > 0 && <span className="active-progress-track" aria-hidden="true"><span className="active-progress-fill" style={{ width: `${activeProgress.percent}%` }} /></span>}
+          <span className="today-main-button"><Play aria-hidden="true" /> Resume</span>
         </button>
       )}
 

@@ -209,7 +209,7 @@ export function QuickActivityReview({
       </header>
 
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
-        <section aria-label={`Log ${activity.name}`} className="rounded-2xl border border-white/10 bg-[#171916] p-4">
+        <section aria-label={`Log ${activity.name}`} className="quick-review-card">
           {activity.activityType === "run" && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
             {["Run", "Treadmill run"].map((name) => <button key={name} type="button" aria-pressed={activity.name === name} onClick={() => patchActivity({ name })}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
             <button type="button" aria-pressed={false} onClick={onOpenFullEditor}>Intervals</button>

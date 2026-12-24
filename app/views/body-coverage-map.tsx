@@ -105,8 +105,8 @@ export function BodyCoverageMap({ coverage, selected, onSelect, bodyDiagram = "m
   return (
     <div className="w-full">
       <svg className="coverage-body-map" viewBox="0 0 360 270" role="group" aria-label="Front and back strength coverage from completed lifting sets">
-        {draw(bodyDiagram === "female" ? TONED_FRONT : MALE_FRONT, front, 10, "FRONT")}
-        {draw(bodyDiagram === "female" ? TONED_BACK : MALE_BACK, back, 186, "BACK")}
+        {draw(bodyDiagram === "female" ? TONED_FRONT : MALE_FRONT, front, 10, "Front")}
+        {draw(bodyDiagram === "female" ? TONED_BACK : MALE_BACK, back, 186, "Back")}
       </svg>
     </div>
   );

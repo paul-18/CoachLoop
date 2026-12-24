@@ -87,16 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v185**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v186**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A calmer Today:** Your week is one row of days at the top. Today's plan is one card with its exercises as pictures and one Start button.
-- **One button for everything else:** Log something else opens a blank workout, a pasted plan, or any activity. The ones you chose come first.
-- **History by week:** Each week has its own group with a workout count. Rows show the day, the name, records and one short line. Share is still right above the arrow.
-- **Find workouts faster:** Filter by Lifting, Cardio or Skipped. Search opens from the magnifier. Edit and Repeat are at the top of an open workout, and Next 50 is under the list.
-- **Coach in two steps:** Copy your summary, then paste the answer. Pick the next workout, a whole week or templates first. What is included is one tap away.
-- **Simpler words:** Plans now say how many exercises they have, not blocks.
+- **One look everywhere:** Cards, buttons, boxes and small labels now match on Today, History, Coach, Progress, Settings and in a workout.
+- **A fresher workout editor:** Everything is where it was. Sets are easier to read, checks are round, and the set you are on is highlighted.
+- **Coach cues you can read:** Each cue shows two lines. More appears only when there is more to read.
+- **Full workout names:** Long names no longer get cut off on the running workout card, and the editor header shows two lines.
+- **Finish is a full-width button:** Discard sits quietly under it.
+- **Your week stays on screen:** The row of days on Today is there during a workout too.
+- **Bigger labels:** The bar at the bottom uses larger text.
 
-See the [v185 release notes](docs/releases/V185-UPDATE-NOTES.md) for details.
+See the [v186 release notes](docs/releases/V186-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
