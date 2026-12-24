@@ -223,6 +223,8 @@ export function repeatWorkoutDraft(original: WorkoutSession): WorkoutSession {
           plannedDistanceM: entry.completed ? (entry.actualDistanceM ?? entry.plannedDistanceM) : entry.plannedDistanceM,
           plannedDurationSec: entry.completed ? (entry.actualDurationSec ?? entry.plannedDurationSec) : entry.plannedDurationSec,
           plannedLoad: entry.completed ? (entry.actualLoad ?? entry.plannedLoad) : entry.plannedLoad,
+          plannedLevel: entry.completed ? (entry.actualLevel ?? entry.plannedLevel) : entry.plannedLevel,
+          actualLevel: undefined,
           actualDistanceM: null,
           actualDurationSec: null,
           actualLoad: null,
@@ -336,7 +338,7 @@ export function replanWorkoutDraft(original: WorkoutSession): WorkoutSession {
         deletedEffortIds: undefined,
         deletedSegmentIds: undefined,
         deletedMobilityMoveIds: undefined,
-        efforts: (item.efforts ?? []).map((entry) => ({ ...entry, id: uid("effort"), actualDistanceM: null, actualDurationSec: null, actualLoad: null, completed: false })),
+        efforts: (item.efforts ?? []).map((entry) => ({ ...entry, id: uid("effort"), actualDistanceM: null, actualDurationSec: null, actualLoad: null, actualLevel: undefined, completed: false })),
         segments: (item.segments ?? []).map((segment) => ({
           ...segment,
           id: uid("segment"),
@@ -419,6 +421,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
             plannedDistanceM: origEff.plannedDistanceM ?? origEff.actualDistanceM,
             plannedDurationSec: origEff.plannedDurationSec ?? origEff.actualDurationSec,
             plannedLoad: origEff.plannedLoad ?? origEff.actualLoad,
+            plannedLevel: origEff.plannedLevel ?? origEff.actualLevel,
           };
         }),
         segments: (act.segments ?? []).map((seg, idx) => {

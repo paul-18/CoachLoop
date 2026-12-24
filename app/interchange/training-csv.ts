@@ -56,7 +56,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         pace: hasEvidence ? c.pace : "",
         speed_kmh: hasEvidence && c.speedKmh != null ? c.speedKmh.toString() : "",
         notes: [w.notes, c.notes].filter(Boolean).join(" · "),
-        efforts: hasEvidence ? ((c.efforts ?? []).length ? (c.efforts ?? []).map((e, i) => `${i + 1}: ${e.completed ? "done" : "not done"}${e.completed && e.actualDistanceM !== null ? ` ${e.actualDistanceM} m` : ""}${e.completed && e.actualLoad !== null ? ` ${e.actualLoad} ${c.effortLoadUnit ?? "lb"}` : ""}${e.completed && e.actualDurationSec !== null ? ` ${e.actualDurationSec} sec` : ""}`).join("; ") : c.segments?.length ? segmentCountLabel(c.segments) : (c.roundsDone ?? 0) > 0 ? `${c.roundsDone} ${c.roundsDone === 1 ? "round" : "rounds"} done` : "") : "",
+        efforts: hasEvidence ? ((c.efforts ?? []).length ? (c.efforts ?? []).map((e, i) => `${i + 1}: ${e.completed ? "done" : "not done"}${e.completed && e.actualDistanceM !== null ? ` ${e.actualDistanceM} m` : ""}${e.completed && e.actualLoad !== null ? ` ${e.actualLoad} ${c.effortLoadUnit ?? "lb"}` : ""}${e.completed && e.actualLevel != null ? ` level ${e.actualLevel}` : ""}${e.completed && e.actualDurationSec !== null ? ` ${e.actualDurationSec} sec` : ""}`).join("; ") : c.segments?.length ? segmentCountLabel(c.segments) : (c.roundsDone ?? 0) > 0 ? `${c.roundsDone} ${c.roundsDone === 1 ? "round" : "rounds"} done` : "") : "",
         hyrox_division: hyroxDivision,
         skip_reason: w.status === "skipped" ? w.skipReason : "",
         coach_cues: [w.coachNotes, c.coachNotes].filter(Boolean).join(" · "),

@@ -265,7 +265,7 @@ test('v108: mobility session card lists moves read-only with visible notes and l
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 
-test('v108: slim force rows show plan text, hide inputs until Did different, and complete 6 efforts', async () => {
+test('v189: sled sets are typed straight into the table, and all 6 complete the activity', async () => {
   const dom = environment();
   const { defaultState, makeWorkout, makeCardio } = require('../app/domain/training-types.ts');
   const { makeActivityEffort } = require('../app/domain/activity-logging.ts');
@@ -280,26 +280,20 @@ test('v108: slim force rows show plan text, hide inputs until Did different, and
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Sled');
-    const efforts = document.querySelector('.activity-efforts');
-    assert.ok(efforts, 'efforts section renders');
-    assert.match(efforts.textContent, /20 m · 60 sec · 90 lb/);
-    assert.equal([...efforts.querySelectorAll('.activity-effort-actuals label')].some(l => l.textContent.trim().startsWith('Metres')), false, 'no visible Metres inputs before Did different');
-    assert.equal([...efforts.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Did different').length, 6, 'Did different per effort');
-    button('Did different').click();
-    await until(() => [...efforts.querySelectorAll('.activity-effort-actuals label')].some(l => l.textContent.trim().startsWith('Metres')), 'Did different reveals inputs for that effort only');
-    assert.equal([...efforts.querySelectorAll('.activity-effort-actuals label')].filter(l => l.textContent.trim().startsWith('Metres')).length, 1, 'only one effort expanded');
+    const table = document.querySelector('.effort-table');
+    assert.ok(table, 'the sled table renders');
+    const boxes = label => [...table.querySelectorAll('input')].filter(input => input.getAttribute('aria-label')?.endsWith(`, ${label}`));
+    assert.deepEqual(['weight', 'metres', 'seconds', 'level'].map(label => boxes(label).length), [6, 6, 6, 0], 'one box per number, and no level on an ordinary sled');
+    assert.deepEqual([boxes('weight')[0].value, boxes('weight')[0].placeholder, boxes('metres')[0].placeholder, boxes('seconds')[0].placeholder], ['', '90', '20', '60'], 'the plan is a hint, never a result');
     for (let i = 0; i < 6; i++) {
-      // Completed efforts keep their plan text (with a checkmark), so the next
-      // uncompleted effort is found by its Complete aria-label, not by text.
-      const done = [...efforts.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Complete effort'));
-      assert.ok(done, `effort ${i + 1} labeled Done`);
+      const done = [...table.querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.startsWith('Complete set'));
+      assert.ok(done, `set ${i + 1} can be completed`);
       done.click();
-      await until(async () => (await storedActivity(storage)).efforts.filter(e => e.completed).length === i + 1, `effort ${i + 1} stored complete`);
-      if (i === 4) assert.match(efforts.textContent, /5\/6 done/, 'count tracks completions while the card is mounted');
+      await until(async () => (await storedActivity(storage)).efforts.filter(e => e.completed).length === i + 1, `set ${i + 1} stored complete`);
     }
     const finalActivity = await storedActivity(storage);
-    assert.equal(finalActivity.efforts.filter(e => e.completed).length, 6, 'all 6 efforts stored complete');
-    assert.equal(finalActivity.completed, true, 'all efforts done completes the activity');
+    assert.equal(finalActivity.efforts.filter(e => e.completed).length, 6, 'all 6 sets stored complete');
+    assert.equal(finalActivity.completed, true, 'all sets done completes the activity');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

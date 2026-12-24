@@ -6,6 +6,7 @@ import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { formatSegmentMeasure, hasSegmentPrescription, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 import { hyroxExport } from "../domain/hyrox";
 import { fitlogV3Instructions, fitlogV3Reminder } from "./fitlog";
+import { usesLevel } from "../domain/activity-logging";
 import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, timestampMs } from "../domain/training-types";
@@ -218,9 +219,9 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
         if (includeNotes && activity.notes) lines.push(`- Notes: ${activity.notes}`);
       }
     }
-    if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
+    if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualLevel != null ? `level ${effort.actualLevel}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
     if (workout.status !== "planned" && !activity.completed && !activity.segments?.length && activity.efforts?.length) {
-      lines.push(...activity.efforts.map((effort, index) => `- Effort ${index + 1}: ${effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "completed; measures unrecorded" : "NOT COMPLETED"}`));
+      lines.push(...activity.efforts.map((effort, index) => `- Effort ${index + 1}: ${effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualLevel != null ? `level ${effort.actualLevel}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "completed; measures unrecorded" : "NOT COMPLETED"}`));
     }
     if (!activityDone) {
       const planned = [
@@ -231,7 +232,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       lines.push(`- ${workout.status === "planned" ? "PLANNED" : "NOT COMPLETED"}${planned ? `: ${planned}` : ""}`);
       if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
-      if (activity.efforts?.length) lines.push(`- Prescribed efforts: ${activity.efforts.map((effort) => [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : ""].filter(Boolean).join(" · ")).join("; ")}`);
+      if (activity.efforts?.length) lines.push(`- Prescribed efforts: ${activity.efforts.map((effort) => [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.plannedLevel != null ? `level ${effort.plannedLevel}` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : ""].filter(Boolean).join(" · ")).join("; ")}`);
     } else if (!activity.segments?.length) {
       const duration = performedDuration(activity);
       const distance = performedDistance(activity);
@@ -373,6 +374,10 @@ const coachOutputDirective = (options: CoachOptions): string => {
   return "Briefly explain the reasoning, then provide exactly one importable workout using this format:";
 };
 
+/** Only people who log a wheeled sled with levels ever get this line. */
+const levelNote = (state: TrainingState) => state.workouts.some((workout) => workout.cardio.some((activity) => usesLevel(activity.efforts)))
+  ? "\nWheeled sleds with resistance levels (such as a Tank M4) add the level as a 4th column: EFFORT|16 m|38 lb||level 3. Leave it out for an ordinary sled." : "";
+
 export const buildCoachPrompt = (
   state: TrainingState,
   options: CoachOptions,
@@ -488,7 +493,7 @@ ${coachRequestText(options)}
 
 ${coachOutputDirective(options)}
 
-${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FITLOG] blocks in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : fitlogV3Instructions(count)}`;
+${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FITLOG] blocks in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : fitlogV3Instructions(count)}${levelNote(state)}`;
   }
 
   const scheduleSection = sections.futureSchedule
@@ -530,5 +535,5 @@ ${options.emphasis?.trim() ? `ATHLETE NOTE — FOR THIS BRIEF ONLY\n${options.em
 
 ${coachOutputDirective(options)}
 
-${options.includeFitlogRules === false ? `Return ${blockCount === 1 ? "one" : `all ${blockCount}`} [FITLOG:3]...[/FITLOG] block${blockCount === 1 ? "" : "s"} in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}`;
+${options.includeFitlogRules === false ? `Return ${blockCount === 1 ? "one" : `all ${blockCount}`} [FITLOG:3]...[/FITLOG] block${blockCount === 1 ? "" : "s"} in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}${levelNote(state)}`;
 };

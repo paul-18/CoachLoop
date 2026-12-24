@@ -38,6 +38,7 @@ import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
 import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { effortLines } from "../domain/activity-logging";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
@@ -158,14 +159,10 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             {(hasRunTotals || hasWalkTotals) ? <div className="mt-2 space-y-1">{hasRunTotals && <p className="text-xs text-white/55">Running only: {[hasSegmentEvidence(runDur) ? formatSegmentMeasure(runDur, "duration", minutesText) : "", hasSegmentEvidence(runDist) ? formatSegmentMeasure(runDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}{hasWalkTotals && <p className="text-xs text-white/55">Walking only: {[hasSegmentEvidence(walkDur) ? formatSegmentMeasure(walkDur, "duration", minutesText) : "", hasSegmentEvidence(walkDist) ? formatSegmentMeasure(walkDist, "distance") : ""].filter(Boolean).join(" · ")}</p>}</div> : null}
             {mismatch && <p role="note" className="mt-2 rounded-lg border border-amber-300/25 p-2 text-xs text-amber-100">{mismatch.message}</p>}
             <MobilityMoves moves={item.mobilityMoves} className="mt-3" />
-            {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">{item.efforts!.map((effort, index) => {
-              const parts = [
-                effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m (planned)` : "",
-                effort.actualLoad !== null ? `${effort.actualLoad} ${item.effortLoadUnit ?? "lb"}` : effort.plannedLoad !== null ? `${effort.plannedLoad} ${item.effortLoadUnit ?? "lb"} (planned)` : "",
-                effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec (planned)` : "",
-              ].filter(Boolean);
-              return <div key={effort.id}><span>Effort {index + 1}{effort.completed ? "" : " · not done"}</span><strong>{parts.join(" · ") || "No measurement"}</strong></div>;
-            })}</div>}
+            {!item.skipped && (item.efforts?.length ?? 0) > 0 && <div className="history-efforts">
+              {effortLines(item.efforts!.filter((effort) => effort.completed), item.effortLoadUnit ?? "lb").map((line, index) => <div key={index}><strong>{line}</strong></div>)}
+              {item.efforts!.some((effort) => !effort.completed) && <div><span>Not done: {effortLines(item.efforts!.filter((effort) => !effort.completed), item.effortLoadUnit ?? "lb").join(" + ")}</span></div>}
+            </div>}
             <div className="history-cardio-grid">
               {(duration !== null || !(item.efforts?.length) || Boolean(item.segments?.length)) && <div><small>Duration</small><strong>{durationLabel}</strong></div>}
               {!item.segments?.length && (item.roundsDone ?? 0) > 0 && <div><small>Rounds</small><strong>{item.roundsDone} {item.roundsDone === 1 ? "round" : "rounds"} done</strong></div>}

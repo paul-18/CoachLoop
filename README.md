@@ -87,15 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v188**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v189**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Update button works in one step:** Tapping Update on Today opens the page with the restart button. It had been landing on the main Settings list.
-- **Stuck on "Offline":** iPhones sometimes keep reporting offline while the network works. Coach Loop now checks for itself, clears the label and lets you check for updates.
-- **Easier to fix a hold:** Tap 50 sec and the box shows 50, so the number pad is enough.
-- **Progress buttons match History and Coach.**
-- **Under the hood:** The two largest code files are now eight smaller ones, and styles nothing used are gone.
+- **Sleds log like a lift:** Every sled push, drag or carry is a row in a table: weight, metres, tick. Type straight into the boxes. The plan shows as a hint, and only appears underneath if you did something different.
+- **History is one line:** Four matching sets read "4 × 20 m · 90 lb" instead of four separate cards.
+- **Tank M4 and other sleds with levels:** Tap a set number and choose **Add level (Tank sled)**. The box stays hidden for everyone else, and comes back by itself when you repeat that workout or import a plan that uses levels.
+- **Clearer count:** The workout header names the sled and counts its sets.
+- **FITLOG:** An optional fourth `EFFORT` column holds the level, such as `EFFORT|16 m|38 lb||level 3`. Older plans read exactly as before.
 
-See the [v188 release notes](docs/releases/V188-UPDATE-NOTES.md) for details.
+See the [v189 release notes](docs/releases/V189-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

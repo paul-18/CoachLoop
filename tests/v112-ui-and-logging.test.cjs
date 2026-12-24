@@ -144,24 +144,22 @@ test('v112: Sled effort Did different updates top row numbers while keeping pres
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Sled Push');
-    const row = document.querySelector('.activity-effort');
-    assert.equal(row.querySelector('.activity-effort-plan-text').textContent, '20 m · 45 sec · 135 lb');
+    const row = document.querySelector('.effort-table .compact-set-row'), check = row.querySelector('.set-check');
 
     // Complete as prescribed, then undo: actuals reset to null so unconfirmed-actuals does not fire.
-    button('Done', row).click();
-    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'effort completed');
-    button('Done', row).click();
-    await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'effort undone');
+    check.click();
+    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'set completed');
+    check.click();
+    await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'set undone');
     const afterUndoWorkout = (await storage.loadTrainingState()).workouts[0];
-    assert.equal(unconfirmedActualActivities(afterUndoWorkout).length, 0, 'undoing as-prescribed effort leaves no unconfirmed actuals');
+    assert.equal(unconfirmedActualActivities(afterUndoWorkout).length, 0, 'undoing a set logged as planned leaves no unconfirmed results');
 
-    // Enter a different load under Did different: top text updates to show what was done + prescribed.
-    button('Did different', row).click();
-    await until(() => row.querySelector('.activity-effort-actuals'), 'actuals open');
-    const loadInput = [...row.querySelectorAll('.activity-effort-actuals input')][1];
-    setValue(dom, loadInput, '160');
-    await until(() => row.querySelector('.activity-effort-plan-text').textContent.includes('160 lb'), 'top row updates with performed load');
-    assert.match(row.querySelector('.activity-effort-plan-text').textContent, /20 m · 45 sec · 160 lb · prescribed 20 m · 45 sec · 135 lb/);
+    // A different weight keeps the plan in view, and never rewrites it.
+    setValue(dom, row.querySelector('input[aria-label="Set 1, weight"]'), '160');
+    await until(() => document.querySelector('.effort-plan-note'), 'the plan appears once the result differs');
+    assert.equal(document.querySelector('.effort-plan-note').textContent, 'Plan was 20 m · 135 lb · 45 sec');
+    await until(async () => (await storedActivity(storage)).efforts[0].actualLoad === 160, 'typed weight stored');
+    assert.equal((await storedActivity(storage)).efforts[0].plannedLoad, 135);
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

@@ -377,12 +377,12 @@ export function ImportWorkoutDialog({
                     {block.activity.plannedDistanceKm ? ` · ${formatMeasure(block.activity.plannedDistanceKm)} km` : ""}
                     {block.activity.intensity ? ` · ${block.activity.intensity}` : ""}
                     {block.activity.ruckLoad !== null ? ` · Pack load ${block.activity.ruckLoad} ${block.activity.ruckLoadUnit}` : ""}
-                    {(block.activity.effortRestSec ?? 0) > 0 ? ` · Effort rest ${block.activity.effortRestSec}s` : ""}
+                    {(block.activity.effortRestSec ?? 0) > 0 ? ` · Rest ${block.activity.effortRestSec}s` : ""}
                   </p>
                   {block.activity.segments?.length ? <ul className="import-preview-lines mt-3 grid gap-1.5 text-xs text-white/80">{previewSegmentRows(block.activity.segments).map((row, index) => <li key={index} className={row.heading ? "preview-repeat-head" : `rounded-lg border border-white/7 bg-black/25 px-2.5 py-1.5${row.nested ? " preview-nested" : ""}`}>{row.text}</li>)}</ul> : null}
                   {block.activity.notes && ["yoga", "grappling", "soccer", "water_polo"].includes(block.activity.activityType) ? <p className="mt-1 text-sm text-white/60">Notes: {block.activity.notes.length > 100 ? `${block.activity.notes.slice(0, 100).trimEnd()}…` : block.activity.notes}</p> : null}
                   {block.activity.intervals && <RunPlan text={block.activity.intervals} />}
-                  {!!block.activity.efforts?.length && <ol className="mt-3 flex flex-wrap gap-2 text-xs text-white/80">{block.activity.efforts.map((e, index) => <li key={e.id} className="rounded-lg border border-white/7 bg-black/25 px-2.5 py-1.5">{index + 1}. {[e.plannedDistanceM !== null ? `${e.plannedDistanceM} m` : "", e.plannedDurationSec !== null ? `${e.plannedDurationSec} sec` : "", e.plannedLoad !== null ? `${e.plannedLoad} ${block.activity.effortLoadUnit ?? "lb"}` : ""].filter(Boolean).join(" · ")}</li>)}</ol>}
+                  {!!block.activity.efforts?.length && <ol className="mt-3 flex flex-wrap gap-2 text-xs text-white/80">{block.activity.efforts.map((e, index) => <li key={e.id} className="rounded-lg border border-white/7 bg-black/25 px-2.5 py-1.5">{index + 1}. {[e.plannedDistanceM !== null ? `${e.plannedDistanceM} m` : "", e.plannedDurationSec !== null ? `${e.plannedDurationSec} sec` : "", e.plannedLoad !== null ? `${e.plannedLoad} ${block.activity.effortLoadUnit ?? "lb"}` : "", e.plannedLevel != null ? `level ${e.plannedLevel}` : ""].filter(Boolean).join(" · ")}</li>)}</ol>}
                   <MobilityMoves moves={block.activity.mobilityMoves} className="mt-3" />
                   {block.activity.coachNotes && <p className="coach-cue mt-3"><strong>Coach cue</strong>{block.activity.coachNotes}</p>}
                 </div>

@@ -561,8 +561,6 @@ export function workoutProgressCopy(workout: WorkoutSession): string {
   const segmented = activities.filter(activity => activity.segments?.length);
   const effortActivities = activities.filter(activity => !activity.segments?.length && activity.efforts?.length);
   const singles = activities.filter(activity => !activity.segments?.length && !activity.efforts?.length);
-  const efforts = effortActivities.flatMap(activity => activity.efforts ?? []);
-  const doneEfforts = efforts.filter(effort => effort.completed).length;
   const doneSingles = singles.filter(activity => activity.completed).length;
   const openRounds = singles
     .filter(activity => !activity.completed && (activity.roundsDone ?? 0) > 0)
@@ -572,8 +570,10 @@ export function workoutProgressCopy(workout: WorkoutSession): string {
     const counts = segmentCounts(activity.segments ?? []);
     return `${activity.name} ${piece(counts.done, counts.total, "interval", "intervals")}`;
   });
+  // Named, so sled sets are never mistaken for the lifting sets beside them.
+  const effortProgress = effortActivities.map(activity => `${activity.name} ${piece(activity.efforts!.filter(effort => effort.completed).length, activity.efforts!.length, "set", "sets")}`);
   const setPiece = sets.length || allSets.some(set => set.skipped && !set.completed) ? formatSetCountPiece(allSets) : "";
-  const counts = [setPiece, piece(doneEfforts, efforts.length, "effort", "efforts"), piece(doneSingles, singles.length, "activity", "activities"), ...openRounds, ...partProgress].filter(Boolean);
+  const counts = [setPiece, ...effortProgress, piece(doneSingles, singles.length, "activity", "activities"), ...openRounds, ...partProgress].filter(Boolean);
   return counts.join(" · ");
 }
 
@@ -655,7 +655,7 @@ export function activityHistoryLabel(activity: CardioEntry): string {
 const finiteEntered = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value);
 
 export function effortHasTypedActual(effort: ActivityEffort) {
-  return finiteEntered(effort.actualDistanceM) || finiteEntered(effort.actualDurationSec) || finiteEntered(effort.actualLoad);
+  return finiteEntered(effort.actualDistanceM) || finiteEntered(effort.actualDurationSec) || finiteEntered(effort.actualLoad) || finiteEntered(effort.actualLevel ?? null);
 }
 
 /** Activities the user typed results for but did not mark complete. Skipped and already complete activities are left out. */
@@ -674,7 +674,7 @@ export function unconfirmedActualKey(workout: WorkoutSession) {
     const segments = (activity.segments ?? []).filter(segment => segment.status === "unknown" && segmentHasTypedActual(segment))
       .map(segment => `${segment.id}:${segment.actualDistanceM}:${segment.actualDurationSec}`).join(",");
     const efforts = (activity.efforts ?? []).filter((effort) => !effort.completed && effortHasTypedActual(effort))
-      .map((effort) => `${effort.id}:${effort.actualDistanceM}:${effort.actualDurationSec}:${effort.actualLoad}`).join(",");
+      .map((effort) => `${effort.id}:${effort.actualDistanceM}:${effort.actualDurationSec}:${effort.actualLoad}:${effort.actualLevel ?? ""}`).join(",");
     return `${activity.id}:${activity.actualDistanceKm}:${activity.actualDurationMin}:${activity.roundsDone ?? 0}:${segments}:${efforts}`;
   }).join("|");
 }
@@ -714,6 +714,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
           actualDistanceM: effort.actualDistanceM ?? effort.plannedDistanceM,
           actualDurationSec: effort.actualDurationSec ?? effort.plannedDurationSec,
           actualLoad: effort.actualLoad ?? effort.plannedLoad,
+          ...(effort.plannedLevel != null ? { actualLevel: effort.actualLevel ?? effort.plannedLevel } : {}),
           completed: true,
           updatedAt: now,
         } : effort);

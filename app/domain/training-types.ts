@@ -81,6 +81,9 @@ export interface ActivityEffort {
   actualDurationSec: number | null;
   plannedLoad: number | null;
   actualLoad: number | null;
+  /** Resistance setting on a wheeled sled such as a Tank M4. Absent on ordinary sleds. */
+  plannedLevel?: number | null;
+  actualLevel?: number | null;
   completed: boolean;
   updatedAt?: string;
 }

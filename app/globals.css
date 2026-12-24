@@ -567,37 +567,14 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .activity-instructions summary { cursor: pointer; list-style: none; }
 .activity-instructions summary::-webkit-details-marker { display: none; }
 .activity-instructions p { margin-top: 8px; color: rgba(255,255,255,.62); }
-.activity-efforts { min-width: 0; display: grid; gap: 8px; }
-.activity-effort-plan-row { display: grid; grid-template-columns: 24px repeat(3,minmax(0,1fr)) 44px; align-items: end; gap: 5px; min-width: 0; padding: 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 11px; background: rgba(0,0,0,.22); }
-.activity-effort.is-done { border-color: rgba(var(--theme-accent-rgb),.28); background: rgba(var(--theme-accent-rgb),.065); }
 /* v111: a display row is leading state + plan on one line, actions on the next.
    The check lives in the leading slot, never glued onto the plan text, and the
    Done button reads the same ("Done") in both states, so nothing shifts. */
-.activity-effort { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 8px; align-items: center; min-width: 0; padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(0,0,0,.26); }
-.activity-effort-state { display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,.6); font-size: .8rem; font-weight: 800; }
-.activity-effort-state svg { width: 18px; height: 18px; }
-.activity-effort.is-done .activity-effort-state { color: var(--lime); }
-.activity-effort-plan-text { min-width: 0; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
-.activity-effort-prescribed { color: rgba(255,255,255,.52); font-size: .75rem; font-weight: 600; }
-.activity-effort-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.activity-effort-actuals { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
-.activity-effort-plan-row > span { padding-bottom: 13px; text-align: center; color: rgba(255,255,255,.6); font-size: .8rem; font-weight: 800; }
-.activity-effort .field-label, .activity-effort-plan-row .field-label { min-width: 0; font-size: .65rem; line-height: 1.2; white-space: nowrap; }
-.activity-effort input, .activity-effort-plan-row input { height: 44px; margin-top: 4px; padding-inline: 5px; text-align: center; font-size: 1rem; }
-.activity-effort-check { flex: 1 1 180px; min-height: 44px; min-width: 0; padding-inline: 12px; border-color: rgba(255,255,255,.56); }
-.activity-effort.is-done .activity-effort-check { background: var(--lime); color: #11140d; }
-.activity-effort-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; grid-column: 1 / -1; color: rgba(255,255,255,.52); font-size: .8rem; }
-.activity-effort-plan { border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 10px; color: rgba(255,255,255,.58); font-size: .8rem; }
-.activity-effort-plan summary { cursor: pointer; }
-.activity-effort-plan > div { display: grid; gap: 6px; margin-top: 8px; }
-.activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 44px; padding: 4px; }
-.activity-effort-plan-row button { min-width: 44px; min-height: 44px; padding: 0; }
 .history-efforts { display: grid; gap: 6px; margin-top: 10px; }
 .history-efforts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.06); padding: 5px 0; font-size: .83rem; }
 .history-efforts span { color: rgba(255,255,255,.48); }.history-efforts strong { font-weight: 750; text-align: right; }
 @media (max-width: 380px) {
   .activity-basics { grid-template-columns: minmax(0,1fr); }
-  .activity-effort-plan-row { grid-template-columns: 18px repeat(3,minmax(0,1fr)) 44px; gap: 3px; padding-inline: 4px; }
 }
 
 .exercise-title-line { display: flex; min-width: 0; align-items: center; gap: 4px; position: static; }
@@ -851,7 +828,6 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 }
 /* Readable logging targets and effort fields at phone sizes. */
 .compact-set-row .set-target-effort { font-size: .75rem; max-width: none; white-space: normal; line-height: 1.25; }
-.activity-effort .field-label, .activity-effort-plan-row .field-label { font-size: .875rem; white-space: normal; }
 .coach-cue strong { font-size: .75rem; }
 .calendar-weekday, .calendar-legend { font-size: .75rem; color: rgba(255,255,255,.65); }
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
@@ -1162,13 +1138,6 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .rounds-step { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
 .routine-rounds .rounds-add { background: var(--lime); color: #11140d; border-color: transparent; }
 .stepper-rounds-bar .rounds-step { order: -1; }
-.activity-effort { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 6px 8px; }
-.activity-effort-actions { display: contents; }
-.activity-effort .activity-effort-check, .activity-effort .activity-effort-edit { width: 44px; height: 44px; min-height: 44px; padding: 0; }
-.activity-effort .activity-effort-edit { grid-column: 3; grid-row: 1; }
-.activity-effort .activity-effort-check { grid-column: 4; grid-row: 1; }
-.activity-effort-actuals { grid-column: 1 / -1; }
-.activity-efforts > .activity-effort-actions { display: flex; align-items: center; justify-content: space-between; }
 .preview-repeat-head { margin-top: 4px; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--lime); }
 .preview-nested { border-left: 3px solid var(--lime); background: rgba(0,0,0,.35); }
 .done-meta::before { content: " · "; white-space: pre; }
@@ -2297,7 +2266,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .progress-panel, .settings-panel, .page-disclosure, .record-card, .starter-guide, .first-workout-note, .hyrox-entry, .workout-volume, .alias-group,
 .overview-rows, .activity-cards, .coach-step, .history-week, .today-stack .planned-accordion, .today-stack .template-library, .today-stack .split-next-card { border:0; border-radius:20px; background:var(--card-fill); }
 [data-v161="today-snapshot-grid"] > * { border:0; border-radius:20px; background:var(--card-fill); }
-.history-exercise, .plan-preview-block, .mapping-group, .goal-read-card, .exercise-memory, .activity-details, .activity-effort-plan, .activity-effort-plan-row, .activity-effort, .activity-stepper-current,
+.history-exercise, .plan-preview-block, .mapping-group, .goal-read-card, .exercise-memory, .activity-details, .activity-stepper-current,
 .activity-stepper-part, .activity-stepper-unit, .stepper-quick-add, .stepper-rounds-bar, .routine-rounds, .recipe, .amrap-plan, .run-plan, .activity-instructions, .coverage-detail, .hyrox-info, .mobility-list { border:0; border-radius:14px; background:var(--inner-fill); }
 
 /* Workout editor: the same places as before, with softer boxes, rounder controls and notes you can read */
@@ -2379,3 +2348,11 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .progress-subtabs button { border-color:transparent; background:rgba(255,255,255,.075); color:#fff; }
 /* The "keep it" choice in a question matches every other quiet button. */
 [data-slot="alert-dialog-cancel"] { border-color:transparent; background:rgba(255,255,255,.09); }
+
+/* Sleds, drags and carries share the lifting table. */
+.effort-table { display:grid; gap:4px; min-width:0; }
+.effort-table[data-boxes="3"] .set-table-heading, .effort-table[data-boxes="3"] .compact-set-row { grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px; }
+.effort-table[data-boxes="4"] .set-table-heading, .effort-table[data-boxes="4"] .compact-set-row { grid-template-columns:36px repeat(4,minmax(0,1fr)) 44px; gap:3px; }
+.effort-table[data-boxes="4"] .set-input input { padding-inline:2px; }
+.effort-plan-note { margin:2px 0 4px 52px; color:rgba(255,255,255,.62); font-size:.82rem; }
+.effort-add { justify-self:start; min-height:44px; color:var(--lime); }

@@ -81,19 +81,19 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await chips.getByRole("button", { name: "Intervals" }).click();
   await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "true");
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "false");
-  await chips.getByRole("button", { name: "Efforts" }).click();
-  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "true");
+  await chips.getByRole("button", { name: "Sets", exact: true }).click();
+  await expect(chips.getByRole("button", { name: "Sets", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "false");
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "false");
   // v139: switching back from blank Efforts -> Single and Efforts -> Intervals must work cleanly.
   await chips.getByRole("button", { name: "Single" }).click();
   await expect(chips.getByRole("button", { name: "Single" })).toHaveAttribute("aria-pressed", "true");
-  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "false");
-  await chips.getByRole("button", { name: "Efforts" }).click();
-  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "true");
+  await expect(chips.getByRole("button", { name: "Sets", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await chips.getByRole("button", { name: "Sets", exact: true }).click();
+  await expect(chips.getByRole("button", { name: "Sets", exact: true })).toHaveAttribute("aria-pressed", "true");
   await chips.getByRole("button", { name: "Intervals" }).click();
   await expect(chips.getByRole("button", { name: "Intervals" })).toHaveAttribute("aria-pressed", "true");
-  await expect(chips.getByRole("button", { name: "Efforts" })).toHaveAttribute("aria-pressed", "false");
+  await expect(chips.getByRole("button", { name: "Sets", exact: true })).toHaveAttribute("aria-pressed", "false");
 
   // Trigger Rest Timer and check timer controls fit cleanly without horizontal overflow.
   await page.getByRole("button", { name: "Add exercise" }).click();

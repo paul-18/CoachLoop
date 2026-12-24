@@ -371,26 +371,17 @@ test('v111: effort completed state is a leading check + plan text + plain Done, 
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Sled Push and Pull Drag');
-    const rows = [...document.querySelectorAll('.activity-effort')];
-    assert.equal(rows.length, 2, 'two effort rows');
-    const first = rows[0];
-    assert.equal(first.querySelector('.activity-effort-state').textContent.trim(), '1', 'leading slot shows the number before completion');
-    assert.equal(first.querySelector('.activity-effort-plan-text').textContent, '20 m · 60 sec · 90 lb', 'plan is its own element, shown once');
-    const done = [...first.querySelectorAll('button')].find(b => b.textContent.trim() === 'Done');
-    assert.ok(done, 'action slot is a plain Done button');
-    assert.equal([...first.querySelectorAll('button')].filter(b => b.textContent.trim().startsWith('Done:')).length, 0, 'no "Done: <plan>" gluing anywhere in the row');
-    assert.doesNotMatch(first.textContent, /Done:/, 'no glued Done text in the row');
+    const rows = [...document.querySelectorAll('.effort-table .compact-set-row')];
+    assert.equal(rows.length, 2, 'two sled sets');
+    const first = rows[0], done = first.querySelector('.set-check');
+    assert.equal(first.querySelector('.set-number').textContent.trim(), '1');
+    assert.equal(done.getAttribute('aria-pressed'), 'false');
     done.click();
-    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'first effort stored complete');
-    assert.equal([...first.querySelectorAll('button')].find(b => b.textContent.trim() === 'Done'), done, 'same button node after completing: no layout shift to a new control');
-    assert.ok(first.querySelector('.activity-effort-state svg'), 'leading slot now carries the check');
-    assert.equal(first.querySelector('.activity-effort-plan-text').textContent, '20 m · 60 sec · 90 lb', 'plan text unchanged by completion');
-    assert.equal([...first.querySelectorAll('button')].find(b => b.textContent.trim() === 'Done').textContent.trim(), 'Done', 'completed action still reads plain Done');
-    assert.match(cssRule('.activity-effort-check'), /min-height:\s*44px/, 'Done keeps a 44px target');
-    assert.ok(cssRule('.activity-effort-state'), 'leading state has its own rule');
-    // Tapping Done on a completed effort undoes it.
+    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'first set stored complete');
+    assert.equal(first.querySelector('.set-check'), done, 'same button after completing: nothing jumps');
+    assert.equal(done.getAttribute('aria-pressed'), 'true');
     done.click();
-    await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'Done on a completed effort undoes it');
-    assert.equal(first.querySelector('.activity-effort-state').textContent.trim(), '1', 'leading slot back to the number');
+    await until(async () => (await storedActivity(storage)).efforts[0].completed === false, 'tapping again undoes it');
+    assert.equal(done.getAttribute('aria-pressed'), 'false');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });

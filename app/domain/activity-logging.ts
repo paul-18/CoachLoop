@@ -66,7 +66,9 @@ export const effortHasData = (effort: ActivityEffort) =>
   || effort.actualLoad != null
   || effort.plannedDistanceM != null
   || effort.plannedDurationSec != null
-  || effort.plannedLoad != null;
+  || effort.plannedLoad != null
+  || effort.actualLevel != null
+  || effort.plannedLevel != null;
 
 export const activityLoggingStyle = (activity: CardioEntry): "single" | "routine" | "efforts" => {
   // Respect an explicit switch back to Single/Intervals when no efforts carry logged or planned data.
@@ -92,7 +94,36 @@ export const completeActivityEffort = (effort: ActivityEffort): ActivityEffort =
   actualDistanceM: effort.actualDistanceM ?? effort.plannedDistanceM,
   actualDurationSec: effort.actualDurationSec ?? effort.plannedDurationSec,
   actualLoad: effort.actualLoad ?? effort.plannedLoad,
+  ...(effort.plannedLevel != null ? { actualLevel: effort.actualLevel ?? effort.plannedLevel } : {}),
 });
+
+const levelPart = (effort: ActivityEffort, which: "done" | "planned") => {
+  const value = which === "planned" ? effort.plannedLevel : effort.actualLevel ?? effort.plannedLevel;
+  return value == null ? "" : `level ${value}${which === "done" && effort.completed && effort.actualLevel == null ? " (planned)" : ""}`;
+};
+
+/** Whether any set uses a resistance level; ordinary sleds never show or mention one. */
+export const usesLevel = (efforts: readonly ActivityEffort[] | undefined) => Boolean(efforts?.some((effort) => effort.plannedLevel != null || effort.actualLevel != null));
+
+/** "20 m · 150 lb · 40 sec" for one set, as done (falling back to the plan) or as planned. */
+export function effortText(effort: ActivityEffort, unit: string, which: "done" | "planned" = "done"): string {
+  const part = (actual: number | null, planned: number | null, word: string) => {
+    const value = which === "planned" ? planned : actual ?? planned;
+    // A finished set that never got its own number says so instead of passing the plan off as a result.
+    return value === null ? "" : `${value} ${word}${which === "done" && effort.completed && actual === null ? " (planned)" : ""}`;
+  };
+  return [part(effort.actualDistanceM, effort.plannedDistanceM, "m"), part(effort.actualLoad, effort.plannedLoad, unit), levelPart(effort, which), part(effort.actualDurationSec, effort.plannedDurationSec, "sec")].filter(Boolean).join(" · ");
+}
+
+/** The same sets in a row read as one: "4 × 20 m · 150 lb". */
+export function effortLines(efforts: readonly ActivityEffort[], unit: string): string[] {
+  const groups: Array<{ text: string; count: number }> = [];
+  for (const effort of efforts) {
+    const text = effortText(effort, unit) || "no measurement", last = groups.at(-1);
+    if (last?.text === text) last.count += 1; else groups.push({ text, count: 1 });
+  }
+  return groups.map(({ text, count }) => `${count} × ${text}`);
+}
 
 export const activityEffortSummary = (activity: CardioEntry) => {
   const efforts = (activity.efforts ?? []).filter((effort) => effort.completed);

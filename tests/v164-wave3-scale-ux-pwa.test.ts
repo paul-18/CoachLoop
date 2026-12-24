@@ -31,7 +31,7 @@ test("Wave 3: TodayView update badge uses Installed wording", () => {
     }),
   );
 
-  assert.match(html, /aria-label="Installed app version v188 — update available"/);
+  assert.match(html, /aria-label="Installed app version v189 — update available"/);
   assert.doesNotMatch(html, /Published app version/);
 });
 

@@ -248,6 +248,7 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
           actualDistanceM: null,
           actualDurationSec: null,
           actualLoad: null,
+          actualLevel: undefined,
           completed: false,
         })),
         segments: activity.segments?.map(segment => ({

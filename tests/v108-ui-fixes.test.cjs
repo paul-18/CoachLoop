@@ -157,19 +157,15 @@ test('v111: effort rows show the plan once as its own element, with a leading ch
   const { root, storage } = await setup(dom, state, workout);
   try {
     await openActivity(dom, 'Sled Push and Pull Drag');
-    const rows = [...document.querySelectorAll('.activity-effort')];
-    assert.equal(rows.length, 2, 'two effort rows');
-    assert.equal(document.querySelectorAll('span.activity-effort-plan-text').length, 2, 'plan appears exactly once per row, in its own plan element');
-    assert.equal(rows[0].querySelector('.activity-effort-plan-text').textContent, '20 m · 60 sec · 90 lb', 'plan element holds only the plan');
-    const doneButtons = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Done');
-    assert.ok(doneButtons.length >= 2, 'plain Done action per effort');
-    assert.equal([...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Did different').length, 2, 'Did different per effort');
-    const first = [...rows[0].querySelectorAll('button')].find(b => b.textContent.trim() === 'Done');
-    first.click();
-    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'first effort stored complete');
-    assert.equal([...rows[0].querySelectorAll('button')].find(b => b.textContent.trim() === 'Done'), first, 'same button node after completing: no layout shift to a new control');
-    assert.ok(rows[0].querySelector('.activity-effort-state svg'), 'completed row carries the check in the leading slot, not glued onto the plan');
-    assert.equal(rows[0].querySelector('.activity-effort-plan-text').textContent, '20 m · 60 sec · 90 lb', 'plan unchanged by completion');
+    const rows = [...document.querySelectorAll('.effort-table .compact-set-row')];
+    assert.equal(rows.length, 2, 'two sled sets');
+    assert.equal(document.querySelectorAll('.effort-plan-note').length, 0, 'the plan is not repeated while it still matches');
+    const hints = () => [...rows[0].querySelectorAll('input')].map(input => input.placeholder);
+    assert.deepEqual(hints(), ['90', '20', '60']);
+    rows[0].querySelector('.set-check').click();
+    await until(async () => (await storedActivity(storage)).efforts[0].completed === true, 'first set stored complete');
+    assert.deepEqual([...rows[0].querySelectorAll('input')].map(input => input.value), ['90', '20', '60'], 'ticking logs the plan as done');
+    assert.deepEqual(hints(), ['90', '20', '60'], 'the plan itself is unchanged');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

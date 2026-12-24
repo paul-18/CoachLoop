@@ -6,6 +6,7 @@ import { safeConflictPath } from "./conflict-path";
 const finite = z.number().finite();
 const nullableNumber = finite.nonnegative().nullable();
 const loadNumber = finite.min(0).max(5000).nullable();
+const levelNumber = finite.min(0).max(100).nullable().optional();
 const durationMinNumber = finite.min(0).max(10080).nullable();
 const distanceKmNumber = finite.min(0).max(1000).nullable();
 const distanceMNumber = finite.min(0).max(1000000).nullable();
@@ -47,7 +48,7 @@ const moveSchema = z.object({ id: identifier, name: shortText, prescription: sho
 const effortSchema = z.object({
   id: identifier, plannedDistanceM: distanceMNumber, actualDistanceM: distanceMNumber,
   plannedDurationSec: durationSecNumber, actualDurationSec: durationSecNumber,
-  plannedLoad: loadNumber, actualLoad: loadNumber, completed: z.boolean(), updatedAt: timestamp.optional(),
+  plannedLoad: loadNumber, actualLoad: loadNumber, plannedLevel: levelNumber, actualLevel: levelNumber, completed: z.boolean(), updatedAt: timestamp.optional(),
 }).passthrough();
 const activitySegmentSchema = z.object({
   id: identifier,

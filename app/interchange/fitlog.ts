@@ -592,7 +592,7 @@ const parseFitlogV1 = (
 
     try {
       const arity: Record<string, number> = { WORKOUT: 2, EXERCISE: 1, CARDIO: 1, MOBILITY: 1, MOVE: 2, REST: 1, TYPE: 1, DURATION: 1, DISTANCE: 1, RUCKLOAD: 1, HR: 1, ELEVATION: 1, PACE: 1, INTENSITY: 1, INTERVALS: 1, NOTES: 1 };
-      const maxFields = command === "SET" ? 4 : command === "EFFORT" ? 3 : arity[command ?? ""];
+      const maxFields = command === "SET" ? 4 : command === "EFFORT" ? 4 : arity[command ?? ""];
       // Diagnose joined structured commands; never guess where free-text notes end.
       if (maxFields !== undefined && parts.length > maxFields && !["NOTES", "INTERVALS", "MOVE"].includes(command ?? "") && /\s(?:WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|TYPE|EFFORT|MOBILITY|MOVE|DURATION|DISTANCE|INTENSITY|RUCKLOAD|HR|ELEVATION|PACE|INTERVALS)\|/i.test(line.text)) {
         throw new Error("Multiple FITLOG commands appear on one line. Each command needs an actual newline, not visual word wrapping. Ask your AI for the complete workout in a multiline text code block and copy it using the code block's Copy button.");
@@ -697,7 +697,8 @@ const parseFitlogV1 = (
         const distance = parts[0] ? /^(\d+(?:\.\d+)?)\s*m$/i.exec(parts[0]) : null;
         const load = parts[1] ? ruckLoadPattern.exec(parts[1]) : null;
         const seconds = parts[2] ? /^(\d+(?:\.\d+)?)\s*(?:s|sec|seconds?)$/i.exec(parts[2]) : null;
-        if ((parts[0] && !distance) || (parts[1] && !load) || (parts[2] && !seconds) || parts.length > 3 || (!distance && !load && !seconds)) {
+        const level = parts[3] ? /^(?:level|lvl)\s*(\d+(?:\.\d+)?)$/i.exec(parts[3]) : null;
+        if ((parts[0] && !distance) || (parts[1] && !load) || (parts[2] && !seconds) || (parts[3] && !level) || parts.length > 4 || (!distance && !load && !seconds && !level)) {
           throw new Error("EFFORT: use metres, load with lb/kg, and optional seconds, such as EFFORT|20 m|90 lb|10 sec. Leave unused columns blank.");
         }
         const distNum = distance ? Number(distance[1]) : null;
@@ -706,6 +707,8 @@ const parseFitlogV1 = (
         if (loadNum !== null && loadNum > 5000) throw new Error("EFFORT: maximum supported load is 5000 lb/kg.");
         const secNum = seconds ? Number(seconds[1]) : null;
         if (secNum !== null && secNum > 604800) throw new Error("EFFORT: maximum supported duration is 604800 seconds (7 days).");
+        const levelNum = level ? Number(level[1]) : null;
+        if (levelNum !== null && levelNum > 100) throw new Error("EFFORT: maximum supported level is 100.");
         const unit = load ? /^kg$/i.test(load[2]) ? "kg" : "lb" : null;
         if (unit && currentCardio.efforts?.some(e => e.plannedLoad !== null) && currentCardio.effortLoadUnit !== unit) {
           throw new Error("EFFORT: use the same load unit for every effort in an activity.");
@@ -716,7 +719,7 @@ const parseFitlogV1 = (
           id: uid("effort"), plannedDistanceM: distNum,
           actualDistanceM: null, plannedLoad: loadNum,
           actualLoad: null, plannedDurationSec: secNum,
-          actualDurationSec: null, completed: false,
+          actualDurationSec: null, ...(levelNum !== null ? { plannedLevel: levelNum } : {}), completed: false,
         }];
       } else if (command === "CARDIO") {
         currentCardio = makeCardio(normalizeType(value), value || "Cardio");
@@ -1227,8 +1230,9 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       const dist = preferActuals ? (effort.actualDistanceM ?? effort.plannedDistanceM) : (effort.plannedDistanceM ?? effort.actualDistanceM);
       const load = preferActuals ? (effort.actualLoad ?? effort.plannedLoad) : (effort.plannedLoad ?? effort.actualLoad);
       const sec = preferActuals ? (effort.actualDurationSec ?? effort.plannedDurationSec) : (effort.plannedDurationSec ?? effort.actualDurationSec);
-      if (dist === null && load === null && sec === null) return [];
-      return [`EFFORT|${dist !== null ? `${dist} m` : ""}|${load !== null ? `${load} ${effortUnit}` : ""}|${sec !== null ? `${sec} sec` : ""}`];
+      const level = preferActuals ? (effort.actualLevel ?? effort.plannedLevel) : (effort.plannedLevel ?? effort.actualLevel);
+      if (dist === null && load === null && sec === null && level == null) return [];
+      return [`EFFORT|${dist !== null ? `${dist} m` : ""}|${load !== null ? `${load} ${effortUnit}` : ""}|${sec !== null ? `${sec} sec` : ""}${level != null ? `|level ${level}` : ""}`];
     });
 
     if (effortLines.length > 0) {

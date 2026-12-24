@@ -1,7 +1,8 @@
 "use client";
 /** One run, circuit, sport or mobility block inside a workout, with its interval and round controls. */
 
-import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { EffortTable } from "./effort-table";
+import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus, Trash2, X } from "lucide-react";
 import { ExerciseThumb } from "./exercise-thumb";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
+import { activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, effortLines, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { roundConvertedWeight, performedDuration, performedDistance, formatMeasure, minutesText, displayedDistance } from "../domain/training-metrics";
 import { uid, type CardioEntry, type Unit } from "../domain/training-types";
 import type { ActivitySegment } from "../domain/training-types";
@@ -1339,10 +1340,12 @@ export function CardioEditor({
   const [intervalsOpen, setIntervalsOpen] = useState(false);
   // A run is followed interval by interval, so its totals come after the list. Decided once: moving them mid-edit would close the open details.
   const [totalsLast] = useState(() => Boolean(activity.segments?.length) && activity.activityType !== "circuit" && activity.activityType !== "swim");
-  const [expandedEffortId, setExpandedEffortId] = useState<string | null>(null);
   const [editingMoves, setEditingMoves] = useState(() => activity.mobilityMoves.some((move) => !move.name.trim()));
   const style = activityLoggingStyle(activity);
   const efforts = activity.efforts ?? [];
+  const effortsDone = efforts.filter((effort) => effort.completed).length;
+  const effortsNow = style === "efforts" && efforts.some(effortHasData)
+    ? `${effortLines(efforts.map((effort) => ({ ...effort, completed: false })), activity.effortLoadUnit ?? "lb").join(" + ")}${activity.completed ? "" : effortsDone ? ` · ${effortsDone} of ${efforts.length} done` : ""}` : "";
   const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" || (activity.activityType === "other" && (style === "efforts" || Boolean(activity.segments?.length))) ? "m" : "km";
   const distanceValue = (value: number | null) => value === null ? null : displayedDistance(value, distanceUnit);
   const readDistance = (value: number | null) => value === null ? null : distanceUnit === "m" ? value / 1000 : value;
@@ -1416,19 +1419,45 @@ export function CardioEditor({
     const openLabel = activity.segments?.some((segment) => segment.status !== "unknown") ? "Edit" : "Log";
     const planLine = activity.segments?.length && !activity.skipped ? summarizeSegmentsToPlanLine(activity.segments) : "";
     return <div className="activity-summary-wrap">
-      <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${openLabel} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong><small>{summary}</small>{planLine && <small className="activity-plan-line">{planLine}</small>}</span><span className="completed-block-edit">{openLabel} <ChevronDown /></span></button>
+      <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${openLabel} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong><small>{effortsNow || summary}</small>{planLine && <small className="activity-plan-line">{planLine}</small>}</span><span className="completed-block-edit">{openLabel} <ChevronDown /></span></button>
       {mobilitySessionCard && !activity.skipped && <MobilityMoves moves={activity.mobilityMoves} className="is-attached" />}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </div>;
   }
   if (isActivityComplete && !showCompleted) {
-    const facts = [activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
+    const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && (activity.roundsDone ?? 0) > 0 ? `${activity.roundsDone} ${activity.roundsDone === 1 ? "round" : "rounds"} done` : null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </>;
   }
+  const toggleEffort = (id: string) => {
+    const current = activityRef.current.efforts ?? [], target = current.find((item) => item.id === id);
+    if (!target) return;
+    // Unticking a set that was logged exactly as planned clears it again; typed results stay.
+    const changed = target.actualDistanceM !== target.plannedDistanceM || target.actualDurationSec !== target.plannedDurationSec || target.actualLoad !== target.plannedLoad || (target.actualLevel ?? null) !== (target.plannedLevel ?? null);
+    const next = current.map((item) => item.id !== id ? item : target.completed
+      ? { ...item, completed: false, ...(!changed ? { actualDistanceM: null, actualDurationSec: null, actualLoad: null, ...(item.actualLevel != null ? { actualLevel: null } : {}) } : {}) }
+      : completeActivityEffort(item));
+    const allDone = next.every((item) => item.completed);
+    update({ efforts: next, completed: allDone, ...(!target.completed ? { skipped: false } : {}), completedAsPlanned: false }, true);
+    if (target.completed) return;
+    if (allDone) setShowCompleted(false);
+    else if ((activityRef.current.effortRestSec ?? 0) > 0) onCompleteEffort(activityRef.current.effortRestSec!, id);
+  };
+  const removeEffort = (id: string) => {
+    const before = activityRef.current.efforts ?? [], index = before.findIndex((item) => item.id === id), removed = before[index];
+    if (!removed) return;
+    const save = (efforts: typeof before) => update({ efforts, completed: efforts.length > 0 && efforts.every((item) => item.completed) }, true);
+    save(before.filter((item) => item.id !== id));
+    const toastId = toast(`Set ${index + 1} removed`, { action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      const current = activityRef.current.efforts ?? [];
+      if (current.some((item) => item.id === id)) return;
+      save([...current.slice(0, index), removed, ...current.slice(index)]);
+    } } });
+  };
   const hasIntervalsVisible = style !== "efforts" && (Boolean(activity.segments?.length) || intervalsOpen || hasParseablePlan);
   const totals = (
         <div className="activity-basics-row">
@@ -1481,7 +1510,7 @@ export function CardioEditor({
                 } },
               });
             }} aria-label="Activity type" className="mt-1 w-full border-white/8 bg-black/20">{(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type === "other" ? "Custom activity" : type === "force" ? "Sled / FORCE" : type === "water_polo" ? "Water Polo" : type.charAt(0).toUpperCase() + type.slice(1)}</NativeSelectOption>)}</NativeSelect></label>
-            {style === "efforts" && <><label className="field-label">Effort load unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
+            {style === "efforts" && <><label className="field-label">Weight unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
               const from = activityRef.current.effortLoadUnit ?? "lb";
               const to = event.target.value as Unit;
               const convert = (value: number | null) => value === null ? null : roundConvertedWeight(value, from, to);
@@ -1542,7 +1571,7 @@ export function CardioEditor({
             {([
               { id: "single", label: "Single" },
               { id: "intervals", label: "Intervals" },
-              { id: "efforts", label: "Efforts" },
+              { id: "efforts", label: "Sets" },
             ] as const).map((opt) => {
               const active = opt.id === "intervals"
                 ? (style !== "efforts" && (Boolean(activity.segments?.length) || intervalsOpen))
@@ -1559,7 +1588,7 @@ export function CardioEditor({
                   onClick={() => {
                     if (opt.id === "intervals") {
                       if (style === "efforts" && hasLoggedEfforts) {
-                        toast.info("Remove or uncheck logged efforts before changing style");
+                        toast.info("Remove or uncheck logged sets before changing style");
                         return;
                       }
                       setIntervalsOpen(true);
@@ -1580,7 +1609,7 @@ export function CardioEditor({
                       });
                     } else {
                       if (style === "efforts" && hasLoggedEfforts) {
-                        toast.info("Remove or uncheck logged efforts before changing style");
+                        toast.info("Remove or uncheck logged sets before changing style");
                         return;
                       }
                       setIntervalsOpen(false);
@@ -1654,43 +1683,15 @@ export function CardioEditor({
         })() : !postSessionNoSegments && canAddIntervals ? <Button type="button" variant="outline" onClick={() => setIntervalsOpen(true)}><Plus /> {activity.activityType === "swim" ? "Add swim sets" : activity.activityType === "circuit" ? "Build circuit stations" : "Add intervals"}</Button> : null}
         {activity.activityType === "force" && style !== "efforts" && <Button type="button" variant="outline" onClick={() => update({ loggingStyle: "efforts", efforts: [makeActivityEffort()] })}><Plus /> Add effort</Button>}
         {totalsLast && totals}
-        {style === "efforts" && <div className="activity-efforts">
-          {efforts.map((effort, index) => {
-            const changeEffort = (changes: Partial<typeof effort>) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, ...changes } : item) }, true);
-            const unitLabel = activity.effortLoadUnit ?? "lb";
-            const planText = [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${unitLabel}` : ""].filter(Boolean).join(" · ") || "Effort";
-            const shownDistanceM = effort.actualDistanceM ?? effort.plannedDistanceM;
-            const shownDurationSec = effort.actualDurationSec ?? effort.plannedDurationSec;
-            const shownLoad = effort.actualLoad ?? effort.plannedLoad;
-            const shownText = [shownDistanceM !== null ? `${shownDistanceM} m` : "", shownDurationSec !== null ? `${shownDurationSec} sec` : "", shownLoad !== null ? `${shownLoad} ${unitLabel}` : ""].filter(Boolean).join(" · ") || "Effort";
-            const hasDifferentActual = (effort.actualDistanceM !== null && effort.actualDistanceM !== effort.plannedDistanceM) || (effort.actualDurationSec !== null && effort.actualDurationSec !== effort.plannedDurationSec) || (effort.actualLoad !== null && effort.actualLoad !== effort.plannedLoad);
-            return <div key={effort.id} className={`activity-effort ${effort.completed ? "is-done" : ""}`}>
-              <span className="activity-effort-state" aria-hidden>{effort.completed ? <Check /> : index + 1}</span>
-              <span className="activity-effort-plan-text">{shownText}{hasDifferentActual ? <small className="activity-effort-prescribed"> · prescribed {planText}</small> : null}</span>
-              <div className="activity-effort-actions">
-                <Button type="button" variant={effort.completed ? "default" : "outline"} className="activity-effort-check" aria-label={`${effort.completed ? "Undo" : "Complete"} effort ${index + 1}: ${shownText}`} onClick={() => {
-                  const currentEfforts = activityRef.current.efforts ?? [];
-                  const target = currentEfforts.find((item) => item.id === effort.id) ?? effort;
-                  const targetHasDiff = (target.actualDistanceM !== null && target.actualDistanceM !== target.plannedDistanceM) || (target.actualDurationSec !== null && target.actualDurationSec !== target.plannedDurationSec) || (target.actualLoad !== null && target.actualLoad !== target.plannedLoad);
-                  const next = currentEfforts.map((item) => item.id === effort.id ? target.completed ? { ...item, completed: false, ...(!targetHasDiff ? { actualDistanceM: null, actualDurationSec: null, actualLoad: null } : {}) } : completeActivityEffort(item) : item);
-                  const allComplete = next.length > 0 && next.every((item) => item.completed);
-                  update({ efforts: next, completed: allComplete, ...(!target.completed ? { skipped: false } : {}), completedAsPlanned: false }, true);
-                  if (!target.completed && next.some((item) => !item.completed) && (activityRef.current.effortRestSec ?? 0) > 0) onCompleteEffort(activityRef.current.effortRestSec!, effort.id);
-                  if (!target.completed && next.every((item) => item.completed)) setShowCompleted(false);
-                }}><Check /><span className="sr-only">Done</span></Button>
-                <Button type="button" variant="ghost" className="activity-effort-edit" onClick={() => setExpandedEffortId(value => value === effort.id ? null : effort.id)} aria-expanded={expandedEffortId === effort.id}><Pencil /><span className="sr-only">Did different</span></Button>
-              </div>
-              {expandedEffortId === effort.id && <div className="activity-effort-actuals">
-                <label className="field-label">Metres<DecimalInput entryUnit="m" min={0} max={1000000} value={effort.actualDistanceM} onValueChange={(actualDistanceM) => changeEffort({ actualDistanceM })} placeholder={effort.plannedDistanceM?.toString() ?? "—"} /></label>
-                <label className="field-label">Load <span className="text-white/60">{activity.effortLoadUnit ?? "lb"}</span><DecimalInput entryUnit={activity.effortLoadUnit ?? "lb"} min={0} max={5000} value={effort.actualLoad} onValueChange={(actualLoad) => changeEffort({ actualLoad })} placeholder={effort.plannedLoad?.toString() ?? "—"} /></label>
-                <label className="field-label">Seconds<DecimalInput entryUnit="s" min={0} max={86400} value={effort.actualDurationSec} onValueChange={(actualDurationSec) => changeEffort({ actualDurationSec })} placeholder={effort.plannedDurationSec?.toString() ?? "—"} /></label>
-                <span className="text-xs text-white/50">Enter what differed, then tap ✓.</span>
-              </div>}
-            </div>;
-          })}
-          <div className="activity-effort-actions"><Button type="button" variant="ghost" onClick={() => { const currentEfforts = activityRef.current.efforts ?? []; const nextEfforts = [...currentEfforts, makeActivityEffort()]; update({ efforts: nextEfforts, completed: false, completedAsPlanned: false }, true); }}><Plus /> Add effort</Button><span>{efforts.filter((item) => item.completed).length}/{efforts.length} done</span></div>
-          {efforts.length > 0 && <details className="activity-effort-plan"><summary>Edit prescription</summary><div>{efforts.map((effort, index) => <div key={effort.id} className="activity-effort-plan-row"><span>{index + 1}</span><label className="field-label">Metres<DecimalInput entryUnit="m" min={0} max={1000000} value={effort.plannedDistanceM} onValueChange={(plannedDistanceM) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDistanceM } : item) })} /></label><label className="field-label">Load<DecimalInput entryUnit={activity.effortLoadUnit ?? "lb"} min={0} max={5000} value={effort.plannedLoad} onValueChange={(plannedLoad) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedLoad } : item) })} /></label><label className="field-label">Seconds<DecimalInput entryUnit="s" min={0} max={86400} value={effort.plannedDurationSec} onValueChange={(plannedDurationSec) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === effort.id ? { ...item, plannedDurationSec } : item) })} /></label><Button type="button" variant="ghost" aria-label={`Remove effort ${index + 1}`} onClick={() => { const previous = activityRef.current; const prevEfforts = previous.efforts ?? []; const removedEffort = prevEfforts.find((item) => item.id === effort.id); const nextEfforts = prevEfforts.filter((item) => item.id !== effort.id); update({ efforts: nextEfforts, completed: nextEfforts.length > 0 && nextEfforts.every(item => item.completed) }, true); if (removedEffort) { const toastId = toast(`Effort ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const current = activityRef.current; const currentEfforts = current.efforts ?? []; if (currentEfforts.some(item => item.id === removedEffort.id)) return; const restored = [...currentEfforts]; restored.splice(Math.min(index, restored.length), 0, removedEffort); update({ efforts: restored, completed: restored.length > 0 && restored.every(item => item.completed) }, true); } } }); } else { toast(`Effort ${index + 1} removed`); } }}><X /></Button></div>)}</div></details>}
-        </div>}
+        {style === "efforts" && <EffortTable efforts={efforts} unit={activity.effortLoadUnit ?? "lb"}
+          onChange={(id, changes) => update({ efforts: (activityRef.current.efforts ?? []).map((item) => item.id === id ? { ...item, ...changes } : item) }, true)}
+          onToggle={toggleEffort}
+          onAdd={() => {
+            const current = activityRef.current.efforts ?? [], last = current.at(-1);
+            const copied = last ? { plannedDistanceM: last.plannedDistanceM, plannedDurationSec: last.plannedDurationSec, plannedLoad: last.plannedLoad, ...(last.plannedLevel != null ? { plannedLevel: last.plannedLevel } : {}) } : {};
+            update({ efforts: [...current, { ...makeActivityEffort(), ...copied }], completed: false, completedAsPlanned: false }, true);
+          }}
+          onRemove={removeEffort} />}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {activity.activityType === "circuit" && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">
             <div className="routine-rounds">
@@ -1806,7 +1807,6 @@ export function CardioEditor({
         >
           <Check />{isActivityComplete ? " Activity complete" : <> Mark activity complete<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || (showDistance && activity.plannedDistanceKm !== null)) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${showDistance && activity.plannedDistanceKm !== null ? ` ${formatMeasure(distanceValue(activity.plannedDistanceKm)!)} ${distanceUnit}` : ""}`}</span> : null}</>}
         </Button>}
-        {style === "efforts" && <p className="text-xs text-white/60">Complete each effort above. Unfinished efforts stay incomplete when you finish.</p>}
       </CardContent>
     </Card>
   );
