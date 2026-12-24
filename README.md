@@ -87,15 +87,16 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v175**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v176**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Runs are simpler to follow:** You see the current interval, what comes next and one line for each interval. Tap any line to log something different.
-- **Edit intervals:** Changing rounds, order, times and distances is one tap away, with every tool that was there before.
-- **Know the run before you open it:** The closed card shows the plan, such as 10 min easy, then 5 × 400 m.
-- **Share in one tap:** Strength workouts in History have a share button above the arrow, and the summary after a workout offers it too.
-- **Friendlier first use:** The welcome is shorter, and a three-step card takes a new person straight to a first workout. AI setup waits until later.
+- **iPhone backups really save:** In the Home Screen app, **Save full backup** opens the iPhone save sheet. Before, it opened a preview page and counted as a backup even if nothing was saved.
+- **Backup reminders stay honest:** Closing the save sheet no longer counts as a backup. CSV files, recovery copies, history text and share images use the same sheet.
+- **Shorter AI brief:** The instructions are about 3,000 characters shorter in a new chat. Your dates, goals, training, options and every workout format are still there.
+- **Lighter pictures:** All 120 exercise pictures look the same but take about 40% less space. Five faint ones are now easier to see.
+- **More pictures found:** 45-degree back extensions, Farmer's Walk and Ball Slams now show a picture. Their history stays under their own names.
+- **Small fixes:** **More** appears on a coach cue only when text is hidden, activity names are bold, and unused code and styles are gone.
 
-See the [v175 release notes](docs/releases/V175-UPDATE-NOTES.md) for details.
+See the [v176 release notes](docs/releases/V176-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

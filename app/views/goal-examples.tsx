@@ -25,11 +25,6 @@ export function goalListKey(goals: readonly string[], index: number) {
   return occurrence === 0 ? goal : `${goal}\u0000${occurrence}`;
 }
 
-export const GOAL_EXAMPLES = [
-  { label: "Bench", text: STARTER_GOALS[0] },
-  { label: "5k", text: STARTER_GOALS[1] },
-] as const;
-
 /** Drafts only: the existing goal editor owns explicit Save and Cancel. */
 export function GoalExamples({ unit = "lb", onChoose }: { unit?: Unit; onChoose: (text: string) => void }) {
   const examples = starterGoals(unit).map((text, index) => ({ label: index === 0 ? "Bench" : "5k", text }));

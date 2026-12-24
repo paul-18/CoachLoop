@@ -1,15 +1,25 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import type { Unit, WorkoutSession } from "../domain/training-types";
 
 export function CoachCue({ text, label = "Coach cue" }: { text: string; label?: string }) {
   const [expanded, setExpanded] = useState(false);
+  const [fits, setFits] = useState(false);
+  const textRef = useRef<HTMLSpanElement>(null);
+  // Offer More only when some of the cue is hidden. Measured closed, because an open cue always fits.
+  useEffect(() => {
+    const element = textRef.current;
+    if (!element || expanded || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setFits(element.scrollWidth <= element.clientWidth && !element.textContent?.includes("\n")));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded, text]);
   return <div className={`coach-cue compact-coach-cue ${expanded ? "expanded" : ""}`}>
-    <strong>{label}</strong><span>{text}</span>
-    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "More"}</button>
+    <strong>{label}</strong><span ref={textRef}>{text}</span>
+    {(expanded || !fits) && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Less" : "More"}</button>}
   </div>;
 }
 

@@ -162,16 +162,13 @@ export function fitlogOutputRules(blockCount = 1): string {
   return [
     "OUTPUT FORMAT — mandatory for every workout, including corrections:",
     blockLine,
-    "Put [FITLOG:1] and [/FITLOG] on their own separate lines. Inside them, start with WORKOUT|name|YYYY-MM-DD.",
-    "Put EVERY command on its own actual newline: WORKOUT, EXERCISE, SET, REST, NOTES, CARDIO, TYPE, EFFORT, MOBILITY, MOVE and every other field. Never combine commands into a paragraph. Visual word wrapping is not a newline; do not write literal \\n characters instead.",
-    "Do not use bullets, tables or HTML inside the block. Do not put pipe characters inside names or notes. Preserve blank columns and their pipe separators.",
-    "Before responding, check that every line has exactly one command and its permitted fields. On a correction, return the entire corrected multiline block, not a claim that it was fixed.",
+    "Put [FITLOG:1] and [/FITLOG] on their own lines. Inside them, start with WORKOUT|name|YYYY-MM-DD.",
+    "Put EVERY command on its own actual newline (WORKOUT, EXERCISE, SET, REST, NOTES, CARDIO, TYPE, EFFORT, MOBILITY, MOVE and the rest), never joined into a paragraph. Word wrapping is not a newline, and neither is a literal \\n.",
+    "Inside the block use no bullets, tables or HTML, and no pipe characters in names or notes. Keep blank columns and their pipes.",
+    "Before responding, check that every line has one command and only its permitted fields. On a correction, return the entire corrected multiline block.",
   ].join("\n");
 }
 
-export const FITLOG_OUTPUT_RULES = fitlogOutputRules(1);
-
-const FITLOG_V3_BODY = `Use FITLOG version 3 for every workout. Blocks appear in performance order. Version 3 keeps every version 1 field meaning and adds labeled activity segments.`;
 
 export function fitlogV3Instructions(blockCount = 1): string {
   const count = Math.max(1, Math.round(blockCount));
@@ -180,81 +177,63 @@ export function fitlogV3Instructions(blockCount = 1): string {
     : "Only include fields relevant to the requested workout. Wrap the chosen workout in one FITLOG block, not all of these examples.";
   return `${fitlogOutputRules(count).replaceAll("FITLOG:1", "FITLOG:3")}
 
-${FITLOG_V3_BODY}
+Use FITLOG version 3 for every workout. Blocks appear in performance order.
 
-Common rules:
-- These are prescriptions, never completed results. Do not invent unspecified loads, distances, times, HR or elevation.
-- Omit optional lines with no value. Leave unused SET or EFFORT columns blank, preserving their pipe separators.
-- Keep exercise names consistent between workouts. Preserve the exact variation (barbell, dumbbell, assisted, etc.).
-- Make external loads explicit: 185 lb total, 40 lb each, or 25 lb added. Bodyweight means unweighted only. A blank load means unspecified.
-- Give short technique cues in NOTES directly under their exercise/activity. Optional workout-level NOTES (before the first block) become session coach cues. Both remain separate from the athlete's personal notes.
-- Keep warm-ups minimal and clearly lighter than working sets; mark them WARMUP. General warm-up can be handled independently.
-- Drop sets and sets to failure go in the same last SET column as WARMUP: DROP, FAILURE, or DROP FAILURE. A DROP set follows the set above it with less load and no rest. Use them only when they serve the goal, never on warm-ups, and give the effort column a value or leave it blank.
+RULES
+- Write prescriptions, never completed results. Leave out anything unspecified; do not invent loads, distances, times, HR or elevation.
+- Keep exercise names exact and consistent, including the variation (barbell, dumbbell, assisted).
+- NOTES under an exercise or activity are short technique cues. NOTES before the first block are session coach cues. Both stay separate from the athlete's own notes.
 
-Don't-miss-fields checklist — check every block against this list before responding:
-- Every EXERCISE needs a name and at least one SET line. Every SET needs reps (a positive whole number or increasing range, plus /side when unilateral), a load (explicit total, each, or added; Bodyweight; or blank if unspecified), and an RPE or RIR target or a blank effort column. Use one REST line per exercise; it applies to the whole block, not one set. Never prescribe conflicting REST values within a block; describe exceptions in NOTES. For paired exercises/supersets, add SUPERSET|A (or SUPERSET|B) to each paired EXERCISE block.
-- The SET reps column takes a positive whole number or increasing range, such as 10 or 8-10. For unilateral work add /side, such as 10/side or 8-10/side. Never include other text or units in that column. Invalid example (do not output): SET|10 slow reps|10 lb total|RPE 7.
-- For unilateral work, write the reps for one side followed by /side:
-EXERCISE|Pallof Press
-SET|10/side|10 lb total|RPE 7
-REST|45
-NOTES|Finish one side, then switch.
-Do not double 10/side into 20; the app counts both sides in volume. For a range, the athlete enters their actual reps when completing the set; the app does not guess. Effort examples: RPE 7-8 or RIR 2. Assisted lifting loads are not yet supported; do not encode assistance as added load.
-- Every CARDIO or MOBILITY block needs exactly one MODE line and an explicit TYPE line. TYPE accepts run, swim, water_polo, bike, row, walk, hike, ruck, mobility, circuit, force, soccer, grappling, yoga or other. For mixed run/walk sessions, include an explicit TYPE line, normally TYPE|run.
-- Every CARDIO block needs a DURATION (minutes), a DISTANCE (kilometres, including swim/row), or SEGMENT lines. Rucking can add RUCKLOAD|45 lb. Optional coaching targets: HR|145, ELEVATION|100, PACE|5:30/km, INTENSITY|description. DURATION and DISTANCE describe the whole session including recovery and warm-up/cool-down; never use one repeat's distance as the whole-run distance.
-- Every MOBILITY block needs at least one MOVE line: MOVE|name|prescription, with prescriptions as N x .../side or N x ... sec, for example MOVE|Adductor rock-back|2 x 8/side or MOVE|Hip flexor stretch|2 x 30 sec. Do not bury a whole routine in one paragraph.
-- MODE|summary means the activity has no SEGMENT lines. MODE|segments means it has one or more SEGMENT lines. The mode must match the contents. Summary DURATION and DISTANCE may accompany segments; if they disagree, the app shows both and does not overwrite either.
-
-1. Strength — one SET line per prescribed set:
+STRENGTH
+EXERCISE|name, then one SET|reps|load|effort|type line per prescribed set, then one REST line per exercise in seconds. REST covers the whole block; put exceptions in NOTES.
+- Reps: a positive whole number or increasing range (10 or 8-10), plus /side for unilateral work (10/side). No other text: SET|10 slow reps|10 lb total|RPE 7 is invalid. Do not double 10/side into 20; the app counts both sides in volume. The athlete enters actual reps when logging.
+- Load: 185 lb total, 40 lb each, 25 lb added, Bodyweight (unweighted only), or blank if unspecified. Assisted loads are not supported; never write assistance as added load.
+- Effort: RPE 7-8, RIR 2, or blank.
+- Type, optional: WARMUP (minimal and clearly lighter), DROP, FAILURE or DROP FAILURE. A DROP set follows the set above it with less load and no rest. Use DROP and FAILURE only when they serve the goal, never on warm-ups.
+- Supersets: add SUPERSET|A (or SUPERSET|B) under each paired EXERCISE.
 EXERCISE|Barbell Bench Press
 SET|5|135 lb total||WARMUP
-SET|6-8|185 lb total|RIR 2
 SET|6-8|185 lb total|RIR 2
 SET|10-12|135 lb total||DROP FAILURE
 REST|180
 NOTES|Keep the descent controlled.
+EXERCISE|Pallof Press
+SET|10/side|10 lb total|RPE 7
+REST|45
 
-2. Segmented activities — one SEGMENT line per planned interval:
-SEGMENT|kind|duration|distance|label
-Kind is run, walk, rest or other. For bike, row, hike, and other non-run activities, use kind other — there is no bike or row kind. Duration is blank or must include a unit (30 sec, 4 min) or clock form (4:30); a bare number is invalid. Distance is blank or a number with m or km; a bare number is invalid. The label is optional free text that names the interval or station (Tempo, Freestyle, Push-ups x15); it must not contain | or newlines. The 4-field form without a label still parses; a 6th field is an error.
-REPEAT|N ... ENDREPEAT repeats a pattern N times, with N from 2 to 50 and no more than 100 expanded segments in the whole workout. Repeat blocks cannot nest, but you may use more than one in sequence. One iteration is one round (circuit), one interval set (swim), or one pattern repetition (run). The app expands each repeated segment with a shared group ID and iteration number. Every imported segment starts unknown; a prescription is never a completed result.
-For segmented runs, use MODE|segments with REPEAT. For SUMMARY-mode runs, use one INTERVALS line instead: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x.
+ACTIVITIES
+Start with CARDIO|name or MOBILITY|name, then one TYPE line and one MODE line.
+- TYPE: run, swim, water_polo, bike, row, walk, hike, ruck, mobility, circuit, force, soccer, grappling, yoga or other. Mixed run/walk is normally TYPE|run.
+- MODE|summary has no SEGMENT lines. MODE|segments has one or more.
+- CARDIO needs DURATION|minutes, DISTANCE|km (also for swim and row) or SEGMENT lines. DURATION and DISTANCE cover the whole session with recovery, warm-up and cool-down, never one repeat.
+- Optional: INTENSITY|description, HR|145, ELEVATION|100, PACE|5:30/km, RUCKLOAD|45 lb.
+- Runs with intervals in summary mode: INTERVALS|6 x (3 min run / 1 min walk), in this single stage format with ASCII x.
+- MOBILITY: one MOVE|name|prescription line per move, as N x .../side or N x ... sec, such as MOVE|Adductor rock-back|2 x 8/side or MOVE|Hip flexor stretch|2 x 30 sec. Never SEGMENT lines.
+- Yoga, grappling, soccer and water polo are post-session: MODE|summary with DURATION and NOTES, never SEGMENT lines.
 
-3. Circuits — prescribe rounds, not paragraphs:
-[FITLOG:3]
-WORKOUT|Garage circuit|2026-02-01
+SEGMENTS, one line per planned interval or station: SEGMENT|kind|duration|distance|label
+- Kind: run, walk, rest or other. For bike, row, hike, and other non-run activities, use kind other.
+- Duration: blank, or with a unit or clock (30 sec, 4 min, 4:30). Distance: blank, or with m or km. A bare number is invalid.
+- Label: optional, without | (Tempo, Freestyle, Push-ups x15).
+- REPEAT|N ... ENDREPEAT repeats a pattern: N from 2 to 50, no nesting, at most 100 expanded segments in the workout. One iteration is one run repetition, circuit round or swim set.
+- Circuits: one labeled station per line, kind rest for rests, blank duration for rep stations. Session time goes in DURATION. AMRAP has no fixed rounds: use MODE|summary with DURATION and the movements in NOTES, never REPEAT with an invented round count.
+- Swim: distances in m; label each set with the stroke.
 CARDIO|Garage circuit
 TYPE|circuit
 MODE|segments
 DURATION|20
 REPEAT|4
 SEGMENT|other|||Push-ups x15
-SEGMENT|other|||Goblet squat x12
 SEGMENT|rest|20 sec||
 ENDREPEAT
-[/FITLOG]
-Use kind rest for rests. Leave the duration blank for rep stations; never invent a duration for them. Session time goes in summary DURATION. Station results (actual reps/load per station) are not stored; differences from the prescription go in NOTES. AMRAP has no fixed rounds: for AMRAP, use MODE|summary with DURATION and NOTES describing the movements (for example, "AMRAP: as many rounds as possible of burpees x10, kettlebell swings x15"), never REPEAT with an invented round count.
 
-4. Swim — prescribe sets the same way:
-CARDIO|Swim sets
-TYPE|swim
-MODE|segments
-REPEAT|4
-SEGMENT|other||50 m|Freestyle
-SEGMENT|other|30 sec||
-ENDREPEAT
-Distances in m. Label each set so the swimmer knows the stroke.
-
-5. Post-session activities — never segments:
-Yoga, grappling, soccer, and water polo are always post-session: use MODE|summary with DURATION and NOTES, never SEGMENT lines. NOTES are recommended, not required. Mobility uses MOVE lines only, never SEGMENT lines.
-
-6. Repeated drags, carries, sled work or sprints:
+REPEATED DRAGS, CARRIES, SLED WORK OR SPRINTS: one EFFORT|distance m|load lb or kg|target seconds line per effort. Leave unused columns blank, use one load unit, and one REST line per activity.
 CARDIO|Sandbag drag practice
 TYPE|force
 EFFORT|20 m|90 lb|10 sec
 EFFORT|20 m|90 lb|10 sec
 REST|120
-EFFORT|distance m|load lb or kg|target seconds. One line per effort; leave unused columns blank. Use one load unit throughout the activity. One REST line per activity.
+
 ${closingLine}`;
 }
 

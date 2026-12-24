@@ -36,8 +36,6 @@ export const performedDistance = (activity: CardioEntry) => {
 };
 
 export const DISTANCE_ACTIVITY_TYPES = ["run", "ruck", "swim", "bike", "row", "walk", "hike"] as const;
-export const isDistanceActivityType = (type: CardioEntry["activityType"]) =>
-  (DISTANCE_ACTIVITY_TYPES as readonly string[]).includes(type);
 
 /** One shared performed measure for an activity, used by every view that
  * totals it (History, Progress cards, Activity histories, Monthly review,
@@ -629,13 +627,6 @@ const finiteEntered = (value: number | null | undefined) => typeof value === "nu
 
 export function effortHasTypedActual(effort: ActivityEffort) {
   return finiteEntered(effort.actualDistanceM) || finiteEntered(effort.actualDurationSec) || finiteEntered(effort.actualLoad);
-}
-
-/** A typed distance, time, or effort result. Null means untouched. Zero counts as typed. */
-export function activityHasTypedActual(activity: CardioEntry) {
-  if (activity.segments?.some(segment => segment.status === "unknown" && segmentHasTypedActual(segment))) return true;
-  if (activity.efforts?.length) return activity.efforts.some((effort) => !effort.completed && effortHasTypedActual(effort));
-  return finiteEntered(activity.actualDistanceKm) || finiteEntered(activity.actualDurationMin) || (activity.roundsDone ?? 0) > 0;
 }
 
 /** Activities the user typed results for but did not mark complete. Skipped and already complete activities are left out. */

@@ -146,6 +146,9 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 **Backups**
 
+- In the iPhone Home Screen app the button is **Save full backup**. Choose **Save to Files** in the sheet. Closing the sheet does not count as a backup.
+- For intervals, tap **Done** as you go. Tap any line to log something different, or **Edit intervals** to change the plan.
+- To share a strength workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
 - Use **Settings → Download full backup** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
 - Choose **Verify saved backup** to inspect the JSON saved in Files without restoring or changing your log. It reports compatibility, counts, dates and supported legacy migration notices; it does not confirm latest-export matching. Malformed measurement records are rejected instead of being silently discarded or assigned a different unit.
 - To move to another device, open Coach Loop there and choose **Restore backup**, then review the preview.

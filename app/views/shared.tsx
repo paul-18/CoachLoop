@@ -127,7 +127,20 @@ export function DecimalInput({
   );
 }
 
-export const downloadText = (text: string, filename: string, type: string) => {
+/** An app opened from the iPhone Home Screen cannot download: iOS shows a preview page and saves nothing. */
+export const savesWithShareSheet = () => (navigator as Navigator & { standalone?: boolean }).standalone === true
+  && Boolean(navigator.share) && Boolean(navigator.canShare?.({ files: [new File(["{}"], "log.json", { type: "application/json" })] }));
+
+/** Resolves false only when the person closes the iPhone share sheet without saving. */
+export const downloadText = async (text: string, filename: string, type: string): Promise<boolean> => {
+  if (savesWithShareSheet()) {
+    try { await navigator.share({ files: [new File([text], filename, { type })] }); return true; }
+    catch (error) {
+      // Closed without saving, or a second tap while the sheet is already open.
+      if (error instanceof Error && (error.name === "AbortError" || error.name === "InvalidStateError")) return false;
+      // Otherwise the sheet did not open, and the preview page below still offers the file.
+    }
+  }
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -137,6 +150,7 @@ export const downloadText = (text: string, filename: string, type: string) => {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return true;
 };
 
 export async function shareTextFile(text: string, filename: string, type: string) {
@@ -282,16 +296,6 @@ export const navItems: { value: MainView; label: string; icon: typeof Activity }
   { value: "progress", label: "Progress", icon: BarChart3 },
   { value: "settings", label: "Settings", icon: Settings },
 ];
-
-export function StatTile({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div className="stat-tile">
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/60">{label}</p>
-      <p className="mt-2 text-[1.75rem] font-black tracking-[-0.06em] text-white">{value}</p>
-      <p className="mt-1 text-sm text-white/46">{detail}</p>
-    </div>
-  );
-}
 
 export function EmptyPanel({
   icon: Icon,

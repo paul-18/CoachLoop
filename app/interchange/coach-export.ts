@@ -310,6 +310,11 @@ const coachRequestText = (options: CoachOptions): string => {
   return options.request?.trim() || "Recommend my next workout based on my recent training, recovery, and goals.";
 };
 
+/** The starter profile repeats format rules that the FITLOG section below states in full. Only that exact text is skipped, and only when the rules are included. */
+const PROFILE_FORMAT_RULES = NEW_COACH_PROFILE_PARAGRAPH.slice(NEW_COACH_PROFILE_PARAGRAPH.indexOf(" For mixed run/walk"));
+const withoutRepeatedRules = (text: string, options: CoachOptions) =>
+  options.includeFitlogRules === false ? text : text.replace(PROFILE_FORMAT_RULES, "");
+
 const requestedBlockCount = (options: CoachOptions): number => {
   if (options.planKind === "multi_day") return Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
   if (options.planKind === "templates") return Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
@@ -437,7 +442,7 @@ export const buildCoachPrompt = (
     ? (sections.profileAndPrs
       ? `This is a new coaching chat. Use the full athlete context below as durable background, then use the recent training log as the authoritative update.
 
-${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "single")}`
+${withoutRepeatedRules(profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "single"), options)}`
       : "This is a new coaching chat. Use the selected context and training log below.")
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
@@ -461,7 +466,7 @@ ${profileForBlockCount(state.coachProfile, blockCount, options.planKind ?? "sing
       .map((workout) => `- ${workout.name}`);
     const templateOpening = options.mode === "new"
       ? (sections.profileAndPrs
-        ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${profileForBlockCount(state.coachProfile, count, "templates")}`
+        ? `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.\n\nATHLETE PROFILE\n${withoutRepeatedRules(profileForBlockCount(state.coachProfile, count, "templates"), options)}`
         : `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.`)
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
     const historyBlock = sections.recentTraining && options.includeRecentHistory

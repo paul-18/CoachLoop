@@ -10,7 +10,7 @@ const types: CardioEntry["activityType"][] = ["run", "swim", "water_polo", "bike
 test("v169: every activity type has artwork on disk, and the new files are plain drawings", () => {
   for (const type of types) {
     const url = exerciseSvgUrl(activityTypeSvg(type));
-    assert.ok(url && existsSync(`public/${url}`), type);
+    assert.ok(url && existsSync(`public/${url.split("?")[0]}`), type);
   }
   for (const name of ["hike", "grappling", "circuit", "other-activity", "back-extension-90"]) {
     const svg = readFileSync(`public/assets/exercises/${name}.svg`, "utf8");

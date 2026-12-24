@@ -78,8 +78,9 @@ const EXTRA_EXERCISES: CatalogExercise[] = [
 ];
 const EXTRA_ALIASES = new Map([
   ["triceps-pushdown", ["Rope Triceps Pushdown", "Rope Tricep Pushdown"]],
-  ["farmers-carry", ["Farmer Carry", "Farmers Carry"]],
+  ["farmers-carry", ["Farmer Carry", "Farmers Carry", "Farmer's Walk"]],
   ["dumbbell-romanian-deadlift", ["Dumbbell Romanian Dead Lift", "DB Romanian Deadlift"]],
+  ["medicine-ball-slams", ["Ball Slam", "Slam Ball"]],
 ]);
 
 const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
@@ -132,13 +133,16 @@ export async function loadExerciseCatalog(): Promise<CatalogExercise[]> {
   return cachedCatalogPromise;
 }
 
+/* Redrawn in v176. The added number makes phones that saved the older, thinner drawing fetch the new one. */
+const REDRAWN = new Set(["hike", "grappling", "circuit", "other-activity", "back-extension-90"]);
+
 export function exerciseSvgUrl(svgOrSlug: string | null | undefined): string | null {
   if (!svgOrSlug) return null;
   const trimmed = svgOrSlug.trim();
   if (!trimmed) return null;
   const file = trimmed.replace(/^\/?assets\/exercises\//, "").replace(/^svgs\//, "").replace(/\.svg$/i, "");
   if (!file) return null;
-  return `./assets/exercises/${file}.svg`;
+  return `./assets/exercises/${file}.svg${REDRAWN.has(file) ? "?2" : ""}`;
 }
 
 export function normalizeExerciseLookup(value: string): string {
@@ -190,8 +194,17 @@ export function findCatalogMatch(
   }
   // Last, a spelling that differs only by punctuation, spacing or plural.
   const folded = compactName(aliasedTarget ?? name);
-  return (folded && catalog.find((item) => compactNamesOf(item).includes(folded))) || null;
+  const found = folded && catalog.find((item) => compactNamesOf(item).includes(folded));
+  if (found) return found;
+  // A close variation borrows the picture but keeps its own name, so the two are never mixed up in lists.
+  const lookalike = catalog.find((item) => item.slug === BORROWED_PICTURES.get(folded));
+  return lookalike ? { ...lookalike, name: name.trim(), aliases: [] } : null;
 }
+
+const BORROWED_PICTURES = new Map([
+  ["45degreebackextension", "back-extension"],
+  ["45degreebackextensionmachine", "back-extension"],
+]);
 
 const compactName = (value: string) => foldedName(value).replaceAll(" ", "");
 const compactNames = new WeakMap<CatalogExercise, string[]>();
