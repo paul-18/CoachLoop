@@ -24,7 +24,7 @@ export interface WeeklyProgressSummary {
   };
 }
 
-function monSunBounds(today: string): { start: string; end: string } {
+export function monSunBounds(today: string): { start: string; end: string } {
   const d = new Date(`${today}T12:00:00`);
   const mondayOffset = (d.getDay() + 6) % 7;
   d.setDate(d.getDate() - mondayOffset);

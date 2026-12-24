@@ -133,6 +133,8 @@ export interface CardioEntry {
   deletedMobilityMoveIds?: string[];
   /** v111, segment-free routine circuits only: how many rounds the user tapped Done for. Optional, so old-shape activities load unchanged and older builds ignore it (activity schemas passthrough unknown fields). Never bumps evidenceVersion. */
   roundsDone?: number;
+  /** Done or not done, with no numbers to fill in. */
+  tickOnly?: boolean;
   effortRestSec?: number;
   effortLoadUnit?: Unit;
   plannedDurationMin: number | null;
@@ -248,6 +250,9 @@ export interface AppSettings {
   bodyDiagram?: "male" | "female";
   exerciseIconStyle?: "light" | "dark";
   quickLogActivities?: QuickLogActivityType[];
+  /** Places you train and what each one has. The one in use fills in Equipment for the summary. */
+  gyms?: SavedGym[];
+  activeGymId?: string | null;
   showHyroxOnToday?: boolean;
   defaultUnit: Unit;
   defaultRestSec: number;
@@ -286,12 +291,16 @@ export type ExerciseTrackingType =
   | "distance_time"
   | "time";
 
+export interface SavedGym { id: string; name: string; equipment: string }
+
 export interface CustomExerciseEntry {
   id: string;
   name: string;
   category: string;
   trackingType: ExerciseTrackingType;
   svgSlug?: string | null;
+  /** Done or not done, with no numbers to fill in. */
+  tickOnly?: boolean;
   updatedAt: string;
   deletedAt?: string;
 }

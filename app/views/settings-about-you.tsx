@@ -4,11 +4,13 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { currentCoachCheckIn, type TrainingState } from "../domain/training-types";
+import { activeGym } from "../domain/gyms";
 import { DEFAULT_COACH_PROFILE } from "../interchange/coach-export";
+import { GymPicker } from "./gym-picker";
 import { settingsUpdater, type SetTrainingState } from "./settings-parts";
 import { TextEditorDialog } from "./text-editor-dialog";
 
-export function SettingsAboutYou({ state, setState, today, startEditing }: { state: TrainingState; setState: SetTrainingState; today: string; startEditing: boolean }) {
+export function SettingsAboutYou({ state, setState, today, startEditing, onEquipmentChange }: { /** Equipment typed for one summary gives way to what is set here. */ onEquipmentChange?: () => void; state: TrainingState; setState: SetTrainingState; today: string; startEditing: boolean }) {
   const [textEdit, setTextEdit] = useState<{ value: string; starter?: boolean } | null>(() => startEditing ? { value: DEFAULT_COACH_PROFILE, starter: true } : null);
   const updateSettings = settingsUpdater(setState);
   return <>
@@ -18,6 +20,7 @@ export function SettingsAboutYou({ state, setState, today, startEditing }: { sta
         {(() => {
           const checkIn = currentCoachCheckIn(state.settings.coachCheckIn, today);
           const updateConstraint = (field: "equipment" | "timeAvailable" | "restrictions", value: string) => {
+            if (field === "equipment") onEquipmentChange?.();
             updateSettings((settings) => ({
               ...settings,
               coachCheckIn: {
@@ -29,22 +32,23 @@ export function SettingsAboutYou({ state, setState, today, startEditing }: { sta
           };
           return (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="field-label">
+              <div className="sm:col-span-2"><GymPicker settings={state.settings} onChange={(update) => { onEquipmentChange?.(); updateSettings(update); }} /></div>
+              {!activeGym(state.settings) && <label className="field-label">
                 Equipment
                 <Input
                   value={checkIn.equipment ?? ""}
                   onChange={(event) => updateConstraint("equipment", event.target.value)}
                   placeholder="Barbell, dumbbells, pull-up bar…"
-                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                  className="soft-field mt-2"
                 />
-              </label>
+              </label>}
               <label className="field-label">
                 Time available
                 <Input
                   value={checkIn.timeAvailable ?? ""}
                   onChange={(event) => updateConstraint("timeAvailable", event.target.value)}
                   placeholder="45 min"
-                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                  className="soft-field mt-2"
                 />
               </label>
               <label className="field-label sm:col-span-2">
@@ -53,7 +57,7 @@ export function SettingsAboutYou({ state, setState, today, startEditing }: { sta
                   value={checkIn.restrictions ?? ""}
                   onChange={(event) => updateConstraint("restrictions", event.target.value)}
                   placeholder="No overhead press, left knee tweaks…"
-                  className="mt-2 min-h-11 border-white/8 bg-black/15"
+                  className="soft-field mt-2"
                 />
               </label>
             </div>

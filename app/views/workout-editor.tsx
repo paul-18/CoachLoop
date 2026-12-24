@@ -29,6 +29,7 @@ import { announceRestComplete, restDeadlineKey, restSourceKey } from "../pwa/res
 import { segmentMismatch } from "../domain/activity-segments";
 import { CoachCue, WorkoutVolume } from "./workout-badges";
 import { CardioEditor } from "./activity-editor";
+import { TickItem } from "./tick-item";
 import { ExerciseEditor, cardProgress, compactSetSummary, plateSpecForExercise } from "./exercise-editor";
 
 /** The header leaves warm-ups out while there is something else to count; each exercise still shows its own. */
@@ -694,6 +695,33 @@ export function WorkoutEditor({
                 />
               );
             }
+          const removeActivity = () => {
+            const current = latestWorkout.current;
+            const removed = current.cardio.find((item) => item.id === block.activity.id) ?? block.activity;
+            const index = normalizedBlockOrder(current).findIndex((item) => item.id === removed.id);
+            commitUpdate({ ...current, deletedActivityIds: [...(current.deletedActivityIds ?? []), removed.id], cardio: current.cardio.filter((item) => item.id !== removed.id), blockOrder: current.blockOrder.filter((item) => item.id !== removed.id) });
+            const toastId = toast(`${removed.name} removed`, { action: { label: "Undo", onClick: () => {
+              toast.dismiss(toastId);
+              const latest = latestWorkout.current;
+              if (latest.cardio.some((item) => item.id === removed.id)) return;
+              const restored = { ...removed, updatedAt: new Date().toISOString() };
+              const blockOrder = [...normalizedBlockOrder(latest)];
+              blockOrder.splice(Math.max(0, index), 0, { type: "activity", id: restored.id });
+              commitUpdate({ ...latest, deletedActivityIds: (latest.deletedActivityIds ?? []).filter((item) => item !== removed.id), cardio: [...latest.cardio, restored], blockOrder });
+            } } });
+          };
+          if (block.activity.tickOnly) return (
+            <TickItem
+              key={block.activity.id}
+              activity={block.activity}
+              svg={findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases)?.svg}
+              iconStyle={iconStyle}
+              isNext={nextBlock?.type === "activity" && nextBlock.activity.id === block.activity.id}
+              onChange={(next) => { dirtyRef.current = true; updateCardio(next); }}
+              {...moveFor(block.activity.id)}
+              onRemove={removeActivity}
+            />
+          );
           return (
             <CardioEditor
               key={block.activity.id}
@@ -719,21 +747,7 @@ export function WorkoutEditor({
               onCompleteEffort={(seconds, setId) => { if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
               onLater={() => { commitUpdate(moveBlockLater(latestWorkout.current, block.activity.id)); toast.success("Moved to the end of this workout"); }}
               {...moveFor(block.activity.id)}
-              onRemove={() => {
-                const current = latestWorkout.current;
-                const removed = current.cardio.find((item) => item.id === block.activity.id) ?? block.activity;
-                const index = normalizedBlockOrder(current).findIndex((item) => item.id === removed.id);
-                commitUpdate({ ...current, deletedActivityIds: [...(current.deletedActivityIds ?? []), removed.id], cardio: current.cardio.filter((item) => item.id !== removed.id), blockOrder: current.blockOrder.filter((item) => item.id !== removed.id) });
-                const toastId = toast(`${removed.name} removed`, { action: { label: "Undo", onClick: () => {
-                  toast.dismiss(toastId);
-                  const latest = latestWorkout.current;
-                  if (latest.cardio.some((item) => item.id === removed.id)) return;
-                  const restored = { ...removed, updatedAt: new Date().toISOString() };
-                  const blockOrder = [...normalizedBlockOrder(latest)];
-                  blockOrder.splice(Math.max(0, index), 0, { type: "activity", id: restored.id });
-                  commitUpdate({ ...latest, deletedActivityIds: (latest.deletedActivityIds ?? []).filter((item) => item !== removed.id), cardio: [...latest.cardio, restored], blockOrder });
-                } } });
-              }}
+              onRemove={removeActivity}
             />
           );
           });

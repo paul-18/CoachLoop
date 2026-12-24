@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { ChevronRight, GripVertical } from "lucide-react";
+import { Check, ChevronRight, GripVertical } from "lucide-react";
+import type { GoalProgress } from "../domain/goal-progress";
 import { goalListKey } from "./goal-examples";
 
 export const movedGoal = (goals: readonly string[], from: number, to: number) => {
@@ -10,8 +11,15 @@ export const movedGoal = (goals: readonly string[], from: number, to: number) =>
   return next;
 };
 
+function GoalBar({ progress }: { progress: GoalProgress }) {
+  return <span className={`goal-progress${progress.done ? " is-done" : ""}`}>
+    <small>{progress.label}{progress.done ? <b><Check aria-hidden="true" /> Reached</b> : progress.percent !== null && <b>{progress.percent}%</b>}</small>
+    {progress.percent !== null && <span className="goal-bar"><span style={{ width: `${progress.percent}%` }} /></span>}
+  </span>;
+}
+
 /** One line per goal. Tap to change it, drag the handle (or use its arrow keys) to reorder. */
-export function GoalList({ goals, onOpen, onMove }: { goals: string[]; onOpen: (index: number) => void; onMove: (from: number, to: number) => void }) {
+export function GoalList({ goals, progress, onOpen, onMove }: { goals: string[]; /** How close each one is, in the same order. Null shows only the goal. */ progress?: readonly (GoalProgress | null)[]; onOpen: (index: number) => void; onMove: (from: number, to: number) => void }) {
   const list = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<{ from: number; to: number; dy: number } | null>(null);
   const start = useRef<{ y: number; middles: number[] } | null>(null);
@@ -29,7 +37,7 @@ export function GoalList({ goals, onOpen, onMove }: { goals: string[]; onOpen: (
     setDrag(null);
   };
   return <ol ref={list} className="goal-list">{goals.map((goal, index) => <li key={goalListKey(goals, index)} className={drag?.from === index ? "is-dragging" : drag && drag.to !== drag.from && drag.to === index ? (drag.to < drag.from ? "drops-above" : "drops-below") : ""} style={drag?.from === index ? { transform: `translateY(${drag.dy}px)` } : undefined}>
-    <button type="button" className="goal-open" aria-label={`Edit goal ${index + 1}: ${goal}`} onClick={() => onOpen(index)}><b>{index + 1}</b><span>{goal}</span><ChevronRight aria-hidden="true" /></button>
+    <button type="button" className="goal-open" aria-label={`Edit goal ${index + 1}: ${goal}${progress?.[index] ? `. ${progress[index].label}${progress[index].done ? ", reached" : ""}` : ""}`} onClick={() => onOpen(index)}><b>{index + 1}</b><span className="goal-text">{goal}{progress?.[index] && <GoalBar progress={progress[index]} />}</span><ChevronRight aria-hidden="true" /></button>
     {goals.length > 1 && <button type="button" className="goal-handle" aria-label={`Move goal ${index + 1}. Use the up and down arrow keys, or drag.`}
       onKeyDown={(event) => {
         const to = event.key === "ArrowUp" ? index - 1 : event.key === "ArrowDown" ? index + 1 : -1;

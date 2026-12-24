@@ -133,7 +133,7 @@ function ExerciseActivityPickerContent({
   // + Custom inline form state
   const [customName, setCustomName] = useState("");
   const [customCategory, setCustomCategory] = useState<string>(() => (initialTab === "Activity" ? "Activity" : "Chest"));
-  const [customTracking, setCustomTracking] = useState<ExerciseTrackingType>(() => (initialTab === "Activity" ? "time" : "weight_reps"));
+  const [customTracking, setCustomTracking] = useState<ExerciseTrackingType | "tick">(() => (initialTab === "Activity" ? "time" : "weight_reps"));
   const [customSvgSlug, setCustomSvgSlug] = useState<string>("");
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
@@ -243,8 +243,9 @@ function ExerciseActivityPickerContent({
     const entry: CustomExerciseEntry = {
       id: uid("cex"),
       name: trimmed,
-      category: customCategory,
-      trackingType: customTracking,
+      category: customTracking === "tick" ? "Activity" : customCategory,
+      trackingType: customTracking === "tick" ? "time" : customTracking,
+      ...(customTracking === "tick" ? { tickOnly: true } : {}),
       svgSlug: customSvgSlug || null,
       updatedAt: new Date().toISOString(),
     };
@@ -348,7 +349,7 @@ function ExerciseActivityPickerContent({
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder="e.g. Jefferson Curl, Zercher Squat…"
                   aria-label="Custom exercise name"
-                  className="mt-1.5 min-h-11 border-white/12 bg-black/30 text-base text-white"
+                  className="soft-field mt-1.5"
                 />
               </label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -358,7 +359,7 @@ function ExerciseActivityPickerContent({
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value)}
                     aria-label="Custom exercise category"
-                    className="mt-1.5 min-h-11 border-white/12 bg-black/30 text-base text-white"
+                    className="soft-field mt-1.5"
                   >
                     {CUSTOM_CATEGORIES.map((cat) => (
                       <NativeSelectOption key={cat} value={cat}>{cat}</NativeSelectOption>
@@ -366,16 +367,17 @@ function ExerciseActivityPickerContent({
                   </NativeSelect>
                 </label>
                 <label className="field-label block">
-                  Tracking type
+                  What do you write down?
                   <NativeSelect
                     value={customTracking}
-                    onChange={(e) => setCustomTracking(e.target.value as ExerciseTrackingType)}
+                    onChange={(e) => setCustomTracking(e.target.value as ExerciseTrackingType | "tick")}
                     aria-label="Custom exercise tracking type"
-                    className="mt-1.5 min-h-11 border-white/12 bg-black/30 text-base text-white"
+                    className="soft-field mt-1.5"
                   >
                     {TRACKING_TYPE_OPTIONS.map((opt) => (
                       <NativeSelectOption key={opt.value} value={opt.value}>{opt.short}</NativeSelectOption>
                     ))}
+                    <NativeSelectOption value="tick">Nothing, just tick it off</NativeSelectOption>
                   </NativeSelect>
                 </label>
               </div>

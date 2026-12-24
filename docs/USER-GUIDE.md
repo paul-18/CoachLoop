@@ -110,6 +110,9 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 ### Training
 
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
+- **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
+- **Rep ladder**: tap `⋯` on an exercise, then **Rep ladder**, and choose where to start, how much to go up by and where to stop.
+- **Things you just tick off**: under **Add activity → Search or create your own → Create**, choose **Nothing, just tick it off**.
 - **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
 - **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
 - **Readable intervals**: semicolon-separated run instructions display as stages.
@@ -119,6 +122,8 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 - **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
 - **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
+- **Goal progress**: goals such as "Bench 225 lb for 5", "Run 5 km under 22 minutes" or "Train 4 days a week" show your best so far and a bar (**Settings → Goals and events**).
+- **Gyms**: save the places you train and what each one has. Pick one on **Coach** and the summary for your AI uses its equipment.
 - **Tests**: something you repeat the same way, such as a 5 km run. Each test is one line with its latest result and what changed. Tap it for a small chart, every result and **Add a result** (**Settings → Exercises and tests**).
 - **Travel, sleep or hard work**: tell your AI about a trip, a field exercise or poor sleep under **Today → Log something else**. While it is going on, Today shows it.
 - **Import template** is also under **Log something else**.

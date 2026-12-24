@@ -12,9 +12,10 @@ import { SwitchRow } from "./settings-parts";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
-import { localDate, type CoachCheckIn, type TrainingState } from "../domain/training-types";
+import { localDate, type AppSettings, type CoachCheckIn, type TrainingState } from "../domain/training-types";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
+import { GymPicker } from "./gym-picker";
 
 export function CoachView({
   state,
@@ -28,6 +29,7 @@ export function CoachView({
   onEditProfile,
   onMarkSent,
   onRememberCheckIn,
+  onGymChange,
 }: {
   state: TrainingState;
   demoActive?: boolean;
@@ -40,6 +42,7 @@ export function CoachView({
   onEditProfile?: () => void;
   onMarkSent?: (stampedAt?: string) => void;
   onRememberCheckIn?: (checkIn: CoachCheckIn) => void;
+  onGymChange?: (update: (settings: AppSettings) => AppSettings) => void;
 }) {
   const [range, setRange] = useState<QuickTrainingRange>("last");
   const [localDraft, setLocalDraft] = useState<CoachDraft>(() => (demoActive ? defaultCoachDraft() : loadCoachDraft()));
@@ -124,6 +127,7 @@ export function CoachView({
         </div>
         {kind !== "single" && <div className="coach-count" role="group" aria-label={kind === "templates" ? "How many templates" : "How many workouts"}><span>{kind === "templates" ? "How many templates?" : "How many workouts?"}</span>
           <div className="choice-chips">{[2, 3, 4, 5].map((count) => <button key={count} type="button" aria-pressed={planCount === count} onClick={() => setDraft((current) => ({ ...current, planCount: count }))}>{count}</button>)}</div></div>}
+        {onGymChange && <GymPicker settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
         <Input
           value={quickNote}
           onChange={(event) => setQuickNote(event.target.value)}

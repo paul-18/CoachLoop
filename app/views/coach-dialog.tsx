@@ -88,8 +88,9 @@ export function CoachDialog({
           soreness: nextResolved.soreness === "" && (currentDraft.soreness === null || currentResolved.soreness !== "") ? null : nextResolved.soreness,
           restrictions: nextResolved.restrictions === "" && (currentDraft.restrictions === null || currentResolved.restrictions !== "") ? null : nextResolved.restrictions,
           schedule: nextResolved.schedule === "" && (currentDraft.schedule === null || currentResolved.schedule !== "") ? null : nextResolved.schedule,
-          equipment: nextResolved.equipment,
-          timeAvailable: nextResolved.timeAvailable,
+          // Only what was typed here is kept, so a gym picked later still counts.
+          equipment: nextResolved.equipment === currentResolved.equipment ? currentDraft.equipment : nextResolved.equipment,
+          timeAvailable: nextResolved.timeAvailable === currentResolved.timeAvailable ? currentDraft.timeAvailable : nextResolved.timeAvailable,
           emphasis: nextResolved.emphasis ?? "",
           request: nextResolved.request,
           planKind: nextResolved.planKind ?? currentDraft.planKind,

@@ -17,6 +17,8 @@ import { matchedPreviousSetValues } from "../domain/training-workflow";
 import { type SetPersonalRecord } from "../domain/personal-records";
 import { completedSetValues, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit, type WeightMode } from "../domain/training-types";
+import { withLadder } from "../domain/rep-ladder";
+import { LadderDialog } from "./ladder-dialog";
 import { DecimalInput } from "./shared";
 import { insertExerciseSet } from "../domain/exercise-sets";
 import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
@@ -269,8 +271,13 @@ function SetRow({
   onSkip,
   onRemove,
   showMixedUnit = false,
+  noWeight = false,
+  onAddWeight,
   timed = false,
 }: {
+  /** Every set is bodyweight with nothing added, so there is no weight box. */
+  noWeight?: boolean;
+  onAddWeight: () => void;
   /** A hold such as a plank: a plain 45 is saved as 45 sec. */
   timed?: boolean;
   exerciseName: string;
@@ -307,7 +314,7 @@ function SetRow({
   return (
     <>
     {/* [V152-2: SET-CARD-GRID] */}
-    <div data-v152="set-card" className={`set-row compact-set-row ${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
+    <div data-v152="set-card" className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
@@ -352,6 +359,7 @@ function SetRow({
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
           {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
+          {noWeight && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={onAddWeight}><Plus /> Add weight</DropdownMenuItem>}
           {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
@@ -359,23 +367,26 @@ function SetRow({
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <label className="set-input">
+      {!noWeight && <label className="set-input">
         <span>Weight{showMixedUnit && set.loadType !== "bodyweight" ? ` (${set.unit})` : ""}{set.completed && set.completedAsPlanned ? " · Suggested" : ""}</span>
         <DecimalInput entryUnit={set.unit}
+          id={`weight-${set.id}`}
           min={0}
           max={5000}
           aria-label={`${context}, actual weight in ${set.unit === "lb" ? "pounds" : "kilograms"}${set.weightMode === "per_hand" ? " per hand" : set.weightMode === "added" ? " added" : " total"}${set.loadType === "bodyweight" ? ", bodyweight only" : ""}`}
           aria-describedby={evidenceError ? errorId : undefined}
           value={set.actualWeight}
-          disabled={set.loadType === "bodyweight"}
           onValueChange={(actualWeight) => onChange({
             actualWeight,
-            loadType: actualWeight === null ? set.loadType : "weighted",
+            ...(actualWeight !== null
+              ? { loadType: "weighted", ...(set.loadType === "bodyweight" ? { weightMode: "added" } : {}) }
+              // An emptied box on a bodyweight move means nothing was added.
+              : set.weightMode === "added" && set.plannedWeight === null ? { loadType: "bodyweight" } : {}),
           })}
           placeholder={set.loadType === "bodyweight" ? "BW" : set.plannedWeight === null ? "—" : String(set.plannedWeight)}
           className={set.actualWeight == null ? "is-target" : "has-actual"}
         />
-      </label>
+      </label>}
       <label className="set-input">
         <span>Reps</span>
         <Input
@@ -500,6 +511,10 @@ export function ExerciseEditor({
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
+  const [ladderOpen, setLadderOpen] = useState(false);
+  const [weightAsked, setWeightAsked] = useState(false);
+  // Pull-ups need no weight box until some weight is added.
+  const noWeight = !weightAsked && exercise.sets.length > 0 && exercise.sets.every((set) => set.loadType === "bodyweight" && !set.actualWeight && !set.plannedWeight);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
   const justDone = useRef({ id: "", at: 0 });
@@ -656,7 +671,26 @@ export function ExerciseEditor({
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          {ladderOpen && <LadderDialog exerciseName={exercise.name} onOpenChange={setLadderOpen} onAdd={(reps) => {
+            const before = latestExercise.current;
+            const next = withLadder(before, reps, defaultUnit);
+            latestExercise.current = next;
+            onChange(next);
+            const added = new Set(next.sets.map((set) => set.id).filter((id) => !before.sets.some((set) => set.id === id)));
+            const toastId = toast(`Ladder added: ${reps.length} sets`, { action: { label: "Undo", onClick: () => {
+              toast.dismiss(toastId);
+              const latest = latestExercise.current;
+              // Ladder sets already done stay; only untouched ones go, and the old sets come back.
+              const kept = latest.sets.filter((set) => !added.has(set.id) || set.completed || set.skipped || set.actualReps.trim());
+              const back = before.sets.filter((set) => next.deletedSetIds?.includes(set.id) && !kept.some((item) => item.id === set.id));
+              const gone = latest.sets.filter((set) => !kept.includes(set)).map((set) => set.id);
+              const now = new Date().toISOString();
+              const restored = { ...latest, updatedAt: now, sets: [...kept, ...back.map((set) => ({ ...set, updatedAt: now }))], deletedSetIds: [...(latest.deletedSetIds ?? []).filter((id) => !back.some((set) => set.id === id)), ...gone] };
+              latestExercise.current = restored;
+              onChange(restored);
+            } } });
+          }} />}
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
             <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
               <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
@@ -789,7 +823,7 @@ export function ExerciseEditor({
       <CardContent className={`space-y-2.5 px-3 ${compactSuperset ? "py-2" : "py-3"} sm:px-4`}>
         {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}
         {/* [V152-2: SET-CARD-GRID] */}
-        <div className="set-table-heading" aria-hidden="true"><span>Set</span><span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span><span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
+        <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
             <SetRow
@@ -799,6 +833,8 @@ export function ExerciseEditor({
               numberShort={setNumbers[index].short}
               set={set}
               showMixedUnit={hasMixedUnits}
+              noWeight={noWeight}
+              onAddWeight={() => { setWeightAsked(true); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
               timed={timed}
               pr={personalRecords?.get(set.id)}
               barWeightLb={barWeightLb}

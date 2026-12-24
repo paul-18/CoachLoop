@@ -72,14 +72,14 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
   await page.reload();
   await page.getByRole("tab", { name: "History" }).click();
   await page.getByRole("button", { name: /Training session/i }).first().click();
-  await expect(page.getByText(/95/)).toBeVisible();
+  await expect(page.getByText(/95 lb/)).toBeVisible();
 
   await context.setOffline(false);
   await page.reload();
   await page.getByRole("tab", { name: "History" }).click();
   const card = page.getByRole("button", { name: /Training session/i }).first();
   if ((await card.getAttribute("aria-expanded")) !== "true") await card.click();
-  await expect(page.getByText(/95/)).toBeVisible();
+  await expect(page.getByText(/95 lb/)).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });

@@ -87,17 +87,16 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v194**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v195**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Today is about the workout you're in.** The card shows the next exercise, the set, its weight and reps, and the rest counting down. Import and Ask your AI wait until you finish; Coach still has both.
-- **Finish workout is shorter:** three numbers, "How hard was it?", notes and Save. Volume, date and Save as template are under More.
-- **Coach options look like the rest of the app,** with round buttons and switches. So do Paste your plan, Goals, Tests, the training calendar and every on/off setting.
-- **Each test is one line** with its latest result and what changed, such as "52 s faster". Tap it for a small chart and every result.
-- **Goals:** tap one to change it, or drag it to reorder.
-- **Fixed:** a double tap no longer unticks a set, messages no longer cover Review, "120s rest" is readable, and a weight range such as "45–50 lb" stays on one line.
-- Import template and training context moved to Log something else. A new person sees one main button.
+- **See how close each goal is.** "Bench 225 lb for 5" shows your best set and a bar that moves as you log. It also works for run times, distances, rep counts, holds, days a week and body weight. A goal the app cannot measure stays as you wrote it.
+- **Save your gyms.** On Coach, tap where you are training today, such as Home or Hotel. The summary for your AI then uses what that place has.
+- **No weight box for bodyweight moves.** Pull-ups and push-ups only ask for reps. To add weight, tap the set number, then Add weight.
+- **Rep ladders:** pick where to start, how much to go up by and where to stop, and all the sets are added at once (••• on an exercise).
+- **Things you just tick off,** such as a cold plunge or foam rolling: create one and choose "Nothing, just tick it off".
+- Finished exercises close to one short row. Goals and events match the rest of the app.
 
-See the [v194 release notes](docs/releases/V194-UPDATE-NOTES.md) for details.
+See the [v195 release notes](docs/releases/V195-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

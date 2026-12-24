@@ -1,5 +1,14 @@
 # Changelog
 
+## v195 — release
+
+- **See how close each goal is.** "Bench 225 lb for 5" shows your best set and a bar that moves as you log. It also works for run times, distances, rep counts, holds, days a week and body weight. A goal the app cannot measure stays as you wrote it.
+- **Save your gyms.** On Coach, tap where you are training today, such as Home or Hotel. The summary for your AI then uses what that place has.
+- **No weight box for bodyweight moves.** Pull-ups and push-ups only ask for reps. To add weight, tap the set number, then Add weight.
+- **Rep ladders:** pick where to start, how much to go up by and where to stop, and all the sets are added at once (••• on an exercise).
+- **Things you just tick off,** such as a cold plunge or foam rolling: create one and choose "Nothing, just tick it off".
+- Finished exercises close to one short row. Goals and events match the rest of the app.
+
 ## v194 — release
 
 - **Today is about the workout you're in.** The card shows the next exercise, the set, its weight and reps, and the rest counting down. Import and Ask your AI wait until you finish; Coach still has both.

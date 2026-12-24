@@ -72,7 +72,7 @@ const activitySchema = z.object({
   elevationM: elevationNumber, speedKmh: finite.min(0).max(150).nullable().optional(), pace: shortText, intensity: shortText, intervals: noteText,
   mobilityMoves: z.array(moveSchema).max(200), effort: shortText, notes: noteText,
   coachNotes: noteText, completed: z.boolean(), completedAsPlanned: z.boolean(),
-  skipped: z.boolean().optional(),
+  skipped: z.boolean().optional(), tickOnly: z.boolean().optional(),
   updatedAt: timestamp,
 }).passthrough();
 const segmentSchema = z.object({
@@ -126,7 +126,7 @@ export const storedStateBoundary = z.object({
       "distance_time",
       "time",
     ]),
-    svgSlug: shortText.nullable().optional(),
+    svgSlug: shortText.nullable().optional(), tickOnly: z.boolean().optional(),
     updatedAt: timestamp,
     deletedAt: timestamp.optional(),
   }).passthrough()).max(500).optional(),
@@ -161,6 +161,8 @@ export const storedStateBoundary = z.object({
     exerciseIconStyle: z.enum(["light", "dark"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     showHyroxOnToday: z.boolean().optional(),
+    gyms: z.array(z.object({ id: identifier, name: shortText.min(1), equipment: shortText })).max(50).refine(values => new Set(values.map(gym => gym.id)).size === values.length, "Duplicate gym IDs").optional(),
+    activeGymId: identifier.nullable().optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),
     defaultWeightStepLb: finite.nonnegative().max(1000).optional(), defaultWeightStepKg: finite.nonnegative().max(500).optional(),
     lastBackupAt: timestamp.nullable(), backupReminderSnoozedUntil: date.nullable().optional(),

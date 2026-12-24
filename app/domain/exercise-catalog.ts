@@ -62,6 +62,7 @@ export interface CatalogExercise {
   aliases: string[];
   activityType?: CardioEntry["activityType"];
   isCustom?: boolean;
+  tickOnly?: boolean;
 }
 
 const CORE_EXTRA_ACTIVITIES: CatalogExercise[] = [
@@ -171,6 +172,7 @@ export function customEntryToCatalog(entry: CustomExerciseEntry): CatalogExercis
     trackingType: entry.trackingType,
     aliases: [],
     isCustom: true,
+    ...(entry.tickOnly ? { tickOnly: true } : {}),
   };
 }
 
@@ -346,6 +348,7 @@ export function buildWorkoutItemFromCatalog(
     ?? (tt === "weight_distance_time" ? "force" : "other");
 
   const activity = { ...makeCardio(mappedType, item.name), ruckLoadUnit: unit, effortLoadUnit: unit };
+  if (item.tickOnly) activity.tickOnly = true;
   if (tt === "weight_distance_time" && mappedType === "force") {
     activity.loggingStyle = "efforts";
   }

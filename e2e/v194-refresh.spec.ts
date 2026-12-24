@@ -58,20 +58,20 @@ test("v194: goals open with a tap, reorder by keys or drag, and keep their order
   await seed(page, { goals: ["Bench 225", "Run a 5 km", "Sleep more"] });
   await tab(page, "Settings");
   await page.getByRole("button", { name: /^Goals and events/ }).click();
-  const goals = page.locator(".goal-open span");
+  const goals = page.locator(".goal-text");
   await page.locator(".goal-handle").nth(2).press("ArrowUp");
-  await expect(goals).toHaveText(["Bench 225", "Sleep more", "Run a 5 km"]);
+  await expect(goals).toContainText(["Bench 225", "Sleep more", "Run a 5 km"]);
   const handle = (await page.locator(".goal-handle").nth(2).boundingBox())!;
   await page.mouse.move(handle.x + 20, handle.y + 20);
   await page.mouse.down();
   await page.mouse.move(handle.x + 20, handle.y - 130, { steps: 8 });
   await page.mouse.up();
-  await expect(goals).toHaveText(["Run a 5 km", "Bench 225", "Sleep more"]);
+  await expect(goals).toContainText(["Run a 5 km", "Bench 225", "Sleep more"]);
   await page.getByRole("button", { name: "Edit goal 1: Run a 5 km" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Move goal 1 down" }).click();
   await page.getByRole("dialog").getByRole("textbox").fill("Run a fast 5 km");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(goals).toHaveText(["Bench 225", "Run a fast 5 km", "Sleep more"]);
+  await expect(goals).toContainText(["Bench 225", "Run a fast 5 km", "Sleep more"]);
   await noOverflow(page);
 });
 

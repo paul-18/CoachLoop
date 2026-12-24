@@ -1,0 +1,187 @@
+import { benchmarkAttempts } from "./benchmarks";
+import { hasCompletedActivityWork, hasTrainingEvidence, performedDistance, performedDuration, performedReps, performedWeight } from "./completion";
+import { canonicalExerciseName, foldedName } from "./exercise-identity";
+import { testValue } from "./test-trend";
+import { convertWeight, hasAddedLoad } from "./training-metrics";
+import { localDate, type CardioEntry, type TrainingSet, type TrainingState, type Unit } from "./training-types";
+import { monSunBounds } from "./weekly-summary";
+
+/** How far along a goal is. `percent` is null when a bar would say nothing useful. */
+export type GoalProgress = { label: string; percent: number | null; done: boolean };
+
+const WEIGHT = /(\d+(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/gi;
+const DISTANCE = /(\d+(?:\.\d+)?)\s*-?\s*(k|km|kms|kilomet(?:er|re)s?|mi|miles?|m|met(?:er|re)s?)\b/gi;
+const MOVES: Array<[RegExp, CardioEntry["activityType"]]> = [
+  [/\b(?:run|running|jog|5k|10k|marathon)\b/i, "run"], [/\b(?:row|rowing|erg)\b/i, "row"], [/\b(?:swim|swimming)\b/i, "swim"],
+  [/\b(?:bike|cycle|cycling|ride)\b/i, "bike"], [/\b(?:ruck|rucking)\b/i, "ruck"], [/\b(?:walk|walking)\b/i, "walk"], [/\b(?:hike|hiking)\b/i, "hike"],
+];
+/** Words that make it a different lift: "Bench 225" must never be measured by an incline or dumbbell bench. */
+const VARIATIONS = ["incline", "decline", "dumbbell", "db", "kettlebell", "kb", "machine", "smith", "cable", "front", "romanian", "rdl", "sumo", "split", "hack", "goblet", "single", "close", "leg", "push", "deficit", "rack", "pause", "paused", "box", "trap", "hex", "stiff", "overhead", "jump", "bulgarian", "seated", "assisted", "banded", "negative", "wall", "zercher", "landmine", "floor", "chest", "supported", "side", "arm", "knee", "pin", "board"];
+const FILLER = new Set(["a", "an", "the", "to", "for", "of", "at", "my", "i", "want", "with", "do", "get", "hit", "reach", "lift", "be", "able", "can", "in", "rep", "reps", "set", "sets", "x", "max", "1rm", "one", "by", "and", "on", "strict", "good", "full", "unbroken", "straight", "consecutive", "without", "stopping", "each", "total", "weighted", "added", "plus", "extra", "kg", "lb", "hold", "least", "minimum"]);
+
+const BODY_WORDS = new Set(["weigh", "weight", "bodyweight", "body", "bw", "cut", "bulk", "down", "up", "slim", "gain", "lose", "drop", "stay", "under", "below", "over", "above", "around", "about", "maintain", "from", "back", "keep", "until"]);
+
+const percentOf = (part: number) => Math.max(0, Math.min(99, Math.round(part * 100)));
+const clock = (seconds: number) => {
+  const whole = Math.round(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor((whole % 3600) / 60);
+  return `${hours ? `${hours}:${String(minutes).padStart(2, "0")}` : minutes}:${String(whole % 60).padStart(2, "0")}`;
+};
+const number = (value: number) => String(Number(value.toFixed(1)));
+const kmOf = (value: number, unit: string) => /^mi/i.test(unit) ? value * 1.609344 : /^k/i.test(unit) ? value : value / 1000;
+
+/** A distance written in the text, in km. Null when there are none or two different ones. */
+function distanceIn(text: string): number | null {
+  if (/half[- ]marathon/i.test(text)) return 21.0975;
+  if (/marathon/i.test(text)) return 42.195;
+  const found = [...text.matchAll(DISTANCE)];
+  return found.length === 1 ? kmOf(Number(found[0]![1]), found[0]![2]!.toLowerCase()) : null;
+}
+/** A time written in the text, in seconds: "22:30", "1:45:00", "30 minutes", "sub-20", "1 h 45". */
+function timeIn(text: string, assumeMinutes: boolean): number | null {
+  const long = /\b(\d+):(\d{2}):(\d{2})\b/.exec(text);
+  if (long) return Number(long[1]) * 3600 + Number(long[2]) * 60 + Number(long[3]);
+  const short = /\b(\d{1,3}):(\d{2})\b/.exec(text);
+  if (short) return Number(short[1]) * 60 + Number(short[2]);
+  const hours = /(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours?)\b(?:\s*(\d{1,2})\s*(?:m|min|minutes?)?\b)?/i.exec(text);
+  if (hours) return Number(hours[1]) * 3600 + Number(hours[2] ?? 0) * 60;
+  const minutes = /(\d+(?:\.\d+)?)\s*-?\s*(?:min|mins|minutes?)\b(?:\s*(\d{1,2})\s*(?:s|sec|seconds?)\b)?/i.exec(text);
+  if (minutes) return Number(minutes[1]) * 60 + Number(minutes[2] ?? 0);
+  const seconds = /(\d+)\s*-?\s*(?:s|secs?|seconds?)\b/i.exec(text);
+  if (seconds) return Number(seconds[1]);
+  const bare = assumeMinutes ? /\b(?:sub|under|below)[- ]?(\d{1,3})\b(?!\s*(?:k|km|m|mi|miles?)\b)/i.exec(text) : null;
+  return bare ? Number(bare[1]) * 60 : null;
+}
+const wordsOf = (text: string) => foldedName(text.replace(/\b(?:in a row|up to|down to)\b/gi, " ")).split(" ").filter((word) => word && !/^\d/.test(word) && !FILLER.has(word));
+
+/** Finished sets of the exercise a goal names, or nothing when the log holds no clear match. */
+function setsNamed(state: TrainingState, words: string[], today: string) {
+  if (!words.length) return [];
+  if (words.length === 1 && words[0] === "bench") words = ["bench", "press"];
+  const wanted = words.join("");
+  return state.workouts.filter((workout) => (workout.status === "completed" || workout.status === "active") && workout.date <= today).flatMap((workout) => workout.exercises).flatMap((exercise) => {
+    const name = foldedName(canonicalExerciseName(exercise.name, state.exerciseAliases)), parts = name.split(" ");
+    const named = words.every((word) => parts.includes(word)) || name.replaceAll(" ", "").includes(wanted);
+    if (!named || parts.some((part) => VARIATIONS.includes(part) && !words.includes(part))) return [];
+    return exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup);
+  });
+}
+const repsOf = (set: TrainingSet) => { const text = performedReps(set).trim(); return /^[1-9]\d*$/.test(text) ? Number(text) : null; };
+
+function weekly(text: string, state: TrainingState, today: string): GoalProgress | null {
+  const found = /\b(\d)\s*(?:x|days?|times?|workouts?|sessions?|runs?|swims?|rides?|walks?|rucks?|hikes?)?\s*(?:a|per|each|every|\/)\s*week\b/i.exec(text);
+  const target = found ? Number(found[1]) : 0;
+  if (!target || (text.match(/\d+/g) ?? []).length > 1) return null;
+  const type = MOVES.find(([pattern]) => pattern.test(text) || pattern.test(text.replace(/s\b/g, "")))?.[1];
+  if (!type && !/\b(?:train|training|work ?outs?|working out|lift|lifting|gym|exercise|days?|times?|sessions?)\b/i.test(text)) return null;
+  // Habits the app cannot see, such as stretching or sleep, never get a number.
+  if (!type && /\b(?:stretch|mobility|yoga|sleep|eat|cook|drink|meditat|sauna|read|protein|cardio|legs?|abs|core|climb|box|martial|class)/i.test(text)) return null;
+  const { start } = monSunBounds(today);
+  const days = new Set(state.workouts.filter((workout) => workout.status === "completed" && workout.date >= start && workout.date <= today && hasTrainingEvidence(workout)
+    && (!type || workout.cardio.some((activity) => activity.activityType === type && hasCompletedActivityWork(activity)))).map((workout) => workout.date)).size;
+  return { label: `This week: ${days} of ${target}`, percent: Math.min(100, Math.round((days / target) * 100)), done: days >= target };
+}
+
+function distanceGoal(text: string, state: TrainingState, today: string): GoalProgress | null {
+  const type = MOVES.find(([pattern]) => pattern.test(text))?.[1];
+  const km = distanceIn(text);
+  if (!type || km === null || km <= 0 || /\b(?:a|per|each|every)\s+(?:day|week|month|year)\b/i.test(text)) return null;
+  const target = timeIn(text.replace(DISTANCE, " "), true);
+  const done = state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today)
+    .flatMap((workout) => workout.cardio).filter((activity) => activity.activityType === type && hasCompletedActivityWork(activity));
+  if (target === null) {
+    if (/\b(?:under|below|sub|faster)\b/i.test(text)) return null;
+    const longest = Math.max(0, ...done.map((activity) => performedDistance(activity) ?? 0));
+    if (longest <= 0) return null;
+    const metres = km < 3 && !/\b(?:km?|mi|miles?)\b/i.test(text);
+    return { label: `Longest: ${metres ? `${Math.round(longest * 1000)} m` : `${number(longest)} km`}`, percent: longest >= km * 0.995 ? 100 : percentOf(longest / km), done: longest >= km * 0.995 };
+  }
+  // Only the same distance counts: a time from a longer or shorter one would be a guess.
+  const near = (value: number | null) => value !== null && value >= km * 0.995 && value <= km * 1.03;
+  const times = done.flatMap((activity) => { const minutes = performedDuration(activity); return near(performedDistance(activity)) && minutes ? [minutes * 60] : []; });
+  for (const test of state.benchmarks ?? []) {
+    if (test.deletedAt || MOVES.find(([pattern]) => pattern.test(`${test.name} ${test.protocol}`))?.[1] !== type) continue;
+    for (const attempt of benchmarkAttempts(test)) {
+      const value = testValue(attempt.result);
+      if (near(distanceIn(test.name) ?? distanceIn(attempt.protocol)) && value?.time) times.push(value.value);
+    }
+  }
+  if (!times.length) return null;
+  const best = Math.min(...times);
+  return { label: `Best: ${clock(best)}`, percent: best <= target ? 100 : percentOf(target / best), done: best <= target };
+}
+
+function bodyweightGoal(text: string, target: number, unit: Unit, state: TrainingState, today: string): GoalProgress | null {
+  const rest = text.replace(WEIGHT, " ");
+  // "Get my bench up to 225 lb" is a lift, so every word left over has to be about body weight.
+  if (/\d/.test(rest) || wordsOf(rest).some((word) => !BODY_WORDS.has(word)) || !/\b(?:weigh|weight|bodyweight|body|bw|cut|bulk|down|slim|gain|lose|drop)\b/i.test(rest) || /\b(?:lose|gain|drop)\b(?!.*\bto\b)/i.test(text)) return null;
+  const latest = state.bodyweightEntries.filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!latest) return null;
+  const now = convertWeight(latest.weight, latest.unit, unit), left = Math.abs(now - target);
+  const losing = /\b(?:lose|cut|down|under|below|slim|drop)\b/i.test(text), gaining = /\b(?:gain|bulk|up|over|above)\b/i.test(text);
+  const done = left < 0.25 || (losing && now <= target) || (gaining && now >= target);
+  return { label: done ? `Now: ${number(now)} ${unit}` : `Now: ${number(now)} ${unit}, ${number(left)} to go`, percent: null, done };
+}
+
+function liftGoal(text: string, target: number, unit: Unit, state: TrainingState, today: string): GoalProgress | null {
+  const plain = text.replace(WEIGHT, " ").replace(/\b(?:by|before|until)\b.*$/i, " ").replace(/\bohp\b/i, "overhead press").replace(/\b(?:rdl)\b/i, "romanian deadlift");
+  const written = /(?:\bx|×|\bfor|\*)\s*(\d{1,2})\b/i.exec(plain) ?? /\b(\d{1,2})\s*(?:reps?|times)\b/i.exec(plain);
+  const reps = written ? Number(written[1]) : 1;
+  // Any other number (a date, a pace, sets) means the goal says more than this can measure.
+  if (reps < 1 || (plain.match(/\d+(?:\.\d+)?/g) ?? []).length > (written ? 1 : 0)) return null;
+  const words = wordsOf(plain);
+  const added = /\+|\b(?:added|weighted|extra)\b/i.test(text) || /pullup|chinup|dip$/.test(words.join(""));
+  const strength = (weight: number, count: number) => count === 1 ? weight : weight * (1 + Math.min(count, 12) / 30);
+  let best: { weight: number; reps: number; unit: Unit; score: number } | null = null, done = false;
+  for (const set of setsNamed(state, words, today)) {
+    const count = repsOf(set), raw = performedWeight(set);
+    if (count === null || raw === null || raw <= 0 || (added ? !hasAddedLoad(set, raw) : set.loadType !== "weighted" || set.weightMode === "added")) continue;
+    const weight = convertWeight(raw, set.unit, unit), score = strength(weight, count);
+    if (weight >= target - 0.05 && count >= reps) done = true;
+    if (!best || score > best.score) best = { weight: raw, reps: count, unit: set.unit, score };
+  }
+  if (!best) return null;
+  return { label: `Best: ${added ? "+" : ""}${number(best.weight)} ${best.unit} × ${best.reps}`, percent: done ? 100 : percentOf(best.score / strength(target, reps)), done };
+}
+
+function countGoal(text: string, state: TrainingState, today: string): GoalProgress | null {
+  const hold = /\b(?:plank|hang|hold|wall[- ]?sit|l-?sit|handstand)\b/i.test(text);
+  if (hold) {
+    const target = timeIn(text, false);
+    if (!target) return null;
+    const words = wordsOf(text.replace(/\d+(?::\d+)*(?:\.\d+)?\s*-?\s*(?:h|hours?|m|mins?|minutes?|s|secs?|seconds?)?\b/gi, " "));
+    const times = setsNamed(state, words, today).flatMap((set) => { const value = testValue(performedReps(set)); return value?.time ? [value.value] : []; });
+    if (!times.length) return null;
+    const best = Math.max(...times);
+    return { label: `Best: ${best < 60 ? `${Math.round(best)} sec` : clock(best)}`, percent: best >= target ? 100 : percentOf(best / target), done: best >= target };
+  }
+  const numbers = text.match(/\d+(?:\.\d+)?/g) ?? [];
+  if (numbers.length !== 1 || !/^\d{1,3}$/.test(numbers[0]!) || /\b(?:a|per|each|every)\s+(?:day|week|month|year)\b|\bdaily\b|%/i.test(text)) return null;
+  const target = Number(numbers[0]);
+  const words = wordsOf(text.replace(numbers[0]!, " "));
+  const counts = setsNamed(state, words, today).flatMap((set) => set.loadType === "bodyweight" || set.weightMode === "added" ? repsOf(set) ?? [] : []);
+  if (!counts.length || target < 1) return null;
+  const best = Math.max(...counts);
+  return { label: `Best: ${best} ${best === 1 ? "rep" : "reps"}`, percent: best >= target ? 100 : percentOf(best / target), done: best >= target };
+}
+
+/** Reads a goal written in plain words and finds how close the log is. Null whenever that would be a guess. */
+export function goalProgress(goal: string, state: TrainingState, today = localDate()): GoalProgress | null {
+  const text = goal.trim().replace(/[–—]/g, "-");
+  if (!text || text.length > 160 || text.includes("\n")) return null;
+  const byWeek = weekly(text, state, today);
+  if (byWeek) return byWeek;
+  if (/\bweek\b/i.test(text)) return null;
+  const weights = [...text.matchAll(WEIGHT)];
+  if (weights.length > 1) return null;
+  if (weights.length === 1) {
+    const target = Number(weights[0]![1]), unit: Unit = /^k/i.test(weights[0]![2]!) ? "kg" : "lb";
+    if (!(target > 0) || distanceIn(text.replace(WEIGHT, " ")) !== null) return null;
+    return bodyweightGoal(text, target, unit, state, today) ?? liftGoal(text, target, unit, state, today);
+  }
+  const measured = distanceGoal(text, state, today) ?? countGoal(text, state, today);
+  if (measured) return measured;
+  // "Bench 225 for 5": a big bare number next to a lift that is logged with weight is that weight.
+  const bare = distanceIn(text) === null ? /\b(\d{2,3}(?:\.\d)?)\b/.exec(text) : null;
+  const target = bare ? Number(bare[1]) : 0, unit = state.settings.defaultUnit;
+  return target >= 40 && !/\b(?:pull|chin|push|press)[- ]?ups?\b|\bdips?\b|%|:/i.test(text) ? liftGoal(text.replace(bare![0], " "), target, unit, state, today) : null;
+}

@@ -51,10 +51,11 @@ type SettingsProps = Omit<AppUpdateProps, "release"> & {
   state: TrainingState; canonicalState: TrainingState; setState: SetTrainingState;
   onResolveConflict: (id: string, value: unknown) => Promise<void>;
   onRestoreBackup: (backup: TrainingState, recover?: boolean, mode?: RestoreMode, reviewed?: ReviewedRestore) => Promise<void>;
+  onEquipmentChange?: () => void;
   onModifyProgress?: () => void; onReset: () => Promise<void>; localSaveStatus?: "saving" | "saved" | "error"; demoActive?: boolean;
 };
 
-export function SettingsView({ openSection = null, onSectionOpened, startPage, state, canonicalState, setState, onResolveConflict, onRestoreBackup, onModifyProgress, onReset, localSaveStatus, demoActive = false, release = null, ...update }: SettingsProps) {
+export function SettingsView({ openSection = null, onSectionOpened, startPage, state, canonicalState, setState, onResolveConflict, onRestoreBackup, onModifyProgress, onEquipmentChange, onReset, localSaveStatus, demoActive = false, release = null, ...update }: SettingsProps) {
   const today = useLocalDay();
   const [page, setPage] = useState<SettingsPage | null>(() => startPage ?? (openSection ? SECTION_PAGE[openSection] : pageFromHistory()));
   // Coming from Coach with nothing written yet opens the editor straight away.
@@ -105,7 +106,7 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
       <button type="button" className="settings-back" onClick={back}><ChevronLeft aria-hidden="true" /> Settings</button>
       <h1 ref={heading} tabIndex={-1}>{PAGES[page][0]}</h1>
       {page === "goals" && <SettingsGoals state={state} setState={setState} today={today} demoActive={demoActive} startAdding={startWriting === "training-goals" && !state.goals.length} />}
-      {page === "you" && <SettingsAboutYou state={state} setState={setState} today={today} startEditing={startWriting === "coach-profile" && !state.coachProfile.trim()} />}
+      {page === "you" && <SettingsAboutYou onEquipmentChange={onEquipmentChange} state={state} setState={setState} today={today} startEditing={startWriting === "coach-profile" && !state.coachProfile.trim()} />}
       {page === "defaults" && <SettingsDefaults state={state} setState={setState} />}
       {page === "exercises" && <><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /><BenchmarkSettings state={state} setState={setState} demoActive={demoActive} /></>}
       {page === "colors" && <SettingsColors state={state} setState={setState} />}

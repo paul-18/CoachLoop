@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { ChevronDown, Plus } from "lucide-react";
 import type { Unit } from "../domain/training-types";
 
 export function starterGoals(unit: Unit = "lb") {
@@ -28,12 +28,9 @@ export function goalListKey(goals: readonly string[], index: number) {
 /** Drafts only: the existing goal editor owns explicit Save and Cancel. */
 export function GoalExamples({ unit = "lb", onChoose }: { unit?: Unit; onChoose: (text: string) => void }) {
   const examples = starterGoals(unit).map((text, index) => ({ label: index === 0 ? "Bench" : "5k", text }));
-  return <details className="rounded-xl border border-white/10 p-3">
-    <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Need ideas? Example goals</summary>
-    <p className="my-3 text-sm leading-6 text-white/60">Two starting goals. Pick one to edit, then Save. Nothing is added until you save.</p>
-    <div className="space-y-3">{examples.map(example => <div key={example.label} className="rounded-xl bg-white/[0.025] p-3">
-      <p className="mb-2 text-sm leading-6 text-white/70">{example.text}</p>
-      <Button variant="outline" onClick={() => onChoose(example.text)}>Try {example.label.toLowerCase()} goal</Button>
-    </div>)}</div>
+  return <details className="sheet-more">
+    <summary><span>Need ideas? Example goals</span><ChevronDown aria-hidden="true" /></summary>
+    <p className="mb-3 text-sm leading-6 text-white/60">Pick one to edit, then Save. Nothing is added until you save.</p>
+    <div className="goal-ideas">{examples.map(example => <button key={example.label} type="button" aria-label={`Try ${example.label.toLowerCase()} goal`} onClick={() => onChoose(example.text)}><span>{example.text}</span><Plus aria-hidden="true" /></button>)}</div>
   </details>;
 }
