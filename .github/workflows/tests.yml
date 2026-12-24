@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -65,7 +65,7 @@ jobs:
           done
           exit 1
       - run: pnpm build
-      - run: pnpm exec playwright test --shard=${{ matrix.part }}/3 --output=test-results
+      - run: pnpm exec playwright test --shard=${{ matrix.part }}/4 --output=test-results
       - name: Keep traces of failed browser tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
