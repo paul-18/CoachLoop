@@ -218,6 +218,10 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
         : next;
     });
   }
+  if (copy.trainingContext && current.trainingContext) {
+    const localDeleted = new Set(current.trainingContext.filter(e => e.deletedAt).map(e => e.id));
+    copy.trainingContext = copy.trainingContext.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+  }
   if (copy.waistEntries && current.waistEntries) {
     const localDeleted = new Set(current.waistEntries.filter(w => w.deletedAt).map(w => w.id));
     copy.waistEntries = copy.waistEntries.map(w => (!w.deletedAt && localDeleted.has(w.id)) ? { ...w, id: uid("recovered"), updatedAt: now } : w);
@@ -252,7 +256,7 @@ export function backupChanges(current: TrainingState, merged: TrainingState) {
   const currentById = new Map(current.workouts.map(w => [w.id, w]));
   return {
     changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
-    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
+    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext"] as const).filter(key => JSON.stringify(current[key]) !== JSON.stringify(merged[key])),
   };
 }
 

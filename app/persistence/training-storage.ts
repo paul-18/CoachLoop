@@ -409,6 +409,7 @@ const hasLoggedData = (state: TrainingState) =>
   || (state.waistEntries?.length ?? 0) > 0
   || (state.benchmarks?.length ?? 0) > 0
   || (state.customExercises?.length ?? 0) > 0
+  || (state.trainingContext?.length ?? 0) > 0
   || state.goals.some((goal) => goal.trim())
   || Boolean(state.coachProfile.trim());
 

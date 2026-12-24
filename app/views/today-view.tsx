@@ -35,6 +35,8 @@ import { validMeasurementDate } from "../domain/training-workflow";
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { PlannedAccordion } from "./planned-accordion";
+import { TrainingContext } from "./training-context";
+import type { TrainingContextEntry } from "../domain/training-types";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
@@ -1354,6 +1356,7 @@ export function TodayView({
   onCoach,
   onResume,
   onToggleQuickLog,
+  onSaveContext,
   onStartPlan,
   onSaveTemplate,
   onQueueTemplate,
@@ -1386,6 +1389,7 @@ export function TodayView({
   onStartBlank: () => void;
   onQuickCardio: (type: CardioEntry["activityType"]) => void;
   onToggleQuickLog?: (type: QuickLogActivityType) => void;
+  onSaveContext?: (entry: TrainingContextEntry) => void;
   onImport: () => void;
   onImportTemplates?: () => void;
   onCoach: () => void;
@@ -2094,6 +2098,8 @@ export function TodayView({
           </Button>
         </div>
       )}
+
+      {!active && onSaveContext && !welcomePending(state) && <TrainingContext entries={state.trainingContext} today={today} onSave={onSaveContext} />}
 
       {!active && todayCompleted.length > 0 && <button type="button" className="today-logged" onClick={onHistory}><span className="truncate">Logged today: {todayCompleted.length <= 2 ? todayCompleted.map((workout) => workoutDisplayTitle(workout)).join(" · ") : `${todayCompleted.length} workouts (${workoutDisplayTitle(todayCompleted[0])} + ${todayCompleted.length - 1} more)`}</span><ChevronRight aria-hidden="true" /></button>}
 

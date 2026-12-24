@@ -25,8 +25,8 @@ import { parseFitlog, workoutToFitlogV3 } from "../app/interchange/fitlog";
 import { mergeRestoredState } from "../app/persistence/cloud-sync";
 import { prepareLoadedState } from "../app/persistence/migrations";
 
-test("v165: all 115 exercises.json entries resolve to valid .svg files on disk and APP_RELEASE is v170", () => {
-  assert.equal(APP_RELEASE, "v170");
+test("v165: all 115 exercises.json entries resolve to valid .svg files on disk and APP_RELEASE is v171", () => {
+  assert.equal(APP_RELEASE, "v171");
   const jsonPath = path.join(process.cwd(), "public/assets/exercises/exercises.json");
   const catalog = JSON.parse(fs.readFileSync(jsonPath, "utf8")) as CatalogExercise[];
   assert.equal(catalog.length, 115);

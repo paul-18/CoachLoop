@@ -2043,3 +2043,14 @@ html[data-coach-theme="rose"] { --lime:#ff8eac; --theme-accent-rgb:255,142,172; 
 .exercise-memory-trend { margin-top: 5px; color: var(--lime); font-size: .8rem; font-weight: 700; }
 .exercise-memory-trend span { color: rgba(255, 255, 255, .62); font-weight: 500; }
 .exercise-memory-note { margin-top: 5px; overflow-wrap: anywhere; color: rgba(255, 255, 255, .7); font-size: .8rem; }
+
+/* v171: share card and training context */
+.share-card-preview { display: block; width: auto; max-width: 100%; height: auto; max-height: 44dvh; margin: 0 auto; border-radius: 14px; }
+.share-card-preview.is-overlay { background: linear-gradient(150deg, #8b9896, #4c5659); }
+.context-chip { display: inline-flex; min-height: 44px; align-items: center; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: rgba(255, 255, 255, .03); padding: 6px 14px; color: rgba(255, 255, 255, .84); font-size: .82rem; font-weight: 700; line-height: 1.15; }
+.context-chip[aria-pressed="true"] { border-color: var(--lime); background: rgba(var(--theme-accent-rgb), .14); color: var(--lime); }
+.context-entry { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; border: 1px dashed rgba(255, 255, 255, .16); border-radius: 14px; padding: 8px 14px; color: rgba(255, 255, 255, .85); text-align: left; }
+.context-entry svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--lime); }
+.context-entry span { display: grid; min-width: 0; }
+.context-entry strong { font-size: .86rem; }
+.context-entry small { overflow: hidden; color: rgba(255, 255, 255, .64); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }

@@ -131,6 +131,7 @@ export const storedStateBoundary = z.object({
   }).passthrough()).max(500).optional(),
   benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), deletedAttemptIds: stringArray.optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
+  trainingContext: z.array(z.object({ id: identifier, start: date, end: date, categories: z.array(shortText).max(20), hours: finite.positive().max(2000).optional(), note: noteText, updatedAt: timestamp, deletedAt: timestamp.optional() }).passthrough()).max(2000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
   goals: z.array(noteText).max(200), goalsUpdatedAt: timestamp, coachProfile: z.string().max(52 * 1024 * 1024), coachProfileUpdatedAt: timestamp,
@@ -223,6 +224,7 @@ function validateStateIntegrity(state: TrainingState) {
   disjoint(state.bodyweightEntries.map(e => e.id), state.deletedBodyweightIds, "Bodyweight");
   unique(state.bodyweightEntries.map(e => e.date), "bodyweight date");
   unique((state.waistEntries ?? []).map(e => e.id), "waist");
+  unique((state.trainingContext ?? []).map(e => e.id), "training context");
   unique((state.benchmarks ?? []).map(e => e.id), "benchmark");
   for (const b of state.benchmarks ?? []) {
     unique((b.attempts ?? []).map(a => a.id), "benchmark attempt");

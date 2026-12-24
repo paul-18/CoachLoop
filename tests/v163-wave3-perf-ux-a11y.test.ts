@@ -23,7 +23,7 @@ import { EmptyPanel } from "../app/views/shared";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("Wave 3: APP_RELEASE is v163 and allWorkoutPersonalRecordIds matches workoutPersonalRecords under 200ms for 900 workouts", () => {
-  assert.equal(APP_RELEASE, "v170");
+  assert.equal(APP_RELEASE, "v171");
 
   const base = defaultState();
   const workouts = Array.from({ length: 900 }, (_, i) => {

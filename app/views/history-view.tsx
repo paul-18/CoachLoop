@@ -1,7 +1,7 @@
 "use client";
 
 import { canonicalExerciseName, nameMatchesQuery } from "../domain/exercise-identity";
-import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, SquarePen, Trash2 } from "lucide-react";
+import { Calendar, ChevronDown, ChevronUp, Copy, Download, History, MoreHorizontal, Redo2, Save, Share, SquarePen, Trash2 } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -17,6 +17,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
 import { RunPlan } from "./run-plan";
 
+const ShareCardDialog = lazy(() => import("./share-card-dialog").then((m) => ({ default: m.ShareCardDialog })));
 const HyroxResults = lazy(() => import("./hyrox-ui").then((m) => ({ default: m.HyroxResults })));
 
 import { workoutToText } from "../interchange/coach-export";
@@ -36,7 +37,7 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasWorkingStrength, isWorkoutFullySkipped, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
 import { formatSegmentMeasure, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 
@@ -234,6 +235,7 @@ export function HistoryView({
     }
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }, [state.workouts, exportOpen]);
+  const [shareWorkout, setShareWorkout] = useState<WorkoutSession | null>(null);
   const trimmedSearch = search.trim();
   const workouts = useMemo(() => [...state.workouts]
     .filter((workout) => workout.status === "completed" || workout.status === "skipped")
@@ -322,6 +324,7 @@ export function HistoryView({
       <Input aria-label="Search workouts or exercises" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Search workouts or exercises…" className="h-12 border-white/9 bg-white/[0.025] px-4" />
       <div ref={historyStart} className="history-filters" aria-label="Filter history">{(["all", "completed", "skipped"] as const).map((value) => <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); setPage(0); }}>{value === "all" ? "All sessions" : value === "completed" ? "Completed" : "Skipped"}</button>)}<span className="text-xs text-white/60">{workouts.length} session{workouts.length === 1 ? "" : "s"}</span></div>
       {pageControls}
+      {shareWorkout && <Suspense fallback={null}><ShareCardDialog state={state} workout={shareWorkout} onClose={() => setShareWorkout(null)} /></Suspense>}
       {workouts.length ? (
         <div className="space-y-3">
           {visibleWorkouts.map((workout) => {
@@ -369,6 +372,7 @@ export function HistoryView({
                         <>
                           <Button size="sm" variant="outline" onClick={() => onEdit(workout.id)} className="border-white/10 bg-transparent text-white"><SquarePen /> Edit</Button>
                           <Button size="sm" variant="outline" disabled={committing} onClick={() => onRepeat(workout.id)} className="border-white/10 bg-transparent text-white"><Redo2 /> Repeat</Button>
+                          {hasWorkingStrength(workout) && <Button size="sm" variant="outline" onClick={() => setShareWorkout(workout)} className="border-white/10 bg-transparent text-white"><Share /> Share card</Button>}
                           {onSaveTemplate && <Button size="sm" variant="outline" disabled={committing} onClick={() => setPendingTemplateId(workout.id)} className="border-white/10 bg-transparent text-white"><Save /> Save as template</Button>}
                         </>
                       )}

@@ -289,6 +289,8 @@ export interface CustomExerciseEntry {
 }
 
 export interface WaistEntry { id: string; date: string; cm: number; updatedAt: string; deletedAt?: string; }
+/** Physical stress outside workouts, for the coach only. */
+export interface TrainingContextEntry { id: string; start: string; end: string; categories: string[]; hours?: number; note: string; updatedAt: string; deletedAt?: string; }
 export interface LoadIncrement { value: number; updatedAt: string; }
 export interface PinnedBenchmark {
   id: string;
@@ -314,6 +316,7 @@ export interface TrainingState {
   bodyweightEntries: BodyweightEntry[];
   deletedBodyweightIds?: string[];
   customExercises?: CustomExerciseEntry[];
+  trainingContext?: TrainingContextEntry[];
   benchmarks?: PinnedBenchmark[];
   deletedWorkoutIds: string[];
   activeWorkoutId: string | null;

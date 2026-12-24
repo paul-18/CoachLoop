@@ -1,5 +1,10 @@
 # Changelog
 
+## v171 — release
+
+- Added a share card for completed strength workouts: Story, Square and transparent Overlay images, drawn on the device and offline.
+- Added a training context log on Today for field work, unit PT, poor sleep, travel, heavy work and adverse conditions. It is included in the Coach Brief and never counts as training.
+
 ## v170 — release
 
 - **One exercise, many spellings:** Settings > Exercise names finds likely duplicates and lets you count them as one. History, PRs, trends and artwork follow. Saved workouts are not changed, and you can unlink at any time.

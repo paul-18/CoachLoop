@@ -1,3 +1,4 @@
+import { contextBriefLines, contextInWindow } from "../domain/training-context";
 import { performedDuration, performedDistance, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
@@ -492,10 +493,16 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
     ...(sections.futureSchedule ? [`- Other PT / schedule in the next 48 hours: ${options.schedule || "Not provided"}`] : []),
   ].join("\n");
 
+  const contextFrom = options.since ?? (options.days === 0 ? workouts[0]?.date ?? today : cutoffDate);
+  const context = sections.recentTraining ? contextInWindow(state.trainingContext, contextFrom, today) : [];
+  const contextSection = context.length
+    ? `\n\nADDITIONAL PHYSICAL WORKLOAD — NOT WORKOUTS\n${contextBriefLines(context)}\nUse this for fatigue and recovery only. It is not logged training: do not count sets, volume or distance from it.`
+    : "";
+
   return `${opening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${sections.futureSchedule || (sections.recentTraining && visiblePlanned.length > 0) ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}${anySectionEnabled ? `\n\nTODAY\n${todayLines}` : ""}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${contextSection}${sections.futureSchedule || (sections.recentTraining && visiblePlanned.length > 0) ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}${anySectionEnabled ? `\n\nTODAY\n${todayLines}` : ""}
 
 REQUEST
 ${coachRequestText(options)}

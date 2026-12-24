@@ -44,6 +44,12 @@ const tonedDiagram = (diagram: BodyDiagram): BodyDiagram => {
 const TONED_FRONT = tonedDiagram(FEMALE_FRONT);
 const TONED_BACK = tonedDiagram(FEMALE_BACK);
 
+/** The same drawings and muscle names for the share card. */
+export const bodyDiagrams = (body: "male" | "female") => ({
+  front: { diagram: body === "female" ? TONED_FRONT : MALE_FRONT, mapping: front },
+  back: { diagram: body === "female" ? TONED_BACK : MALE_BACK, mapping: back },
+});
+
 export function BodyCoverageMap({ coverage, selected, onSelect, bodyDiagram = "male" }: { bodyDiagram?: "male" | "female"; coverage: MuscleCoverage[]; selected: MuscleGroup | null; onSelect: (muscle: MuscleGroup) => void }) {
   const mapId = useId();
   const byMuscle = new Map(coverage.map((entry) => [entry.muscle, entry]));

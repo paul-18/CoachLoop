@@ -1,0 +1,175 @@
+import type { BodyDiagram } from "@musclemap/assets";
+
+import type { ShareCardData } from "../domain/share-card";
+import type { MuscleGroup } from "../domain/training-coverage";
+import { bodyDiagrams } from "./body-coverage-map";
+
+export type ShareFormat = "story" | "square" | "overlay";
+export interface ShareOptions { format: ShareFormat; muscles: boolean; topLift: boolean; volume: boolean; rpe: boolean; brand: boolean; body: "male" | "female"; }
+
+export const SHARE_SIZES: Record<ShareFormat, { width: number; height: number }> = {
+  story: { width: 1080, height: 1920 },
+  square: { width: 1080, height: 1080 },
+  overlay: { width: 1080, height: 1920 },
+};
+
+const LIME = "#c6ff4a", WHITE = "#ffffff", MUTED = "rgba(255,255,255,.72)", CORAL = "#ff6f5b", SOFT_CORAL = "#a85a50";
+const FONT = '-apple-system, "SF Pro Display", Inter, "Segoe UI", sans-serif';
+const PAD = 84;
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  // Split over-long words too, so a name without spaces cannot leave the card.
+  const words = text.split(/\s+/).flatMap((word) => ctx.measureText(word).width > width ? [...word].reduce<string[]>((parts, char) => {
+    const last = parts.at(-1) ?? "";
+    if (last && ctx.measureText(last + char).width > width) parts.push(char);
+    else parts[Math.max(0, parts.length - 1)] = last + char;
+    return parts;
+  }, []) : [word]);
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+  }
+  if (line) lines.push(line);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last && ctx.measureText(`${last}…`).width > width) last = [...last].slice(0, -1).join("");
+  kept[maxLines - 1] = `${last.trimEnd()}…`;
+  return kept;
+}
+
+function drawBody(ctx: CanvasRenderingContext2D, diagram: BodyDiagram, mapping: Record<string, MuscleGroup>, box: { x: number; y: number; height: number }, primary: Set<MuscleGroup>, secondary: Set<MuscleGroup>) {
+  const [, , viewWidth, viewHeight] = diagram.viewBox.split(/\s+/).map(Number);
+  const scale = box.height / viewHeight;
+  const female = diagram.id.startsWith("female");
+  ctx.save();
+  ctx.shadowColor = "transparent";
+  ctx.translate(box.x, box.y);
+  ctx.scale(scale, scale);
+  const paint = (path: { d: string; side?: string }, fill: string, stroke?: string) => {
+    for (const mirrored of path.side === "LEFT" ? [false, true] : [false]) {
+      ctx.save();
+      if (mirrored) { ctx.translate(diagram.centerX * 2, 0); ctx.scale(-1, 1); }
+      const shape = new Path2D(path.d);
+      ctx.fillStyle = fill;
+      ctx.fill(shape);
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(shape); }
+      ctx.restore();
+    }
+  };
+  ctx.save();
+  if (female) { ctx.beginPath(); ctx.rect(0, 290, viewWidth, viewHeight - 290); ctx.clip(); }
+  diagram.outline.forEach((path) => paint(path, "#2b312f", "#6f7974"));
+  diagram.muscles.forEach((path) => {
+    const muscle = mapping[path.group];
+    paint(path, muscle && primary.has(muscle) ? CORAL : muscle && secondary.has(muscle) ? SOFT_CORAL : "#454c49");
+  });
+  ctx.restore();
+  if (female) {
+    paint({ d: "M483 244 L483 278 Q480 294 457 302 L429 312 Q470 321 512 318 Q554 321 595 312 L567 302 Q544 294 541 278 L541 244 Z" }, "#2b312f");
+    paint({ d: "M512 106 C472 106 449 133 449 175 L452 215 Q458 244 482 263 Q499 276 512 276 Q525 276 542 263 Q566 244 572 215 L575 175 C575 133 552 106 512 106 Z" }, "#2b312f", "#6f7974");
+  }
+  ctx.restore();
+}
+
+/** Draws the card on the device. No network, fonts or images are loaded. */
+export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, options: ShareOptions) {
+  const { width, height } = SHARE_SIZES[options.format];
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser cannot draw the card");
+  const overlay = options.format === "overlay";
+  const square = options.format === "square";
+  const inner = width - PAD * 2;
+  const font = (weight: number, size: number) => { ctx.font = `${weight} ${size}px ${FONT}`; };
+  const text = (value: string, x: number, y: number, color: string, align: CanvasTextAlign = "left") => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value, x, y); };
+  const panel = (x: number, y: number, w: number, h: number) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, 30); ctx.fillStyle = overlay ? "rgba(12,14,11,.62)" : "rgba(255,255,255,.06)"; ctx.fill(); };
+
+  ctx.clearRect(0, 0, width, height);
+  if (!overlay) {
+    const background = ctx.createLinearGradient(0, 0, width, height);
+    background.addColorStop(0, "#1d2417");
+    background.addColorStop(.55, "#11140f");
+    background.addColorStop(1, "#0d0f0c");
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    // Keeps text readable on a bright photo.
+    ctx.shadowColor = "rgba(0,0,0,.65)";
+    ctx.shadowBlur = 18;
+  }
+
+  const showMap = options.muscles && (data.primary.length > 0 || data.secondary.length > 0);
+  const top = options.topLift ? data.topLift : null;
+  const sideMap = square && showMap;
+  const mainWidth = sideMap ? 520 : inner;
+
+  // The lower part is placed first; the body map takes what is left.
+  let bottom = height - PAD - (square ? 0 : 60);
+  if (top) {
+    const h = 176;
+    bottom -= h;
+    panel(PAD, bottom, inner, h);
+    font(800, 30); text(top.isPr ? "TOP LIFT · NEW PR" : "TOP LIFT", PAD + 36, bottom + 54, top.isPr ? LIME : MUTED);
+    font(800, 44); const result = wrap(ctx, top.result, inner * .5, 1)[0]; const resultWidth = ctx.measureText(result).width;
+    text(result, width - PAD - 36, bottom + 122, WHITE, "right");
+    font(700, 42); text(wrap(ctx, top.name, inner - 72 - resultWidth - 30, 1)[0], PAD + 36, bottom + 122, WHITE);
+    bottom -= 24;
+  }
+  const stats: Array<[string, string]> = [["Working sets", String(data.sets)], ["Exercises", String(data.exercises)], ...(options.rpe && data.rpe ? [["Session RPE", data.rpe] as [string, string]] : [])];
+  const tile = (inner - 24 * (stats.length - 1)) / stats.length;
+  bottom -= 168;
+  stats.forEach(([label, value], index) => {
+    const x = PAD + index * (tile + 24);
+    panel(x, bottom, tile, 168);
+    font(900, 72); text(value, x + 36, bottom + 86, WHITE);
+    font(600, 30); text(label, x + 36, bottom + 134, MUTED);
+  });
+
+  let y = PAD + (square ? 28 : 110);
+  if (options.brand) {
+    font(900, 36); text("COACH LOOP", PAD, y, LIME);
+    font(600, 34); text(new Date(`${data.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), width - PAD, y, MUTED, "right");
+    y += square ? 88 : 130;
+  } else y += 30;
+  font(900, square ? 60 : 84);
+  for (const line of wrap(ctx, data.title, mainWidth, square ? 3 : 2)) { text(line, PAD, y, WHITE); y += square ? 68 : 94; }
+  if (options.volume && data.volume > 0) {
+    let size = square ? 128 : 200;
+    const value = data.volume.toLocaleString();
+    font(900, size);
+    while (size > 60 && ctx.measureText(value).width > mainWidth) { size -= 6; font(900, size); }
+    y += size * .8;
+    text(value, PAD, y, LIME);
+    y += square ? 62 : 84;
+    font(700, square ? 34 : 42); text(`${data.unit} volume`, PAD, y, MUTED);
+  }
+  if (!showMap) return;
+
+  const area = sideMap ? { x: PAD + mainWidth, y: PAD + 90, width: inner - mainWidth, height: bottom - PAD - 90 - 40 } : { x: PAD, y: y + 50, width: inner, height: bottom - y - 90 };
+  const legend = 58;
+  const { front, back } = bodyDiagrams(options.body);
+  const [, , viewWidth, viewHeight] = front.diagram.viewBox.split(/\s+/).map(Number);
+  // The drawings have wide empty margins, so the two figures may overlap by 40%.
+  const bodyHeight = Math.min(area.height - legend, (area.width / (viewWidth * 1.6)) * viewHeight * 1.18, 900);
+  const bodyWidth = bodyHeight * (viewWidth / viewHeight);
+  const left = area.x + (area.width - bodyWidth * 1.6) / 2;
+  const bodyTop = area.y + Math.max(0, (area.height - legend - bodyHeight) / 2);
+  const primary = new Set(data.primary), secondary = new Set(data.secondary);
+  drawBody(ctx, front.diagram, front.mapping, { x: left, y: bodyTop, height: bodyHeight }, primary, secondary);
+  drawBody(ctx, back.diagram, back.mapping, { x: left + bodyWidth * .6, y: bodyTop, height: bodyHeight }, primary, secondary);
+
+  font(600, sideMap ? 26 : 30);
+  const items: Array<[string, string]> = [...(primary.size ? [["Primary", CORAL] as [string, string]] : []), ...(secondary.size ? [["Secondary", SOFT_CORAL] as [string, string]] : [])];
+  const widths = items.map(([label]) => ctx.measureText(label).width + 38);
+  let x = area.x + (area.width - widths.reduce((sum, value) => sum + value, 0) - 34 * (items.length - 1)) / 2;
+  const legendY = bodyTop + bodyHeight + 44;
+  items.forEach(([label, color], index) => {
+    ctx.beginPath(); ctx.arc(x + 11, legendY - 10, 11, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+    text(label, x + 34, legendY, MUTED);
+    x += widths[index] + 34;
+  });
+}

@@ -147,9 +147,11 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => {
   const customExercises = Array.isArray(state.customExercises)
     ? dedupeByKey(state.customExercises, (c) => c.id, (c) => c.updatedAt ?? "")
     : [];
+  const trainingContext = Array.isArray(state.trainingContext) ? dedupeByKey(state.trainingContext, (entry) => entry.id, (entry) => entry.updatedAt ?? "") : [];
   return {
     ...defaultState(),
     ...state,
+    ...(trainingContext.length ? { trainingContext } : {}),
     ...(customExercises.length ? { customExercises } : {}),
     settings: cleanSettings(state.settings),
     goals: Array.isArray(state.goals) ? state.goals : defaultState().goals,

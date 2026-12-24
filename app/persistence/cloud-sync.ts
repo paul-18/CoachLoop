@@ -229,11 +229,13 @@ export const mergeTrainingStates = (
   }
   const exerciseAliasesUpdatedAt = pickNewestSection(local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt, local.exerciseAliasesUpdatedAt, remote.exerciseAliasesUpdatedAt);
   const customExercises = mergeScheduleItems(local.customExercises, remote.customExercises);
+  const trainingContext = mergeScheduleItems(local.trainingContext, remote.trainingContext);
   return {
     ...remote,
     ...local,
     waistEntries: waists,
     ...(customExercises.length ? { customExercises } : {}),
+    ...(trainingContext.length ? { trainingContext } : {}),
     loadIncrements,
     workouts: deduped,
     pendingConflicts: [...new Map([...(remote.pendingConflicts ?? []), ...(local.pendingConflicts ?? [])].map((item) => [item.id, item])).values()].filter((item) => !new Set([...(local.resolvedConflictIds ?? []), ...(remote.resolvedConflictIds ?? [])]).has(item.id)).slice(-MAX_PENDING_CONFLICTS),

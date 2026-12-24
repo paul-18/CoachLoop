@@ -341,14 +341,12 @@ Start a new chat with **Start a new chat → Copy full context**.
 
 ## Updates
 
-The latest release on `main` is **v170**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v171**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **One exercise, many spellings:** Settings > Exercise names finds likely duplicates and lets you count them as one. History, PRs, trends and artwork follow. Saved workouts are not changed, and you can unlink at any time.
-- **Forgiving search:** `pullup`, `farmers carry` and `dead lift` now find their exercises in the picker and History.
-- **Last 3 sessions in the workout:** Earlier results open inside the exercise with RPE and RIR, and a load change only when reps match.
-- **Storage and accessibility:** Free up space button, exercise list available offline from first launch, larger buttons, better focus and Undo for removed goals.
+- Added a share card for completed strength workouts: Story, Square and transparent Overlay images, drawn on the device and offline.
+- Added a training context log on Today for field work, unit PT, poor sleep, travel, heavy work and adverse conditions. It is included in the Coach Brief and never counts as training.
 
-See the [v170 release notes](docs/releases/V170-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
+See the [v171 release notes](docs/releases/V171-UPDATE-NOTES.md), the [changelog](CHANGELOG.md), and [GitHub Releases](https://github.com/paul-18/CoachLoop/releases) for full release history.
 
 ### Developer setup
 
