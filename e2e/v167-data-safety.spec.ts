@@ -107,8 +107,11 @@ test("v167: the save warning leaves Back reachable and offers a backup", async (
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
   const banner = page.locator(".save-error-banner");
   await expect(banner).toBeVisible();
-  const box = (await banner.boundingBox())!, header = (await page.locator(".workout-header").boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+  // "Not saved" can add a line to the header, and the warning moves below it a frame later.
+  await expect.poll(async () => {
+    const box = (await banner.boundingBox())!, header = (await page.locator(".workout-header").boundingBox())!;
+    return box.y - (header.y + header.height);
+  }).toBeGreaterThanOrEqual(0);
   for (const name of ["Retry save", "Export backup"]) expect((await banner.getByRole("button", { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await noOverflow(page);
   await page.setViewportSize({ width: 874, height: 402 });
