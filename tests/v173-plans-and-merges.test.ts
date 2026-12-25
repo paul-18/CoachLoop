@@ -33,7 +33,7 @@ test("v173: a coach can plan drop sets and sets to failure", () => {
 
 test("v173: a planned set to failure is not reported as reached when the mark was taken off", () => {
   const options = { mode: "new", days: 7, energy: "7,5", sleep: "", soreness: "", timeAvailable: "", equipment: "", restrictions: "", schedule: "", request: "" } as Parameters<typeof buildCoachPrompt>[1];
-  const workout = { ...session([{ plannedFailure: true, failure: false }]), sessionRpe: "8,5" };
+  const workout = { ...session([{ plannedFailure: true, failure: false }]), sessionRpe: "8,5", startedFromPlan: true };
   const brief = buildCoachPrompt({ ...defaultState(), workouts: [workout] }, options, "2026-12-16");
   assert.match(brief, /planned [^\n]*to failure/);
   assert.match(brief, /Energy: 7\.5\/10/);

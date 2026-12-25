@@ -123,6 +123,7 @@ test("v165: Failure set and Drop set clear completedAsPlanned and export cleanly
   const workout = makeWorkout("lb", 90, "Intensity Modifiers");
   workout.date = today;
   workout.status = "completed";
+  workout.startedFromPlan = true;
   workout.completedAt = `${today}T12:00:00.000Z`;
   workout.exercises[0]!.sets = [
     {

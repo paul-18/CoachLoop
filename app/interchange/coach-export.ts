@@ -1,3 +1,4 @@
+import { hadPlan } from "../domain/plan-review";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
 import { performedDuration, performedDistance, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
@@ -52,14 +53,14 @@ const plannedSetLine = (set: TrainingSet) => {
   return `${load} × ${set.plannedReps || "reps not set"}${effort}${set.warmup ? " (warm-up)" : ""}${plannedTags(set)}`;
 };
 
-const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean, includeNotes = true) => {
+const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean, includeNotes: boolean, planWord: "planned" | "target") => {
   const numbers = setDisplayNumbers(sets);
   const entries = sets.map((set, index) => {
     let text: string;
     if (plannedWorkout) {
       text = `planned ${plannedSetLine(set)}`;
     } else if (!set.completed) {
-      text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (planned ${plannedSetLine(set)})`;
+      text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (${planWord} ${plannedSetLine(set)})`;
     } else {
       const performedBase = formatPerformedSet(set);
       const setModifiers = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
@@ -73,7 +74,7 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
           && (!set.rir || set.rir === set.plannedRir)
         )
       );
-      text = includePlanned && !actualMatchesPlan ? `actual ${performed}; planned ${planned}` : performed;
+      text = includePlanned && !actualMatchesPlan ? `actual ${performed}; ${planWord} ${planned}` : performed;
     }
     if (includeNotes && set.notes) text += `; note: ${set.notes}`;
     const displayNum = numbers[index]?.short ?? String(index + 1);
@@ -104,7 +105,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
     ...hyroxExport(workout, true),
     ...workout.exercises.flatMap((exercise) => [
       `\n${exercise.name}:`,
-      ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes),
+      ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, hadPlan(workout) ? "planned" : "target"),
       ...(includeNotes && exercise.notes ? [`  Your notes: ${exercise.notes}`] : []),
     ]),
     ...(workout.sessionRpe ? [`Session effort: ${effortText(workout.sessionRpe)}`] : []),
@@ -125,7 +126,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
           : ` (substituted for ${exercise.substitutedFor})`
         : "";
       lines.push(`\n${supersetLabel ? `[${supersetLabel}] ` : ""}${exercise.name}${subSuffix}:`);
-      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes));
+      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, hadPlan(workout) ? "planned" : "target"));
       if (includeCoachCues && exercise.coachNotes.trim()) lines.push(`  Coach cue: ${exercise.coachNotes.trim()}`);
       if (includeNotes && exercise.notes) lines.push(`  Your notes: ${exercise.notes}`);
       return;

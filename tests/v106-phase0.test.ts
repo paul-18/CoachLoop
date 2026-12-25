@@ -44,17 +44,17 @@ test("v105 stamp-free backup imports unchanged; v107 backup stamps and round-tri
 
   const currentState = prepareLoadedState(original);
   const exported = serializeBackup(currentState);
-  assert.equal(JSON.parse(exported).writtenByRelease, "v203");
+  assert.equal(JSON.parse(exported).writtenByRelease, "v204");
   assert.deepEqual(parseBackupReview(exported).state, currentState);
 });
 
 test("newer backup warning uses numeric release order and exact blocking copy", () => {
   const state = defaultState();
-  const future = { ...state, writtenByRelease: "v204" };
+  const future = { ...state, writtenByRelease: "v205" };
   const review = parseBackupReview(JSON.stringify(future));
-  assert.equal(review.newerReleaseWarning, "This backup was written by Coach Loop v204, newer than this release (v203). Some newer details may not appear here.");
-  const dotted = parseBackupReview(JSON.stringify({ ...state, writtenByRelease: "v203.1" }));
-  assert.equal(dotted.newerReleaseWarning, "This backup was written by Coach Loop v203.1, newer than this release (v203). Some newer details may not appear here.");
+  assert.equal(review.newerReleaseWarning, "This backup was written by Coach Loop v205, newer than this release (v204). Some newer details may not appear here.");
+  const dotted = parseBackupReview(JSON.stringify({ ...state, writtenByRelease: "v204.1" }));
+  assert.equal(dotted.newerReleaseWarning, "This backup was written by Coach Loop v204.1, newer than this release (v204). Some newer details may not appear here.");
   const lower = parseBackupReview(JSON.stringify({ ...state, writtenByRelease: "v99" }));
   assert.equal(lower.newerReleaseWarning, null, "release numbers compare numerically");
   assert.equal(parseBackupReview(JSON.stringify(state)).newerReleaseWarning, null, "an unknown release does not warn");

@@ -25,6 +25,12 @@ function repsAsPlanned(planned: string, actual: string): boolean {
   return Boolean(atLeast) && Number(done) >= Number(atLeast![1]);
 }
 
+/** Numbers filled in from last time are stored like a plan, but a workout nobody planned has nothing to be compared with. */
+export const hadPlan = (workout: Pick<WorkoutSession, "startedFromPlan" | "source" | "templateId" | "status">) =>
+  Boolean(workout.startedFromPlan || workout.source === "fitlog" || workout.templateId)
+  // Skipping a plan clears its mark, but it was a plan.
+  || workout.status === "skipped";
+
 /** Only compare completed work that had an actual prescription. Unfinished work has its own review. */
 export function planDifferences(workout: WorkoutSession): string[] {
   const changes: string[] = [];

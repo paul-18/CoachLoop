@@ -1,5 +1,10 @@
 # Changelog
 
+## v204 — release
+
+- **A workout you never planned** no longer says "Changed from plan" when you finish it.
+- **The summary for your AI** says "target" for numbers filled in from last time, and "planned" only when there was a plan.
+
 ## v203 — release
 
 - **Pasting a gym board** keeps short names such as T2B, C2B and C&J. They used to disappear.

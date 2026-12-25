@@ -1,5 +1,5 @@
 import { isWorkoutFullySkipped, swappedOriginalExerciseMap } from "./completion";
-import { planDifferences } from "./plan-review";
+import { hadPlan, planDifferences } from "./plan-review";
 import { timestampMs, type WorkoutSession } from "./training-types";
 
 export interface WorkoutComplianceSummary {
@@ -35,8 +35,7 @@ export function workoutComplianceSummary(
   const dayIdx = orderedSameDay.findIndex((w) => w.id === workout.id);
   const sessionOrdinal = orderedSameDay.length > 1 && dayIdx >= 0 ? ordinalLabel(dayIdx) : null;
 
-  const isPlannedOrigin = Boolean(workout.startedFromPlan || workout.source === "fitlog" || workout.templateId);
-  if (!isPlannedOrigin) {
+  if (!hadPlan(workout)) {
     return { badge: null, detail: null, sessionOrdinal };
   }
 

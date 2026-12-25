@@ -24,7 +24,7 @@ import { EffortChips } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
-import { planDifferences } from "../domain/plan-review";
+import { hadPlan, planDifferences } from "../domain/plan-review";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { suspendRestChime, unlockRestAudio } from "../pwa/rest-chime";
 import { exerciseMemory, type PriorEntry } from "../domain/exercise-memory";
@@ -584,7 +584,7 @@ export function WorkoutEditor({
   // Same count as the bar at the top: a warm-up you left out is not unfinished work.
   const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.warmup && !set.completed && !set.skipped).length, 0);
   const unfinishedActivities = reviewWorkout.cardio.filter((activity) => activityStillOpen(activity)).length;
-  const differences = useMemo(() => finishOpen ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
+  const differences = useMemo(() => finishOpen && hadPlan(reviewWorkout) ? planDifferences(reviewWorkout) : [], [finishOpen, reviewWorkout]);
   const pendingActuals = unconfirmedActualActivities(workout);
   const updateReviewWorkout = (update: Partial<WorkoutSession>) => {
     const updatedAt = new Date().toISOString();

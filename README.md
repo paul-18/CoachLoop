@@ -87,13 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v203**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v204**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Pasting a gym board** keeps short names such as T2B, C2B and C&J. They used to disappear.
-- **"20:00 cap", "3 RDS", "AMRAP10" and "5RFT"** are read the way boards write them.
-- **FITLOG loads** can be written as "1,000 lb" or "42,5 kg".
+- **A workout you never planned** no longer says "Changed from plan" when you finish it.
+- **The summary for your AI** says "target" for numbers filled in from last time, and "planned" only when there was a plan.
 
-See the [v203 release notes](docs/releases/V203-UPDATE-NOTES.md) for details.
+See the [v204 release notes](docs/releases/V204-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
