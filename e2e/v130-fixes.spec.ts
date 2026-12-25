@@ -184,7 +184,7 @@ SET|8|185 lb total|RIR 2
   await page.locator(".coverage-unmapped-chip", { hasText: "Cable Zercher Press" }).click();
   const mapDialog = page.getByRole("dialog", { name: "Cable Zercher Press" });
   await mapDialog.locator("fieldset").first().getByText("Chest", { exact: true }).click();
-  await mapDialog.getByRole("button", { name: "Save reviewed", exact: true }).click();
+  await mapDialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(mapDialog).toBeHidden();
   expect(pageErrors).toEqual([]);
 });

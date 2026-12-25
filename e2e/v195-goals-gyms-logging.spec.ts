@@ -21,7 +21,7 @@ async function blankWith(page: Page, exercise: string) {
 test("v195: goals show how close they are, and unclear ones stay plain", async ({ page }) => {
   await seed(page, { goals: ["Train 7 days a week", "Feel strong"] });
   await tab(page, "Settings");
-  await page.getByRole("button", { name: /^Goals and events/ }).click();
+  await page.getByRole("button", { name: /^Goals and dates/ }).click();
   await expect(page.locator(".goal-list li").nth(0)).toContainText(/This week: \d of 7/);
   await expect(page.locator(".goal-list li").nth(1).locator(".goal-progress")).toHaveCount(0);
   await noOverflow(page);

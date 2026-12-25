@@ -1,10 +1,14 @@
 "use client";
-import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { orderedQuickLogOptions } from "../domain/quick-log-order";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, type TrainingState } from "../domain/training-types";
+import { ACTIVITY_BUTTONS, hiddenButtons, pinnedButtons, withHidden, withPinned } from "../domain/quick-log-order";
+import type { QuickLogButton, TrainingState } from "../domain/training-types";
+import { buttonPicture } from "./add-activity";
 import { AccentColors } from "./display-preferences";
-import { SettingsGroup, SettingsRow, settingsUpdater, SwitchRow, type SetTrainingState } from "./settings-parts";
+import { movedItem, useDragRows } from "./drag-rows";
+import { ExerciseThumb } from "./exercise-thumb";
+import { ListPicker } from "./list-picker";
+import { SettingsGroup, SettingsRow, settingsUpdater, type SetTrainingState } from "./settings-parts";
 
 export function SettingsColors({ state, setState }: { state: TrainingState; setState: SetTrainingState }) {
   const updateSettings = settingsUpdater(setState);
@@ -17,15 +21,32 @@ export function SettingsColors({ state, setState }: { state: TrainingState; setS
   );
 }
 
+const nameOf = (type: QuickLogButton) => ACTIVITY_BUTTONS.find((option) => option.type === type)?.label ?? type;
+
 export function SettingsVisible({ state, setState, onModifyProgress }: { state: TrainingState; setState: SetTrainingState; onModifyProgress: () => void }) {
   const updateSettings = settingsUpdater(setState);
+  const pinned = pinnedButtons(state.settings), hidden = hiddenButtons(state.settings);
+  const iconStyle = state.settings.exerciseIconStyle ?? "light";
+  const { list, row, handle } = useDragRows<HTMLOListElement>(pinned.length, (from, to) => updateSettings((settings) => withPinned(settings, movedItem(pinnedButtons(settings), from, to))));
   return <>
-      <p className="settings-page-note">Hiding something never deletes it.</p>
-        <section className="settings-panel"><h2 className="settings-page-title">Quick-log activities</h2><p className="text-sm text-white/60">These come first under Log something else on Today. Use the arrows to change their order.</p><div className="switch-list">{orderedQuickLogOptions(state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES).map(option => {
-          const selected = state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES;
-          const index = selected.indexOf(option.type);
-          return <div key={option.type} data-quick-log={option.type} className="quick-log-row">{index >= 0 && <span className="quick-log-moves"><Button variant="ghost" size="icon" disabled={index === 0} aria-label={`Move ${option.label} earlier`} onClick={() => updateSettings(settings => { const next = [...(settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES)]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return { ...settings, quickLogActivities: next }; })}><ChevronUp /></Button><Button variant="ghost" size="icon" disabled={index === selected.length - 1} aria-label={`Move ${option.label} later`} onClick={() => updateSettings(settings => { const next = [...(settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES)]; [next[index], next[index + 1]] = [next[index + 1], next[index]]; return { ...settings, quickLogActivities: next }; })}><ChevronDown /></Button></span>}<SwitchRow label={option.label} checked={index >= 0} onChange={checked => updateSettings(settings => { const current = settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES; return { ...settings, quickLogActivities: checked ? [...current.filter(type => type !== option.type), option.type] : current.filter(type => type !== option.type) }; })} /></div>;
-        })}</div><Button variant="outline" className="mt-3" onClick={() => updateSettings(settings => { const next = { ...settings }; delete next.quickLogActivities; return next; })}>Restore default shortcuts</Button></section>
+      <p className="settings-page-note">What you use most comes first by itself. Pin one to keep it on top.</p>
+      <section className="settings-panel"><h2 className="settings-page-title">Pinned</h2>
+        {pinned.length > 0 && <ol ref={list} className="goal-list">{pinned.map((type, index) => <li key={type} data-quick-log={type} {...row(index)}>
+          <span className="pin-row"><ExerciseThumb name={nameOf(type)} svg={buttonPicture(type)} size={44} iconStyle={iconStyle} /><strong>{nameOf(type)}</strong></span>
+          <button type="button" className="pin-remove" aria-label={`Unpin ${nameOf(type)}`} onClick={() => updateSettings((settings) => withPinned(settings, pinnedButtons(settings).filter((item) => item !== type)))}><X aria-hidden="true" /></button>
+          {pinned.length > 1 && handle(index, nameOf(type))}
+        </li>)}</ol>}
+        {!pinned.length && <p className="text-sm text-white/60">None yet.</p>}
+        {pinned.length < ACTIVITY_BUTTONS.length && <ListPicker label="Pin a button" look="add" placeholder={pinned.length ? "Pin another" : "Pin one"} value="" groups={[{ items: ACTIVITY_BUTTONS.filter((option) => !pinned.includes(option.type)).map((option) => ({ value: option.type, label: option.label })) }]} onChange={(value) => updateSettings((settings) => withPinned(settings, [...pinnedButtons(settings), value as QuickLogButton]))} />}
+      </section>
+      <section className="settings-panel"><h2 className="settings-page-title">Hidden</h2>
+        {hidden.length > 0 && <ul className="goal-list">{hidden.map((type) => <li key={type}>
+          <span className="pin-row"><ExerciseThumb name={nameOf(type)} svg={buttonPicture(type)} size={44} iconStyle={iconStyle} /><strong>{nameOf(type)}</strong></span>
+          <Button type="button" variant="ghost" className="min-h-11 self-center" aria-label={`Show ${nameOf(type)}`} onClick={() => updateSettings((settings) => withHidden(settings, hiddenButtons(settings).filter((item) => item !== type)))}>Show</Button>
+        </li>)}</ul>}
+        <p className="mt-2 text-sm text-white/60">{hidden.length ? "" : "None. "}Hidden ones are still found by search.</p>
+        {hidden.length < ACTIVITY_BUTTONS.length && <ListPicker label="Hide a button" look="add" placeholder={hidden.length ? "Hide another" : "Hide one"} value="" groups={[{ items: ACTIVITY_BUTTONS.filter((option) => !hidden.includes(option.type)).map((option) => ({ value: option.type, label: option.label })) }]} onChange={(value) => updateSettings((settings) => withHidden(settings, [...hiddenButtons(settings), value as QuickLogButton]))} />}
+      </section>
         <SettingsGroup title="Progress"><SettingsRow icon={SlidersHorizontal} label="Choose what Progress shows" onOpen={onModifyProgress} /></SettingsGroup>
   </>;
 }

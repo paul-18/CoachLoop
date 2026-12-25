@@ -308,7 +308,7 @@ function ExerciseActivityPickerContent({
         <DialogDescription className="text-white/65">{creating ? "It is added to this workout and gets its own button for next time." : "Tap one to add it."}</DialogDescription>
       </DialogHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        {creating ? ownForm : <AddActivityGrid onNew={() => setCreating(true)} own={ownActivities(state.customExercises)} onChooseOwn={(entry) => { onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} workouts={state.workouts} iconStyle={iconStyle} onChoose={(type, crossfit) => { onAddItems([crossfit ? CROSSFIT_ITEM : activityCatalogItem(type)]); onOpenChange(false); }} />}
+        {creating ? ownForm : <AddActivityGrid onNew={() => setCreating(true)} own={ownActivities(state.customExercises)} onChooseOwn={(entry) => { onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} workouts={state.workouts} settings={state.settings} iconStyle={iconStyle} onChoose={(type, crossfit) => { onAddItems([crossfit ? CROSSFIT_ITEM : activityCatalogItem(type)]); onOpenChange(false); }} />}
       </div>
       {!creating && <MoreActivitiesButton onClick={() => setTiles(false)} />}
     </DialogContent>

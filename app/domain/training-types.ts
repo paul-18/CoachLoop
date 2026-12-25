@@ -233,6 +233,8 @@ export const QUICK_LOG_OPTIONS = [
   { type: "water_polo", label: "Water polo" }, { type: "mobility", label: "Mobility" },
 ] as const;
 export type QuickLogActivityType = (typeof QUICK_LOG_OPTIONS)[number]["type"];
+/** Everything with its own button. CrossFit is a circuit with a format. */
+export type QuickLogButton = QuickLogActivityType | "crossfit";
 export const STARTER_QUICK_LOG_ACTIVITIES: QuickLogActivityType[] = ["run", "bike", "circuit", "yoga"];
 export const DEFAULT_QUICK_LOG_ACTIVITIES: QuickLogActivityType[] = QUICK_LOG_OPTIONS.map(option => option.type);
 
@@ -253,7 +255,9 @@ export interface AppSettings {
   progressSections?: ProgressSection[];
   bodyDiagram?: "male" | "female";
   exerciseIconStyle?: "light" | "dark";
-  quickLogActivities?: QuickLogActivityType[];
+  quickLogActivities?: QuickLogButton[];
+  /** Buttons taken out of the list. Set as soon as someone pins or hides one. */
+  hiddenActivities?: QuickLogButton[];
   /** Places you train and what each one has. The one in use fills in Equipment for the summary. */
   gyms?: SavedGym[];
   /** Removed gyms, so an older backup does not bring them back. */

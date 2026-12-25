@@ -57,7 +57,7 @@ test("v194: a message during a workout never covers Back or Review", async ({ pa
 test("v194: goals open with a tap, reorder by keys or drag, and keep their order", async ({ page }) => {
   await seed(page, { goals: ["Bench 225", "Run a 5 km", "Sleep more"] });
   await tab(page, "Settings");
-  await page.getByRole("button", { name: /^Goals and events/ }).click();
+  await page.getByRole("button", { name: /^Goals and dates/ }).click();
   const goals = page.locator(".goal-text");
   await page.locator(".goal-handle").nth(2).press("ArrowUp");
   await expect(goals).toContainText(["Bench 225", "Sleep more", "Run a 5 km"]);
@@ -79,7 +79,7 @@ test("v194: a test is one line, opens to a chart, and removing it can be undone"
   const attempt = (id: string, date: string, result: string) => ({ id, date, result, protocol: "Flat course", updatedAt: `${date}T12:00:00.000Z` });
   await seed(page, { benchmarks: [{ id: "run", name: "5 km run", protocol: "Flat course", result: "24:30", testedOn: "2026-11-20", retestDays: null, updatedAt: "2026-11-20T12:00:00.000Z", attempts: [attempt("a", "2026-09-01", "25:22"), attempt("b", "2026-11-20", "24:30")] }] });
   await tab(page, "Settings");
-  await page.getByRole("button", { name: /^Exercises and tests/ }).click();
+  await page.getByRole("button", { name: /^Goals and dates/ }).click();
   const card = page.locator(".test-card");
   await expect(card).toContainText("52 s faster");
   await card.locator("summary").click();

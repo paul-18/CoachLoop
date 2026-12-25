@@ -14,7 +14,7 @@ async function seed(page: Page) {
 test("v197: every example goal is in view inside its box", async ({ page }) => {
   await seed(page);
   await tab(page, "Settings");
-  await page.getByRole("button", { name: /^Goals and events/ }).click();
+  await page.getByRole("button", { name: /^Goals and dates/ }).click();
   await page.getByText("Need ideas? Example goals").click();
   const ideas = page.locator(".goal-ideas button");
   await expect(ideas).toHaveCount(5);

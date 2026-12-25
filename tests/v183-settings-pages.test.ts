@@ -14,12 +14,12 @@ test("v183: Settings opens on a short list, and every old setting has a page", (
   assert.equal(list.match(/class="settings-row"/g)?.length, 8);
   assert.doesNotMatch(list, /<input|<details/, "nothing to edit on the front list");
   const homes: Record<SettingsPage, string[]> = {
-    goals: ["Training goals", "Add goal", "Event name", "Period name"],
+    goals: ["Goals", "Add a goal", "Dates", "Add an event, trip or time off", "Tests", "Add a test"],
     you: ["Coach profile", "Use starter guidance", "Equipment", "Time available", "Restrictions"],
     defaults: ["Default unit", "Default rest", "Pound bar weight", "Default weight step (kg)", "Sound when rest ends", "Flash the screen instead"],
-    exercises: ["Muscles for each exercise", "Exercise names", "Add a test"],
+    exercises: ["Muscles", "The app picked these", "Exercise names"],
     colors: ["App accent color", "Body picture", "Exercise pictures"],
-    visible: ["Quick-log activities", "Restore default shortcuts"],
+    visible: ["Pinned", "Pin one", "Hidden", "Hide one", "Choose what Progress shows"],
     backup: ["Save a backup", "Restore a backup", "Automatic copies", "Export for spreadsheets", "Erase this device"],
     about: ["Check updates", "Install on iPhone", "Explore a sample log", "Free up space", "Ready to use offline"],
   };

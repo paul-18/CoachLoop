@@ -11,7 +11,6 @@ import type { ReviewedRestore } from "../persistence/backup-review";
 import type { SettingsSection } from "../shell/use-shell-navigation";
 import { useLocalDay } from "../pwa/use-local-day";
 import { AliasManager } from "./alias-manager";
-import { BenchmarkSettings } from "./benchmark-settings";
 import { MuscleMappingSettings } from "./muscle-mapping-settings";
 import { SettingsAboutApp, type AppUpdateProps } from "./settings-about-app";
 import { SettingsAboutYou } from "./settings-about-you";
@@ -23,12 +22,12 @@ import { SettingsGoals } from "./settings-goals";
 import { SettingsGroup, SettingsRow, type SetTrainingState } from "./settings-parts";
 
 const PAGES = {
-  goals: ["Goals and events", Target],
+  goals: ["Goals and dates", Target],
   you: ["About you", UserRound],
   defaults: ["Workout defaults", Dumbbell],
-  exercises: ["Exercises and tests", ListChecks],
+  exercises: ["Muscles and names", ListChecks],
   colors: ["Colors and pictures", Palette],
-  visible: ["What shows on screen", LayoutGrid],
+  visible: ["Your buttons", LayoutGrid],
   backup: ["Backup and restore", DatabaseBackup],
   about: ["About and updates", Info],
 } as const satisfies Record<string, readonly [string, LucideIcon]>;
@@ -107,7 +106,7 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
       {page === "goals" && <SettingsGoals state={state} setState={setState} today={today} demoActive={demoActive} startAdding={startWriting === "training-goals" && !state.goals.length} />}
       {page === "you" && <SettingsAboutYou onEquipmentChange={onEquipmentChange} state={state} setState={setState} today={today} startEditing={startWriting === "coach-profile" && !state.coachProfile.trim()} />}
       {page === "defaults" && <SettingsDefaults state={state} setState={setState} />}
-      {page === "exercises" && <><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /><BenchmarkSettings state={state} setState={setState} demoActive={demoActive} /></>}
+      {page === "exercises" && <><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /></>}
       {page === "colors" && <SettingsColors state={state} setState={setState} />}
       {page === "visible" && <SettingsVisible state={state} setState={setState} onModifyProgress={() => onModifyProgress?.()} />}
       {page === "backup" && <SettingsBackup state={state} canonicalState={canonicalState} setState={setState} demoActive={demoActive} localSaveStatus={localSaveStatus} onRestoreBackup={onRestoreBackup} onReset={onReset} />}
@@ -119,13 +118,13 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
 function SettingsList({ state, today, demoActive, updateReady, onSave, onOpen, children }: { state: TrainingState; today: string; demoActive: boolean; updateReady: boolean; onSave: () => void; onOpen: (page: SettingsPage) => void; children: React.ReactNode }) {
   const backup = backupAge(state, today);
   const goals = state.goals.filter((goal) => goal.trim()).length;
-  const toReview = useMemo(() => exerciseMappingEntries(state).filter((entry) => !entry.reviewed).length, [state]);
+  const unknown = useMemo(() => exerciseMappingEntries(state).filter((entry) => !entry.target?.primary.length).length, [state]);
   const { settings } = state;
   const values: Partial<Record<SettingsPage, string>> = {
     goals: goals ? `${goals} ${goals === 1 ? "goal" : "goals"}` : "None yet",
     you: "Equipment, limits",
     defaults: `${settings.defaultUnit} · ${restText(settings.defaultRestSec)}`,
-    exercises: toReview ? `${toReview} to review` : undefined,
+    exercises: unknown ? `${unknown} to pick` : undefined,
     colors: COLOR_THEMES.find((theme) => theme.id === (settings.colorTheme ?? "lime"))?.label,
     about: updateReady ? "Update ready" : APP_VERSION,
   };

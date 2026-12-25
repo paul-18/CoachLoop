@@ -23,13 +23,13 @@ function TestLine({ item }: { item: PinnedBenchmark }) {
 }
 
 /** One test on one line. Opening it shows how it has moved, every result, and any editing the page allows. */
-export function TestCard({ item, action, children }: { item: PinnedBenchmark; action?: (attempt: { id: string; date: string }) => ReactNode; children?: ReactNode }) {
+export function TestCard({ item, note, action, children }: { item: PinnedBenchmark; /** Shown under the name instead of the last date. */ note?: string; action?: (attempt: { id: string; date: string }) => ReactNode; children?: ReactNode }) {
   const attempts = benchmarkAttempts(item);
   const change = testChange(item);
   const due = benchmarkDueDate(item);
   return <details className="test-card">
     <summary>
-      <span className="test-card-name"><strong>{item.name}</strong><small>{attempts[0] ? formatDate(attempts[0].date) : "No result yet"}</small></span>
+      <span className="test-card-name"><strong>{item.name}</strong><small>{note ?? (attempts[0] ? formatDate(attempts[0].date) : "No result yet")}</small></span>
       {attempts[0] && <span className="test-card-result"><b>{attempts[0].result}</b>{change && <small>{change}</small>}</span>}
       <ChevronDown aria-hidden="true" />
     </summary>

@@ -169,7 +169,7 @@ test("One-tap muscle mapping from Progress and quiet 14-day backup nudge with di
 
   const mapDialog = page.getByRole("dialog", { name: "Zercher Custom Move" });
   await mapDialog.locator("fieldset").first().getByText("Quads", { exact: true }).click();
-  await mapDialog.getByRole("button", { name: "Save reviewed", exact: true }).click();
+  await mapDialog.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(mapDialog).toBeHidden();
   await expect(page.locator(".coverage-unmapped")).toHaveCount(0);

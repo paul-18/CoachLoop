@@ -10,6 +10,10 @@ import { effortStep, effortStepForRir, EFFORT_SCALE } from "../app/domain/effort
 import { isUntouchedActivity } from "../app/domain/workout-transitions";
 import { clockMinutes, clockParts, lastPace, readTimeText } from "../app/views/activity-numbers";
 import { cardioPaces } from "../app/views/progress-overview";
+import { dayDistance, scheduleRows } from "../app/domain/schedule-rows";
+import { buttonOrder, hiddenButtons, pinnedButtons, withHidden, withPinned, withPinToggled } from "../app/domain/quick-log-order";
+import { musclesLine } from "../app/views/muscle-mapping-settings";
+import { prepareLoadedState } from "../app/persistence/migrations";
 import { isCrossfit, wodOf } from "../app/domain/crossfit";
 import { FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER, fitlogRequest, isPlainPlan, parseFitlog, suggestFitlogFix, workoutToFitlogV3 } from "../app/interchange/fitlog";
 import { isSimpleQuickActivityWorkout } from "../app/views/quick-activity-review";
@@ -178,4 +182,31 @@ test("v201: Cardio pace only counts real runs, and one run has no fastest", () =
 
 test("v201: no old drop-down lists are left", () => {
   for (const file of readdirSync(new URL("../app/views", import.meta.url))) if (file.endsWith(".tsx")) assert.doesNotMatch(source(`app/views/${file}`), /<select\b|NativeSelect/, file);
+});
+
+test("v201: pins and hidden buttons never overlap, and lists the app filled in do not count as pins", () => {
+  assert.deepEqual(pinnedButtons({}), []);
+  assert.deepEqual(pinnedButtons({ quickLogActivities: ["run", "bike", "circuit", "yoga"] }), []);
+  assert.deepEqual(pinnedButtons({ quickLogActivities: ["run", "bike", "circuit", "yoga"], hiddenActivities: [] }), ["run", "bike", "circuit", "yoga"], "chosen by hand");
+  assert.deepEqual(buttonOrder({ quickLogActivities: ["run", "bike", "circuit", "yoga"] }, []).first, ["run", "bike", "circuit", "yoga"], "a new log starts with four");
+  const hidden = withHidden(withPinned(defaultState().settings, ["crossfit", "swim"]), ["swim", "yoga"]);
+  assert.deepEqual([pinnedButtons(hidden), hiddenButtons(hidden)], [["crossfit"], ["swim", "yoga"]]);
+  const back = withPinToggled(hidden, "swim");
+  assert.deepEqual([pinnedButtons(back), hiddenButtons(back)], [["crossfit", "swim"], ["yoga"]]);
+  const order = buttonOrder(back, []);
+  assert.ok(![...order.first, ...order.rest].includes("yoga"));
+  const saved = prepareLoadedState(JSON.parse(JSON.stringify({ ...defaultState(), settings: back })));
+  assert.deepEqual([saved.settings.quickLogActivities, saved.settings.hiddenActivities], [["crossfit", "swim"], ["yoga"]]);
+});
+
+test("v201: events and trips share one list, and removed ones stay out", () => {
+  const rows = scheduleRows({ events: [{ id: "a", date: "2026-12-30", label: "Test" }, { id: "b", date: "2026-12-01", label: "Gone", deletedAt: "2026-12-02T00:00:00.000Z" }], phases: [{ id: "c", start: "2026-12-19", end: "2027-01-13", label: "Night shifts" }] });
+  assert.deepEqual(rows.map((row) => [row.kind, row.label, row.end]), [["phase", "Night shifts", "2027-01-13"], ["event", "Test", "2026-12-30"]]);
+  assert.deepEqual([dayDistance("2026-12-24", "2026-12-30"), dayDistance("2026-12-24", "2026-12-24"), dayDistance("2026-12-31", "2027-01-01")], ["in 6 days", "today", "tomorrow"]);
+});
+
+test("v201: muscles read as one short line", () => {
+  assert.equal(musclesLine({ primary: ["Quads"], secondary: ["Glutes"] }), "Quads, then glutes");
+  assert.equal(musclesLine({ primary: ["Lats", "Biceps"], secondary: [] }), "Lats and biceps");
+  assert.equal(musclesLine(null), "Pick its muscles");
 });

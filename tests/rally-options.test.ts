@@ -59,11 +59,11 @@ test("chosen activities come first in saved order and hiding a shortcut keeps hi
   state.workouts = [makeWorkout("lb", 120)];
   state.settings.quickLogActivities = ["water_polo", "run"];
   const before = JSON.stringify(state.workouts);
-  const html = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: state.settings.quickLogActivities, disabled: false, onChoose() {} }));
+  const html = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], settings: state.settings, disabled: false, onChoose() {} }));
   assert.ok(html.indexOf("Water polo") < html.indexOf("Run"));
   assert.doesNotMatch(html.split("Everything else")[0], /Circuit/);
   state.settings.quickLogActivities = [];
-  const none = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: state.settings.quickLogActivities, disabled: false, onChoose() {} }));
+  const none = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], settings: state.settings, disabled: false, onChoose() {} }));
   for (const label of ["Water polo", "Run", "Circuit"]) assert.ok(none.includes(label), `${label} can still be logged with nothing chosen`);
   assert.equal(JSON.stringify(state.workouts), before);
 });

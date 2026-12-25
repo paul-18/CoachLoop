@@ -7,7 +7,7 @@ const open = async (page: Page, goals = ["Bench 225"]) => {
   await page.reload();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
 };
-const pages = ["Goals and events", "About you", "Workout defaults", "Exercises and tests", "Colors and pictures", "What shows on screen", "Backup and restore", "About and updates"];
+const pages = ["Goals and dates", "About you", "Workout defaults", "Muscles and names", "Colors and pictures", "Your buttons", "Backup and restore", "About and updates"];
 const row = (page: Page, name: string) => page.locator(".settings-list").getByRole("button", { name: new RegExp(`^${name}`) });
 
 test("v183: each page opens, fits the screen, and goes back to the same row", async ({ page }) => {
@@ -42,18 +42,18 @@ test("v183: the back swipe and the Settings tab both return to the list", async 
 
 test("v183: a goal, a unit and a hidden section are kept", async ({ page }) => {
   await open(page);
-  await expect(row(page, "Goals and events")).toContainText("1 goal");
-  await row(page, "Goals and events").click();
-  await page.getByRole("button", { name: "Add goal" }).click();
+  await expect(row(page, "Goals and dates")).toContainText("1 goal");
+  await row(page, "Goals and dates").click();
+  await page.getByRole("button", { name: "Add a goal" }).click();
   await page.getByRole("dialog").getByRole("textbox").fill("Run 5 km under 25 min");
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await expect(row(page, "Goals and events")).toContainText("2 goals");
+  await expect(row(page, "Goals and dates")).toContainText("2 goals");
   await row(page, "Workout defaults").click();
   await page.getByRole("button", { name: "Kilograms (kg)" }).click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(row(page, "Workout defaults")).toContainText("kg");
-  await row(page, "What shows on screen").click();
+  await row(page, "Your buttons").click();
   // What Progress shows is chosen in one place, on Progress itself.
   await page.getByRole("button", { name: "Choose what Progress shows" }).click();
   await page.getByRole("dialog").getByRole("checkbox", { name: "Bodyweight", exact: true }).click();
@@ -69,5 +69,5 @@ test("v183: adding goals from Coach lands on the goals page", async ({ page }) =
   await page.locator(".coach-goals").getByRole("button").first().click();
   await expect(page.getByRole("dialog", { name: "Add training goal" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { level: 1, name: "Goals and events" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Goals and dates" })).toBeVisible();
 });

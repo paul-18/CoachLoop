@@ -36,7 +36,7 @@ test("NaN weight is not treated as a positive load", () => {
 test("a new log puts run, bike, circuit and yoga first", () => {
   for (const next of [exampleSetupState(defaultState()), blankStartState(defaultState())]) {
     assert.deepEqual(next.settings.quickLogActivities, ["run", "bike", "circuit", "yoga"]);
-    const markup = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], first: next.settings.quickLogActivities, disabled: false, onChoose: () => {} }));
+    const markup = renderToStaticMarkup(createElement(AddActivityGrid, { workouts: [], settings: next.settings, disabled: false, onChoose: () => {} }));
     const [yours, others] = markup.split("Everything else");
     assert.match(yours, />Run</);
     assert.doesNotMatch(yours, />Swim</);

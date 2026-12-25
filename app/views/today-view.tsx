@@ -26,7 +26,7 @@ import { pendingRetests } from "../domain/benchmarks";
 import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
-import { localDate, type CardioEntry, type CustomExerciseEntry, type QuickLogActivityType, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { localDate, type CardioEntry, type CustomExerciseEntry, type QuickLogButton, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { leftRunningCopy } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
@@ -203,7 +203,7 @@ export function TodayView({
   onQuickCardio: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
   onQuickOwn?: (entry: CustomExerciseEntry) => void;
   onSaveOwn?: (entry: CustomExerciseEntry) => void;
-  onToggleQuickLog?: (type: QuickLogActivityType) => void;
+  onToggleQuickLog?: (type: QuickLogButton) => void;
   onSaveContext?: (entry: TrainingContextEntry) => void;
   onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
   onImport: () => void;

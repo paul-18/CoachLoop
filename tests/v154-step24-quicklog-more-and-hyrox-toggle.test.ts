@@ -110,7 +110,7 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
         updateReady: false,
       } as any),
     );
-    await until(() => container.textContent?.includes("Quick-log activities"));
+    await until(() => container.textContent?.includes("Pinned"));
     assert.doesNotMatch(container.textContent ?? "", /Show HYROX/, "HYROX is under Log something else");
     assert.match(container.textContent ?? "", /Choose what Progress shows/);
 

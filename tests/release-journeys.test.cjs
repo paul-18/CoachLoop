@@ -36,7 +36,7 @@ test('new-user guide routes to goals; example drafts cancel safely, append on Sa
     await until(async () => (await storage.loadTrainingState()).goals.length === 1, 'first goal commits');
     const first = (await storage.loadTrainingState()).goals[0];
     assert.equal(button('Run a 5k under 30 minutes'), undefined, 'examples step aside once there is a goal');
-    button('Add goal').click();
+    button('Add a goal').click();
     await until(() => document.querySelector('textarea'), 'editor opens for a second goal');
     const box = document.querySelector('textarea');
     Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(box, 'Run a 5k under 30 minutes');

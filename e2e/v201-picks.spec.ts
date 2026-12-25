@@ -203,3 +203,31 @@ test("v201: Coach copies a plan request or only the results with the same button
   await expect(page.locator(".coach-change pre")).not.toContainText("FITLOG|");
   await noOverflow(page);
 });
+
+test("v201: a date is added, changed and removed in one short list, and a hidden button can still be found", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.locator("#settings-goals").click();
+  await page.getByRole("button", { name: "Add an event, trip or time off" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Fun run");
+  await expect(page.getByRole("dialog").getByLabel("Name")).toHaveCSS("font-size", "16px");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  const row = page.locator("#settings-dates .date-row");
+  await expect(row).toContainText("today");
+  await row.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove Fun run" }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(row).toHaveCount(1);
+  await noOverflow(page);
+
+  await page.locator(".settings-back").click();
+  await page.locator("#settings-visible").click();
+  await page.getByRole("button", { name: "Hide one" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Soccer" }).click();
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await expect(page.locator(".activity-tile", { hasText: "Soccer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Show hidden (1)" }).click();
+  await expect(page.locator(".activity-tile", { hasText: "Soccer" })).toHaveCount(1);
+});

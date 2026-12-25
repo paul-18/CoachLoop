@@ -1,6 +1,7 @@
 "use client";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { CardioEntry } from "../domain/training-types";
@@ -12,7 +13,7 @@ const MOST_ROWS = 80;
 
 /** A button that opens a list to choose from. For choices too long to show as chips. */
 export function ListPicker({ label, value, groups, placeholder = "Choose", disabled = false, hideLabel = false, look = "field", onChange }: {
-  label: string; value: string; groups: PickGroup[]; placeholder?: string; disabled?: boolean; hideLabel?: boolean; look?: "field" | "small"; onChange: (value: string) => void;
+  label: string; value: string; groups: PickGroup[]; placeholder?: string; disabled?: boolean; hideLabel?: boolean; look?: "field" | "small" | "add"; onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -24,10 +25,10 @@ export function ListPicker({ label, value, groups, placeholder = "Choose", disab
   const shown = found.map((group) => { const items = group.items.slice(0, left); left -= items.length; return { ...group, items }; }).filter((group) => group.items.length);
   const hidden = found.reduce((sum, group) => sum + group.items.length, 0) > MOST_ROWS;
   return <>
-    <div className={look === "small" ? "pick-small" : "pick-field"}>
+    {look === "add" ? <Button type="button" variant="outline" className="plain-add mt-3 w-full" disabled={disabled} onClick={() => { setSearch(""); setOpen(true); }}><Plus /> {placeholder}</Button> : <div className={look === "small" ? "pick-small" : "pick-field"}>
       {!hideLabel && <p className="field-label" aria-hidden="true">{label}</p>}
       <button type="button" disabled={disabled} aria-haspopup="dialog" aria-label={current ? `${label}: ${current}` : label} onClick={() => { setSearch(""); setOpen(true); }}><span>{look === "small" ? placeholder : current ?? placeholder}</span><ChevronDown aria-hidden="true" /></button>
-    </div>
+    </div>}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="pick-dialog border-white/10 bg-[#151713] text-white sm:max-w-md">
         <DialogHeader className="text-left"><DialogTitle>{label}</DialogTitle><DialogDescription className="sr-only">Tap one to choose it.</DialogDescription></DialogHeader>

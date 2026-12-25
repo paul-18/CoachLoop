@@ -4,14 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { benchmarkAttempts } from "../domain/benchmarks";
+import { dayDistance } from "../domain/schedule-rows";
+import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { uid, type PinnedBenchmark, type TrainingState } from "../domain/training-types";
 import { TestCard } from "./test-card";
 import { useLocalDay } from "../pwa/use-local-day";
 
-function BenchmarkRow({ item, onSave, demoActiveRef }: { item: PinnedBenchmark; onSave: (updater: (current: PinnedBenchmark) => PinnedBenchmark) => void; demoActiveRef: React.RefObject<boolean> }) {
+/** When to do it again, in one short line. */
+const dueNote = (item: PinnedBenchmark, today: string) => {
+  const due = benchmarkDueDate(item);
+  return due ? due <= today ? "Time to do it again" : `Again ${dayDistance(today, due)}` : undefined;
+};
+
+function BenchmarkRow({ item, note, onSave, demoActiveRef }: { item: PinnedBenchmark; note?: string; onSave: (updater: (current: PinnedBenchmark) => PinnedBenchmark) => void; demoActiveRef: React.RefObject<boolean> }) {
   const today = useLocalDay();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(item.name);
@@ -90,7 +98,7 @@ function BenchmarkRow({ item, onSave, demoActiveRef }: { item: PinnedBenchmark; 
     setName(item.name); setProtocol(item.protocol); setResult(""); setTestedOn(today); setRetestDays(item.retestDays === null ? "" : String(item.retestDays));
     setEditing(true);
   };
-  return <TestCard item={item} action={(attempt) => <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${item.name} attempt ${attempt.date}`} onClick={() => removeAttempt(attempt.id)} className="min-h-11 min-w-11 text-white/55 hover:text-red-300"><X className="size-4" /></Button>}>
+  return <TestCard item={item} note={note} action={(attempt) => <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${item.name} attempt ${attempt.date}`} onClick={() => removeAttempt(attempt.id)} className="min-h-11 min-w-11 text-white/55 hover:text-red-300"><X className="size-4" /></Button>}>
     {!editing && <Button type="button" className="start-second" onClick={openEditor}><Plus /> Add a result</Button>}
     {editing && <div className="benchmark-edit">
       <label className="field-label">New result<Input value={result} onChange={(event) => setResult(event.target.value)} placeholder="24:30 or 10 strict reps" /></label>
@@ -109,6 +117,8 @@ export function BenchmarkSettings({ state, setState, demoActive = false }: { sta
   const [name, setName] = useState("");
   const [protocol, setProtocol] = useState("");
   const [interval, setInterval] = useState("");
+  const [adding, setAdding] = useState(false);
+  const today = useLocalDay();
   const items = (state.benchmarks ?? []).filter((item) => !item.deletedAt);
   const add = () => {
     const days = interval.trim() ? Number(interval) : null;
@@ -117,16 +127,21 @@ export function BenchmarkSettings({ state, setState, demoActive = false }: { sta
     const item: PinnedBenchmark = { id: uid("benchmark"), name: name.trim(), protocol: protocol.trim(), result: "", testedOn: null, retestDays: days, updatedAt: new Date().toISOString() };
     setState((current) => ({ ...current, benchmarks: [...(current.benchmarks ?? []), item] }));
     setName(""); setProtocol(""); setInterval("");
+    setAdding(false);
   };
   return <section className="settings-panel">
     <h2 className="settings-page-title">Tests</h2>
     <p className="text-sm text-white/60">Something you repeat the same way, such as a 5 km run. Normal workouts don’t count as tests.</p>
-    {items.length > 0 && <div className="test-list">{items.map((item) => <BenchmarkRow key={item.id} item={item} onSave={(updater) => setState((current) => ({ ...current, benchmarks: (current.benchmarks ?? []).map((entry) => entry.id === item.id ? updater(entry) : entry) }))} demoActiveRef={demoActiveRef} />)}</div>}
-    <details className="test-add" open={items.length === 0 || undefined}><summary><Plus aria-hidden="true" /> Add a test</summary><div className="benchmark-edit">
-      <label className="field-label">Test name<Input value={name} onChange={(event) => setName(event.target.value)} placeholder="5 km run, strict pull-ups…" /></label>
-      <label className="field-label">How you test it<Input value={protocol} onChange={(event) => setProtocol(event.target.value)} placeholder="Same course, pack weight or rules" /></label>
-      <label className="field-label">Test again after (days)<Input inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} placeholder="Optional" /></label>
-      <Button onClick={add}>Save test</Button>
-    </div></details>
+    {items.length > 0 && <div className="test-list">{items.map((item) => <BenchmarkRow key={item.id} item={item} note={dueNote(item, today)} onSave={(updater) => setState((current) => ({ ...current, benchmarks: (current.benchmarks ?? []).map((entry) => entry.id === item.id ? updater(entry) : entry) }))} demoActiveRef={demoActiveRef} />)}</div>}
+    <Button type="button" variant="outline" className="plain-add mt-3 w-full" onClick={() => setAdding(true)}><Plus /> Add a test</Button>
+    <Dialog open={adding} onOpenChange={setAdding}><DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="border-white/10 bg-[#151713] text-white sm:max-w-md">
+      <DialogHeader className="text-left"><DialogTitle>Add a test</DialogTitle><DialogDescription className="text-white/65">Do it the same way each time, so you can compare.</DialogDescription></DialogHeader>
+      <div className="benchmark-edit">
+        <label className="field-label">Test name<Input value={name} onChange={(event) => setName(event.target.value)} placeholder="5 km run, strict pull-ups" /></label>
+        <label className="field-label">How you test it<Input value={protocol} onChange={(event) => setProtocol(event.target.value)} placeholder="Same course, pack weight or rules" /></label>
+        <label className="field-label">Test again after (days)<Input inputMode="numeric" value={interval} onChange={(event) => setInterval(event.target.value)} placeholder="Optional" /></label>
+        <Button className="min-h-12 bg-[var(--lime)] font-bold text-[#11140d]" onClick={add}>Save test</Button>
+      </div>
+    </DialogContent></Dialog>
   </section>;
 }

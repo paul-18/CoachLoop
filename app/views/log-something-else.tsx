@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bot, CalendarClock, ChevronRight, Clipboard, Dumbbell, Files, Plus } from "lucide-react";
-import { DEFAULT_QUICK_LOG_ACTIVITIES, type AppSettings, type CardioEntry, type CustomExerciseEntry, type QuickLogActivityType, type WorkoutSession } from "../domain/training-types";
+import type { AppSettings, CardioEntry, CustomExerciseEntry, QuickLogButton, WorkoutSession } from "../domain/training-types";
 import { AddActivityDialog } from "./add-activity";
 
 /** The one button on Today for anything that is not the plan: a blank workout, a pasted plan, or any activity. */
@@ -15,13 +15,12 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
   onImport?: () => void;
   onCoach?: () => void;
   onChoose: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
-  onTogglePin?: (type: QuickLogActivityType) => void;
+  onTogglePin?: (type: QuickLogButton) => void;
   onHyrox?: () => void;
   onImportTemplates?: () => void;
   onContext?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const pinned = settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES;
   const run = (action?: () => void) => () => { setOpen(false); action?.(); };
   return <>
     <button type="button" className="start-second log-something-else" disabled={disabled} onClick={() => setOpen(true)}><Plus aria-hidden="true" /> Log something else</button>
@@ -33,7 +32,7 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
       iconStyle={settings.exerciseIconStyle ?? "light"}
       disabled={disabled}
       onChoose={onChoose}
-      pinned={pinned}
+      settings={settings}
       onTogglePin={onTogglePin}
       onHyrox={onHyrox}
       custom={custom}

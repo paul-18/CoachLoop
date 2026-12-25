@@ -1,13 +1,24 @@
 "use client";
 
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { coverageExerciseKey, coverageTarget, exerciseMappingEntries, MUSCLE_GROUPS, type MuscleGroup } from "../domain/training-coverage";
+import { findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog } from "../domain/exercise-catalog";
+import { ExerciseThumb } from "./exercise-thumb";
 import type { TrainingState } from "../domain/training-types";
+
+const FIRST_ROWS = 12;
+/** "Quads, then glutes" */
+export const musclesLine = (target: { primary: readonly MuscleGroup[]; secondary?: readonly MuscleGroup[] } | null | undefined): string => {
+  if (!target?.primary.length) return "Pick its muscles";
+  const and = (muscles: readonly string[]) => muscles.join(", ").replace(/, ([^,]*)$/, " and $1").toLowerCase();
+  const text = `${and(target.primary)}${target.secondary?.length ? `, then ${and(target.secondary)}` : ""}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 function MuscleMappingEditor({
   exerciseName,
@@ -28,12 +39,12 @@ function MuscleMappingEditor({
     <>
       <DialogHeader>
         <DialogTitle>{exerciseName}</DialogTitle>
-        <DialogDescription>Choose one or more primary muscles and optional secondary muscles. Save to mark this exercise reviewed.</DialogDescription>
+        <DialogDescription>Pick what it trains most, then what helps.</DialogDescription>
       </DialogHeader>
       <div className="mapping-editor-body">
         {(["primary", "secondary"] as const).map((part) => (
           <fieldset key={part}>
-            <legend>{part === "primary" ? "Primary muscles · 1 set each" : "Secondary muscles · 0.5 set each"}</legend>
+            <legend>{part === "primary" ? "Trains most · counts as 1 set" : "Helps · counts as half a set"}</legend>
             <div className="mapping-muscle-options">
               {MUSCLE_GROUPS.map((muscle) => (
                 <label key={muscle}>
@@ -56,16 +67,16 @@ function MuscleMappingEditor({
           </fieldset>
         ))}
       </div>
-      {!primary.length && <p className="text-sm text-white/65">Choose at least one primary muscle to save.</p>}
+      {!primary.length && <p className="text-sm text-white/65">Pick at least one muscle it trains most.</p>}
       <div className="mapping-editor-actions">
-        <Button variant="ghost" onClick={() => onSave(exerciseName, null)}>Reset to automatic</Button>
+        <Button variant="ghost" onClick={() => onSave(exerciseName, null)}>Let the app pick</Button>
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button
           disabled={!primary.length}
           className="bg-[var(--lime)] text-[#11140d]"
           onClick={() => onSave(exerciseName, { primary, secondary: secondary.filter((muscle) => !primary.includes(muscle)) })}
         >
-          Save reviewed
+          Save
         </Button>
       </div>
     </>
@@ -103,8 +114,15 @@ export function MuscleMappingDialog({
 export function MuscleMappingSettings({ state, setState }: { state: TrainingState; setState: Dispatch<SetStateAction<TrainingState>> }) {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
-  const entries = exerciseMappingEntries(state);
-  const reviewedCount = entries.filter((entry) => entry.reviewed).length;
+  const [all, setAll] = useState(false);
+  const entries = useMemo(() => exerciseMappingEntries(state).sort((a, b) => Number(Boolean(a.target?.primary.length)) - Number(Boolean(b.target?.primary.length))), [state]);
+  const [catalog, setCatalog] = useState(() => getCachedExerciseCatalog() ?? []);
+  useEffect(() => {
+    let live = true;
+    void loadExerciseCatalog().then((items) => { if (live) setCatalog(items); });
+    return () => { live = false; };
+  }, []);
+  const pictures = useMemo(() => new Map(entries.map((entry) => [entry.name, findCatalogMatch(entry.name, catalog, state.customExercises)?.svg])), [entries, catalog, state.customExercises]);
   const save = (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => {
     const now = new Date().toISOString();
     setState((current) => ({
@@ -118,26 +136,19 @@ export function MuscleMappingSettings({ state, setState }: { state: TrainingStat
     }));
     setEditing(null);
   };
-  return <details className="settings-panel profile-editor muscle-mapping-panel">
-    <summary><span><strong>Muscles for each exercise</strong><small>{entries.length} {entries.length === 1 ? "exercise" : "exercises"} · {reviewedCount} reviewed · {entries.length - reviewedCount} to review</small></span><ChevronDown /></summary>
-    <div className="mapping-content">
-      <p>Review the automatic matches or choose your own. Changes apply to this exercise throughout your history and future workouts.</p>
-      <Input aria-label="Search exercise muscle mappings" placeholder="Find an exercise…" value={query} onChange={(event) => setQuery(event.target.value)} />
-      {([false, true] as const).map((reviewed) => {
-        const group = entries.filter((entry) => entry.reviewed === reviewed);
-        const visible = group.filter((entry) => entry.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-        return <details key={String(reviewed)} className="mapping-group">
-          <summary><strong>{reviewed ? "Reviewed" : "Not reviewed yet"}</strong><span>{query ? `${visible.length} / ` : ""}{group.length}</span><ChevronDown size={16} /></summary>
-          <div className="mapping-entries">{visible.map((entry) => <article className="mapping-entry" key={entry.key}>
-            <div className="mapping-entry-heading"><strong>{entry.name}</strong><Button variant="outline" size="sm" onClick={() => setEditing(entry.name)}>{reviewed ? "Edit" : "Review"}</Button></div>
-            <dl><div><dt>Primary</dt><dd>{entry.target?.primary.join(", ") || "Not assigned"}</dd></div><div><dt>Secondary</dt><dd>{entry.target?.secondary?.join(", ") || "None"}</dd></div></dl>
-            {!reviewed && <small>{entry.target ? "Automatic match · needs your review" : "Unmapped · excluded from strength coverage"}</small>}
-          </article>)}{!visible.length && <p>{query ? "No matching exercises in this group." : reviewed ? "Mappings you confirm or edit will appear here." : "All your exercise mappings have been reviewed."}</p>}</div>
-        </details>;
-      })}
-      {!entries.length && <p>Exercises from saved plans and your training log will appear here.</p>}
-      <p className="mapping-help">Each completed working set counts as 1 set for each primary muscle and 0.5 for each secondary muscle. This describes logged strength work, not recovery.</p>
-    </div>
+  const words = query.trim().toLocaleLowerCase();
+  const found = entries.filter((entry) => entry.name.toLocaleLowerCase().includes(words));
+  const visible = all || words ? found : found.slice(0, FIRST_ROWS);
+  return <section className="settings-panel muscle-list" aria-label="Muscles">
+    <h2 className="settings-page-title">Muscles</h2>
+    <p>The app picked these. Tap one only if it looks wrong.</p>
+    {entries.length > FIRST_ROWS && <Input aria-label="Search exercises" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} className="soft-field" />}
+    <div className="date-rows">{visible.map((entry) => <button key={entry.key} type="button" className="date-row" onClick={() => setEditing(entry.name)}>
+      <ExerciseThumb name={entry.name} svg={pictures.get(entry.name)} size={48} iconStyle={state.settings.exerciseIconStyle ?? "light"} />
+      <span><strong>{entry.name}</strong><small className={entry.target?.primary.length ? "" : "is-missing"}>{musclesLine(entry.target)}</small></span><ChevronRight aria-hidden="true" />
+    </button>)}</div>
+    {!visible.length && <p>{words ? "No exercise with that name." : "Your exercises show up here."}</p>}
+    {visible.length < found.length && <button type="button" className="start-second mt-3" onClick={() => setAll(true)}>Show all {found.length}</button>}
     <MuscleMappingDialog exerciseName={editing} state={state} onClose={() => setEditing(null)} onSave={save} />
-  </details>;
+  </section>;
 }

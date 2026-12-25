@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { defaultState, makeWorkout, localDate } from "../app/domain/training-types";
 import { restoredState } from "../app/persistence/backup-tools";
-import { orderedQuickLogOptions } from "../app/domain/quick-log-order";
+import { buttonOrder } from "../app/domain/quick-log-order";
 import { weeklyCards } from "../app/domain/weekly-cards";
 import { coverageColor } from "../app/views/body-coverage-map";
 
@@ -22,7 +22,7 @@ test("complete restore rejects unsupported/corrupt data before changing anything
  assert.throws(()=>restoredState(current,{...defaultState(),evidenceVersion:999} as never,"replace"));assert.deepEqual(current.goals,["Keep"]);
 });
 test("visible shortcut order follows the selected order, with hidden options after it", () => {
- const order=orderedQuickLogOptions(["water_polo","run","yoga"]);assert.deepEqual(order.slice(0,3).map(x=>x.type),["water_polo","run","yoga"]);assert.equal(new Set(order.map(x=>x.type)).size,order.length);
+ const {first,rest,hidden}=buttonOrder({quickLogActivities:["water_polo","run","yoga"]},[]);assert.deepEqual(first,["water_polo","run","yoga"]);assert.deepEqual(hidden,[]);const order=[...first,...rest];assert.equal(new Set(order).size,15);assert.equal(order.length,15);
 });
 test("strength weekly total is load times reps rather than plain pounds",()=>{
  const state=defaultState(),w=makeWorkout("lb",120);w.date=localDate();w.status="completed";const s=w.exercises[0].sets[0];s.completed=true;s.actualReps="5";s.actualWeight=100;s.loadType="weighted";w.exercises[0].sets=[s];state.workouts=[w];state.settings.weeklyCards=["strength"];
