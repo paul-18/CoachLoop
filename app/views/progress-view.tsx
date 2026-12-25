@@ -26,7 +26,7 @@ import { coverageColor, COVERAGE_LEVELS } from "./coverage-scale";
 import { MuscleMappingDialog } from "./muscle-mapping-settings";
 const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
 import { convertWeight } from "../domain/training-metrics";
-import { buildExerciseTrends, localDateDaysEarlier, RECENT_STRENGTH_WINDOW_DAYS, type TrendPoint, type TrendSeries } from "../domain/training-insights";
+import { daysCoveredText, buildExerciseTrends, localDateDaysEarlier, RECENT_STRENGTH_WINDOW_DAYS, type TrendPoint, type TrendSeries } from "../domain/training-insights";
 import { coverageForLastDays, coverageSources, unmappedExerciseNamesLastDays, type MuscleGroup } from "../domain/training-coverage";
 import { weeklyTrainingSignals } from "../domain/training-snapshot";
 import { fewestMuscles, liftSummary } from "../domain/progress-overview";
@@ -212,6 +212,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
   );
 
   const bench = trendSeries.find((series) => series.name.toLowerCase() === "barbell bench press")
+    ?? trendSeries.find((series) => series.name.toLowerCase().startsWith("barbell bench press"))
     ?? trendSeries.find((series) => series.name.toLowerCase().includes("bench press"))
     ?? trendSeries[0];
   const [selectedExercises, setSelectedExercises] = useState<string[]>([]);
@@ -404,7 +405,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
   if (progressTab === "all") {
     if (show("trends") && primary?.points.length) {
       const summary = liftSummary(primary, today, state.settings.defaultUnit);
-      overviewRows.push({ id: "lift", icon: Dumbbell, title: primary.name, note: `Best: ${summary.best}`, value: summary.change ? `${summary.change}${summary.change === "Steady" ? "" : " in 90 days"}` : undefined, accent: Boolean(summary.change?.startsWith("+")), onOpen: () => openTab("strength") });
+      overviewRows.push({ id: "lift", icon: Dumbbell, title: primary.name, note: `Best: ${summary.best}`, value: summary.change ? `${summary.change} ${summary.covers}`.trim() : undefined, accent: Boolean(summary.change?.startsWith("+")), onOpen: () => openTab("strength") });
     } else if (show("trends") || show("balance")) overviewRows.push({ id: "lift", icon: Dumbbell, title: "Lifts", note: trendSeries.length ? "Your best sets" : "Starts with your first finished set", onOpen: () => openTab("strength") });
     if (show("coverage")) overviewRows.push({ id: "muscles", icon: PersonStanding, title: "Muscles", note: overviewCoverage.length ? `Fewest sets in 7 days: ${overviewCoverage.join(", ").toLowerCase()}` : "Which muscles you trained", onOpen: () => openTab("strength", "progress-muscles") });
     if (show("bodyweight")) overviewRows.push({ id: "bodyweight", icon: Scale, title: "Bodyweight", note: bwTrend.delta7d ? `${bwTrend.delta7d > 0 ? "Up" : "Down"} ${Math.abs(bwTrend.delta7d)} ${state.settings.defaultUnit} in ${bwTrend.deltaDays} ${bwTrend.deltaDays === 1 ? "day" : "days"}` : latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log your first one", value: latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : undefined, onOpen: () => openTab("body") });
@@ -423,7 +424,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
                 <p title={primary?.name}>{primary ? <><span className="trend-series-name" title={primary.name}>{primary.name}</span><small>{metric === "e1rm" ? "estimated best" : metric === "load" ? "best weight" : metric === "help" ? "help used, less is better" : "best reps"}</small></> : "Pick an exercise"}</p>
                 {primaryNow && <h2>{Math.round(primaryNow.value)} {metricUnit}</h2>}
                 {primaryNow && metric === "e1rm" && <small className="trend-when">best in the last {RECENT_STRENGTH_WINDOW_DAYS / 7} weeks</small>}
-                {primaryChange ? <p className={`trend-moved${(metric === "help" ? primaryChange < 0 : primaryChange > 0) ? " is-up" : ""}`}>{primaryChange > 0 ? "+" : "−"}{Math.abs(primaryChange)} {metricUnit} {range === "all" ? "since you started" : range === "180" ? "in 6 months" : `in ${range} days`}</p> : null}
+                {primaryChange ? <p className={`trend-moved${(metric === "help" ? primaryChange < 0 : primaryChange > 0) ? " is-up" : ""}`}>{primaryChange > 0 ? "+" : "−"}{Math.abs(primaryChange)} {metricUnit} {range === "all" ? "since you started" : daysCoveredText(primaryVisible)}</p> : null}
               </div>
               <ListPicker label="Choose exercise" hideLabel look="small" placeholder="Change" value={primary?.key ?? ""} groups={[{ items: trendSeries.map((series) => ({ value: series.key, label: series.name })) }]} onChange={chooseExercise} />
             </div>

@@ -21,6 +21,12 @@ const FILLER = new Set(["a", "an", "the", "to", "for", "of", "at", "my", "i", "w
 
 const BODY_WORDS = new Set(["weigh", "weight", "bodyweight", "body", "bw", "cut", "bulk", "down", "up", "slim", "gain", "lose", "drop", "stay", "under", "below", "over", "above", "around", "about", "maintain", "from", "back", "keep", "until"]);
 
+/** What a goal that is only about covering a distance may say. Any other word ("prep block", "injury free", "race") asks for something the log cannot confirm. */
+const DISTANCE_WORDS = new Set(["run", "running", "jog", "jogging", "row", "rowing", "erg", "swim", "swimming", "bike", "biking", "cycle", "cycling", "ride", "riding", "ruck", "rucking", "walk", "walking", "hike", "hiking",
+  "half", "full", "marathon", "mile", "distance", "finish", "complete", "cover", "go", "first", "ever", "again", "once", "longest", "long", "single", "non", "stop", "nonstop", "break", "breaks", "continuous", "continuously", "outside", "outdoor", "outdoors", "treadmill",
+  "before", "until", "within", "end", "next", "this", "new", "day", "days", "week", "weeks", "month", "months", "year", "years", "spring", "summer", "autumn", "fall", "winter", "christma", // foldedName drops a last s
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"]);
+
 /** "5,5 km" is 5.5 km and "1,000 m" is 1000 m. */
 const plainNumbers = (text: string) => text.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2");
 const percentOf = (part: number) => Math.max(0, Math.min(99, Math.round(part * 100)));
@@ -111,6 +117,7 @@ function distanceGoal(text: string, state: TrainingState, today: string): GoalPr
     .flatMap((workout) => workout.cardio).filter((activity) => activity.activityType === type && hasCompletedActivityWork(activity));
   if (target === null) {
     if (/\b(?:under|below|sub|faster)\b/i.test(text)) return null;
+    if (wordsOf(text.replace(DISTANCE, " ")).some((word) => !DISTANCE_WORDS.has(word))) return null;
     const longest = Math.max(0, ...done.map((activity) => performedDistance(activity) ?? 0));
     if (longest <= 0) return null;
     const metres = km < 3 && !/\b(?:km?|mi|miles?)\b/i.test(text);

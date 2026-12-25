@@ -41,7 +41,7 @@ test("v180: the headline compares the same days of last week and says so", () =>
 test("v180: a lift row shows its change and best, and never a change from one point", () => {
   const point = (date: string, value: number) => ({ date, value, setLabel: `${value} lb × 1`, effort: "" });
   const series = { key: "bench", name: "Bench", metric: "e1rm" as const, points: [point("2026-01-01", 300), point("2026-11-01", 200), point("2026-12-20", 214)] };
-  assert.deepEqual(liftSummary(series, TODAY, "lb"), { change: "+14 lb", best: "300 lb × 1" });
+  assert.deepEqual(liftSummary(series, TODAY, "lb"), { change: "+14 lb", covers: "in 49 days", best: "300 lb × 1" });
   assert.equal(liftSummary({ ...series, points: series.points.slice(2) }, TODAY, "lb").change, null);
   assert.equal(liftSummary({ ...series, metric: "reps", points: [point("2026-12-01", 12), point("2026-12-20", 9)] }, TODAY, "lb").change, "−3 reps");
   assert.equal(liftSummary({ ...series, points: [point("2026-12-01", 200), point("2026-12-20", 200.2)] }, TODAY, "lb").change, "Steady");

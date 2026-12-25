@@ -4,6 +4,8 @@ import { localDate, type TrainingState } from "./training-types";
 export type TrendMetric = "e1rm" | "load" | "reps" | "help";
 /** Every number is better when it is higher, except help from a machine or band. */
 export const isBetter = (metric: TrendMetric, value: number, than: number) => metric === "help" ? value < than : value > than;
+/** Barbell sets with more reps than a one rep max can be estimated from. */
+export const HIGH_REPS_SUFFIX = " · 11+ reps";
 export type TrendPoint = { date: string; value: number; setLabel: string; effort: string };
 export type TrendSeries = { key: string; name: string; metric: TrendMetric; points: TrendPoint[] };
 
@@ -34,6 +36,13 @@ const recentBestPoints = (points: TrendPoint[]) => {
   });
 };
 
+/** "in 9 days": the days a change really covers, never the length of the window it was looked for in. */
+export const daysCoveredText = (points: readonly { date: string }[]) => {
+  const first = points[0], last = points.at(-1);
+  const days = first && last ? Math.round((Date.parse(`${last.date}T12:00:00Z`) - Date.parse(`${first.date}T12:00:00Z`)) / 86_400_000) : 0;
+  return days > 0 ? `in ${days} ${days === 1 ? "day" : "days"}` : "";
+};
+
 export function dateInWindow(date: string, days: number, today = localDate()) {
   return date >= localDateDaysEarlier(Math.max(0, days - 1), today) && date <= today;
 }
@@ -60,6 +69,7 @@ export function buildExerciseTrends(state: TrainingState, today = localDate(), r
       let metric: TrendMetric;
       let value: number;
       let suffix = "";
+      let highReps = false;
       const helped = hasAssist(set, performedWeight(set));
       if (helped) {
         metric = "help";
@@ -75,10 +85,11 @@ export function buildExerciseTrends(state: TrainingState, today = localDate(), r
         metric = isPrimaryStrengthExercise(name) && set.weightMode === "total" && !perSide ? "e1rm" : "load";
         if (metric === "e1rm") {
           const estimate = estimatedOneRepMax(value, reps);
-          if (estimate === null) return;
-          value = estimate;
+          // Too many reps for a fair one rep max: the weight itself is the result, on a line of its own.
+          if (estimate === null) { metric = "load"; highReps = true; }
+          else value = estimate;
         }
-        suffix = set.weightMode === "added" ? " · added load" : set.weightMode === "per_hand" ? " · per hand" : metric === "load" ? " · total load" : "";
+        suffix = set.weightMode === "added" ? " · added load" : set.weightMode === "per_hand" ? " · per hand" : highReps ? HIGH_REPS_SUFFIX : metric === "load" ? " · total load" : "";
       }
       if (perSide) suffix += " · per side";
       const seriesName = name + suffix;

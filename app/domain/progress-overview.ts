@@ -2,7 +2,7 @@ import { hasDoneWork, performedActivityMeasure } from "./completion";
 import { exerciseIdentity } from "./exercise-identity";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
-import { isBetter, localDateDaysEarlier, type TrendSeries } from "./training-insights";
+import { daysCoveredText, isBetter, localDateDaysEarlier, type TrendSeries } from "./training-insights";
 import type { MuscleCoverage } from "./training-coverage";
 import { allWorkoutPersonalRecords } from "./personal-records";
 import { shareCardData } from "./share-card";
@@ -20,7 +20,7 @@ export function weekHeadline({ current, deltas }: WeeklyProgressSummary): { titl
 }
 
 /** What changed for one lift inside a window: first against last, and the best set of all time. */
-export function liftSummary(series: TrendSeries, today: string, unit: Unit, days = 90): { change: string | null; best: string } {
+export function liftSummary(series: TrendSeries, today: string, unit: Unit, days = 90): { change: string | null; covers: string; best: string } {
   const from = localDateDaysEarlier(days - 1, today);
   const points = series.points.filter((point) => point.date >= from);
   const best = series.points.reduce((top, point) => isBetter(series.metric, point.value, top.value) ? point : top, series.points[0]!);
@@ -28,6 +28,7 @@ export function liftSummary(series: TrendSeries, today: string, unit: Unit, days
   const rounded = delta === null ? null : Math.round(delta);
   return {
     change: rounded === null ? null : rounded === 0 ? "Steady" : `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)} ${series.metric === "reps" ? "reps" : series.metric === "help" ? `${unit} of help` : unit}`,
+    covers: rounded ? daysCoveredText(points) : "",
     best: best.setLabel.replace(" total ×", " ×"),
   };
 }
