@@ -24,12 +24,36 @@ import { validMeasurementDate } from "../domain/training-workflow";
 /** The words a FITLOG line may start with. */
 const FITLOG_COMMANDS = "WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|MOBILITY|MOVE|TYPE|MODE|DURATION|DISTANCE|RUCKLOAD|HR|ELEVATION|PACE|INTENSITY|INTERVALS|EFFORT|SUPERSET|SEGMENT|REPEAT|WOD";
 /** AI chats like to decorate: "- **SET | 5 | 100 lb total**" is still a SET line. */
-const DECORATED_LINE = new RegExp(String.raw`^[ \t]*(?:[-*>•]+[ \t]+)?([*_\x60]{0,3})(?:(${FITLOG_COMMANDS})([*_\x60]{0,3})[ \t]*(\|.*)|(ENDREPEAT|\[\/?FITLOG(?::\d)?\])[*_\x60]{0,3}[ \t]*)$`, "gmi");
+const DECORATED_LINE = new RegExp(String.raw`^[ \t]*(?:(?:[-*>•]+|\d{1,3}[.)])[ \t]+)?([*_\x60]{0,3})(?:(${FITLOG_COMMANDS})([*_\x60]{0,3})[ \t]*(\|.*)|(ENDREPEAT|\[\/?FITLOG(?::\d)?\])[*_\x60]{0,3}[ \t]*)$`, "gmi");
 const plainFitlogLine = (_line: string, opening: string, command?: string, closing?: string, rest = "", bare?: string) => {
   if (bare) return bare;
   // Only marks that were opened on this line are closed, so a note that ends in * keeps it.
   const text = opening && !closing ? rest.trimEnd().replace(/[*_\x60]{1,3}$/, "") : rest;
   return `${command}${text}`;
+};
+
+/** Fields each line can hold, so a stray | at the end of a line is not one more. */
+const FIELDS: Record<string, number> = { WORKOUT: 2, EXERCISE: 1, CARDIO: 1, MOBILITY: 1, MOVE: 2, REST: 1, TYPE: 1, MODE: 1, DURATION: 1, DISTANCE: 1, RUCKLOAD: 1, HR: 1, ELEVATION: 1, PACE: 1, INTENSITY: 1, INTERVALS: 1, NOTES: 1, SUPERSET: 1, REPEAT: 1, SET: 4, EFFORT: 4 };
+const TYPE_WORDS: Record<string, string> = { running: "run", jog: "run", jogging: "run", cycling: "bike", cycle: "bike", biking: "bike", rowing: "row", walking: "walk", hiking: "hike", swimming: "swim", rucking: "ruck" };
+const setTypeWord = /^(?:warm[\s_-]*up|drop(?:[\s_-]*set)?|(?:to[\s_-]*)?failure|drop[\s_-]+failure)$/i;
+/** Other ways AI chats write the same thing. Anything that could mean two things is left for the reader to refuse. */
+const tidyFitlogLine = (line: string) => {
+  const parts = line.split("|"), command = parts[0]!.trim().toUpperCase(), most = FIELDS[command];
+  if (parts.length < 2 || most === undefined) return line;
+  while (parts.length > most + 1 && !parts.at(-1)!.trim()) parts.pop();
+  const edit = (at: number, change: (text: string) => string) => { if (parts[at] !== undefined) parts[at] = change(parts[at]!.trim()); };
+  if (command === "WORKOUT") edit(2, (text) => { const date = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(text); return date ? `${date[1]}-${date[2]!.padStart(2, "0")}-${date[3]!.padStart(2, "0")}` : text; });
+  else if (command === "TYPE") edit(1, (text) => TYPE_WORDS[text.toLowerCase()] ?? text);
+  else if (command === "REST") edit(1, (text) => { const both = /^(\d+) ?m(?:in(?:ute)?s?)?(?: (\d+) ?s(?:ec(?:ond)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
+  else if (command === "DURATION") edit(1, (text) => { const both = /^(\d+(?:\.\d+)?) ?h(?:(?:ou)?rs?)?(?: (\d+) ?m(?:in(?:ute)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
+  else if (command === "SET") {
+    edit(1, (text) => /^max(?: reps)?$/i.test(text) ? "AMRAP" : text.replace(/^(\d+(?:\s*-\s*\d+)?) ?reps?(?= |\/|$)/i, "$1").replace(/^0?0:([1-5]\d)(?=\D|$)/, "$1 sec"));
+    edit(2, (text) => /^(?:-|n\/?a|none)$/i.test(text) ? "" : text.replace(/^(.*\d) ?(?:pounds?)\b/i, "$1 lb").replace(/^(.*\d) ?(?:kgs|kilos?|kilograms?)\b/i, "$1 kg").replace(/ (?:per|each) (?:dumbbell|db|arm)$/i, " each"));
+    edit(3, (text) => text.replace(/^@ ?(?=\d)/, "RPE ").replace(/^(\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)?) ?(RPE|RIR)$/i, "$2 $1").replace(/^(RPE|RIR) ?[@~:]? ?(\d.*?)(?:\/10)?$/i, "$1 $2"));
+    // The kind of set one column too early.
+    if (setTypeWord.test(parts[3]?.trim() ?? "") && !parts[4]?.trim()) parts.splice(3, 2, "", parts[3]!);
+  }
+  return parts.join("|");
 };
 
 const normalizedFitlogText = (source: string) => source
@@ -39,7 +63,9 @@ const normalizedFitlogText = (source: string) => source
   .replace(/[\u2018\u2019]/g, "'")
   .replace(/[\u201c\u201d]/g, '"')
   .replace(/[\u2013\u2014]/g, "-")
-  .replace(DECORATED_LINE, plainFitlogLine);
+  .replace(/\uFF5C/g, "|")
+  .replace(DECORATED_LINE, plainFitlogLine)
+  .split("\n").map(tidyFitlogLine).join("\n");
 
 /** Stable enough to warn about an exact accidental re-paste; it is not a security hash. */
 export const fitlogFingerprint = (source: string) => {

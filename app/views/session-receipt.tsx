@@ -1,5 +1,6 @@
 "use client";
 
+import { outOfTen } from "../domain/effort-scale";
 import { Check, Share, Trophy, X } from "lucide-react";
 import { hasDoneWork, activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
@@ -108,7 +109,7 @@ export function SessionReceiptCard({
       <h2>{workoutDisplayTitle(workout)}</h2>
       <p className="receipt-when">
         {formatDate(workout.date)}
-        {workout.sessionRpe ? ` · Effort ${workout.sessionRpe}/10` : ""}
+        {workout.sessionRpe ? ` · Effort ${outOfTen(workout.sessionRpe)}` : ""}
       </p>
       <dl className="receipt-numbers">
         <div><dt>{tile1.label}</dt><dd>{tile1.value}</dd></div>

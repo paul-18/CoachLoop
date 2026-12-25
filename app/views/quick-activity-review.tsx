@@ -25,7 +25,7 @@ import { completeActivity } from "../domain/activity-segments";
 import { INTERVAL_TYPES, comparableLaps, lapHeadline, recipeFor, type RunRecipe } from "../domain/interval-run";
 import { IntervalRun, IntervalSetup, PlanBar, forgetRunClock, runWasStarted } from "./interval-run";
 import { CrossfitCard } from "./crossfit-card";
-import { EffortChips } from "./effort-chips";
+import { EffortChips, ExactEffortInput } from "./effort-chips";
 import { ExerciseThumb } from "./exercise-thumb";
 import { PicturePicker, makeOwnActivity, ownActivities, ownPicture } from "./own-activity";
 import { ActivityNumbers, DISTANCE_TYPES, METRE_TYPES, lastPace, paceLine } from "./activity-numbers";
@@ -364,7 +364,7 @@ export function QuickActivityReview({
               />
             </label>
             {!activity.tickOnly && <div className="activity-extra-grid">
-              <label className="field-label">Exact effort (1–10)<Input value={activity.effort} inputMode="decimal" placeholder="7.5" onChange={(event) => patchActivity({ effort: event.target.value })} className="mt-1.5 border-white/10 bg-black/25 text-base" /></label>
+              <label className="field-label">Exact effort (1–10)<ExactEffortInput effort={activity.effort} placeholder="7.5" onEffort={(effort) => patchActivity({ effort })} className="mt-1.5 border-white/10 bg-black/25 text-base" /></label>
               {HEART_TYPES.has(activity.activityType) && <label className="field-label">Average heart rate<DecimalInput min={0} max={300} value={activity.averageHr} placeholder="bpm" onValueChange={(averageHr) => patchActivity({ averageHr })} className="mt-1.5 border-white/10 bg-black/25" /></label>}
               {HILL_TYPES.has(activity.activityType) && <label className="field-label">Climb (m)<DecimalInput min={0} max={10000} entryUnit="m" value={activity.elevationM} placeholder="0" onValueChange={(elevationM) => patchActivity({ elevationM })} className="mt-1.5 border-white/10 bg-black/25" /></label>}
             </div>}

@@ -36,6 +36,7 @@ function distanceIn(text: string): number | null {
   if (/half[- ]marathon/i.test(text)) return 21.0975;
   if (/marathon/i.test(text)) return 42.195;
   const found = [...text.matchAll(DISTANCE)];
+  if (!found.length && /\bmile\b/i.test(text)) return 1.609344;
   return found.length === 1 ? kmOf(Number(found[0]![1]), found[0]![2]!.toLowerCase()) : null;
 }
 /** A time written in the text, in seconds: "22:30", "1:45:00", "30 minutes", "sub-20", "1 h 45". */
@@ -50,8 +51,17 @@ function timeIn(text: string, assumeMinutes: boolean): number | null {
   if (minutes) return Number(minutes[1]) * 60 + Number(minutes[2] ?? 0);
   const seconds = /(\d+)\s*-?\s*(?:s|secs?|seconds?)\b/i.exec(text);
   if (seconds) return Number(seconds[1]);
-  const bare = assumeMinutes ? /\b(?:sub|under|below)[- ]?(\d{1,3})\b(?!\s*(?:k|km|m|mi|miles?)\b)/i.exec(text) : null;
+  const bare = assumeMinutes ? /\b(?:sub|under|below)[- ]?(\d{1,3})\b(?!\s*(?:k|km|m|mi|miles?)\b)/i.exec(text)
+    // "10k in 50" is a time; "in 8 weeks" and "in 2027" are dates.
+    ?? /\bin (\d{1,3})(?=\s*(?:$|[,.;(]|by\b|before\b))/i.exec(text) : null;
   return bare ? Number(bare[1]) * 60 : null;
+}
+/** Minutes per kilometre nobody goes under, so "sub 4 marathon" and "half marathon in 1:45" are hours. */
+const FASTEST: Partial<Record<CardioEntry["activityType"], number>> = { run: 2, row: 1.5, swim: 4, bike: 0.6, ruck: 3, walk: 3, hike: 3 };
+function raceTime(text: string, km: number, type: CardioEntry["activityType"]): number | null {
+  const seconds = timeIn(text, true);
+  if (seconds === null || km < 3 || seconds >= km * 60 * (FASTEST[type] ?? 0)) return seconds;
+  return /\d:\d{2}:\d{2}|\d\s*-?\s*(?:h|hr|hrs|hours?|min|mins|minutes?|s|secs?|seconds?)\b/i.test(text) ? seconds : seconds * 60;
 }
 const wordsOf = (text: string) => foldedName(text.replace(/\b(?:in a row|up to|down to)\b/gi, " ")).split(" ").filter((word) => word && !/^\d/.test(word) && !FILLER.has(word));
 
@@ -96,7 +106,7 @@ function distanceGoal(text: string, state: TrainingState, today: string): GoalPr
   const type = MOVES.find(([pattern]) => pattern.test(text))?.[1];
   const km = distanceIn(text);
   if (!type || km === null || km <= 0 || /\b(?:a|per|each|every)\s+(?:day|week|month|year)\b/i.test(text)) return null;
-  const target = timeIn(text.replace(DISTANCE, " "), true);
+  const target = raceTime(text.replace(DISTANCE, " "), km, type);
   const done = state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today)
     .flatMap((workout) => workout.cardio).filter((activity) => activity.activityType === type && hasCompletedActivityWork(activity));
   if (target === null) {

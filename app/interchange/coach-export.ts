@@ -1,3 +1,4 @@
+import { exactEffort, outOfTen } from "../domain/effort-scale";
 import { hadPlan } from "../domain/plan-review";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
@@ -29,13 +30,6 @@ Base everything on the completed training history, goals, bodyweight entries, an
 Account for accumulated load, recovery, sleep, injuries, travel, and anything else in the brief. Keep training challenging and productive — no junk volume.
 
 ${NEW_COACH_PROFILE_PARAGRAPH}`;
-/** 1 to 10, decimals allowed. */
-const isEffortScore = (value: string) => /^\d+(?:\.\d+)?$/.test(value) && Number(value) >= 1 && Number(value) <= 10;
-/** Older entries may hold words; only a real score gets "/10". */
-const effortText = (value: string) => {
-  const score = value.trim().replace(",", ".");
-  return isEffortScore(score) ? `${score}/10` : value.trim();
-};
 const plannedTags = (set: TrainingSet) => {
   const tags = [
     set.plannedDropSet || (!set.completed && set.dropSet) ? "drop set" : "",
@@ -108,7 +102,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, hadPlan(workout) ? "planned" : "target"),
       ...(includeNotes && exercise.notes ? [`  Your notes: ${exercise.notes}`] : []),
     ]),
-    ...(workout.sessionRpe ? [`Session effort: ${effortText(workout.sessionRpe)}`] : []),
+    ...(workout.sessionRpe ? [`Session effort: ${outOfTen(workout.sessionRpe)}`] : []),
     ...(includeNotes && workout.notes ? [`Your notes: ${workout.notes}`] : []),
   ].join("\n");
   const supersets = supersetLabels(workout);
@@ -182,7 +176,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
             const parts = [hasSegEvidence(wDur) ? formatSegmentMeasure(wDur, "duration") : "", hasSegEvidence(wDist) ? formatSegmentMeasure(wDist, "distance") : ""].filter(Boolean);
             if (parts.length) lines.push(`- Walking only: ${parts.join(" · ")}`);
           }
-          if (activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
+          if (activity.effort) lines.push(`- RPE: ${outOfTen(activity.effort)}`);
         }
       }
       const segmentLine = (segment: NonNullable<typeof activity.segments>[number]) => {
@@ -216,7 +210,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
         if (activity.activityType === "ruck" && activity.ruckLoad !== null) lines.push(`- Ruck load: ${activity.ruckLoad} ${activity.ruckLoadUnit}`);
         if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
         if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
-        if (activity.activityType !== "run" && activity.effort) lines.push(`- RPE: ${activity.effort}/10`);
+        if (activity.activityType !== "run" && activity.effort) lines.push(`- RPE: ${outOfTen(activity.effort)}`);
         if (includeNotes && activity.notes) lines.push(`- Notes: ${activity.notes}`);
       }
     }
@@ -251,12 +245,12 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       if (activity.activityType === "ruck" && activity.ruckLoad !== null) lines.push(`- Ruck load: ${activity.ruckLoad} ${activity.ruckLoadUnit}`);
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
       if (activity.intervals) lines.push(`- Intervals: ${activity.intervals}`);
-      if (activity.effort) lines.push(`- Effort: ${activity.effort}/10`);
+      if (activity.effort) lines.push(`- Effort: ${outOfTen(activity.effort)}`);
       if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
     }
     if (includeCoachCues && activity.coachNotes.trim()) lines.push(`- Coach cue: ${activity.coachNotes.trim()}`);
   });
-  if (workout.sessionRpe) lines.push(`\nSession effort: ${effortText(workout.sessionRpe)}`);
+  if (workout.sessionRpe) lines.push(`\nSession effort: ${outOfTen(workout.sessionRpe)}`);
   if (includeNotes && workout.notes) lines.push(`Session notes: ${workout.notes}`);
   return lines.join("\n");
 };
@@ -507,8 +501,7 @@ ${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FIT
   const recentTrainingSection = sections.recentTraining
     ? `\n\n${options.since ? `TRAINING — SINCE ${options.since}` : options.days === 0 ? "MOST RECENT COMPLETED SESSION" : `TRAINING — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}\n\n${options.since ? `SKIPPED OR CHANGED PLANS — SINCE ${options.since}` : options.days === 0 ? "SKIPPED OR CHANGED PLANS" : `SKIPPED OR CHANGED PLANS — LAST ${options.days} DAY${options.days === 1 ? "" : "S"}`}\n${skipped.length ? skipped.map((workout) => `- ${workout.date} — ${workout.name}: ${workout.skipReason || "Reason not recorded"}`).join("\n") : !options.since && options.days === 0 ? "- Not included when only the most recent session is shared" : "- None recorded"}`
     : "";
-  const energy = options.energy?.trim().replace(",", ".") ?? "";
-  const validEnergy = isEffortScore(energy) ? energy : null;
+  const validEnergy = exactEffort(options.energy ?? "");
   const todayLines = [
     `- Energy: ${validEnergy ? `${validEnergy}/10` : "Not provided"}`,
     `- Sleep: ${options.sleep || "Not provided"}`,

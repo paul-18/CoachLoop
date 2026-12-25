@@ -6,7 +6,9 @@ import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus
 import { ExerciseThumb } from "./exercise-thumb";
 import { CrossfitCard } from "./crossfit-card";
 import { ActivityNumbers } from "./activity-numbers";
-import { EffortChips } from "./effort-chips";
+import { EffortChips, ExactEffortInput } from "./effort-chips";
+import { readDecimalEntry } from "../domain/decimal-entry";
+import { outOfTen } from "../domain/effort-scale";
 import { isCrossfit } from "../domain/crossfit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -737,9 +739,10 @@ function ActivityStepper({
     commitResolution(previous, preserveUneditedDualMetrics(resolveUnknownSegments(previous)), "All remaining intervals done");
   };
 
+  const typedNumber = (text: string) => { const entry = readDecimalEntry(text, "m"); return entry.ok && entry.value !== null ? entry.value : NaN; };
   const parsedQuickSec = quickTime.trim() ? parseMmSs(quickTime) : null;
   const quickTimeValid = !quickTime.trim() || (parsedQuickSec !== null && parsedQuickSec > 0);
-  const parsedQuickM = quickKind !== "rest" && quickDistM.trim() ? Number(quickDistM) : null;
+  const parsedQuickM = quickKind !== "rest" && quickDistM.trim() ? typedNumber(quickDistM) : null;
   const quickDistValid = parsedQuickM === null || (Number.isFinite(parsedQuickM) && parsedQuickM > 0 && parsedQuickM <= 1_000_000);
   const quickValid = quickTimeValid && ((parsedQuickSec !== null && parsedQuickSec > 0) || (parsedQuickM !== null && Number.isFinite(parsedQuickM) && parsedQuickM > 0));
   const quickAdd = () => {
@@ -1438,7 +1441,7 @@ export function CardioEditor({
     </div>;
   }
   if (isActivityComplete && !showCompleted) {
-    const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && roundsText(activity) || null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${activity.effort}/10` : null].filter(Boolean).join(" · ");
+    const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && roundsText(activity) || null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${outOfTen(activity.effort)}` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
@@ -1479,7 +1482,7 @@ export function CardioEditor({
         {style !== "efforts" && <ActivityNumbers activity={activity} unit={activity.ruckLoadUnit} showDistance={showDistance} metres={distanceUnit === "m"} total={Boolean(activity.segments?.length)} onPatch={(changes) => update(changes, true)} />}
         {(activity.actualDurationMin !== null || activity.actualDistanceKm !== null || effortsDone > 0 || isActivityComplete) && <EffortChips className="mt-1" effort={activity.effort} onEffort={(effort) => update({ effort }, true)} />}
         <details className="activity-details"><summary>{activity.activityType === "mobility" ? "Activity options" : "More details"}{activity.intensity ? ` · ${activity.intensity}` : ""}</summary>
-          <div className="activity-option-grid"><label className="field-label">Exact effort (1–10)<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
+          <div className="activity-option-grid"><label className="field-label">Exact effort (1–10)<ExactEffortInput effort={activity.effort} placeholder="—" onEffort={(effort) => update({ effort }, true)} /></label>
             <ActivityTypePicker value={activity.activityType} onChange={(nextType) => {
               const before = activityRef.current;
               if (nextType === before.activityType) return;

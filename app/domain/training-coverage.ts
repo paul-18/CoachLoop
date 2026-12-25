@@ -39,11 +39,14 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
   if (/\breverse pec deck\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (NO_TRACKED_MUSCLE.test(name)) return null;
+  // Done on a leg press, it is still a calf exercise.
+  if (/\b(?:calf|calves) (?:raises?|press(?:es)?)\b/.test(name)) return { primary: ["Calves"] };
   if (/\b(?:cleans?|snatch(?:es)?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Quads", "Upper back"] };
   if (/\b(?:hip )?abduct(?:ions?|ors?)\b|\bhip circles?\b/.test(name)) return { primary: ["Glutes"] };
   if (/\b(?:bench press|push ?ups?|chest press|chest fly(?:es|s)?|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
   if (/\b(?:weighted )?dips?\b/.test(name)) return { primary: ["Chest", "Triceps"], secondary: ["Front delts"] };
   if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:downs?)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back"] };
+  if (/\brear delt rows?\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (/\b(?:rows?|face pulls?)\b/.test(name)) return { primary: ["Upper back"], secondary: [/\bface pulls?\b/.test(name) ? "Rear delts" : "Lats", "Biceps"] };
   if (/\blateral raises?\b/.test(name)) return { primary: ["Side delts"] };
   if (/\b(?:rear delts?|reverse fly(?:es|s)?)\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };

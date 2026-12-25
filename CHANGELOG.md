@@ -1,5 +1,13 @@
 # Changelog
 
+## v206 — release
+
+- **FITLOG forgives small slips** by an AI chat: "5 reps", "135 pounds", "@8", "2 RIR", "90 sec" and extra bars at the end of a line. Anything that could mean two things is still refused.
+- **Repeats keep their easy part:** "12 x 1 min hard / 1 min easy" makes 12 of each, not one easy minute at the end.
+- **CrossFit workouts** open again exactly as you saved them, even with a move such as "Row for time".
+- **Effort boxes** only take a number from 1 to 10. Bodyweight, waist, set effort and HYROX boxes take a comma, such as 82,5.
+- **Goals and plans:** "sub 4 marathon" means hours, a mile counts as a mile, and "8 per side" is compared the right way.
+
 ## v205 — release
 
 - **Supersets** follow you: tick a set and the page moves to the partner, then back up. Finished sets now stay on screen in both exercises.

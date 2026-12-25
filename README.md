@@ -87,15 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v205**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v206**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Supersets** follow you: tick a set and the page moves to the partner, then back up. Finished sets now stay on screen in both exercises.
-- **Lifts page:** put the chart, best lifts, muscles and tests in the order you like with "Change order".
-- **Today with nothing planned** has one button, "Log something", that holds everything.
-- **Coach:** "Your goals" is the same size as the rest. If a paste does not work, there is one message to copy and send to your AI.
-- **Sharing lifting** opens on the square picture.
+- **FITLOG forgives small slips** by an AI chat: "5 reps", "135 pounds", "@8", "2 RIR", "90 sec" and extra bars at the end of a line. Anything that could mean two things is still refused.
+- **Repeats keep their easy part:** "12 x 1 min hard / 1 min easy" makes 12 of each, not one easy minute at the end.
+- **CrossFit workouts** open again exactly as you saved them, even with a move such as "Row for time".
+- **Effort boxes** only take a number from 1 to 10. Bodyweight, waist, set effort and HYROX boxes take a comma, such as 82,5.
+- **Goals and plans:** "sub 4 marathon" means hours, a mile counts as a mile, and "8 per side" is compared the right way.
 
-See the [v205 release notes](docs/releases/V205-UPDATE-NOTES.md) for details.
+See the [v206 release notes](docs/releases/V206-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

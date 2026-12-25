@@ -9,6 +9,16 @@ export const EFFORT_SCALE = [
 
 export type EffortStep = (typeof EFFORT_SCALE)[number];
 
+/** A typed effort as it is saved: "7,5" is 7.5, and an empty box is empty. Null when it is not a number from 1 to 10. */
+export function exactEffort(typed: string): string | null {
+  const text = typed.trim().replace(",", ".").replace(/\.$/, "");
+  if (!text) return "";
+  return /^\d+(?:\.\d+)?$/.test(text) && Number(text) >= 1 && Number(text) <= 10 ? text : null;
+}
+
+/** "7.5/10". Older entries may hold words, which stay as they are. */
+export const outOfTen = (effort: string) => { const exact = exactEffort(effort); return exact ? `${exact}/10` : effort.trim(); };
+
 /** The word for a typed number: 7.5 is Hard, and anything under 6.5 is Easy. */
 export function effortStep(rpe: string): EffortStep | null {
   const text = rpe.trim();

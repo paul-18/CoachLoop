@@ -21,7 +21,7 @@ export const isCrossfit = (activity: Pick<CardioEntry, "activityType" | "name" |
 export function withFormat(wod: Wod, format: WodFormat): Wod {
   if (format === "amrap") return { ...wod, format, minutes: wod.minutes ?? 20, rounds: null, scheme: "" };
   if (format === "emom") return { ...wod, format, minutes: wod.minutes ?? 10, rounds: null, scheme: "" };
-  if (format === "rounds") return { ...wod, format, minutes: null, rounds: wod.rounds ?? 5, scheme: "" };
+  if (format === "rounds") return { ...wod, format, minutes: null, rounds: (wod.rounds ?? 0) > 1 ? wod.rounds : 5, scheme: "" };
   return { ...wod, format, minutes: null, rounds: wod.rounds, scheme: wod.scheme };
 }
 
@@ -115,8 +115,22 @@ export function parseWod(source: string): (Wod & { name: string }) | null {
   return { ...(wod.format === "emom" || wod.format === "amrap" ? { ...wod, minutes: wod.minutes ?? (wod.format === "amrap" ? 20 : 10) } : wod), name };
 }
 
+/** Exactly what wodText writes, so a move such as "Row for time" or "Score: total reps" never changes the workout. Anything looser is read like a gym's board. */
+function savedWod(text: string): Wod | null {
+  const line = /^(?:(\d{1,3}(?:\.\d)?) min (AMRAP|EMOM)|(\d{1,3}) rounds|(?:(\d{1,3}(?:-\d{1,3}){2,}) for time|(\d{1,3}) rounds for time|For time)(?:, (\d{1,3}) min cap)?)(?:: (.+))?$/.exec(text.trim());
+  if (!line) return null;
+  const pieces = joinThousands(line[7] ?? "").split(/,\s*(?![^()]*\))/).map((piece) => piece.trim()).filter(Boolean);
+  if (pieces.some((piece) => /;|\s\+\s|\bcap\b/i.test(piece) || SCHEME.test(piece))) return null;
+  const moves = pieces.map(cleanMove).filter(Boolean).slice(0, LIMITS.moves);
+  if (line[2]) return { format: line[2] === "AMRAP" ? "amrap" : "emom", minutes: Number(line[1]), rounds: null, scheme: "", moves };
+  if (line[3]) return { format: "rounds", minutes: null, rounds: Number(line[3]), scheme: "", moves };
+  return { format: "for_time", minutes: line[6] ? Number(line[6]) : null, rounds: line[5] ? Number(line[5]) : null, scheme: line[4] ?? "", moves };
+}
+
 /** The saved line of an activity, or a fresh start. */
 export const wodOf = (activity: Pick<CardioEntry, "intervals">): Wod => {
+  const saved = savedWod(activity.intervals);
+  if (saved) return saved;
   const parsed = parseWod(activity.intervals);
   if (parsed) { const { name: _name, ...wod } = parsed; return wod; }
   const heading = activity.intervals.trim() ? readHeading(activity.intervals) : null;

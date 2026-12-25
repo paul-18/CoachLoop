@@ -30,10 +30,12 @@ test("fenced multiline FITLOG imports; flattened and joined commands give action
 });
 
 test("free text stays in notes; reps remain positive whole numbers or increasing ranges", () => {
-  for (const reps of ["10 reps", "10 slow", "0", "8-6", "2.5"]) {
+  for (const reps of ["10 slow", "10 slow reps", "0", "8-6", "2.5"]) {
     assert.throws(() => parseFitlog(plan.replace("SET|10|40", `SET|${reps}|40`), "lb", {}), /positive whole reps or an increasing range/);
   }
   assert.equal(parseFitlog(plan.replace("SET|10|40", "SET|8-10|40"), "lb", {}).exercises[1].sets[0].plannedReps, "8-10");
+  // Since 2.5.1 the plain word "reps" after a number is not free text.
+  assert.equal(parseFitlog(plan.replace("SET|10|40", "SET|10 reps|40"), "lb", {}).exercises[1].sets[0].plannedReps, "10");
   // Pipes in free-text notes retain their existing precise validation error.
   assert.throws(() => parseFitlog(plan.replace("No bounce.", "No bounce. Use SET| notation in your next chat."), "lb", {}), /NOTES: expected 1 pipe-separated field/);
 });

@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader,
 import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, parseHyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
+import { readDecimalEntry } from "../domain/decimal-entry";
 import { formatDate } from "./shared";
 import { ChoiceChips } from "./choice-chips";
 import { SwitchRow } from "./settings-parts";
@@ -22,7 +23,7 @@ import { useWakeLock } from "../pwa/use-wake-lock";
 function NumberField({ label, value, onChange, integer = false, max, ariaLabel }: { label: string; value: number; onChange: (value: number) => void; integer?: boolean; max?: number; ariaLabel?: string }) {
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
-  return <label className="field-label">{label}<Input aria-label={ariaLabel} inputMode={integer ? "numeric" : "decimal"} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { const n = Number(draft); if (draft.trim() && Number.isFinite(n) && n > 0 && (max === undefined || n <= max) && (!integer || Number.isInteger(n))) onChange(n); else { setDraft(String(value)); toast.error(`Enter a positive ${integer ? "whole " : ""}number${max !== undefined ? ` up to ${max}` : ""} for ${label.toLowerCase()}`); } }} /></label>;
+  return <label className="field-label">{label}<Input aria-label={ariaLabel} inputMode={integer ? "numeric" : "decimal"} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { const entry = readDecimalEntry(draft), n = entry.ok ? entry.value : null; if (n !== null && n > 0 && (max === undefined || n <= max) && (!integer || Number.isInteger(n))) { onChange(n); setDraft(String(n)); } else { setDraft(String(value)); toast.error(`Enter a positive ${integer ? "whole " : ""}number${max !== undefined ? ` up to ${max}` : ""} for ${label.toLowerCase()}`); } }} /></label>;
 }
 
 export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }: { open: boolean; onOpenChange: (open: boolean) => void; onSave: (workout: WorkoutSession) => Promise<void>; onStart: (workout: WorkoutSession) => Promise<void>; active: boolean; unit: Unit }) {

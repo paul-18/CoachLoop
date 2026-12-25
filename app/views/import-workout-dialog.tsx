@@ -388,7 +388,7 @@ export function ImportWorkoutDialog({
                   <div className="mt-3 flex flex-wrap gap-2">
                     {block.exercise.sets.map((set) => (
                       <span key={set.id} className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs text-white/65">
-                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : ""}
+                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : set.plannedRir ? ` · target RIR ${set.plannedRir}` : ""}
                       </span>
                     ))}
                   </div>

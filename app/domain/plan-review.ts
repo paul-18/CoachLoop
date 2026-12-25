@@ -3,6 +3,7 @@ import { setDisplayNumbers } from "./completion";
 import { segmentMeasure } from "./activity-segments";
 import { localDate, type WorkoutSession } from "./training-types";
 import { validMeasurementDate } from "./training-workflow";
+import { parseRepTarget } from "./rep-target";
 
 export function reschedulePlannedWorkout(workout: WorkoutSession, date: string, updatedAt: string): WorkoutSession {
   if (workout.status !== "planned" || !validMeasurementDate(date)) throw new Error("Choose a valid date for a saved plan.");
@@ -15,13 +16,20 @@ export function changeWorkoutDate(workout: WorkoutSession, date: string, today =
   return { ...workout, date, updatedAt: new Date().toISOString() };
 }
 
-/** 8 reps is what a plan of 6-8, or 8+, asked for. */
+/** 8 reps is what a plan of 6-8, or 8+, asked for. So is 9/side of 8-10/side, 40 sec of 30-45 sec, and any number of AMRAP. */
 function repsAsPlanned(planned: string, actual: string): boolean {
   const plan = planned.trim(), done = actual.trim();
   if (plan === done) return true;
+  const target = parseRepTarget(plan), result = parseRepTarget(done);
+  if (target && result) {
+    if (target.kind === "amrap") return result.kind !== "amrap";
+    if (target.kind !== result.kind || target.perSide !== result.perSide) return false;
+    const unit = (text: string) => target.kind === "time" && /\d\s*m/i.test(text) ? 60 : 1;
+    const value = result.low * unit(done);
+    return value >= target.low * unit(plan) && value <= target.high * unit(plan);
+  }
   if (!/^\d+$/.test(done)) return false;
-  const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(plan), atLeast = /^(\d+)\s*\+$/.exec(plan);
-  if (range) return Number(done) >= Number(range[1]) && Number(done) <= Number(range[2]);
+  const atLeast = /^(\d+)\s*\+$/.exec(plan);
   return Boolean(atLeast) && Number(done) >= Number(atLeast![1]);
 }
 

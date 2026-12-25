@@ -303,8 +303,8 @@ export function parseMmSs(raw: string): number | null {
     const total = m * 60 + s;
     return total >= 0 && total <= 86400 ? total : null;
   }
-  if (/^\d+(\.\d+)?$/.test(trimmed)) {
-    const mins = Number(trimmed);
+  if (/^\d+([.,]\d+)?$/.test(trimmed)) {
+    const mins = Number(trimmed.replace(",", "."));
     if (!Number.isFinite(mins) || mins < 0 || mins > 1440) return null;
     return Math.round(mins * 60);
   }
@@ -325,7 +325,7 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
   if (!s) return null;
   const kind: ActivitySegment["kind"] = /\bwalk\b/i.test(s)
     ? "walk"
-    : /\b(rest|recovery|jog\s*rest|easy\s*rest)\b/i.test(s)
+    : /\b(?:rest|recovery|jog\s*rest|easy\s*rest)\b|\d\s*(?:s|secs?|seconds?|mins?|minutes?)\s+off\b/i.test(s)
       ? "rest"
       : /\b(run|stride|sprint|tempo|threshold|jog)\b/i.test(s)
         ? "run"
@@ -347,7 +347,7 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
     else if (mMatch) distanceM = Math.round(Number(mMatch[1]));
   }
   if (durationSec === null && distanceM === null) return null;
-  const label = defaultLabel ?? (/warm[-\s]?up/i.test(s) ? "Warm-up" : /cool[-\s]?down/i.test(s) ? "Cool-down" : undefined);
+  const label = defaultLabel ?? (/warm[-\s]?up/i.test(s) ? "Warm-up" : /cool[-\s]?down/i.test(s) ? "Cool-down" : kind === "other" && /\b(?:easy|float)\b/i.test(s) ? "Easy" : undefined);
   return {
     id: uid("segment"),
     kind: label === "Cool-down" && kind === "other" ? "walk" : label === "Warm-up" && kind === "other" ? "run" : kind,
@@ -360,9 +360,16 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
   };
 }
 
+const PACE_SLASH = String.raw`\/(?=\s*(?:km|mi|mile|100m|500m)\b)`, PAIR_SLASH = String.raw`\/(?!\s*(?:km|mi|mile|100m|500m)\b)`;
+const PAIR_TEXT = String.raw`(?:[^()\n;,+\/]|${PACE_SLASH})+`;
+/** "12 x 1 min hard / 1 min easy" and "20 sec on / 10 sec off x 8" repeat the pair, as if it stood in brackets. */
+const bracketPairs = (text: string) => text
+  .replace(new RegExp(String.raw`(^|[\n;,])(\s*)(?!\s*\d+\s*[x×])(${PAIR_TEXT}${PAIR_SLASH}${PAIR_TEXT}?)\s*[x×]\s*(\d{1,2})\s*(?=$|[\n;,])`, "gi"), "$1$2$4 x ($3)")
+  .replace(new RegExp(String.raw`(\d+\s*[x×]\s*)(${PAIR_TEXT}${PAIR_SLASH}(?!\s*(?:warm|cool))${PAIR_TEXT})`, "gi"), "$1($2)");
+
 /** Interval redesign §3.1: Parse plain plan strings ("4 × (3 min run / 1 min walk)") into structured interval segments. Returns null when unparseable or single summary. */
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
-  const clean = planText.replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim();
+  const clean = bracketPairs(planText.replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim());
   if (!clean) return null;
   if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean)) return null;
   const segments: ActivitySegment[] = [];
@@ -393,7 +400,10 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
       }
       // "6 x 400 m, 90 s rest" rests after every repeat, not once at the end.
       const following = repeatMatch[2] ? null : parseSingleStep(clauses[index + 1] ?? "");
-      if (following?.kind === "rest" && !pattern.some((item) => item.kind === "rest")) { pattern.push(following); index += 1; }
+      // "5 x 3 min hard, 2 min easy" too. A longer easy part at the end is a cool-down, done once.
+      const easyBetween = following && (!following.label || following.label === "Easy") && pattern.length === 1 && /\b(?:easy|float|jog)\b/i.test(clauses[index + 1]!)
+        && (following.plannedDurationSec ?? Infinity) < (pattern[0]!.plannedDurationSec ?? 0);
+      if (following && (following.kind === "rest" || easyBetween) && !pattern.some((item) => item.kind === "rest")) { pattern.push(following); index += 1; }
       if (!pattern.length || segments.length + pattern.length * count > 100) return null;
       segments.push(...repeatedSegments(pattern, count));
       continue;

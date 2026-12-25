@@ -20,7 +20,7 @@ import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { EffortChips } from "./effort-chips";
+import { EffortChips, ExactEffortInput } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
@@ -908,12 +908,11 @@ export function WorkoutEditor({
                   <summary><span>More</span><small>{formatDate(reviewWorkout.date)}</small><ChevronDown aria-hidden="true" /></summary>
                   <div>
                     <label className="field-label">Exact effort, such as 7.5
-                    <Input
-                      aria-label="Session effort out of 10"
-                      inputMode="decimal"
-                      value={reviewWorkout.sessionRpe}
+                    <ExactEffortInput
+                      label="Session effort out of 10"
+                      effort={reviewWorkout.sessionRpe}
                       placeholder="1–10"
-                      onChange={(event) => updateReviewWorkout({ sessionRpe: event.target.value })}
+                      onEffort={(sessionRpe) => updateReviewWorkout({ sessionRpe })}
                       className="border-white/10 bg-black/25"
                     />
                     </label>

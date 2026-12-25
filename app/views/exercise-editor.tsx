@@ -221,7 +221,7 @@ function EffortInput({
     if (!focused.current) setDraft(value);
   }, [value]);
   const isValidEffort = (raw: string) => {
-    const trimmed = raw.trim();
+    const trimmed = raw.trim().replace(",", ".");
     if (!trimmed) return true;
     const min = isRir ? 0 : 1;
     return /^\d+(?:\.\d+)?$/.test(trimmed) && Number(trimmed) >= min && Number(trimmed) <= 10;
@@ -244,7 +244,7 @@ function EffortInput({
       }}
       onBlur={() => {
         focused.current = false;
-        let normalized = draft.trim();
+        let normalized = draft.trim().replace(",", ".");
         if (/^\d+\.$/.test(normalized)) normalized = normalized.slice(0, -1);
         if (isValidEffort(normalized)) {
           setDraft(normalized);

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { readDecimalEntry } from "../domain/decimal-entry";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +18,9 @@ function ConflictReviewItem({ conflict, onResolve }: { conflict: FieldConflict; 
   const resolveFresh = () => {
     let value: unknown = fresh;
     if (numeric) {
-      value = fresh.trim() ? Number(fresh) : null;
-      if (value !== null && !Number.isFinite(value)) return toast.error("Enter a finite number");
+      const typed = readDecimalEntry(fresh);
+      if (!typed.ok || (fresh.trim() && typed.value === null)) return toast.error("Enter a number, or leave it blank to clear");
+      value = typed.value;
     } else if (!freeText && typeof conflict.remoteValue !== "string" && typeof conflict.raisingDeviceValue !== "string") {
       try { value = JSON.parse(fresh); } catch { return toast.error("Enter a valid value for this field"); }
     }

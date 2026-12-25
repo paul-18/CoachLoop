@@ -5,7 +5,8 @@ export type TestValue = { value: number; time: boolean; unit: string };
 
 /** Reads the number out of a typed result: "24:30", "2:11.2", "14 strict reps", "225 lb". Null when there is no clear one. */
 export function testValue(result: string): TestValue | null {
-  const text = result.trim();
+  // "82,5 kg" and "1,000 m" are one number each.
+  const text = result.trim().replace(/(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?![\d,])/g, "$1$2").replace(/(\d),(\d{1,2})(?![\d,])/g, "$1.$2");
   const clock = /^(?:(\d+):)?(\d{1,3}):(\d{2}(?:\.\d+)?)\b/.exec(text);
   if (clock) return Number(clock[3]) < 60 ? { value: Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]), time: true, unit: "s" } : null;
   const plain = /^(\d+(?:\.\d+)?)\s*([a-z%]*)/i.exec(text);
