@@ -147,7 +147,8 @@ export const exerciseMappingEntries = (state: TrainingState) => {
   const names = new Map<string, string>();
   state.workouts.forEach((workout) => workout.exercises.forEach((exercise) => {
     const name = exercise.name.trim();
-    if (name && !names.has(exerciseKey(name))) names.set(exerciseKey(name), name);
+    // "New exercise" is the empty one a blank workout starts with.
+    if (name && name !== "New exercise" && !names.has(exerciseKey(name))) names.set(exerciseKey(name), name);
   }));
   Object.entries(state.exerciseMuscleOverrides).forEach(([key, target]) => {
     if (target.primary.length && !target.deletedAt && !names.has(key)) names.set(key, key);

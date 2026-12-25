@@ -97,6 +97,9 @@ const EXTRA_ALIASES = new Map([
   ["medicine-ball-slams", ["Ball Slam", "Slam Ball"]],
 ]);
 
+/** Listed as a timed activity in that file, but it is a hold done in sets, like a plank. */
+const HOLDS = new Set(["side-plank"]);
+
 const FALLBACK_CORE_ACTIVITIES: CatalogExercise[] = [
   { id: "fb-run", slug: "running", name: "Running / Intervals / Treadmill", category: "Activity", svg: "svgs/running.svg", trackingType: "distance_time", aliases: ["Run"], activityType: "run" },
   { id: "fb-walk", slug: "walking", name: "Walking / Treadmill Walk", category: "Activity", svg: "svgs/walking.svg", trackingType: "distance_time", aliases: ["Walk"], activityType: "walk" },
@@ -139,7 +142,7 @@ export async function loadExerciseCatalog(): Promise<CatalogExercise[]> {
         const base = Array.isArray(raw) ? raw : [];
         const slugs = new Set(base.map((item) => item.slug));
         const merged = [
-          ...base.map((item) => ({ ...item, aliases: [...item.aliases, ...(EXTRA_ALIASES.get(item.slug) ?? [])] })),
+          ...base.map((item) => ({ ...item, ...(HOLDS.has(item.slug) ? { trackingType: "bodyweight_optional_load_time" as const } : {}), aliases: [...item.aliases, ...(EXTRA_ALIASES.get(item.slug) ?? [])] })),
           ...[...EXTRA_EXERCISES, ...CORE_EXTRA_ACTIVITIES].filter((extra) => !slugs.has(extra.slug)),
         ];
         cachedCatalogList = merged;

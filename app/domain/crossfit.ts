@@ -25,7 +25,9 @@ export function withFormat(wod: Wod, format: WodFormat): Wod {
   return { ...wod, format, minutes: null, rounds: wod.rounds, scheme: wod.scheme };
 }
 
-const cleanMove = (text: string) => text.replace(/[|\r\n]+/g, " ").replace(/^\s*(?:[-–—•*·▪]+|\d{1,2}[.)])\s+/, "").replace(/\s+/g, " ").replace(/[.;,]+$/, "").trim().slice(0, 120);
+/** "1,000 m row" is one number; the comma does not part two moves. */
+const joinThousands = (text: string) => text.replace(/(?<![\d.,])([1-9]\d?),(\d{3})(?![\d,])/g, "$1$2");
+const cleanMove = (text: string) => joinThousands(text).replace(/[|\r\n]+/g, " ").replace(/^\s*(?:[-–—•*·▪]+|\d{1,2}[.)])\s+/, "").replace(/\s+/g, " ").replace(/[.;,]+$/, "").trim().slice(0, 120);
 
 export function wodHeading(wod: Wod): string {
   if (wod.format === "amrap") return `${wod.minutes ?? "?"} min AMRAP`;
@@ -72,7 +74,7 @@ const CAP = /[\s,;(-]*(?:(?:\btime\s*)?\bcap\b(?:\s+(?:of|at|is))?\s*[:=]?\s*(\d
 /** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
 export function parseWod(source: string): (Wod & { name: string }) | null {
   if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
-  const lines = source.replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
+  const lines = joinThousands(source).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
   const at = lines.findIndex((line) => readHeading(line) !== null);
   if (at < 0 || at > 3) return null;
   // "Helen: 3 rounds for time: …" starts with the name.

@@ -13,7 +13,7 @@ import { SettingsView } from "../app/views/settings-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v166: APP_RELEASE is current and exerciseIconStyle defaults to light with Zod validation", () => {
-  assert.equal(APP_RELEASE, "v201");
+  assert.equal(APP_RELEASE, "v202");
   const base = defaultState();
   assert.equal(base.settings.exerciseIconStyle, "light");
 

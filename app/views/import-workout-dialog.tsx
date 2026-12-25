@@ -462,7 +462,7 @@ export function ImportWorkoutDialog({
                           <p className="font-bold text-white">{item.name}</p>
                         )}
                         <p className="mt-1 text-xs text-white/60">
-                          {countLabel(item.exercises.length + item.cardio.length, "exercise")} · {countLabel(setsCount, "set")}
+                          {[item.exercises.length ? `${countLabel(item.exercises.length, "exercise")} · ${countLabel(setsCount, "set")}` : "", item.cardio.length ? countLabel(item.cardio.length, "activity", "activities") : ""].filter(Boolean).join(" · ")}
                           {dup ? " · Already imported before" : ""}
                         </p>
                       </div>

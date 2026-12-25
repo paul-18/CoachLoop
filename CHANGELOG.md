@@ -1,5 +1,13 @@
 # Changelog
 
+## v202 — release
+
+- **CrossFit:** "1,000 m row" stays 1000 m, and a workout board from your AI is read even when it picks another type.
+- **Side planks** have sets and the hold timer. They used to ask for kilometres.
+- **Changing an old activity** from History no longer adds a button for it.
+- **A CrossFit result saved without a time** can be changed from History.
+- **Small fixes:** clearer counts when you import a week, no empty exercise in Muscles, and no false "changed" note when you combine the same backup.
+
 ## v201 — release
 
 - **A photo of a workout board** becomes a workout: copy a request, send it with your photo to any AI chat, paste the answer.

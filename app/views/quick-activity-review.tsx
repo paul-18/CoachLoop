@@ -126,9 +126,10 @@ export function QuickActivityReview({
   const [loggedByHand, setLoggedByHand] = useState(false);
   // An activity without a button is named here; one with a button already has its name.
   const [naming] = useState(() => workout.cardio[0]?.activityType === "other" && !ownActivities(custom).some((entry) => entry.name === workout.cardio[0]?.name));
-  const [keepButton, setKeepButton] = useState(true);
+  // Changing an old one must not add a button nobody asked for.
+  const [keepButton, setKeepButton] = useState(!editing);
   const [ownSlug, setOwnSlug] = useState<string | null>(null);
-  const [wodResult, setWodResult] = useState(() => workout.cardio[0] !== undefined && workout.cardio[0].actualDurationMin !== null);
+  const [wodResult, setWodResult] = useState(() => editing || (workout.cardio[0] !== undefined && workout.cardio[0].actualDurationMin !== null));
   const [picking, setPicking] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);

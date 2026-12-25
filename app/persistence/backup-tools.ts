@@ -263,8 +263,8 @@ const cleanDeleted = (w: WorkoutSession): WorkoutSession => ({
 });
 
 /** A list that was never used and an empty one are the same to the athlete. */
-const sectionText = (value: unknown) => {
-  const text = JSON.stringify(value) ?? "";
+const sectionText = (value: unknown, anyOrder = false) => {
+  const text = JSON.stringify(anyOrder && Array.isArray(value) ? [...value as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id)) : value) ?? "";
   return text === "[]" || text === "{}" ? "" : text;
 };
 
@@ -272,7 +272,11 @@ export function backupChanges(current: TrainingState, merged: TrainingState) {
   const currentById = new Map(current.workouts.map(w => [w.id, w]));
   return {
     changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
-    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "customExercises"] as const).filter(key => sectionText(current[key]) !== sectionText(merged[key])),
+    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "customExercises"] as const).filter(key => {
+      // Merging may put measurements in another order, which changes nothing.
+      const anyOrder = key === "bodyweightEntries" || key === "waistEntries";
+      return sectionText(current[key], anyOrder) !== sectionText(merged[key], anyOrder);
+    }),
   };
 }
 

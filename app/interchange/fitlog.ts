@@ -278,7 +278,7 @@ Omit unspecified targets instead of inventing them. Put short NOTES directly bel
 export const FITLOG_V3_REMINDER = fitlogV3Reminder(1);
 
 /** Looks like a plan someone wrote by hand, not a FITLOG with a mistake in it. */
-export const isPlainPlan = (source: string) => source.trim().length >= 6 && !/\[\/?FITLOG|^[ \t]*(?:WORKOUT|EXERCISE|SET|CARDIO|MOBILITY|SEGMENT)[ \t]*\|/im.test(source);
+export const isPlainPlan = (source: string) => source.trim().length >= 6 && !/\[\/?FITLOG|^[ \t>*_`\u2022-]*(?:WORKOUT|EXERCISE|SET|CARDIO|MOBILITY|SEGMENT)[ \t*_`]*\|/im.test(source);
 
 /** What to send to any AI chat so a plan in normal words, or a photo of a board, comes back as something the app reads. */
 export function fitlogRequest(plan: string, date = localDate()): string {
@@ -974,7 +974,8 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
       current.effortCount += 1;
     } else if (command === "TYPE" && current) {
       const type = (fields[1] ?? "").toLowerCase().replace(/[ -]/g, "_");
-      if (isCrossfitType(type)) { current.crossfit = true; current.explicitType = true; current.typeLine = line.number; continue; }
+      current.typeLine = line.number;
+      if (isCrossfitType(type)) { current.crossfit = true; current.explicitType = true; continue; }
       if (!["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"].includes(type)) throw new Error(`Line ${line.number}: TYPE: choose a supported activity such as run, water_polo, circuit, or ruck`);
       current.explicitType = true;
     } else if (command === "WOD") {

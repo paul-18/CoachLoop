@@ -87,17 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v201**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v202**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A photo of a workout board** becomes a workout: copy a request, send it with your photo to any AI chat, paste the answer.
-- **Planks, hangs and wall sits** count down and save the time you held.
-- **Assisted pull-ups and dips** are logged as help, never as weight lifted. FITLOG understands `40 lb assisted`.
-- **One small screen for every activity,** and a HYROX screen you can read in the middle of a race.
-- **Coach has one Copy for AI button,** and Cardio shows your pace.
-- **Pin or hide buttons.** Goals, dates and tests are short lists on one page.
-- **A weight typed once** shows in grey in the sets below. A blank workout asks what you do first.
+- **CrossFit:** "1,000 m row" stays 1000 m, and a workout board from your AI is read even when it picks another type.
+- **Side planks** have sets and the hold timer. They used to ask for kilometres.
+- **Changing an old activity** from History no longer adds a button for it.
+- **A CrossFit result saved without a time** can be changed from History.
+- **Small fixes:** clearer counts when you import a week, no empty exercise in Muscles, and no false "changed" note when you combine the same backup.
 
-See the [v201 release notes](docs/releases/V201-UPDATE-NOTES.md) for details.
+See the [v202 release notes](docs/releases/V202-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
