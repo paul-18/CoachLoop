@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const skip = async (page: import("@playwright/test").Page) => {
   await page.goto("/");
@@ -9,6 +10,7 @@ test("v188: a saved hold is edited as a number and keeps its seconds", async ({ 
   await page.setViewportSize({ width: 402, height: 874 });
   await skip(page);
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByPlaceholder(/Search/).fill("Plank");

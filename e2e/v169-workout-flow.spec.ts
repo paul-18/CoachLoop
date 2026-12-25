@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { turnOnHyrox } from "./helpers/turn-on-hyrox";
+import { openHyrox } from "./helpers/open-hyrox";
 
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
 
@@ -114,8 +114,7 @@ test("v169: double-tapping the last HYROX segment does not save the session", as
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await turnOnHyrox(page);
-  await page.locator(".hyrox-entry").click();
+  await openHyrox(page);
   const setup = page.getByRole("dialog", { name: "HYROX gym simulation" });
   await setup.getByRole("button", { name: "Choose parts" }).click();
   const boxes = setup.getByRole("checkbox");

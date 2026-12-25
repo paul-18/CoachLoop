@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("Step 18: focusing and typing weight and reps on a tall workout does not jump scroll to bottom", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
@@ -7,6 +8,7 @@ test("Step 18: focusing and typing weight and reps on a tall workout does not ju
   // Start blank workout and add 5 more exercises (6 total) so page is tall and scrollable
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   const addExercise = page.getByRole("button", { name: "Add exercise", exact: true });

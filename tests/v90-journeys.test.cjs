@@ -1,59 +1,11 @@
 /* Synthetic DOM + IndexedDB journeys; no physical iPhone claims. */
 const test = require('node:test'), assert = require('node:assert/strict');
-const { IDBObjectStore } = require('fake-indexeddb');
 const { environment, until, tab, wait } = require('./helpers/dom-environment.cjs');
 const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
 function inputValue(dom, input, value) {
   Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
-
-test('Verify saved backup success, rejection, cancellation and oversized files never write or restore', async () => {
-  const dom = environment(), React = require('react'), { createRoot } = require('react-dom/client');
-  const App = require('../app/workout-app.tsx').default;
-  const { syntheticHistory } = require('../scripts/qc-history-data.ts');
-  const storage = require('../app/persistence/training-storage.ts');
-  const { serializeBackup, MAX_BACKUP_BYTES } = require('../app/persistence/backup-tools.ts');
-  const original = syntheticHistory(2), backup = syntheticHistory(3);
-  await storage.saveTrainingState(original);
-  const root = createRoot(document.getElementById('root')), put = IDBObjectStore.prototype.put;
-  let writes = 0;
-  try {
-    root.render(React.createElement(App)); await until(() => document.querySelector('[role="tab"]'), 'opens');
-    tab('Settings'); await until(() => document.getElementById('settings-backup'), 'Settings list'); document.getElementById('settings-backup').click(); await until(() => button('Check a saved backup'), 'verify action'); await wait(60);
-    const before = await storage.loadTrainingState();
-    IDBObjectStore.prototype.put = function(...args) { writes++; return put.apply(this, args); };
-    const input = document.querySelector('[aria-label="Choose saved backup to verify"]');
-    const choose = file => { Object.defineProperty(input, 'files', { value: file ? [file] : [], configurable: true }); input.dispatchEvent(new Event('change', { bubbles: true })); };
-    choose(null); await wait(20); assert.equal(document.querySelector('[role="dialog"]'), null);
-    choose({ name: 'saved-backup.json', size: 100, text: async () => serializeBackup(backup) });
-    await until(() => document.body.textContent.includes('Readable, compatible backup'), 'compatible file report');
-    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('2026-10-02 to 2026-10-04'));
-    assert.ok(document.querySelector('[role="dialog"]').textContent.includes('3'));
-    assert.ok(!document.querySelector('[role="dialog"]').textContent.includes('Merge backup'));
-    button('Done').click(); await until(() => !document.querySelector('[role="dialog"]'), 'closed');
-    await until(() => document.activeElement === button('Check a saved backup'), 'focus returns');
-    choose({ name: 'corrupt.json', size: 12, text: async () => '{"version":1' });
-    await until(() => document.body.textContent.includes('incomplete or corrupt'), 'corrupt file explained');
-    button('Done').click(); await wait(30);
-    choose({ name: 'future.json', size: 14, text: async () => '{"version":99}' });
-    await until(() => document.body.textContent.includes('different or newer'), 'newer file explained');
-    button('Done').click(); await wait(30);
-    let readLarge = false;
-    choose({ name: 'too-big.json', size: MAX_BACKUP_BYTES + 1, text: async () => { readLarge = true; return ''; } });
-    await until(() => document.body.textContent.includes('50 MB limit'), 'size boundary'); assert.equal(readLarge, false);
-    button('Done').click(); await wait(30);
-    let release;
-    choose({ name: 'cancelled.json', size: 100, text: () => new Promise(resolve => { release = resolve; }) });
-    await until(() => document.body.textContent.includes('Reading and checking'), 'reading');
-    button('Done').click(); await wait(30); release(serializeBackup(backup)); await wait(30);
-    assert.equal(document.querySelector('[role="dialog"]'), null, 'late read cannot reopen after cancellation');
-    assert.equal(writes, 0, 'inspection never writes any IndexedDB store');
-    assert.deepEqual(await storage.loadTrainingState(), before);
-    assert.equal(document.body.style.pointerEvents, '');
-    for (const name of ['History', 'Coach', 'Progress', 'Today']) { tab(name); await wait(30); assert.equal(document.querySelector('[role="tab"][data-state="active"]')?.textContent, name); }
-  } finally { IDBObjectStore.prototype.put = put; root.unmount(); await wait(30); dom.window.close(); }
-});
 
 test('large History stays bounded while search, pagination and remembered expanded session reach older records', async () => {
   const dom = environment(), React = require('react'), { createRoot } = require('react-dom/client');

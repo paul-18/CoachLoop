@@ -17,7 +17,7 @@ async function openInstalled(page: Page, outcome: "saved" | "cancelled") {
 
 test("v176: closing the iPhone save sheet does not count as a backup", async ({ page }) => {
   await openInstalled(page, "cancelled");
-  await page.getByRole("button", { name: "Save full backup" }).click();
+  await page.getByRole("button", { name: "Save a backup" }).click();
   await expect(page.getByText("No backup saved")).toBeVisible();
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await expect(page.locator("#backup")).toContainText("Last backup: never");
@@ -25,7 +25,7 @@ test("v176: closing the iPhone save sheet does not count as a backup", async ({ 
 
 test("v176: saving through the iPhone sheet records the backup and sends the whole file", async ({ page }) => {
   await openInstalled(page, "saved");
-  await page.getByRole("button", { name: "Save full backup" }).click();
+  await page.getByRole("button", { name: "Save a backup" }).click();
   await expect(page.getByText("Backup saved or shared")).toBeVisible();
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await expect(page.locator("#backup")).not.toContainText("Never");

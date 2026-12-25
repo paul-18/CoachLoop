@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test.describe("v142 mobile 402x874 audit fixes", () => {
   test("Today bodyweight nudge opens dialog immediately and Demo Undo stays isolated", async ({ page }) => {
@@ -51,6 +52,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
 
     await page.getByRole("button", { name: "Skip for now", exact: true }).click();
     await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+    await closeFirstQuestion(page);
 
     await page.getByLabel(/actual reps/i).first().fill("8");
     const firstCompleteBtn = page.getByRole("button", { name: /complete .* set 1/i }).first();

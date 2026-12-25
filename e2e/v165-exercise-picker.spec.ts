@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-select, + Custom, card thumbnails & failure/drop sets", async ({ page }) => {
   const consoleErrors: string[] = [];
@@ -20,6 +21,7 @@ test("v165: slidable exercise/activity picker, 64px SVGs, alias search, multi-se
 
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // 1. Open Add exercise picker -> horizontal category strip + 0px page overflow

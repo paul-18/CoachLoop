@@ -1,3 +1,4 @@
+import { closeFirstQuestion } from "./helpers/close-first-question";
 import { expect, test, type Page } from "@playwright/test";
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -99,6 +100,7 @@ test("v179: four rows build an interval run", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: "Start my first workout" }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add activity", exact: true }).click();
   await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: /Outdoor Run|^Run/i }).first().click();
   await page.getByRole("button", { name: /Add intervals/ }).click();

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("Modal close button meets 44x44 touch target and Coach tab shows Build coach brief with 0 goals", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -71,6 +72,7 @@ test("Active workout shows visible Back label, closes on Browser Back, and persi
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
 
   const backBtn = page.getByRole("button", { name: "Back to today", exact: true });
   await expect(backBtn).toBeVisible();

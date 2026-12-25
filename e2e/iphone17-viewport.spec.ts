@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 // iPhone 17 standalone-PWA viewport: 402x874 (screen height; the installed
 // PWA has no Safari chrome, so the viewport approaches the screen height).
@@ -31,6 +32,7 @@ test("iPhone 17 viewport: no overflow across views, rest timer aligned, Finish r
 
   // Active workout with the rest timer running.
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
   await expectNoHorizontalOverflow(page);
   const repsInputs = page.locator('input[id^="reps-"]');
@@ -103,6 +105,7 @@ test("RestTimer aligns with the exercise column at desktop width too", async ({ 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
   const repsInputs = page.locator('input[id^="reps-"]');
   await repsInputs.nth(0).fill("5");

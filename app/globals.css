@@ -694,8 +694,6 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .workout-volume > p { padding: 0 12px 12px; font-size: .875rem; line-height: 1.5; color: #aeb5a7; }
 
 /* HYROX stays separate from ordinary set logging. */
-.hyrox-entry { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 12px 16px; border: 1px solid #ffffff15; border-radius: 16px; text-align: left; background: #ffffff03; }
-.hyrox-entry > span { flex: 1; min-width: 0; }.hyrox-entry strong,.hyrox-entry small { display: block; }.hyrox-entry small { color: #aeb5a7; margin-top: 3px; font-size: .875rem; }
 .hyrox-setup { display: flex; flex-direction: column; max-height: 88dvh; min-width: 0; padding: 20px; }
 .hyrox-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
 .hyrox-muted { color: #adb6a5; font-size: .875rem; line-height: 1.5; margin-block: 8px; }
@@ -2063,7 +2061,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .settings-group > div > * + *::before { content:""; position:absolute; top:0; right:0; left:59px; height:1px; background:rgba(255,255,255,.09); }
 .settings-row-icon { display:grid; flex:0 0 32px; height:32px; place-items:center; border-radius:9px; background:rgba(var(--theme-accent-rgb),.15); color:var(--lime); }
 .settings-row-icon svg { width:18px; height:18px; }
-.settings-row-label { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+.settings-row-label { flex:1 1 auto; min-width:0; overflow-wrap:anywhere; } .settings-row-label small { display:block; margin-top:3px; color:rgba(255,255,255,.62); font-size:.88rem; font-weight:500; line-height:1.4; }
 .settings-row-value { flex:0 1 auto; min-width:0; text-align:right; font-size:.9rem; color:rgba(255,255,255,.6); }
 .settings-row-value.is-accent { color:var(--lime); font-weight:700; }
 .settings-row > svg { flex:0 0 18px; width:18px; height:18px; color:rgba(255,255,255,.45); }
@@ -2246,7 +2244,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 
 /* v186: one set of surfaces for the whole app. A card is a soft fill with no outline; a box inside a card is a second, lighter fill. */
 :root { --card-fill:rgba(255,255,255,.055); --inner-fill:rgba(255,255,255,.05); --field-fill:rgba(255,255,255,.075); }
-.progress-panel, .settings-panel, .page-disclosure, .starter-guide, .first-workout-note, .hyrox-entry, .workout-volume, .alias-group, .overview-rows, .activity-cards, .coach-step, .history-week, .today-stack .planned-accordion, .today-stack .template-library, .today-stack .split-next-card { border:0; border-radius:20px; background:var(--card-fill); }
+.progress-panel, .settings-panel, .page-disclosure, .starter-guide, .first-workout-note, .workout-volume, .alias-group, .overview-rows, .activity-cards, .coach-step, .history-week, .today-stack .planned-accordion, .today-stack .template-library, .today-stack .split-next-card { border:0; border-radius:20px; background:var(--card-fill); }
 [data-v161="today-snapshot-grid"] > * { border:0; border-radius:20px; background:var(--card-fill); }
 .history-exercise, .plan-preview-block, .mapping-group, .exercise-memory, .activity-details, .activity-stepper-current, .activity-stepper-part, .activity-stepper-unit, .stepper-quick-add, .stepper-rounds-bar, .routine-rounds, .recipe, .amrap-plan, .run-plan, .activity-instructions, .coverage-detail, .hyrox-info, .mobility-list { border:0; border-radius:14px; background:var(--inner-fill); }
 
@@ -2633,8 +2631,7 @@ body:has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="t
 .month-summary-body > * { flex:none; }
 .month-summary-count { margin-top:0; }
 .progress-jump { scroll-margin-top:calc(env(safe-area-inset-top) + 14px); }
-.best-lifts .progress-heading { align-items:center; flex-direction:row; margin-bottom:6px; } .best-lifts .progress-heading h2 { margin-top:0; } .best-lifts .range-switch { width:auto; }
-.best-lifts .range-switch button { min-height:44px; min-width:64px; flex:none; padding:0 12px; font-size:.9rem; font-weight:700; white-space:nowrap; }
+.best-lifts .progress-heading { align-items:center; flex-direction:row; margin-bottom:6px; } .best-lifts .progress-heading h2 { margin-top:0; } .best-lifts .choice-chips { flex-wrap:nowrap; } .best-lifts .choice-chips button { padding:0 14px; white-space:nowrap; }
 .best-lift-list { display:grid; gap:0; margin-top:6px; }
 .best-lift-list > li + li { border-top:1px solid rgba(255,255,255,.08); }
 .best-lift { display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 12px; padding:14px 0 16px; text-align:left; }
@@ -2740,6 +2737,9 @@ body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][dat
 }
 .plate-total .plate-visualizer { justify-content:safe center; }
 .time-in-words { display:block; margin-top:6px; color:rgba(255,255,255,.72); font-size:.86rem; font-weight:600; }
+.plain-plan { display:grid; gap:8px; border-radius:18px; background:rgba(var(--theme-accent-rgb),.12); padding:16px; } .plain-plan strong { font-size:1.08rem; } .plain-plan p { color:rgba(255,255,255,.75); font-size:.95rem; line-height:1.5; }
+.photo-help { display:flex; width:100%; min-height:60px; align-items:center; gap:12px; margin:10px 0; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.055); text-align:left; } .photo-help span { flex:1; min-width:0; } .photo-help strong, .photo-help small { display:block; } .photo-help small { margin-top:3px; color:rgba(255,255,255,.66); font-size:.88rem; line-height:1.4; } .photo-help svg { width:20px; height:20px; flex:none; color:var(--lime); }
+.set-hint { color:rgba(255,255,255,.66); font-size:.88rem; line-height:1.45; }
 @media (max-width:350px) {
   .exercise-control-line { flex-wrap:wrap; }
 }

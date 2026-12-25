@@ -10,9 +10,9 @@ test("large backup restores through the worker", async ({ page }) => {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/?view=settings");
-  await expect(page.getByRole("button", { name: "Download full backup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save a backup" })).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Save a backup" }).click();
   const download = await downloadPromise;
   const downloadedPath = await download.path();
   expect(downloadedPath).not.toBeNull();

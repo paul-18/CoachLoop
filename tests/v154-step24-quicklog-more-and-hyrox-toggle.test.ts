@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { environment, until } = require("./helpers/dom-environment.cjs");
 
-test("Step 24: All sports dialog lists all 15 types with quick launch + pin, blank activity drops New exercise, and Show HYROX on Today toggle works", async () => {
+test("Step 24: All sports dialog lists all 15 types with quick launch + pin, blank activity drops New exercise, and HYROX has no switch", async () => {
   const dom = environment();
   try {
     const React = await import("react");
@@ -110,8 +110,8 @@ test("Step 24: All sports dialog lists all 15 types with quick launch + pin, bla
         updateReady: false,
       } as any),
     );
-    await until(() => container.textContent?.includes("Show HYROX simulation on Today"));
-    assert.match(container.textContent ?? "", /Show HYROX simulation on Today/);
+    await until(() => container.textContent?.includes("Quick-log activities"));
+    assert.doesNotMatch(container.textContent ?? "", /Show HYROX/, "HYROX is under Log something else");
     assert.match(container.textContent ?? "", /Choose what Progress shows/);
 
     root.unmount();

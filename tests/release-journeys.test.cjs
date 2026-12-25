@@ -35,8 +35,13 @@ test('new-user guide routes to goals; example drafts cancel safely, append on Sa
     button('Save').click();
     await until(async () => (await storage.loadTrainingState()).goals.length === 1, 'first goal commits');
     const first = (await storage.loadTrainingState()).goals[0];
-    button('Run a 5k under 30 minutes').click();
-    await until(() => document.querySelector('textarea'), 'next example opens');
+    assert.equal(button('Run a 5k under 30 minutes'), undefined, 'examples step aside once there is a goal');
+    button('Add goal').click();
+    await until(() => document.querySelector('textarea'), 'editor opens for a second goal');
+    const box = document.querySelector('textarea');
+    Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(box, 'Run a 5k under 30 minutes');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await until(() => !button('Save').disabled, 'typed goal can be saved');
     button('Save').click();
     await until(async () => (await storage.loadTrainingState()).goals.length === 2, 'second goal appends');
     const saved = await storage.loadTrainingState();
@@ -90,7 +95,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
   try {
     root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'existing log opens');
-    tab('Settings'); await until(() => document.getElementById('settings-backup'), 'Settings list'); document.getElementById('settings-backup').click(); await until(() => button('Download full backup'), 'Settings opens');
+    tab('Settings'); await until(() => document.getElementById('settings-backup'), 'Settings list'); document.getElementById('settings-backup').click(); await until(() => button('Save a backup'), 'Settings opens');
     assert.equal(document.querySelector('.first-steps'), null, '40-session log has no starter guide above Settings');
     for (const text of ['{broken', JSON.stringify({ version: 1, evidenceVersion: 999 })]) {
       await upload(text);
@@ -108,7 +113,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     await until(() => !button('Merge backup').disabled, 'acknowledgment enables restore');
     button('Merge backup').click();
     await until(async () => (await storage.loadTrainingState()).workouts.length === 41, 'acknowledged restore applies');
-    await until(() => button('Download full backup'), 'UI returns after acknowledged restore');
+    await until(() => button('Save a backup'), 'UI returns after acknowledged restore');
     await upload(JSON.stringify({ ...backup, writtenByRelease: 'v200.1' }));
     await until(() => document.querySelector('[role="dialog"]'), 'dotted newer backup opens review');
     assert.ok(document.querySelector('[role="dialog"]').textContent.includes('This backup was written by Coach Loop v200.1, newer than this release (v200). Some newer details may not appear here.'));
@@ -126,7 +131,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     await upload(text);
     await until(() => button('Merge backup'), 'duplicate merge review opens');
     button('Merge backup').click();
-    await until(() => button('Download full backup') && !document.querySelector('[role="dialog"]'), 'duplicate merge completes');
+    await until(() => button('Save a backup') && !document.querySelector('[role="dialog"]'), 'duplicate merge completes');
     assert.equal((await storage.loadTrainingState()).workouts.length, 41, 'acknowledged merge does not duplicate on re-merge');
     const merged = await storage.loadTrainingState();
     assert.deepEqual(merged.goals, current.goals); assert.equal(merged.coachProfile, current.coachProfile);
@@ -134,7 +139,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     await upload(text);
     await until(() => button('Merge backup'), 'duplicate merge review opens');
     button('Merge backup').click();
-    await until(() => button('Download full backup') && !document.querySelector('[role="dialog"]'), 'duplicate merge completes');
+    await until(() => button('Save a backup') && !document.querySelector('[role="dialog"]'), 'duplicate merge completes');
     assert.equal((await storage.loadTrainingState()).workouts.length, 41, 'duplicate backup does not duplicate workouts');
     await upload(text);
     await until(() => button('Use only the backup'), 'restore method buttons appear');
@@ -142,14 +147,14 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     await until(() => button('Complete restore'), 'complete restore selected');
     button('Complete restore').click();
     await until(async () => (await storage.loadTrainingState()).workouts.length === 1, 'complete restore commits');
-    await until(() => button('Download full backup'), 'restored Settings opens');
+    await until(() => button('Save a backup'), 'restored Settings opens');
     const replaced = await storage.loadTrainingState();
     assert.deepEqual(replaced.goals, backup.goals); assert.equal(replaced.coachProfile, backup.coachProfile);
     assert.deepEqual(replaced.bodyweightEntries, backup.bodyweightEntries); assert.equal(replaced.settings.colorTheme, 'peach');
     const copies = await storage.listSnapshots();
     const checkpoint = await storage.loadSnapshot(copies.find(c => c.reason === 'before-restore').id);
     assert.ok(checkpoint.state.workouts.some(w => w.name.startsWith('Existing history')), 'pre-restore checkpoint retains prior log');
-    button('Download full backup').click();
+    button('Save a backup').click();
     const exported = parseBackup(await downloads.at(-1).text());
     assert.deepEqual(exported.goals, backup.goals); assert.equal(exported.coachProfile, backup.coachProfile);
     assert.deepEqual(exported.bodyweightEntries, backup.bodyweightEntries); assert.equal(exported.workouts.length, 1);
@@ -163,7 +168,7 @@ test('Settings rejects bad backups, previews/cancels restore, merges newer goals
     await until(() => !button('Complete restore').disabled, 'acknowledgment enables complete restore');
     button('Complete restore').click();
     await until(async () => (await storage.loadTrainingState()).goals[0] === 'Future priority', 'acknowledged complete restore applies');
-    await until(() => button('Download full backup'), 'UI returns after acknowledged complete restore');
+    await until(() => button('Save a backup'), 'UI returns after acknowledged complete restore');
     assert.equal((await storage.loadTrainingState()).workouts.length, 1);
     root.unmount(); await wait(30); root = createRoot(document.getElementById('root')); root.render(React.createElement(App));
     await until(() => document.querySelector('[role="tab"]'), 'relaunch opens');

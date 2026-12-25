@@ -53,6 +53,15 @@ export function lastDoneByKey(state: Pick<TrainingState, "workouts" | "customExe
   return result;
 }
 
+/** The name you last logged for a library exercise, so adding it again carries on the same history. */
+export function loggedNameFor(state: Pick<TrainingState, "workouts" | "customExercises" | "exerciseAliases">, catalog: readonly CatalogExercise[], item: CatalogExercise): string {
+  const keyOf = keyFinder(state, catalog), wanted = catalogItemKey(item);
+  for (const workout of finished(state)) for (const exercise of workout.exercises) {
+    if (doneSets(exercise).length && keyOf(exercise.name) === wanted) return exercise.name.trim();
+  }
+  return item.name;
+}
+
 const LOOK_BACK = 40;
 
 /** What is already in the workout being built, so it is not suggested again. */

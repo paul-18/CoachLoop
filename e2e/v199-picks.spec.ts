@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -10,6 +11,7 @@ async function seed(page: Page) {
 }
 async function blankWithBench(page: Page) {
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   await page.getByPlaceholder(/Search/).fill("Barbell Bench Press");
   await page.getByRole("button", { name: /^(Add )?Barbell Bench Press/ }).first().click();
@@ -60,6 +62,6 @@ test("v199: the sample log offers no backup button", async ({ page }) => {
   await page.getByRole("button", { name: "See an example log" }).click();
   await tab(page, "Settings");
   await expect(page.getByText("Sample log", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download full backup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save a backup" })).toHaveCount(0);
   await noOverflow(page);
 });

@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("v187: a plank is logged in seconds and stays seconds in History", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const picker = page.getByRole("dialog", { name: "Add exercise" });
   await picker.getByPlaceholder(/Search/).fill("Plank");

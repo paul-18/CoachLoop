@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -106,6 +107,7 @@ test("v196: Import workout reads a CrossFit workout, and adding CrossFit to a li
   await tab(page, "Today");
   await openList(page);
   await page.getByRole("dialog").getByRole("button", { name: "Blank workout" }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add activity" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "CrossFit", exact: true }).click();
   await expect(page.getByRole("group", { name: "Kind of CrossFit workout" })).toBeVisible();

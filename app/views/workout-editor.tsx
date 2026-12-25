@@ -2,8 +2,9 @@
 
 import { Activity, ArrowLeft, Check, ChevronDown, Dumbbell, MoreHorizontal, Sun, Trash2, Volume2, VolumeX } from "lucide-react";
 import { ExerciseActivityPicker, ExerciseThumbPreviewDialog } from "./exercise-picker";
-import { setsToCopy } from "../domain/copy-sets";
+import { isUntouchedWorkout, setsToCopy, withCopiedSets } from "../domain/copy-sets";
 import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
+import { loggedNameFor } from "../domain/exercise-suggestions";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -32,6 +33,8 @@ import { CoachCue, WorkoutVolume } from "./workout-badges";
 import { CardioEditor } from "./activity-editor";
 import { TickItem } from "./tick-item";
 import { ExerciseEditor, cardProgress, compactSetSummary, plateSpecForExercise } from "./exercise-editor";
+
+const FIRST_QUESTION = "What are you doing first?";
 
 /** The header leaves warm-ups out while there is something else to count; each exercise still shows its own. */
 function headerProgress(text: string): string {
@@ -224,7 +227,7 @@ export function WorkoutEditor({
   const [dateOpen, setDateOpen] = useState(false);
   const [returnToFinishAfterDate, setReturnToFinishAfterDate] = useState(false);
   const [returnToFinishAfterTemplate, setReturnToFinishAfterTemplate] = useState(false);
-  const [pickerState, setPickerState] = useState<{ open: boolean; tab: PickerCategory; title: string }>({ open: false, tab: "Recent", title: "Add exercise" });
+  const [pickerState, setPickerState] = useState<{ open: boolean; tab: PickerCategory; title: string }>(() => isUntouchedWorkout(workout) ? { open: true, tab: "Recent", title: FIRST_QUESTION } : { open: false, tab: "Recent", title: "Add exercise" });
   const [thumbPreview, setThumbPreview] = useState<{ name: string; svg?: string | null; subtitle?: string } | null>(null);
   const [catalog, setCatalog] = useState<CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
   useEffect(() => {
@@ -792,6 +795,7 @@ export function WorkoutEditor({
           onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
           initialTab={pickerState.tab}
           title={pickerState.title}
+          hint={pickerState.title === FIRST_QUESTION ? state.workouts.some((item) => item.status === "completed" && item.exercises.length) ? "Tap one. Your last weights come with it." : "Tap one to start." : undefined}
           state={state}
           workout={workout}
           onAddBlankExercise={() => {
@@ -803,24 +807,23 @@ export function WorkoutEditor({
           onAddItems={(items) => {
             if (!items.length) return;
             let cur = latestWorkout.current;
-            const built = items.map((item) => buildWorkoutItemFromCatalog(item, state.settings.defaultUnit, state.settings.defaultRestSec));
-            const singleEx = cur.cardio.length === 0 && cur.exercises.length === 1 ? cur.exercises[0] : null;
-            const isUntouchedPlaceholder = Boolean(
-              singleEx &&
-              (singleEx.name.trim() === "" || singleEx.name === "New exercise") &&
-              !singleEx.notes.trim() &&
-              !singleEx.coachNotes.trim() &&
-              singleEx.sets.every((s) => !s.completed && !s.skipped && !s.actualReps.trim() && s.actualWeight === null && !s.plannedReps.trim() && s.plannedWeight === null),
-            );
+            const built = items.map((item) => {
+              const made = buildWorkoutItemFromCatalog(item, state.settings.defaultUnit, state.settings.defaultRestSec);
+              return made.kind === "exercise" ? { ...made, exercise: { ...made.exercise, name: loggedNameFor(state, catalog, item) } } : made;
+            });
+            const isUntouchedPlaceholder = isUntouchedWorkout(cur);
+            const placeholderId = cur.exercises[0]?.id;
             let nextExercises = isUntouchedPlaceholder ? [] : [...cur.exercises];
             let nextCardio = [...cur.cardio];
             let nextOrder = isUntouchedPlaceholder
-              ? cur.blockOrder.filter((b) => !(b.type === "exercise" && b.id === singleEx!.id))
+              ? cur.blockOrder.filter((b) => !(b.type === "exercise" && b.id === placeholderId))
               : [...cur.blockOrder];
             const addedActivityIds: string[] = [];
             for (const entry of built) {
               if (entry.kind === "exercise") {
-                nextExercises = [...nextExercises, entry.exercise];
+                // The first ones you pick bring your last sets along, in grey until you do them.
+                const last = isUntouchedPlaceholder ? setsToCopy(state, cur, entry.exercise).find((choice) => choice.from === "Last time") : undefined;
+                nextExercises = [...nextExercises, last ? withCopiedSets(entry.exercise, last, state.settings.defaultUnit) : entry.exercise];
                 nextOrder = [...nextOrder, { type: "exercise", id: entry.exercise.id }];
               } else {
                 nextCardio = [...nextCardio, entry.activity];

@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { showsHyroxOnToday } from "../app/domain/display-preferences";
-import { makeHyroxWorkout } from "../app/domain/hyrox";
 import { defaultState, makeWorkout, type TrainingState } from "../app/domain/training-types";
 import { backupAge } from "../app/views/settings-backup";
 import { SettingsView, type SettingsPage } from "../app/views/settings-view";
@@ -21,8 +19,8 @@ test("v183: Settings opens on a short list, and every old setting has a page", (
     defaults: ["Default unit", "Default rest", "Pound bar weight", "Default weight step (kg)", "Sound when rest ends", "Flash the screen instead"],
     exercises: ["Muscles for each exercise", "Exercise names", "Add a test"],
     colors: ["App accent color", "Body picture", "Exercise pictures"],
-    visible: ["Show HYROX simulation on Today", "Quick-log activities", "Restore default shortcuts"],
-    backup: ["Download full backup", "Restore a backup", "Check a saved backup", "Automatic copies", "Export for spreadsheets", "Erase this device"],
+    visible: ["Quick-log activities", "Restore default shortcuts"],
+    backup: ["Save a backup", "Restore a backup", "Automatic copies", "Export for spreadsheets", "Erase this device"],
     about: ["Check updates", "Install on iPhone", "Explore a sample log", "Free up space", "Ready to use offline"],
   };
   for (const [page, texts] of Object.entries(homes)) {
@@ -46,18 +44,10 @@ test("v183: the backup card says when, and what changed since", () => {
   assert.equal(at("not a date").title, "No backup yet");
 });
 
-test("v183: HYROX stays off Today until it is used or turned on, and a choice always wins", () => {
-  const state = defaultState(), used = { ...state, workouts: [makeHyroxWorkout("men_open")] };
-  assert.equal(showsHyroxOnToday(state), false);
-  assert.equal(showsHyroxOnToday(used), true);
-  assert.equal(showsHyroxOnToday({ ...used, settings: { ...used.settings, showHyroxOnToday: false } }), false);
-  assert.equal(showsHyroxOnToday({ ...state, settings: { ...state.settings, showHyroxOnToday: true } }), true);
-});
-
 test("v183: demo mode cannot save, restore or erase from any page", () => {
-  assert.doesNotMatch(show(defaultState(), undefined, true), /aria-label="Download full backup"/, "no Save button for the sample log");
+  assert.doesNotMatch(show(defaultState(), undefined, true), /aria-label="Save a backup"/, "no Save button for the sample log");
   const backup = show(defaultState(), "backup", true);
-  for (const label of ["Restore a backup", "Check a saved backup", "Erase this device"]) assert.match(backup, new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`), label);
+  for (const label of ["Restore a backup", "Erase this device"]) assert.match(backup, new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`), label);
 });
 
 test("v188: Update on Today opens the page that has the restart button", () => {

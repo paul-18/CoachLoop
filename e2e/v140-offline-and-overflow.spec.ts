@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 async function assertNoHorizontalOverflow(page: import("@playwright/test").Page, label: string) {
   const docOverflow = await page.evaluate(() => ({
@@ -61,6 +62,7 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
   await expect(page.getByRole("tab", { name: "Today" })).toBeVisible();
 
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: /Add exercise/i }).click();
   await page.getByRole("button", { name: /Blank exercise/i }).click();
   await page.getByLabel(/actual weight/i).first().fill("95");

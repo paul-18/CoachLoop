@@ -159,12 +159,6 @@ export const downloadText = async (text: string, filename: string, type: string)
   return opened;
 };
 
-export async function shareTextFile(text: string, filename: string, type: string) {
-  const file = new File([text], filename, { type });
-  if (!navigator.canShare?.({ files: [file] }) || !navigator.share) throw new Error("File sharing is unavailable; use Download full backup");
-  await navigator.share({ files: [file], title: "Coach Loop backup" });
-}
-
 export const formatDate = (date: string) =>
   new Intl.DateTimeFormat(undefined, {
     month: "short",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
+import { Camera, Check, ChevronDown, Copy, Minus, Pause, Play, Plus, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +12,9 @@ import type { CardioEntry, WorkoutSession } from "../domain/training-types";
 import { playRestChime, unlockRestAudio } from "../pwa/rest-chime";
 import { useWakeLock } from "../pwa/use-wake-lock";
 import { RecipeRow, clockText, readClock, writeClock } from "./interval-run";
-import { DecimalInput, formatDate } from "./shared";
+import { toast } from "sonner";
+import { fitlogRequest } from "../interchange/fitlog";
+import { DecimalInput, copyText, formatDate } from "./shared";
 
 const LEAD_MS = 10_000;
 const DAY_MS = 86_400_000;
@@ -42,6 +44,7 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
     setText(next.moves.join("\n"));
     return true;
   };
+  const copyRequest = async () => { if (await copyText(fitlogRequest(""))) toast.success("Copied. Send it with your photo"); else toast.error("Copying is blocked on this device. Import workout has the same text to select."); };
   const typeMoves = (value: string) => { setText(value); save({ ...wod, moves: value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 30) }); };
   const already = () => { if (activity.actualDurationMin === null && wod.minutes && wod.format !== "for_time") onPatch({ actualDurationMin: wod.minutes }); onShowResult(true); };
   const minutes = activity.actualDurationMin === null ? null : Math.floor(Math.round(activity.actualDurationMin * 60) / 60);
@@ -83,6 +86,7 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
         onChange={(event) => typeMoves(event.target.value)} onBlur={(event) => { readPaste(event.target.value); }} />
     </label>
     <p className="wod-note">Got one from your gym? Paste it here and it fills itself in.</p>
+    {!wod.moves.length && <button type="button" className="photo-help" onClick={() => void copyRequest()}><Camera aria-hidden="true" /><span><strong>Got a photo of the board?</strong><small>Copy a request for your AI chat and send it with the photo. Then use Import workout.</small></span><Copy aria-hidden="true" /></button>}
     {last && <p className="wod-last">{lastLine(last)}</p>}
     <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => { if (soundEnabled) unlockRestAudio(); setClockOpen(true); }}><Play /> {started ? "Back to the clock" : "Start clock"}</Button>
     <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={already}>I already did this</Button>

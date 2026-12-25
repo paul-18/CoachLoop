@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const day = (offset: number) => {
   const date = new Date();
@@ -50,6 +51,7 @@ test("v185: Today shows the week, today's plan with pictures, and one button for
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.locator(".log-choices").getByRole("button", { name: "Blank workout" }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

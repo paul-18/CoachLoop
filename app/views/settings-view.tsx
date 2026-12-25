@@ -21,7 +21,6 @@ import { SettingsDefaults } from "./settings-defaults";
 import { SettingsColors, SettingsVisible } from "./settings-display";
 import { SettingsGoals } from "./settings-goals";
 import { SettingsGroup, SettingsRow, type SetTrainingState } from "./settings-parts";
-import { savesWithShareSheet } from "./shared";
 
 const PAGES = {
   goals: ["Goals and events", Target],
@@ -138,7 +137,7 @@ function SettingsList({ state, today, demoActive, updateReady, onSave, onOpen, c
       <section className="settings-backup-card" aria-label="Backup">
         <span className="settings-row-icon"><ShieldCheck aria-hidden="true" /></span>
         <div><strong>{demoActive ? "Sample log" : backup.title}</strong><small>{demoActive ? "Backup is off in demo mode" : backup.note}</small></div>
-        {!demoActive && <Button aria-label={savesWithShareSheet() ? "Save full backup" : "Download full backup"} onClick={onSave}>Save</Button>}
+        {!demoActive && <Button aria-label="Save a backup" onClick={onSave}>Save</Button>}
       </section>
       <SettingsGroup title="Your training">{(["goals", "you", "defaults", "exercises"] as const).map(row)}</SettingsGroup>
       <SettingsGroup title="The app">{(["colors", "visible"] as const).map(row)}</SettingsGroup>

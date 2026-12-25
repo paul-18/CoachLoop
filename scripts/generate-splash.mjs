@@ -27,18 +27,16 @@ function chunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crcBuf]);
 }
 
-// Minimal 5x7 bitmap glyphs for 'C' and 'L'
-const GLYPH_C = ["01110", "10001", "10000", "10000", "10000", "10001", "01110"];
-const GLYPH_L = ["10000", "10000", "10000", "10000", "10000", "10000", "11111"];
+// The dumbbell of public/favicon.svg, as [x, y, width, height] on its 64-point grid.
+const DUMBBELL = [[13, 26, 7, 12], [20, 21, 6, 22], [26, 29, 12, 6], [38, 21, 6, 22], [44, 26, 7, 12]];
 
 function renderSplashPng(width, height) {
   // Use indexed/RGB PNG (colorType 2 = RGB, 3 bytes/px) for tiny deterministic output
   const rowSize = 1 + width * 3;
   const raw = Buffer.alloc(rowSize * height);
   const bgR = 0x10, bgG = 0x12, bgB = 0x0f;
-  const fillR = 0x29, fillG = 0x33, fillB = 0x18; // ~14% #c6ff4a over #10120f
-  const accR = 0xc6, accG = 0xff, accB = 0x4a;
-  const borderR = 0x43, borderG = 0x54, borderB = 0x1f;
+  const fillR = 0xc6, fillG = 0xff, fillB = 0x4a;
+  const barR = 0x11, barG = 0x14, barB = 0x0d;
 
   // Fill background
   for (let y = 0; y < height; y++) {
@@ -53,8 +51,7 @@ function renderSplashPng(width, height) {
   }
 
   const boxSize = Math.round(Math.min(width, height) * 0.14);
-  const radius = Math.round(boxSize * 0.24);
-  const borderW = Math.max(2, Math.round(boxSize * 0.03));
+  const radius = Math.round(boxSize * (18 / 64));
   const cx = Math.floor(width / 2);
   const cy = Math.floor(height / 2);
   const left = cx - Math.floor(boxSize / 2);
@@ -76,35 +73,16 @@ function renderSplashPng(width, height) {
       const dy = Math.max(top + radius - y, 0, y - (bottom - 1 - radius));
       const dist = Math.hypot(dx, dy);
       if (dist > radius) continue;
-      const isBorder = dist >= radius - borderW || x - left < borderW || right - 1 - x < borderW || y - top < borderW || bottom - 1 - y < borderW;
-      if (isBorder) setPx(x, y, borderR, borderG, borderB);
-      else setPx(x, y, fillR, fillG, fillB);
+      setPx(x, y, fillR, fillG, fillB);
     }
   }
 
-  // Draw centered "CL" monogram inside the badge
-  const scale = Math.max(2, Math.floor(boxSize / 18));
-  const glyphW = 5 * scale;
-  const glyphH = 7 * scale;
-  const gap = scale * 2;
-  const totalW = glyphW * 2 + gap;
-  const startX = cx - Math.floor(totalW / 2);
-  const startY = cy - Math.floor(glyphH / 2);
-
-  const drawGlyph = (glyph, ox, oy) => {
-    for (let gy = 0; gy < 7; gy++) {
-      for (let gx = 0; gx < 5; gx++) {
-        if (glyph[gy][gx] !== "1") continue;
-        for (let sy = 0; sy < scale; sy++) {
-          for (let sx = 0; sx < scale; sx++) {
-            setPx(ox + gx * scale + sx, oy + gy * scale + sy, accR, accG, accB);
-          }
-        }
-      }
+  const at = (points) => Math.round((points / 64) * boxSize);
+  for (const [x, y, w, h] of DUMBBELL) {
+    for (let py = top + at(y); py < top + at(y + h); py++) {
+      for (let px = left + at(x); px < left + at(x + w); px++) setPx(px, py, barR, barG, barB);
     }
-  };
-  drawGlyph(GLYPH_C, startX, startY);
-  drawGlyph(GLYPH_L, startX + glyphW + gap, startY);
+  }
 
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);

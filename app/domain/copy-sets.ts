@@ -1,6 +1,7 @@
 import { isRecordedWorkingSet, performedReps, performedWeight } from "./completion";
 import { exerciseIdentity } from "./exercise-identity";
 import { formatLoad, hasAddedLoad } from "./training-metrics";
+import { isUnnamedExercise } from "./training-workflow";
 import { makeSet, type ExerciseBlock, type TrainingSet, type TrainingState, type Unit, type WorkoutSession } from "./training-types";
 
 const loadText = (set: TrainingSet, weight: number | null) =>
@@ -26,6 +27,12 @@ export type SetsToCopy = { from: string; label: string; sets: Array<{ reps: stri
 const untouched = (set: TrainingSet) => !set.completed && !set.skipped && !set.warmup && !set.actualReps.trim() && set.actualWeight === null && !set.notes.trim();
 /** Just added: nothing typed, nothing planned. */
 export const isFreshExercise = (exercise: ExerciseBlock) => exercise.sets.every((set) => untouched(set) && !set.plannedReps.trim() && set.plannedWeight === null);
+
+/** A workout nothing has been put into yet: the one empty exercise a blank workout starts with. */
+export function isUntouchedWorkout(workout: WorkoutSession): boolean {
+  const only = !workout.completedAt && workout.cardio.length === 0 && workout.exercises.length === 1 ? workout.exercises[0]! : null;
+  return Boolean(only && isUnnamedExercise(only.name) && !only.notes.trim() && !only.coachNotes.trim() && only.sets.every((set) => !set.completed && !set.skipped) && isFreshExercise(only));
+}
 
 const repsLabel = (reps: readonly string[]) => reps.every((value) => value === reps[0]) ? `${reps.length} × ${reps[0]}` : reps.join(", ");
 

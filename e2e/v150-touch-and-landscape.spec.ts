@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 at 390x844 with zero overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -34,6 +35,7 @@ test("Step 19: workout editor icon buttons and calendar day cells are >= 44x44 a
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today" }).click();
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   const editorButtons = await page.evaluate(() => {

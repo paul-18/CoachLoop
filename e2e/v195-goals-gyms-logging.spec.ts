@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -11,6 +12,7 @@ async function seed(page: Page, extra: Record<string, unknown> = {}) {
 async function blankWith(page: Page, exercise: string) {
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.locator(".log-choices").getByRole("button", { name: "Blank workout" }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise" }).first().click();
   await page.getByLabel("Search exercises and activities").fill(exercise);
   await page.locator(".picker-row-main").first().click();

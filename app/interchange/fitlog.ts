@@ -17,10 +17,11 @@ import {
   type Unit,
   type WorkoutSession,
 } from "../domain/training-types";
+import { isCrossfit, makeCrossfit, parseWod, wodText } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
 
 /** The words a FITLOG line may start with. */
-const FITLOG_COMMANDS = "WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|MOBILITY|MOVE|TYPE|MODE|DURATION|DISTANCE|RUCKLOAD|HR|ELEVATION|PACE|INTENSITY|INTERVALS|EFFORT|SUPERSET|SEGMENT|REPEAT";
+const FITLOG_COMMANDS = "WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|MOBILITY|MOVE|TYPE|MODE|DURATION|DISTANCE|RUCKLOAD|HR|ELEVATION|PACE|INTENSITY|INTERVALS|EFFORT|SUPERSET|SEGMENT|REPEAT|WOD";
 /** AI chats like to decorate: "- **SET | 5 | 100 lb total**" is still a SET line. */
 const DECORATED_LINE = new RegExp(String.raw`^[ \t]*(?:[-*>•]+[ \t]+)?([*_\x60]{0,3})(?:(${FITLOG_COMMANDS})([*_\x60]{0,3})[ \t]*(\|.*)|(ENDREPEAT|\[\/?FITLOG(?::\d)?\])[*_\x60]{0,3}[ \t]*)$`, "gmi");
 const plainFitlogLine = (_line: string, opening: string, command?: string, closing?: string, rest = "", bare?: string) => {
@@ -219,7 +220,7 @@ REST|45
 
 ACTIVITIES
 Start with CARDIO|name or MOBILITY|name, then one TYPE line and one MODE line.
-- TYPE: run, swim, water_polo, bike, row, walk, hike, ruck, mobility, circuit, force, soccer, grappling, yoga or other. Mixed run/walk is normally TYPE|run.
+- TYPE: run, swim, water_polo, bike, row, walk, hike, ruck, mobility, circuit, crossfit, force, soccer, grappling, yoga or other. Mixed run/walk is normally TYPE|run.
 - MODE|summary has no SEGMENT lines. MODE|segments has one or more.
 - CARDIO needs DURATION|minutes, DISTANCE|km (also for swim and row) or SEGMENT lines. DURATION and DISTANCE cover the whole session with recovery, warm-up and cool-down, never one repeat.
 - Optional: INTENSITY|description, HR|145, ELEVATION|100, PACE|5:30/km, RUCKLOAD|45 lb.
@@ -227,12 +228,20 @@ Start with CARDIO|name or MOBILITY|name, then one TYPE line and one MODE line.
 - MOBILITY: one MOVE|name|prescription line per move, as N x .../side or N x ... sec, such as MOVE|Adductor rock-back|2 x 8/side or MOVE|Hip flexor stretch|2 x 30 sec. Never SEGMENT lines.
 - Yoga, grappling, soccer and water polo are post-session: MODE|summary with DURATION and NOTES, never SEGMENT lines.
 
+CROSSFIT, and any workout board or photo of one: CARDIO|name, TYPE|crossfit, then one WOD line and no MODE, SEGMENT or MOVE lines.
+- WOD|format: moves, parted by commas. Formats: 20 min AMRAP, 12 min EMOM, 21-15-9 for time, 5 rounds for time, For time, or 4 rounds. A time cap goes in the format: 5 rounds for time, 15 min cap.
+- Copy the reps, loads and distances as written on the board, with units. If something cannot be read, ask; do not guess. Do not write scores or times already done.
+- Strength work on the same board is its own EXERCISE block, in the order it is done.
+CARDIO|Cindy
+TYPE|crossfit
+WOD|20 min AMRAP: 5 pull-ups, 10 push-ups, 15 air squats
+
 SEGMENTS, one line per planned interval or station: SEGMENT|kind|duration|distance|label
 - Kind: run, walk, rest or other. For bike, row, hike, and other non-run activities, use kind other.
 - Duration: blank, or with a unit or clock (30 sec, 4 min, 4:30). Distance: blank, or with m or km. A bare number is invalid.
 - Label: optional, without | (Tempo, Freestyle, Push-ups x15).
 - REPEAT|N ... ENDREPEAT repeats a pattern: N from 2 to 50, no nesting, at most 100 expanded segments in the workout. One iteration is one run repetition, circuit round or swim set.
-- Circuits: one labeled station per line, kind rest for rests, blank duration for rep stations. Session time goes in DURATION. AMRAP has no fixed rounds: use MODE|summary with DURATION and the movements in NOTES, never REPEAT with an invented round count.
+- Circuits: one labeled station per line, kind rest for rests, blank duration for rep stations. Session time goes in DURATION. AMRAP has no fixed rounds: use TYPE|crossfit with a WOD line, never REPEAT with an invented round count.
 - Swim: distances in m; label each set with the stroke.
 CARDIO|Garage circuit
 TYPE|circuit
@@ -260,11 +269,27 @@ export function fitlogV3Reminder(blockCount = 1): string {
 Keep version 3 fields and separators. Blocks appear in performance order. The examples below describe separate lines, not a semicolon-separated paragraph.
 Strength: EXERCISE|consistent exact name; one SET|whole reps or range, /side if unilateral|explicit load|RPE 7-8 or RIR 2|optional WARMUP, DROP, FAILURE or DROP FAILURE per set (DROP = less load straight after the set above, no rest); one REST|seconds per exercise (whole-block target, not per-set rest; exceptions in NOTES). Loads: 185 lb total, 40 lb each, 25 lb added, Bodyweight, or blank if unspecified. Minimal lighter warm-ups. The athlete enters actual reps during logging.
 SET reps must be a positive whole number or increasing range (10 or 8-10), with /side added for unilateral work: SET|10/side|10 lb total|RPE 7. Never write other text in the reps column. Do not double per-side reps; the app counts both sides in volume.
-Activities: CARDIO|name; TYPE|run/ruck/bike/swim/water_polo/row/walk/hike/circuit/mobility/force/soccer/grappling/yoga/other; exactly one MODE|summary or MODE|segments per activity; optional DURATION|minutes, DISTANCE|km, INTENSITY|description. Mixed run/walk requires an explicit TYPE line, normally TYPE|run. Summary runs: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x. Segmented runs: MODE|segments with REPEAT. Segments: SEGMENT|kind|duration|distance|optional label, kind run/walk/rest/other, duration blank or with unit/clock, distance blank or with m/km, label never | or newlines; the 4-field form still parses. REPEAT|N ... ENDREPEAT, N from 2 to 50, no nesting, at most 100 expanded segments; one iteration is one round, set, or pattern repetition. Circuits: REPEAT rounds with labeled stations, kind rest for rests, blank duration for rep stations, session time in DURATION. AMRAP has no fixed rounds: MODE|summary with DURATION and NOTES, never REPEAT with an invented round count. Swim: REPEAT sets, distances in m. Ruck: RUCKLOAD|weight lb/kg. Repeated drags/carries/sprints: EFFORT|20 m|90 lb|10 sec, one line per effort; blank unused columns; same load unit; one REST|seconds per activity (whole-block target, not per-effort rest). Mobility: MOVE|name|prescription using N x .../side or N x ... sec, never SEGMENT lines. Yoga, grappling, soccer, and water polo are post-session only: MODE|summary with DURATION and NOTES, never SEGMENT lines.
+CrossFit or a photo of a workout board: CARDIO|name; TYPE|crossfit; one WOD|format: moves line, such as WOD|20 min AMRAP: 5 pull-ups, 10 push-ups or WOD|21-15-9 for time: thrusters 95 lb, pull-ups; no MODE line. Copy the board as written; never guess what cannot be read.
+Activities: CARDIO|name; TYPE|run/ruck/bike/swim/water_polo/row/walk/hike/circuit/mobility/force/soccer/grappling/yoga/other; exactly one MODE|summary or MODE|segments per activity; optional DURATION|minutes, DISTANCE|km, INTENSITY|description. Mixed run/walk requires an explicit TYPE line, normally TYPE|run. Summary runs: INTERVALS|6 x (3 min run / 1 min walk), using this single stage format and ASCII x. Segmented runs: MODE|segments with REPEAT. Segments: SEGMENT|kind|duration|distance|optional label, kind run/walk/rest/other, duration blank or with unit/clock, distance blank or with m/km, label never | or newlines; the 4-field form still parses. REPEAT|N ... ENDREPEAT, N from 2 to 50, no nesting, at most 100 expanded segments; one iteration is one round, set, or pattern repetition. Circuits: REPEAT rounds with labeled stations, kind rest for rests, blank duration for rep stations, session time in DURATION. AMRAP has no fixed rounds: use TYPE|crossfit with a WOD line, never REPEAT with an invented round count. Swim: REPEAT sets, distances in m. Ruck: RUCKLOAD|weight lb/kg. Repeated drags/carries/sprints: EFFORT|20 m|90 lb|10 sec, one line per effort; blank unused columns; same load unit; one REST|seconds per activity (whole-block target, not per-effort rest). Mobility: MOVE|name|prescription using N x .../side or N x ... sec, never SEGMENT lines. Yoga, grappling, soccer, and water polo are post-session only: MODE|summary with DURATION and NOTES, never SEGMENT lines.
 Omit unspecified targets instead of inventing them. Put short NOTES directly below their exercise/activity, or at workout level before the first block for session coach cues. Targets and coach cues never become actual results until accepted during logging.`;
 }
 
 export const FITLOG_V3_REMINDER = fitlogV3Reminder(1);
+
+/** Looks like a plan someone wrote by hand, not a FITLOG with a mistake in it. */
+export const isPlainPlan = (source: string) => source.trim().length >= 6 && !/\[\/?FITLOG|^[ \t]*(?:WORKOUT|EXERCISE|SET|CARDIO|MOBILITY|SEGMENT)[ \t]*\|/im.test(source);
+
+/** What to send to any AI chat so a plan in normal words, or a photo of a board, comes back as something the app reads. */
+export function fitlogRequest(plan: string, date = localDate()): string {
+  const written = plan.trim();
+  return `${written
+    ? "Turn the workout below into FITLOG so I can paste it into Coach Loop."
+    : "I am sending a photo of a workout. Read it and turn it into FITLOG so I can paste it into Coach Loop."}
+Keep every exercise, set, rep, load and time as written. Do not add anything, and ask me if something is unclear.
+Today is ${date}. If it covers more than one day, give each day its own FITLOG block with its own date.
+${written ? `\nMY WORKOUT\n${written}\n` : ""}
+${FITLOG_V3_INSTRUCTIONS}`;
+}
 
 export function exampleFitlogV3(date = localDate()) {
   return `[FITLOG:3]
@@ -549,6 +574,7 @@ export const suggestFitlogFix = (message: string): string | null => {
   if (/recorded after the session:.*SEGMENT lines/i.test(message) || /Mobility uses MOVE lines, not SEGMENT lines/i.test(message)) return "Use MODE|summary with DURATION/NOTES (or MOVE lines for mobility) instead of SEGMENT lines.";
   if (/MODE must be summary or segments/i.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
   if (/RPE.*from 1 to 10/i.test(message)) return "Set RPE or target RPE to a number from 1 to 10 (e.g. RPE|8).";
+  if (/\bWOD\b/.test(message)) return "Write it on one line, such as WOD|20 min AMRAP: 5 pull-ups, 10 push-ups. Other formats: 12 min EMOM, 21-15-9 for time, 5 rounds for time.";
   if (/missing date/i.test(message)) return "The WORKOUT line needs a name and a date, such as WORKOUT|Push day|2026-09-14. Add the date, then try again.";
   if (/pipe-separated|pipe characters/i.test(message)) return "Remove the | inside a name or note — use a comma instead, and keep one command per line.";
   if (/SET:.*rep target/i.test(message)) return "Reps take a whole number, a range (6-8), a per-side target (10 each side) or a time (30 sec). Put other instructions in NOTES and use 40 lb each for per-hand weight.";
@@ -887,8 +913,10 @@ function parseSegmentDistance(value: string, line: number): number | null {
   return distance;
 }
 
-type FitlogV2Activity = { mode: "summary" | "segments" | null; modeLine: number; line: number; explicitType: boolean; effortCount: number; segments: ActivitySegment[] };
+type FitlogV2Activity = { mode: "summary" | "segments" | null; modeLine: number; line: number; explicitType: boolean; effortCount: number; segments: ActivitySegment[]; /** TYPE|crossfit, or a WOD line under any activity. */ crossfit: boolean; wod: string[]; wodLines: number[]; typeLine?: number };
 type RepeatPattern = { count: number; line: number; pattern: ActivitySegment[] };
+
+const isCrossfitType = (type: string) => ["crossfit", "cross_fit", "wod", "metcon"].includes(type);
 
 /** Shared segmented parser: v3 extends v2 (labels + post-session rejections), it does not copy it. */
 function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record<string, string>, version: 2 | 3): WorkoutSession {
@@ -927,7 +955,7 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     }
     if (command === "CARDIO" || command === "MOBILITY") {
       inExercise = false;
-      current = { mode: null, modeLine: line.number, line: line.number, explicitType: false, effortCount: 0, segments: [] };
+      current = { mode: null, modeLine: line.number, line: line.number, explicitType: false, effortCount: 0, segments: [], crossfit: false, wod: [], wodLines: [] };
       specs.push(current);
     } else if (command === "SUPERSET") {
       if (version !== 3) throw new Error(`Line ${line.number}: SUPERSET is supported in FITLOG version 3.`);
@@ -940,8 +968,18 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
       current.effortCount += 1;
     } else if (command === "TYPE" && current) {
       const type = (fields[1] ?? "").toLowerCase().replace(/[ -]/g, "_");
+      if (isCrossfitType(type)) { current.crossfit = true; current.explicitType = true; current.typeLine = line.number; continue; }
       if (!["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"].includes(type)) throw new Error(`Line ${line.number}: TYPE: choose a supported activity such as run, water_polo, circuit, or ruck`);
       current.explicitType = true;
+    } else if (command === "WOD") {
+      if (!current) throw new Error(`Line ${line.number}: WOD must follow a CARDIO line.`);
+      current.crossfit = true;
+      current.wod.push(fields.slice(1).join(" ").trim());
+      current.wodLines.push(line.number);
+    } else if (command === "MOVE" && current?.crossfit) {
+      // MOVE|pull-ups|5 reads the same as "5 pull-ups" in the WOD line.
+      current.wod.push([...fields.slice(2), fields[1] ?? ""].filter(Boolean).join(" "));
+      current.wodLines.push(line.number);
     } else if (command === "MODE") {
       if (!current) throw new Error(`Line ${line.number}: MODE must follow a CARDIO or MOBILITY line.`);
       const modeWord = (fields[1] ?? "").toLowerCase();
@@ -999,15 +1037,25 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     }
   }
   if (repeat) throw new Error(`Line ${repeat.line}: REPEAT is missing ENDREPEAT.`);
+  const wods = specs.map((spec) => {
+    if (!spec.crossfit) return null;
+    if (spec.segments.length || spec.mode === "segments" || spec.effortCount) throw new Error(`Line ${spec.line}: CrossFit uses one WOD line, not SEGMENT or EFFORT lines.`);
+    if (!spec.wod.length) throw new Error(`Line ${spec.line}: TYPE|crossfit needs one WOD line with the format and the moves.`);
+    const wod = parseWod(spec.wod.join("\n"));
+    if (!wod) throw new Error(`Line ${spec.wodLines[0]}: WOD: write the format, a colon, then the moves.`);
+    return wod;
+  });
   for (const spec of specs) {
-    if (spec.mode === null && spec.effortCount === 0) throw new Error(`Line ${spec.modeLine}: every activity in FITLOG version ${version} needs MODE|summary or MODE|segments.`);
+    if (spec.mode === null && spec.effortCount === 0 && !spec.crossfit) throw new Error(`Line ${spec.modeLine}: every activity in FITLOG version ${version} needs MODE|summary or MODE|segments.`);
     if (spec.mode === "summary" && spec.segments.length) throw new Error(`Line ${spec.modeLine}: MODE|summary cannot contain SEGMENT lines.`);
     if (spec.mode === "segments" && !spec.segments.length) throw new Error(`Line ${spec.modeLine}: MODE|segments requires at least one SEGMENT line.`);
     const kinds = new Set(spec.segments.map(segment => segment.kind));
     if (kinds.has("run") && kinds.has("walk") && !spec.explicitType) throw new Error(`Line ${spec.line}: mixed run/walk sessions require an explicit TYPE line, normally TYPE|run.`);
   }
 
-  const v1Body = rawLines.map(line => /^(?:(?:MODE|SEGMENT|REPEAT|SUPERSET)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
+  const typeLines = new Set(specs.flatMap((spec) => spec.crossfit ? [spec.typeLine ?? spec.wodLines[0]!] : []));
+  const wodLines = new Set(specs.flatMap((spec) => spec.wodLines));
+  const v1Body = rawLines.map(line => typeLines.has(line.number) ? "TYPE|circuit" : wodLines.has(line.number) ? "" : /^(?:(?:MODE|SEGMENT|REPEAT|SUPERSET)\s*\||ENDREPEAT$)/i.test(line.text) ? "" : line.raw).join("\n");
   const v1Source = `${cleaned.slice(0, tagStart)}[FITLOG:1]${v1Body}[/FITLOG]`;
   const workout = parseFitlogV1(v1Source, defaultUnit, aliases);
   workout.importFingerprint = fitlogFingerprint(cleaned);
@@ -1025,6 +1073,12 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
   }
   if (workout.cardio.length !== specs.length) throw new Error(`FITLOG version ${version} activity modes do not match its CARDIO and MOBILITY blocks.`);
   workout.cardio = workout.cardio.map((activity, index) => specs[index]?.mode === "segments" ? { ...activity, segments: specs[index].segments } : activity);
+  workout.cardio = workout.cardio.map((activity, index) => {
+    const wod = wods[index];
+    if (!wod) return activity;
+    const { intervals, plannedDurationMin } = makeCrossfit(wod);
+    return { ...activity, name: isCrossfit({ ...activity, activityType: "circuit" }) ? activity.name : `CrossFit: ${activity.name}`, activityType: "circuit" as const, loggingStyle: "routine" as const, intervals, plannedDurationMin: plannedDurationMin ?? activity.plannedDurationMin };
+  });
   if (workout.cardio.some(activity => (activity.efforts?.length ?? 0) > 0 && (activity.segments?.length ?? 0) > 0)) {
     throw new Error("EFFORT lines cannot be combined with SEGMENT lines in one activity.");
   }
@@ -1247,7 +1301,8 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     if (!activity) continue;
     const activityName = cleanFitlogText(activity.name) || "Activity";
     lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
-    lines.push(`TYPE|${activity.activityType}`);
+    const wod = isCrossfit(activity) ? parseWod(activity.intervals) : null;
+    lines.push(`TYPE|${wod ? "crossfit" : activity.activityType}`);
 
     const durationMin = preferActuals ? (activity.actualDurationMin ?? activity.plannedDurationMin) : (activity.plannedDurationMin ?? activity.actualDurationMin);
     const distanceKm = preferActuals ? (activity.actualDistanceKm ?? activity.plannedDistanceKm) : (activity.plannedDistanceKm ?? activity.actualDistanceKm);
@@ -1326,6 +1381,10 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
         lines.push(formatFitlogSegmentLine(seg, preferActuals));
         i += 1;
       }
+    } else if (wod) {
+      lines.push(`WOD|${cleanFitlogText(wodText(wod))}`);
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);
+      if (activity.intensity.trim()) lines.push(`INTENSITY|${cleanFitlogText(activity.intensity)}`);
     } else {
       lines.push("MODE|summary");
       if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);

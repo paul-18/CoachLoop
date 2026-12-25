@@ -9,8 +9,7 @@ import { PlanList } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { APP_VERSION } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
-import { Activity, Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
-import { showsHyroxOnToday } from "../domain/display-preferences";
+import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -615,7 +614,6 @@ export function TodayView({
         </div>
       )}
 
-      {!active && showsHyroxOnToday(state) && <button type="button" className="hyrox-entry" onClick={onHyrox}><Activity /><span><strong>HYROX simulation</strong><small>Choose a division · run + station timer</small></span><ChevronRight /></button>}
 
       {!active && templates.length > 0 && (
         <details className="template-library" aria-label="Templates" open={templates.length <= 3 || undefined}>

@@ -1,7 +1,6 @@
 "use client";
 import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { showsHyroxOnToday } from "../domain/display-preferences";
 import { orderedQuickLogOptions } from "../domain/quick-log-order";
 import { DEFAULT_QUICK_LOG_ACTIVITIES, type TrainingState } from "../domain/training-types";
 import { AccentColors } from "./display-preferences";
@@ -22,7 +21,6 @@ export function SettingsVisible({ state, setState, onModifyProgress }: { state: 
   const updateSettings = settingsUpdater(setState);
   return <>
       <p className="settings-page-note">Hiding something never deletes it.</p>
-        <section className="settings-panel"><SwitchRow label="Show HYROX simulation on Today" checked={showsHyroxOnToday(state)} onChange={(on) => updateSettings((settings) => ({ ...settings, showHyroxOnToday: on }))} /></section>
         <section className="settings-panel"><h2 className="settings-page-title">Quick-log activities</h2><p className="text-sm text-white/60">These come first under Log something else on Today. Use the arrows to change their order.</p><div className="switch-list">{orderedQuickLogOptions(state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES).map(option => {
           const selected = state.settings.quickLogActivities ?? DEFAULT_QUICK_LOG_ACTIVITIES;
           const index = selected.indexOf(option.type);

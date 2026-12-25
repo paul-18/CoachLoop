@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -36,6 +37,7 @@ test("v200: Undo stays after discarding, and brings a started plan back with its
 test("v200: Undo stays after discarding a workout without a plan", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await closeFirstQuestion(page);
   await page.locator(".workout-shell").getByRole("button", { name: "Workout options" }).click();
   await page.getByRole("menuitem", { name: "Discard workout" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: /^Discard/ }).click();
@@ -106,6 +108,7 @@ test("v200: adding weight covers every open set, and swap, skip and weight can b
 test("v200: search finds db press and a misspelled deadlift", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   const search = page.getByPlaceholder(/Search/);
   await search.fill("db press");
@@ -151,6 +154,7 @@ test("v200: Undo for a deleted workout survives a tab change", async ({ page }) 
 test("v200: a blank workout with one activity reopens as a full workout, and its first card is named, not swapped", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Choose exercise" }).click();
   const sheet = page.getByRole("dialog", { name: "Choose exercise" });
   await sheet.getByPlaceholder("Search exercises").fill("goblet");

@@ -54,14 +54,11 @@ test("v183: a goal, a unit and a hidden section are kept", async ({ page }) => {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(row(page, "Workout defaults")).toContainText("kg");
   await row(page, "What shows on screen").click();
-  await page.getByRole("checkbox", { name: "Show HYROX simulation on Today" }).click();
   // What Progress shows is chosen in one place, on Progress itself.
   await page.getByRole("button", { name: "Choose what Progress shows" }).click();
   await page.getByRole("dialog").getByRole("checkbox", { name: "Bodyweight", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("checkbox", { name: "Bodyweight", exact: true })).not.toBeChecked();
   await page.keyboard.press("Escape");
-  await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
-  await expect(page.locator(".hyrox-entry")).toBeVisible();
 });
 
 test("v183: adding goals from Coach lands on the goals page", async ({ page }) => {

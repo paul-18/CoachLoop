@@ -44,9 +44,9 @@ export function BestLiftsCard({ state, today, currentBodyweight, onOpenChart }: 
   return <section className="progress-panel best-lifts">
     <div className="progress-heading">
       <h2>Best lifts</h2>
-      <div className="range-switch" role="group" aria-label="Best lifts range">
-        <button type="button" aria-pressed={recent} className={recent ? "active" : ""} onClick={() => setWindowMode("42d")}>6 weeks</button>
-        <button type="button" aria-pressed={!recent} className={recent ? "" : "active"} onClick={() => setWindowMode("all")}>All</button>
+      <div className="choice-chips" role="group" aria-label="Best lifts range">
+        <button type="button" aria-pressed={recent} onClick={() => setWindowMode("42d")}>6 weeks</button>
+        <button type="button" aria-pressed={!recent} onClick={() => setWindowMode("all")}>All</button>
       </div>
     </div>
     {lifts.length ? <ul className="best-lift-list">{(showAll ? lifts : lifts.slice(0, FIRST)).map((lift) => <Row key={lift.key} lift={lift} unit={unit} recent={recent} onOpen={onOpenChart ? () => onOpenChart(lift.key) : undefined} />)}</ul>

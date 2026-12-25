@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { turnOnHyrox } from "./helpers/turn-on-hyrox";
+import { openHyrox } from "./helpers/open-hyrox";
 
 // v126 regression tests (P0-2, P0-3, P0-4): modal dismissal. The × close
 // button must close every modal (on an installed iPhone PWA there is no
@@ -12,8 +12,7 @@ test("× closes the HYROX gym simulation modal", async ({ page }) => {
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await turnOnHyrox(page);
-  await page.getByRole("button", { name: "HYROX simulation" }).click();
+  await openHyrox(page);
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeVisible();
   await page.getByRole("dialog", { name: "HYROX gym simulation" }).getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeHidden();
@@ -41,8 +40,7 @@ test("HYROX Open session closes the setup modal and shows the live session", asy
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await turnOnHyrox(page);
-  await page.getByRole("button", { name: "HYROX simulation" }).click();
+  await openHyrox(page);
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeVisible();
   await page.getByRole("button", { name: "Open session", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeHidden();

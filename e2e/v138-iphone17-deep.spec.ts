@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test.use({ viewport: { width: 402, height: 874 } });
 
@@ -60,16 +61,17 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
   await expect(calendarDisclosure.getByRole("button", { name: "+ Log bodyweight" })).toBeVisible();
   await expectNoHorizontalOverflow(page, "Demo Calendar open");
 
-  // Settings in Demo: Check a saved backup must be disabled.
+  // Settings in Demo: Restore a backup must be disabled.
   await mobileNav.getByRole("tab", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Check a saved backup" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Restore a backup" })).toBeDisabled();
   await expectNoHorizontalOverflow(page, "Demo Settings");
 
   // Active Workout Editor in Demo: 0px overflow, Custom chips mutual exclusion, Rest timer -15s.
   await mobileNav.getByRole("tab", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
   await expectNoHorizontalOverflow(page, "Demo Workout Editor");
 

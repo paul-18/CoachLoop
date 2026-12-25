@@ -78,6 +78,7 @@ export function ExerciseActivityPicker({
   onOpenChange,
   initialTab,
   title,
+  hint,
   state,
   workout = null,
   onAddItems,
@@ -89,6 +90,8 @@ export function ExerciseActivityPicker({
   onOpenChange: (open: boolean) => void;
   initialTab: PickerCategory;
   title: string;
+  /** Replaces the usual line under the title. */
+  hint?: string;
   state: TrainingState;
   /** The workout being built, so the list can start with what usually comes next. */
   workout?: WorkoutSession | null;
@@ -105,6 +108,7 @@ export function ExerciseActivityPicker({
           onOpenChange={onOpenChange}
           initialTab={initialTab}
           title={title}
+          hint={hint}
           state={state}
           workout={workout}
           onAddItems={onAddItems}
@@ -121,6 +125,7 @@ function ExerciseActivityPickerContent({
   onOpenChange,
   initialTab,
   title,
+  hint,
   state,
   workout,
   onAddItems,
@@ -131,6 +136,8 @@ function ExerciseActivityPickerContent({
   onOpenChange: (open: boolean) => void;
   initialTab: PickerCategory;
   title: string;
+  /** Replaces the usual line under the title. */
+  hint?: string;
   state: TrainingState;
   workout: WorkoutSession | null;
   onAddItems: (items: CatalogExercise[]) => void;
@@ -316,7 +323,7 @@ function ExerciseActivityPickerContent({
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
           <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
           <DialogDescription className="text-white/65">
-            {naming ? "Tap the one you are doing." : swap ? `Your remaining sets move over. Sets you finished stay under ${swap.name}.` : "Tap a name to add it, or tap + to pick several."}
+            {naming ? "Tap the one you are doing." : swap ? `Your remaining sets move over. Sets you finished stay under ${swap.name}.` : hint ?? "Tap a name to add it, or tap + to pick several."}
           </DialogDescription>
           <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/60" aria-hidden="true" />

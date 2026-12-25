@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 async function openBlank(page: Page, exercises = 3) {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   for (let i = 1; i < exercises; i += 1) {
     await page.getByRole("button", { name: "Add exercise", exact: true }).click();
     await page.getByRole("button", { name: /Blank exercise/i }).click();

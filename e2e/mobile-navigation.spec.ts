@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 test("WebKit iPhone viewport keeps the bottom tabs usable through repeated navigation and zero horizontal overflow", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -40,6 +41,7 @@ test("Blank workout workflow: rename, complete sets, mark incomplete, and unskip
   // Start blank workout
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   const workoutHeader = page.locator(".workout-header");
   await expect(workoutHeader).toBeVisible();
 
@@ -115,6 +117,7 @@ test("Bottom tabs hide while a blank workout is open; leaving via Back shows the
   // Start blank workout from fresh empty profile
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // No bottom bar during a live workout

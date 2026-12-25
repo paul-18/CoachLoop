@@ -57,12 +57,15 @@ test("v197: a best lift opens its own chart", async ({ page }) => {
 test("v197: a new exercise copies last time's sets, and Undo gives the empty ones back", async ({ page }) => {
   await seed(page);
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  const first = page.getByRole("dialog", { name: "What are you doing first?" });
+  await first.getByRole("textbox").first().fill("Hammer Curl");
+  await first.getByRole("button", { name: /Hammer Curl/ }).first().click();
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Barbell Bench Press/ }).first().click();
   const copy = page.getByRole("group", { name: "Start Barbell Bench Press from" });
   await copy.getByRole("button", { name: /^Last time/ }).click();
   await expect(copy).toHaveCount(0);
-  const weight = page.getByLabel(/weight/i).first();
+  const weight = page.locator("[id^=weight-]").nth(3);
   await expect(weight).toHaveValue("");
   await expect(weight).toHaveAttribute("placeholder", /\d/);
   await noOverflow(page);

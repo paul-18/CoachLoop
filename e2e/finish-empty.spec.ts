@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 // v126 regression tests (P1-4): a workout with nothing marked complete cannot
 // be finished, and duplicate exercise names warn at entry and in the finish
@@ -10,6 +11,7 @@ test("empty workout cannot be finished", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.getByRole("button", { name: "Review", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByText(/Nothing is marked complete yet/)).toBeVisible();
@@ -26,6 +28,7 @@ test("duplicate exercise names warn at entry and in the finish dialog", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   const names = page.getByLabel("Exercise name");
   await expect(names).toHaveCount(1);
   await names.first().fill("Bench Press");

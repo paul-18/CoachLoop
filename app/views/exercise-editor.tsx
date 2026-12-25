@@ -21,6 +21,7 @@ import { withLadder } from "../domain/rep-ladder";
 import { LadderDialog } from "./ladder-dialog";
 import { ChoiceChips } from "./choice-chips";
 import { DecimalInput } from "./shared";
+import { carriedSet, withCarried, type CarriedSet } from "../domain/carry-sets";
 import { insertExerciseSet } from "../domain/exercise-sets";
 import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
 import { editedSet, setEvidenceError } from "../domain/completion";
@@ -275,7 +276,10 @@ function SetRow({
   noWeight = false,
   onAddWeight,
   timed = false,
+  carried,
 }: {
+  /** Grey numbers from the set above, for a set without a plan. */
+  carried: CarriedSet;
   /** Every set is bodyweight with nothing added, so there is no weight box. */
   noWeight?: boolean;
   onAddWeight: () => void;
@@ -386,7 +390,7 @@ function SetRow({
               // An emptied box on a bodyweight move means nothing was added.
               : set.weightMode === "added" && set.plannedWeight === null ? { loadType: "bodyweight" } : {}),
           })}
-          placeholder={set.loadType === "bodyweight" ? "BW" : set.plannedWeight === null ? "—" : String(set.plannedWeight)}
+          placeholder={set.loadType === "bodyweight" && carried.weight === null ? "BW" : set.plannedWeight !== null ? String(set.plannedWeight) : carried.weight !== null ? String(carried.weight) : "—"}
           className={set.actualWeight == null ? "is-target" : "has-actual"}
         />
       </label>}
@@ -408,7 +412,7 @@ function SetRow({
             onChange({ actualReps });
           }}
           onBlur={() => { setEditingTime(false); setRepsDraft(null); const typed = repsDraft ?? set.actualReps; const trimmed = timed ? asHoldResult(typed, set.plannedReps) : typed.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
-          placeholder={set.plannedReps || "—"}
+          placeholder={set.plannedReps || carried.reps || "—"}
           className={set.actualReps.trim() ? "has-actual" : "is-target"}
         />
       </label>
@@ -595,6 +599,8 @@ export function ExerciseEditor({
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
+  const perHand = exercise.sets.length > 0 && exercise.sets.every((set) => set.weightMode === "per_hand");
+  const guessing = exercise.sets.some((set) => { const carried = carriedSet(exercise.sets, set.id); return carried.weight !== null || carried.reps !== ""; });
   const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
   const completedBlockRef = useRef<HTMLButtonElement>(null);
   const wasAllDoneRef = useRef(allDone);
@@ -838,8 +844,9 @@ export function ExerciseEditor({
         {copyChoices && copyChoices.length > 0 && <div className="copy-sets" role="group" aria-label={`Start ${exercise.name || "this exercise"} from`}>
           {copyChoices.map((choice) => <button key={choice.from} type="button" onClick={() => replaceOpenSets((before) => withCopiedSets(before, choice, defaultUnit), "Sets copied. Change any of them.")}><CopyPlus aria-hidden="true" /><span><strong>{choice.from}</strong><small>{choice.label}</small></span></button>)}
         </div>}
+        {perHand && !allDone && !exercise.sets.some((set) => set.completed) && <p className="set-hint">Type the weight of one {/kettlebell|\bkb\b/i.test(exercise.name) ? "kettlebell" : /dumbbell|\bdb\b/i.test(exercise.name) ? "dumbbell" : "side"}.</p>}
         {/* [V152-2: SET-CARD-GRID] */}
-        <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>Weight{hasMixedUnits ? "" : ` (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
+        <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>{hasMixedUnits ? "Weight" : perHand ? `${refSet?.unit ?? defaultUnit} each` : `Weight (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
             <SetRow
@@ -852,6 +859,7 @@ export function ExerciseEditor({
               noWeight={noWeight}
               onAddWeight={() => { setWeightAsked(true); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
               timed={timed}
+              carried={carriedSet(exercise.sets, set.id)}
               pr={personalRecords?.get(set.id)}
               barWeightLb={barWeightLb}
               barWeightKg={barWeightKg}
@@ -876,7 +884,8 @@ export function ExerciseEditor({
               onToggle={() => {
                 // A focused weight field commits on blur just before this click.
                 // Read its committed value, even when React has not rendered yet.
-                const currentSet = latestExercise.current.sets.find((item) => item.id === set.id) ?? set;
+                const savedSet = latestExercise.current.sets.find((item) => item.id === set.id) ?? set;
+                const currentSet = savedSet.completed || savedSet.skipped ? savedSet : withCarried(savedSet, carriedSet(latestExercise.current.sets, set.id));
                 if (currentSet.skipped) {
                   updateSet(set.id, { skipped: false, completed: false, completedAsPlanned: false });
                   return;
@@ -914,6 +923,8 @@ export function ExerciseEditor({
                   completedAsPlanned: values?.completedAsPlanned ?? false,
                   actualReps: values?.actualReps ?? (clearingAcceptedPlan ? "" : currentSet.actualReps),
                   actualWeight: values ? values.actualWeight : clearingAcceptedPlan ? null : currentSet.actualWeight,
+                  loadType: currentSet.loadType,
+                  weightMode: currentSet.weightMode,
                 });
                 if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
                   onCompleteSet(set.id, exercise.restSec);
@@ -944,7 +955,7 @@ export function ExerciseEditor({
               </div>
             ) : set.id === nextSetId && set.loadType === "weighted" && set.weightMode === "total" && (isBarbellExercise(exercise.name) || isLegPress(exercise.name)) ? (
               <PlateVisualizer
-                total={set.completedAsPlanned ? set.plannedWeight : set.actualWeight ?? set.plannedWeight}
+                total={set.completedAsPlanned ? set.plannedWeight : set.actualWeight ?? set.plannedWeight ?? carriedSet(exercise.sets, set.id).weight}
                 unit={set.unit}
                 barWeight={isLegPress(exercise.name) ? 0 : (set.unit === "lb" ? barWeightLb : barWeightKg)}
                 isLegPress={isLegPress(exercise.name)}
@@ -953,6 +964,7 @@ export function ExerciseEditor({
             ) : null}
           </div>
         ))}
+        {guessing && <p className="set-hint">Grey numbers come from the set above. Tick to use them, or type your own.</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Button

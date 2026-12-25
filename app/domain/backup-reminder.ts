@@ -89,3 +89,11 @@ export function nextBackupSnoozeDate(today: string): string {
   const day = String(next.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+/** Nothing here that a restore could overwrite, so there is nothing to ask about. */
+export function isEmptyLog(state: TrainingState): boolean {
+  const kept = (items: readonly { deletedAt?: string }[] | undefined) => (items ?? []).some((item) => !item.deletedAt);
+  return !state.workouts.length && !state.bodyweightEntries.length && !kept(state.waistEntries) && !kept(state.benchmarks)
+    && !kept(state.customExercises) && !kept(state.trainingContext) && !kept(state.scheduleContext.events) && !kept(state.scheduleContext.phases)
+    && !state.goals.some((goal) => goal.trim()) && !state.coachProfile.trim();
+}

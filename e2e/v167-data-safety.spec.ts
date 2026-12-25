@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { closeFirstQuestion } from "./helpers/close-first-question";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 const putState = (page: Page, edit: string) => page.evaluate(async (source) => {
@@ -34,6 +35,7 @@ test("v167: number boxes, Coach typing and custom exercises", async ({ page }) =
 
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // The dead button now opens the form with the name filled in.
@@ -64,7 +66,7 @@ test("v167: number boxes, Coach typing and custom exercises", async ({ page }) =
   await expect(weight).toHaveValue("92.5");
   await noOverflow(page);
   await page.goto("/?view=settings");
-  await expect(page.getByRole("button", { name: "Download full backup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save a backup" })).toBeVisible();
 });
 
 test("v167: a log that cannot be opened can be restored from the locked screen", async ({ page }) => {
@@ -72,12 +74,13 @@ test("v167: a log that cannot be opened can be restored from the locked screen",
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
 
   // Export a good backup, then break the saved log and recover from the locked screen.
   await page.goto("/?view=settings");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full backup" }).click();
+  await page.getByRole("button", { name: "Save a backup" }).click();
   const backup = readFileSync((await (await downloadPromise).path())!, "utf8");
   const file = join(mkdtempSync(join(tmpdir(), "coach-loop-v167-")), "backup.json");
   writeFileSync(file, backup);
@@ -98,6 +101,7 @@ test("v167: the save warning leaves Back reachable and offers a backup", async (
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();
   await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); }; });
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
@@ -118,6 +122,7 @@ test("v167: a Finish that could not be saved completes on Retry and returns to t
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
+  await closeFirstQuestion(page);
   await page.getByLabel(/actual weight in pounds/).first().fill("100");
   await page.getByLabel(/actual reps/).first().fill("5");
   await page.getByRole("button", { name: /^Complete .*Set 1/i }).first().click();

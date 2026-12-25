@@ -1,5 +1,3 @@
-import type { TrainingState } from "./training-types";
-
 export const COLOR_THEMES = [
   { id: "lime", label: "Lime", color: "#c6ff4a", rgb: "198,255,74" },
   { id: "peach", label: "Peach", color: "#f0a37d", rgb: "240,163,125" },
@@ -35,6 +33,3 @@ export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = ["weekly", "coverage
 export function toggleChoice<T extends string>(current: readonly T[], value: T, selected: boolean): T[] {
   return selected ? [...new Set([...current, value])] : current.filter(item => item !== value);
 }
-
-/** Off until someone does a HYROX or turns it on, so a new log starts simple. */
-export const showsHyroxOnToday = (state: Pick<TrainingState, "settings" | "workouts">) => state.settings.showHyroxOnToday ?? state.workouts.some((workout) => Boolean(workout.hyrox));

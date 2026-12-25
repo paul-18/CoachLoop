@@ -3,7 +3,7 @@
 "use client";
 /** Paste FITLOG text, check what was found, then start it, save it or keep it as a template. */
 
-import { Clipboard, ClipboardCheck, Play, Save, X } from "lucide-react";
+import { Camera, Clipboard, ClipboardCheck, Copy, Play, Save, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { exampleSafeImportFitlog, extractFitlogBlocks, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { exampleSafeImportFitlog, extractFitlogBlocks, fitlogRequest, isPlainPlan, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
 import { MovesList } from "./crossfit-card";
 import { isCrossfit, wodHeading, wodOf, workoutFromWod } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
@@ -24,7 +24,7 @@ import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
 import { localDate, type CardioEntry, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { setTypeText } from "../domain/completion";
-import { MobilityMoves, countLabel, formatDate, orderedWorkoutBlocks } from "./shared";
+import { MobilityMoves, copyText, countLabel, formatDate, orderedWorkoutBlocks } from "./shared";
 import { RunPlan } from "./run-plan";
 
 type ImportMode = "single" | "week" | "template";
@@ -88,6 +88,8 @@ export function ImportWorkoutDialog({
   const [keepImportedDate, setKeepImportedDate] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  /** Shown only when this device blocks copying. */
+  const [manualRequest, setManualRequest] = useState("");
 
   const deferredText = useDeferredValue(text);
   const resolvedMode: ImportMode = destination === "template" ? "template" : batchPreview ? "week" : "single";
@@ -104,6 +106,7 @@ export function ImportWorkoutDialog({
       setKeepImportedDate(true);
       setSaving(false);
       setSaveError("");
+      setManualRequest("");
     }
   }, [open, initialMode]);
 
@@ -197,6 +200,12 @@ export function ImportWorkoutDialog({
     return new Set(validDates).size < validDates.length;
   }, [resolvedMode, batchPreview]);
   const singleHasReviewables = Boolean(preview?.importWarnings?.length || singleDiffWarnings.length);
+  const plain = Boolean(error) && isPlainPlan(text);
+  const copyRequest = async (plan: string) => {
+    const request = fitlogRequest(plan);
+    if (await copyText(request)) { setManualRequest(""); toast.success(plan ? "Copied. Paste it into your AI chat" : "Copied. Send it with your photo"); }
+    else setManualRequest(request);
+  };
   const fixHint = error ? suggestFitlogFix(error) : null;
   const apply = async (start: boolean) => {
     if (!preview || saving) return;
@@ -315,7 +324,16 @@ export function ImportWorkoutDialog({
               className={`${hasPreview ? "min-h-24" : "min-h-44"} resize-y border-white/10 bg-black/20 font-mono text-base leading-6 text-white placeholder:text-white/25`}
             />
           </div>
-          {error && (
+          {plain && (
+            <div className="plain-plan" role="group" aria-label="Help with a plan in normal words">
+              <strong>This is written in normal words</strong>
+              <p>Any AI chat can turn it into something the app reads. Copy this, send it there, then paste the answer here.</p>
+              <Button type="button" onClick={() => void copyRequest(text)} className="today-main-button"><Copy /> Copy it for my AI chat</Button>
+            </div>
+          )}
+          {!text.trim() && <button type="button" className="photo-help" onClick={() => void copyRequest("")}><Camera aria-hidden="true" /><span><strong>Got a photo of a workout?</strong><small>Copy a request for your AI chat, send it with the photo, then paste the answer here.</small></span><Copy aria-hidden="true" /></button>}
+          {manualRequest && <label className="field-label block">Select all of this and copy it<Textarea readOnly value={manualRequest} onFocus={(event) => event.target.select()} className="mt-1.5 max-h-40 border-white/10 bg-black/25 text-base" /></label>}
+          {error && !plain && (
             <div className="rounded-xl border border-red-400/20 bg-red-400/8 p-3.5 text-sm leading-6 text-red-100">
               <p>{error}</p>
               {fixHint && <p className="mt-1.5 font-semibold">Fix: {fixHint}</p>}

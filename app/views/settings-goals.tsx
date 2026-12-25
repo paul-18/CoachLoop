@@ -47,7 +47,7 @@ export function SettingsGoals({ state, setState, today, demoActive, startAdding 
           {!state.goals.length && <p className="text-sm text-white/60">No goals yet.</p>}
           <Button variant="outline" className="plain-add" disabled={state.goals.length >= 200} onClick={() => setTextEdit({ value: "" })}><Plus /> Add goal</Button>
           {state.goals.length >= 200 && <p className="text-xs text-amber-200/80">Goal limit reached (200 max).</p>}
-          <GoalExamples unit={state.settings.defaultUnit} onChoose={(value) => { if (state.goals.length >= 200) { toast.error("Goal limit reached (200 max)."); return; } setTextEdit({ value }); }} />
+          {!state.goals.length && <GoalExamples unit={state.settings.defaultUnit} onChoose={(value) => { if (state.goals.length >= 200) { toast.error("Goal limit reached (200 max)."); return; } setTextEdit({ value }); }} />}
         </div>
       </section>
       <section className="settings-panel">

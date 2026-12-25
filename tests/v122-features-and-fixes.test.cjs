@@ -206,7 +206,9 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     assert.equal(document.title, 'Today · Coach Loop');
 
     // Verify HYROX Start timer is visible in both Focused practice (segment) and Full simulation modes
-    document.querySelector('.hyrox-entry').click();
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Log something else')).click();
+    await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('HYROX race or practice')), 'activity list opens');
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('HYROX race or practice')).click();
     await until(() => document.querySelector('.hyrox-setup'), 'HYROX setup dialog opens');
     [...document.querySelectorAll('.hyrox-setup button')].find(b => b.textContent === 'Choose parts').click();
     const openHyroxBtn = [...document.querySelectorAll('.hyrox-setup button')].find(b => b.textContent.includes('Open session'));
@@ -239,13 +241,11 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template'), 'Save template confirmation dialog opens');
     [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save template').click();
 
-    // Switch to Today and verify Routine library appears below HYROX simulation and is distinct from .plan-card
+    // Switch to Today and verify Routine library is distinct from .plan-card
     tab('Today');
     await until(() => document.querySelector('.template-library')?.textContent.includes('Push Baseline'), 'Routine library rendered on Today with saved template');
-    const hyroxEl = document.querySelector('.hyrox-entry');
     const libEl = document.querySelector('.template-library');
-    assert.ok(hyroxEl && libEl, 'both HYROX and Routine library exist on Today');
-    assert.ok(hyroxEl.compareDocumentPosition(libEl) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'Routine library is positioned below HYROX simulation');
+    assert.ok(libEl, 'Routine library exists on Today');
     assert.equal(libEl.querySelector('.plan-card'), null, 'Routine library does not use Planned workouts .plan-card layout');
     assert.match(libEl.textContent, /Push Baseline/);
     assert.match(libEl.textContent, /Bench Press · Barbell Row/);
