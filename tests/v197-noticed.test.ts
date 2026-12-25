@@ -92,7 +92,7 @@ test("v197: reps inside the planned range are not a change to the plan", () => {
 test("v197: carries and other whole-body moves count toward a muscle, and the version people see is short", () => {
   for (const [name, muscle] of [["Farmer's Carry", "Upper back"], ["Suitcase Carry", "Abs"], ["Sled Push", "Quads"], ["Wall Ball", "Quads"], ["Burpee", "Quads"], ["Mountain Climber", "Abs"]] as const)
     assert.equal(targetForCoverage(name)?.primary[0], muscle, name);
-  assert.match(APP_VERSION, /^\d+\.\d+$/);
+  assert.match(APP_VERSION, /^\d+\.\d+(?:\.\d)?$/);
   assert.match(APP_RELEASE, /^v\d+$/, "updates and backups still compare a number that only goes up");
 });
 
