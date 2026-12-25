@@ -414,6 +414,12 @@ export function WorkoutEditor({
     setOpenActivityIds(latestWorkout.current.cardio.some((item) => item.id === keepId) ? [keepId] : []);
   };
 
+  /** Waits for the finished set to redraw, so the page glides to where the next one really is. */
+  const showSet = (id: string) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(`[data-set-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center", behavior: calm ? "instant" : "smooth" });
+  }));
+
   const updateExercise = (exercise: ExerciseBlock) => {
     const current = latestWorkout.current;
     const prevExercise = current.exercises.find((item) => item.id === exercise.id);
@@ -422,6 +428,15 @@ export function WorkoutEditor({
     const next = { ...current, exercises: current.exercises.map((item) => item.id === exercise.id ? exercise : item) };
     latestWorkout.current = next;
     onUpdate(next);
+    // In a superset, a finished set sends you to the partner: bring that set on screen.
+    const justDone = exercise.sets.some((set) => set.completed && prevExercise?.sets.some((before) => before.id === set.id && !before.completed));
+    if (justDone) {
+      const group = supersetGroupExercises(next, exercise.supersetId);
+      // Only the superset counts here: an exercise left open above it must not hold the page back.
+      const partner = group.length > 1 ? nextOpenBlock({ ...next, exercises: group, cardio: [] }) : undefined;
+      const upNext = partner?.type === "exercise" && partner.exercise.id !== exercise.id ? partner.exercise.sets.find((set) => !set.completed && !set.skipped) : undefined;
+      if (upNext) showSet(upNext.id);
+    }
     const prevName = prevExercise?.name.trim() ?? "";
     const newName = exercise.name.trim();
     if (newName && exerciseIdentity(newName, state.exerciseAliases) !== exerciseIdentity(prevName, state.exerciseAliases)

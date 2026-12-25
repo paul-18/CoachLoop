@@ -13,7 +13,7 @@ import type { TrainingState, WorkoutSession } from "../domain/training-types";
 import { drawShareCard, drawWholeWorkout, type ShareFormat, type ShareOptions } from "./share-card-canvas";
 import { wholeWorkout, type WholeWorkout } from "./share-lines";
 
-const FORMATS: Array<[ShareFormat, string]> = [["workout", "Workout"], ["story", "Story"], ["square", "Square"], ["overlay", "Overlay"]];
+const FORMATS: Array<[ShareFormat, string]> = [["square", "Square"], ["workout", "Workout"], ["story", "Story"], ["overlay", "Overlay"]];
 
 export function ShareCardDialog({ state, workout, onClose }: { state: TrainingState; workout: WorkoutSession; onClose: () => void }) {
   const data = useMemo(() => shareCardData(state, workout), [state, workout]);
@@ -31,7 +31,7 @@ export function ShareCardDialog({ state, workout, onClose }: { state: TrainingSt
 /** Kept inside the dialog: its content mounts a moment after the dialog, so an effect outside would run before the canvas exists. */
 function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null without lifting: then there is no top lift, volume or muscle map to show. */ data: ShareCardData | null; whole: WholeWorkout }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [options, setOptions] = useState<ShareOptions>({ format: "workout", muscles: true, topLift: true, volume: true, rpe: false, brand: true, body: state.settings.bodyDiagram ?? "male", accent: COLOR_THEMES.find((theme) => theme.id === state.settings.colorTheme) ?? COLOR_THEMES[0] });
+  const [options, setOptions] = useState<ShareOptions>({ format: data ? "square" : "workout", muscles: true, topLift: true, volume: true, rpe: false, brand: true, body: state.settings.bodyDiagram ?? "male", accent: COLOR_THEMES.find((theme) => theme.id === state.settings.colorTheme) ?? COLOR_THEMES[0] });
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -76,7 +76,7 @@ test("Step 21: active superset partner cards show compact active set by default 
 
     await until(() => container.querySelectorAll(".set-row").length === 4, "expanded first partner sets");
     assert.ok(
-      [...container.querySelectorAll("button")].some((b) => b.textContent?.includes("Show active set only")),
+      [...container.querySelectorAll("button")].some((b) => b.textContent?.includes("Hide later sets")),
     );
 
     root.unmount();

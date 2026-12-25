@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { startFromToday } from "./helpers/start-from-today";
 
 function localDaysAgo(days: number): string {
   const d = new Date();
@@ -33,7 +34,7 @@ SET|5|185 lb total|RIR 2
 REST|150
 [/FITLOG]`;
 
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /^Import template/ }).click();
   const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await expect(dialog.getByRole("button", { name: "Template", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -53,7 +54,7 @@ REST|150
   await expect(splitCard).toContainText("Lower A");
 
   // Multi-day week schedule import (auto-detects multi-block workout schedule)
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplatesFitlog);
   await expect(dialog.getByText("Found 2 workouts")).toBeVisible();
@@ -76,7 +77,7 @@ test("FITLOG import preview highlights progression diff and large-jump warning",
   await seedTrainingState(page, makeSeedState([prior]));
   await page.reload();
 
-  await page.getByRole("button", { name: /Import workout/ }).click();
+  await startFromToday(page, /Import workout/);
   const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Heavy Bench + OHP|2026-12-01

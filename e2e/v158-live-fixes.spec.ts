@@ -46,7 +46,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   // 3. Simulate iPhone 17 safe-area top inset (59px) and verify no double-counted header gap + 2-col Duration/Distance
   await page.addStyleTag({ content: ":root { --app-safe-top: 59px !important; }" });
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.locator(".activity-tile").filter({ hasText: "Run" }).click();
   const header = page.locator(".workout-header");
   const reviewCard = page.locator('[data-v156="quick-activity-review"] section');

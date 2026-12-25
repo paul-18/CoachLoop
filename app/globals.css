@@ -772,8 +772,6 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .first-steps-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
 .first-steps-actions button { min-height: 44px; }
 .first-steps-elsewhere { margin: 12px 18px 0; color: rgba(255,255,255,.62); font-size: .85rem; line-height: 1.45; }
-.coach-goals { border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:16px; }
-.coach-goals h2 { font-size:1rem; font-weight:800; }
 .coach-goals ol { list-style:none; padding:0; display:grid; gap:10px; margin:14px 0; }
 .coach-goals li { display:grid; grid-template-columns:24px minmax(0,1fr); gap:10px; align-items:start; }
 .coach-goals li p { overflow-wrap:anywhere; font-size:.9rem; line-height:1.5; }
@@ -794,9 +792,6 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--l
   .coach-cue:not(.compact-coach-cue) { flex-direction: column; align-items: stretch; gap: 4px; }
 }
 .coach-format-disclosure { min-width: 0; max-width: 100%; overflow: hidden; }
-.coach-format-disclosure summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: rgba(255,255,255,.75); font-weight: 750; }
-.coach-format-disclosure .coach-quick-row { margin-top: 8px; }
-.fitlog-example { min-width: 0; max-width: 100%; margin: 10px 0 0; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(0,0,0,.26); color: rgba(255,255,255,.84); font-size: .75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; touch-action: pan-y; }
 
 /* Read long coaching context without squeezed single-line fields. */
 .profile-read-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,.85); }
@@ -930,11 +925,6 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
 .coverage-swatches { display:flex; gap:2px; }
 .coverage-scale .coverage-swatches i { width:14px; height:12px; border:1px solid #ffffff20; border-radius:2px; }
 .coverage-scale-note { font-size:.75rem; color:#aeb5a7; margin-top:8px; }
-.coach-goals > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; cursor:pointer; list-style:none; }
-.coach-goals > summary::-webkit-details-marker { display:none; }
-.coach-goals > summary span { color:#aeb5a7; font-size:.8rem; }
-.coach-goals > summary::after { content:"＋"; color:var(--lime); }
-.coach-goals[open] > summary::after { content:"−"; }
 
 .coach-energy-slider {
   -webkit-appearance: none;
@@ -2193,7 +2183,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .coach-change > summary { min-height:44px; padding:10px 0; cursor:pointer; list-style:none; font-size:.95rem; line-height:1.5; color:rgba(255,255,255,.7); }
 .coach-change > summary::-webkit-details-marker { display:none; }
 .coach-change > summary b { color:var(--lime); }
-.coach-goals, .coach-quick-copy { border:0; border-radius:20px; background:rgba(255,255,255,.04); }
+.coach-quick-copy { border:0; border-radius:20px; background:rgba(255,255,255,.04); }
 .coach-quick-copy > h2 { color:#fff; font-size:1rem; }
 .coach-quick-row small { font-size:.86rem; color:rgba(255,255,255,.62); }
 .coach-quick-row strong { font-size:.95rem; }
@@ -2686,3 +2676,5 @@ body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][dat
 }
 .hold-start { width:100%; min-height:48px; margin:6px 0 2px; border-color:transparent; border-radius:14px; background:rgba(255,255,255,.07); color:#fff; font-size:1rem; font-weight:700; } .hold-start svg { color:var(--lime); }
 .hold-timer { display:grid; scroll-margin:84px 0 16px; justify-items:center; gap:6px; margin:8px 0; padding:16px; border-radius:18px; background:rgba(255,255,255,.055); text-align:center; } .hold-timer.is-holding { background:rgba(var(--theme-accent-rgb),.13); } .hold-timer > strong { font-size:1.1rem; } .hold-clock { font-size:4.6rem; font-weight:850; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; } .hold-bar { width:100%; height:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); } .hold-bar i { display:block; height:100%; background:var(--lime); transform-origin:left; } .hold-timer > div { display:flex; width:100%; gap:8px; margin-top:6px; } .hold-timer button { flex:1; min-height:50px; border-radius:14px; font-size:1rem; font-weight:750; } .hold-timer button[data-variant="outline"] { border-color:transparent; background:rgba(255,255,255,.08); color:#fff; }
+.coach-format-disclosure > p { color:rgba(255,255,255,.72); font-size:.95rem; line-height:1.5; margin-bottom:12px; }
+.display-preferences .goal-list .pin-row { padding-left:14px; }

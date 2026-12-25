@@ -69,7 +69,7 @@ test("v138 iPhone 17 deep check: Demo Mode, interactive tabs, Calendar backdate,
 
   // Active Workout Editor in Demo: 0px overflow, Custom chips mutual exclusion, Rest timer -15s.
   await mobileNav.getByRole("tab", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();

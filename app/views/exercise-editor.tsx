@@ -331,7 +331,7 @@ function SetRow({
   return (
     <>
     {/* [V152-2: SET-CARD-GRID] */}
-    <div data-v152="set-card" className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
+    <div data-v152="set-card" data-set-id={set.id} className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
@@ -646,7 +646,7 @@ export function ExerciseEditor({
     : undefined;
   const compactSuperset = Boolean(isSupersetPartner && !expandSupersetSets && !allDone && exercise.sets.length > 1 && activeSupersetSet);
   const visibleSetEntries = compactSuperset
-    ? exercise.sets.map((set, index) => ({ set, index })).filter(({ set }) => set.id === activeSupersetSet!.id || Boolean(personalRecords?.has(set.id)))
+    ? exercise.sets.map((set, index) => ({ set, index })).filter(({ set }) => set.id === activeSupersetSet!.id || set.completed || Boolean(set.skipped))
     : exercise.sets.map((set, index) => ({ set, index }));
   const hasExercisePr = exercise.sets.some((set) => personalRecords?.has(set.id));
   if (allDone && !showCompleted) {
@@ -1077,7 +1077,7 @@ export function ExerciseEditor({
                 Start rest
               </Button>
             )}
-            {isSupersetPartner && !allDone && exercise.sets.length > 1 && (
+            {isSupersetPartner && !allDone && (expandSupersetSets || visibleSetEntries.length < exercise.sets.length) && (
               <Button
                 type="button"
                 variant="ghost"
@@ -1085,7 +1085,7 @@ export function ExerciseEditor({
                 onClick={() => setExpandSupersetSets((prev) => !prev)}
                 className="min-h-11 text-xs font-semibold text-white/65 hover:text-white"
               >
-                {expandSupersetSets ? "Show active set only" : `Show all ${exercise.sets.length} sets`}
+                {expandSupersetSets ? "Hide later sets" : `Show all ${exercise.sets.length} sets`}
               </Button>
             )}
           </div>

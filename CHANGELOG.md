@@ -1,5 +1,13 @@
 # Changelog
 
+## v205 — release
+
+- **Supersets** follow you: tick a set and the page moves to the partner, then back up. Finished sets now stay on screen in both exercises.
+- **Lifts page:** put the chart, best lifts, muscles and tests in the order you like with "Change order".
+- **Today with nothing planned** has one button, "Log something", that holds everything.
+- **Coach:** "Your goals" is the same size as the rest. If a paste does not work, there is one message to copy and send to your AI.
+- **Sharing lifting** opens on the square picture.
+
 ## v204 — release
 
 - **A workout you never planned** no longer says "Changed from plan" when you finish it.

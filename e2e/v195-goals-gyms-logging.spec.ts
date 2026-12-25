@@ -10,7 +10,7 @@ async function seed(page: Page, extra: Record<string, unknown> = {}) {
   await page.reload();
 }
 async function blankWith(page: Page, exercise: string) {
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.locator(".log-choices").getByRole("button", { name: "Blank workout" }).click();
   await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise" }).first().click();

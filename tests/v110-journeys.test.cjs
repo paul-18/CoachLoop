@@ -17,15 +17,17 @@ async function openApp() {
   return { dom, root, storage };
 }
 
-test('v110: Coach view offers one v3 format copy and the new profile paragraph, no v1/v2 buttons', async () => {
+test('v110: Coach view offers one message to send back to the AI, no v1/v2 buttons', async () => {
   const { dom, root } = await openApp();
   try {
     tab('Coach'); await until(() => document.querySelector('.coach-format-disclosure'), 'Coach format disclosure renders');
-    assert.ok(button('Copy format') || button('Copy v3 format'), 'single v3 format button');
-    assert.ok(button('Copy profile paragraph') || button('Copy new profile paragraph'), 'profile paragraph button');
+    assert.ok(button('Copy message for AI'), 'one message to copy');
+    assert.equal(button('Copy profile paragraph'), undefined, 'no unexplained second button');
     assert.equal(button('Copy v1 format'), undefined, 'v1 copy button is gone');
     assert.equal(button('Copy v2 segments'), undefined, 'v2 copy button is gone');
-    assert.match(document.querySelector('.fitlog-example').textContent, /\[FITLOG:3\]/, 'coach example is a v3 block');
+    const { FITLOG_FIX_REQUEST } = require('../app/interchange/fitlog.ts');
+    assert.match(FITLOG_FIX_REQUEST, /could not read your last answer/);
+    assert.match(FITLOG_FIX_REQUEST, /\[FITLOG:3\]/, 'the message carries the v3 format');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

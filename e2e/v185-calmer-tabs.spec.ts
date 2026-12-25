@@ -46,10 +46,10 @@ test("v185: Today shows the week, today's plan with pictures, and one button for
   await expect(hero).toHaveCount(1);
 
   // The rest is one tap away, and closing it leaves Today usable.
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await expect(page.locator(".log-choices button")).toHaveCount(3);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.locator(".log-choices").getByRole("button", { name: "Blank workout" }).click();
   await closeFirstQuestion(page);
   await expect(page.locator(".workout-header")).toBeVisible();

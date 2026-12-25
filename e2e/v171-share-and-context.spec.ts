@@ -69,7 +69,7 @@ test("v171: training context is saved, edited, removed with Undo, and stays out 
   const chip = page.locator(".context-entry");
   await expect(chip).toHaveCount(0);
   const openContext = async () => {
-    await page.getByRole("button", { name: "Log something else" }).click();
+    await page.getByRole("button", { name: /^Log something/ }).click();
     await page.getByRole("button", { name: /^Travel, sleep or hard work/ }).click();
   };
   await openContext();

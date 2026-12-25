@@ -306,7 +306,8 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
-  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
+  const oneButton = !nextSplit && !todayScheduled && state.workouts.some((workout) => workout.status === "completed");
+  const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">
@@ -533,8 +534,8 @@ export function TodayView({
       )}
 
       {active ? null : !welcomePending(state) && !todayScheduled && todayCompletedCount === 0 ? <section className="today-start" aria-label="Start training">
-        {!nextSplit && !blankStartReversible(state) && <button type="button" className="today-main-button" disabled={committing} onClick={() => onStartBlank()}><Plus aria-hidden="true" /> Blank workout</button>}
-        {!nextSplit && otherPlanned.length === 0 && <div className="start-list">
+        {!oneButton && !nextSplit && !blankStartReversible(state) && <button type="button" className="today-main-button" disabled={committing} onClick={() => onStartBlank()}><Plus aria-hidden="true" /> Blank workout</button>}
+        {!oneButton && !nextSplit && otherPlanned.length === 0 && <div className="start-list">
           <TodayRow icon={<Clipboard />} title="Import workout" note="Paste a plan from a chat or a coach" onClick={onImport} />
           <TodayRow icon={<Bot />} title="Ask your AI chat" note="Copy a summary and get a plan back" onClick={onCoach} />
         </div>}

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { startFromToday } from "./helpers/start-from-today";
 
 function localDaysAgo(days: number): string {
   const d = new Date();
@@ -95,7 +96,7 @@ EXERCISE|Barbell Row
 SET|8|135 lb total|RIR 2
 [/FITLOG]`;
 
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /^Import template/ }).click();
   const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
@@ -132,7 +133,7 @@ SET|8|135 lb total|RIR 2
   await expect(splitCard).toContainText("Pull Day");
 
   // B3 + QoL #12: Auto-preview multi-day batch; clearing date disables Schedule
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /Import workout/ }).click();
   await dialog.getByLabel("FITLOG workout text").fill(twoTemplates);
   await expect(dialog.getByLabel("FITLOG workout text")).toBeVisible();
@@ -155,7 +156,7 @@ test("Diff warning renders without blocking Save/Start, MuscleMappingDialog clos
   await page.reload();
 
   // QoL #12: +85 lb jump warning renders immediately without mandatory acknowledgment gate
-  await page.getByRole("button", { name: /Import workout/ }).click();
+  await startFromToday(page, /Import workout/);
   const importDialog = page.getByRole("dialog", { name: "Paste your plan" });
   await importDialog.getByLabel("FITLOG workout text").fill(`[FITLOG:3]
 WORKOUT|Big Jump|2026-12-01
@@ -167,7 +168,7 @@ SET|8|185 lb total|RIR 2
   await importDialog.getByRole("button", { name: "Close", exact: true }).first().click();
 
   // Coach Brief multi-day & templates request options
-  await page.getByRole("button", { name: /Ask your AI chat/ }).click();
+  await startFromToday(page, /Ask your AI chat/);
   const coachDialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await coachDialog.getByRole("button", { name: "Next few workouts", exact: true }).click();
   await coachDialog.getByRole("group", { name: "How many workouts" }).getByRole("button", { name: "3", exact: true }).click();

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { startFromToday } from "./helpers/start-from-today";
 
 test("v132 QoL: auto-preview import, 15-type activity picker, inline split toggles, and Best lifts", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -32,7 +33,7 @@ test("v132 QoL: auto-preview import, 15-type activity picker, inline split toggl
 
   // Check Today -> Templates inline split toggle & Import auto-preview without Review button
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: /Import workout/ }).click();
+  await startFromToday(page, /Import workout/);
   const dialog = page.getByRole("dialog", { name: "Paste your plan" });
   await expect(dialog.getByRole("button", { name: "Review import" })).toHaveCount(0);
 

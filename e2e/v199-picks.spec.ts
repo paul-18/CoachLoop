@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
 import { closeFirstQuestion } from "./helpers/close-first-question";
+import { startBlank } from "./helpers/start-from-today";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -10,7 +11,7 @@ async function seed(page: Page) {
   await page.reload();
 }
 async function blankWithBench(page: Page) {
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
   await page.getByPlaceholder(/Search/).fill("Barbell Bench Press");
@@ -46,7 +47,7 @@ test("v199: your own activity can be made during a workout", async ({ page }) =>
 
 test("v199: the AI summary uses buttons, not drop-down lists", async ({ page }) => {
   await seed(page);
-  await page.getByRole("button", { name: /Log something else/ }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /Ask your AI chat/ }).click();
   const dialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await dialog.getByRole("button", { name: "Next few workouts", exact: true }).click();

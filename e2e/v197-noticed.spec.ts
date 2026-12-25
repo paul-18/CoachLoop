@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { startBlank } from "./helpers/start-from-today";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 const tab = (page: Page, name: string) => page.locator(".mobile-nav").getByRole("tab", { name, exact: true }).click();
@@ -56,7 +57,7 @@ test("v197: a best lift opens its own chart", async ({ page }) => {
 
 test("v197: a new exercise copies last time's sets, and Undo gives the empty ones back", async ({ page }) => {
   await seed(page);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   const first = page.getByRole("dialog", { name: "What are you doing first?" });
   await first.getByRole("textbox").first().fill("Hammer Curl");
   await first.getByRole("button", { name: /Hammer Curl/ }).first().click();
@@ -73,13 +74,13 @@ test("v197: a new exercise copies last time's sets, and Undo gives the empty one
   await expect(copy).toBeVisible();
 });
 
-test("v197: Share opens on the whole workout", async ({ page }) => {
+test("v205: Share opens on the square card for lifting", async ({ page }) => {
   await seed(page);
   await tab(page, "History");
   await page.getByRole("button", { name: "Share card for Push Day" }).click();
   const dialog = page.getByRole("dialog", { name: "Share card" });
-  await expect(dialog.getByRole("button", { name: "Workout", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => dialog.locator("canvas").evaluate((node) => [(node as HTMLCanvasElement).width, (node as HTMLCanvasElement).height >= 760])).toEqual([1080, true]);
+  await expect(dialog.getByRole("button", { name: "Square", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => dialog.locator("canvas").evaluate((node) => [(node as HTMLCanvasElement).width, (node as HTMLCanvasElement).height])).toEqual([1080, 1080]);
   await expect(dialog.getByRole("button", { name: /^Share/ })).toBeEnabled();
   await noOverflow(page);
 });

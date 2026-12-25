@@ -104,7 +104,7 @@ test("v193: Intervals keeps its own name after Treadmill", async ({ page }) => {
   await page.goto("/");
   await seedTrainingState(page, makeSeedState([makeSeedWorkout("Earlier session", 3)]));
   await page.reload();
-  await page.getByRole("button", { name: "Log something else" }).first().click();
+  await page.getByRole("button", { name: /^Log something/ }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Run", exact: true }).click();
   const title = page.locator(".workout-header h1");
   await page.getByRole("button", { name: "Treadmill", exact: true }).click();

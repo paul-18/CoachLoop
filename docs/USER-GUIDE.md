@@ -70,7 +70,7 @@ Ask your AI → import the plan → log what you actually do → review → send
 
 - **Mark sent** records that you shared a summary (it doesn't send anything). Choose the “since your last summary” option to include newer sessions and later corrections.
 - For a shorter update, copy your **last workout**, **today's training**, or **last 2, 7, 14, 30, or 60 days**.
-- **Copy format** shares only the FITLOG instructions. Find it under **The answer does not work?** on Coach.
+- **Copy message for AI** asks your AI to write the workout again in a form the app can read. Find it under **Paste didn’t work?** on Coach.
 - **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs. Use **What is included** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
 
 ### FITLOG at a glance
@@ -94,7 +94,7 @@ INTENSITY|easy
 ```
 
 
-This is a format example, not a personalized prescription. Change its date, load and activities before using it. The in-app **Copy format** button provides the current full instructions.
+This is a format example, not a personalized prescription. Change its date, load and activities before using it. The in-app **Copy message for AI** button provides the current full instructions.
 
 Use one `REST` line per exercise or repeated-effort activity. It applies to the whole block; different rest times between individual sets are not stored separately. Put exceptions in `NOTES`. Conflicting repeated rest values are rejected rather than silently replaced.
 
@@ -205,7 +205,7 @@ Not automatically. Download a JSON backup on one device and restore it on the ot
 - Make sure you copied the **whole** block, from `[FITLOG:3]` to `[/FITLOG]`.
 - Ask for a fenced, copyable **text code block** with one command per actual line; use the code block’s Copy button. Visual word wrapping is not a newline. Write SET reps as `10`, `8-10` or `10/side`.
 - Ask the AI for **one** FITLOG block, with nothing inside it other than the format.
-- Use **Copy format** and paste it into your chat to remind the AI of the rules.
+- Use **Copy message for AI** and paste it into your chat to remind the AI of the rules.
 - Review the preview before saving. Nothing is imported until you confirm.
 </details>
 

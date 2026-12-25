@@ -10,7 +10,7 @@ import { COVERAGE_LEVELS, coverageColor } from "../app/views/body-coverage-map";
 test("collapsed Coach priorities retain complete long goal text and rank order",()=>{
  const state=defaultState();state.goals=["First very long goal "+"detail ".repeat(150),"Second goal"];
  const html=renderToStaticMarkup(createElement(CoachView,{state,onBuild(){},onImport(){}}));
- assert.match(html,/<details class="coach-goals">/);assert.match(html,/2 goals/);assert.ok(html.includes(state.goals[0]));assert.ok(html.indexOf(state.goals[0])<html.indexOf("Second goal"));
+ assert.match(html,/<details class="sheet-more coach-goals">/);assert.match(html,/2 goals/);assert.ok(html.includes(state.goals[0]));assert.ok(html.indexOf(state.goals[0])<html.indexOf("Second goal"));
 });
 test("gold coverage spans distinct ordered brightness levels and saturates at high coverage",()=>{
  const inputs=[0,.5,4,7,10,20];const colors=inputs.map(effectiveSets=>coverageColor({muscle:"Chest",effectiveSets,days:1}));

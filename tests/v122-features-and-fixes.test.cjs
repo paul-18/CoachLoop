@@ -206,7 +206,7 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     assert.equal(document.title, 'Today · Coach Loop');
 
     // Verify HYROX Start timer is visible in both Focused practice (segment) and Full simulation modes
-    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Log something else')).click();
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Log something')).click();
     await until(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('HYROX race or practice')), 'activity list opens');
     [...document.querySelectorAll('button')].find(b => b.textContent.includes('HYROX race or practice')).click();
     await until(() => document.querySelector('.hyrox-setup'), 'HYROX setup dialog opens');

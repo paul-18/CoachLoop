@@ -59,7 +59,7 @@ test("v184: Add exercise starts with what you do next, says what you did last ti
     await page.getByRole("button", { name: "Dismiss session summary" }).click();
   }
   await page.getByRole("tab", { name: "Today" }).filter({ visible: true }).click();
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: /^(?:Blank workout|Start my first workout)$/ }).click();
   await closeFirstQuestion(page);
   await page.getByRole("button", { name: "Add exercise", exact: true }).click();
@@ -77,11 +77,11 @@ test("v184: Add exercise starts with what you do next, says what you did last ti
 test("v184: the activities that come first are chosen from the same pictures", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: "HYROX race or practice" }).click();
   await expect(page.getByRole("dialog").getByText(/HYROX/).first()).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("button", { name: "Choose which come first" }).click();
   await page.getByRole("button", { name: "Pin Soccer" }).click();
   await expect(page.getByRole("button", { name: "Unpin Soccer" })).toHaveAttribute("aria-pressed", "true");

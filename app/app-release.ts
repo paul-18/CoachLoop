@@ -1,4 +1,4 @@
 /** The build number. It only ever goes up: updates and backups compare it. */
-export const APP_RELEASE = "v204";
+export const APP_RELEASE = "v205";
 /** The number people see. */
-export const APP_VERSION = "2.4.3";
+export const APP_VERSION = "2.5";

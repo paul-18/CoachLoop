@@ -45,13 +45,11 @@ function setValue(dom, element, value) {
   element.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-test('v112: Coach FITLOG disclosure wraps controls, boxes example, and avoids "part" wording', () => {
+test('v112: Coach FITLOG disclosure wraps controls and avoids "part" wording', () => {
   const { FITLOG_V3_INSTRUCTIONS, parseFitlog } = require('../app/interchange/fitlog.ts');
   assert.doesNotMatch(FITLOG_V3_INSTRUCTIONS, /\bpart\b/i, 'FITLOG v3 instructions use interval/station, not part');
   assert.match(cssRule('.coach-quick-controls'), /flex-wrap:\s*wrap/, 'Coach quick controls wrap on narrow screens');
   assert.match(cssRule('.coach-format-disclosure'), /overflow:\s*hidden/, 'Coach format disclosure contains its children');
-  assert.match(cssRule('.fitlog-example'), /white-space:\s*pre-wrap/, 'FITLOG example pre wraps long lines');
-  assert.match(cssRule('.fitlog-example'), /overflow-wrap:\s*anywhere/, 'FITLOG example breaks long tokens instead of overflowing');
 
   // Whitespace before pipe in v1 fallback does not leak v2/v3 segment lines.
   const v1 = parseFitlog('[FITLOG:1]\nWORKOUT|Test|2026-11-01\nCARDIO|Run\nTYPE|run\nMODE |segments\nSEGMENT |run|4 min||\nDURATION|20\n[/FITLOG]', 'lb', {});

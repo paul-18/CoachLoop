@@ -216,7 +216,7 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
     );
     await until(() => container.querySelector('[data-v157="weekly-summary-card"]'));
     const html = container.innerHTML;
-    const quickPos = html.indexOf("Log something else");
+    const quickPos = html.indexOf("Log something");
     const weeklyPos = html.indexOf('data-v157="weekly-summary-card"');
     const tplPos = html.indexOf("Templates");
     assert.ok(weeklyPos >= 0 && quickPos > weeklyPos && tplPos > quickPos);

@@ -9,7 +9,7 @@ async function seed(page: Page) {
   await seedTrainingState(page, makeSeedState([makeSeedWorkout("Earlier session", 3)]));
   await page.reload();
 }
-const openList = (page: Page) => page.getByRole("button", { name: "Log something else" }).click();
+const openList = (page: Page) => page.getByRole("button", { name: /^Log something/ }).click();
 async function start(page: Page, name: string) {
   await openList(page);
   await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();

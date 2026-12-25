@@ -14,7 +14,7 @@ async function openQuick(page: Page, name: string, unit: "lb" | "kg" = "lb") {
   await page.goto("/");
   await seedTrainingState(page, { ...state, settings: { ...state.settings, defaultUnit: unit } });
   await page.reload();
-  await page.getByRole("button", { name: "Log something else" }).first().click();
+  await page.getByRole("button", { name: /^Log something/ }).first().click();
   await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
 }
 

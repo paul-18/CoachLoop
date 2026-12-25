@@ -1,4 +1,4 @@
-import type { ColorTheme, WeeklyCard, ProgressSection } from "./display-preferences";
+import type { ColorTheme, WeeklyCard, ProgressSection, LiftsSection } from "./display-preferences";
 import type { HyroxSession } from "./hyrox";
 export type Unit = "lb" | "kg";
 export type LoadType = "weighted" | "bodyweight" | "unrecorded";
@@ -254,6 +254,8 @@ export interface AppSettings {
   streakGoals?: { from: string; days: number }[];
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
+  /** The order of the cards on the Lifts page. Missing means the usual order. */
+  liftsOrder?: LiftsSection[];
   bodyDiagram?: "male" | "female";
   exerciseIconStyle?: "light" | "dark";
   quickLogActivities?: QuickLogButton[];

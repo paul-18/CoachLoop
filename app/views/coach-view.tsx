@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SwitchRow } from "./settings-parts";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
-import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
-import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
+import { buildCoachPrompt, buildQuickTrainingExtract, type QuickTrainingRange } from "../interchange/coach-export";
+import { FITLOG_FIX_REQUEST } from "../interchange/fitlog";
 import { localDate, type AppSettings, type CoachCheckIn, type TrainingState } from "../domain/training-types";
 import { ChoiceChips } from "./choice-chips";
 import { copyText, countLabel } from "./shared";
@@ -231,7 +231,7 @@ export function CoachView({
             </div>
           </details>
           </>}
-          {kind !== "results" && <details className="coach-goals"><summary><h2>Your goals</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals, with the most important first.</p>}{onEditGoals && <Button variant="ghost" onClick={onEditGoals} className="min-h-11">Edit goals</Button>}</details>}
+          {kind !== "results" && <details className="sheet-more coach-goals"><summary><span>Your goals</span><span className="sheet-more-value">{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span><ChevronDown aria-hidden="true" /></summary>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals, with the most important first.</p>}{onEditGoals && <Button variant="ghost" onClick={onEditGoals} className="min-h-11">Edit goals</Button>}</details>}
           <details key={kind} open={kind === "results"} className="sheet-more min-w-0 max-w-full">
             <summary>
               <span>Preview exact text</span>
@@ -254,7 +254,10 @@ export function CoachView({
         <h2>Got an answer?</h2>
         <button type="button" className="start-second" onClick={onImport}><Clipboard aria-hidden="true" /> Paste workout</button>
         <p>Copy the AI’s whole reply first. You check it before anything is saved.</p>
-        <details className="coach-format-disclosure"><summary>The answer does not work? <ChevronDown aria-hidden="true" /></summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>FITLOG is how an AI writes a workout the app can read. Copy these rules into the chat and ask again.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
+        <details className="sheet-more coach-format-disclosure"><summary><span>Paste didn’t work?</span><ChevronDown aria-hidden="true" /></summary>
+          <p>Your AI may have written the workout in a way the app can’t read. Copy this message, send it in the same chat, then paste the new answer.</p>
+          <Button type="button" variant="outline" onClick={() => copy(FITLOG_FIX_REQUEST, "Copied. Send it to your AI")} className="min-h-11"><Copy /> Copy message for AI</Button>
+        </details>
       </section>
       <Dialog open={Boolean(manualCopy)} onOpenChange={(open) => { if (!open) setManualCopy(null); }}><DialogContent className="max-h-[85dvh] border-white/10 bg-[#151713] text-white sm:max-w-lg"><DialogHeader><DialogTitle>{manualCopy?.title}</DialogTitle><DialogDescription className="text-white/55">Select and copy this text into your existing chat.</DialogDescription></DialogHeader><pre className="max-h-[60dvh] max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-5 select-text">{manualCopy?.text}</pre></DialogContent></Dialog>
     </div>

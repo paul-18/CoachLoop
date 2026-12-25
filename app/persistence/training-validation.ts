@@ -157,6 +157,7 @@ export const storedStateBoundary = z.object({
     streakGoals: z.array(z.object({ from: date, days: z.number().int().min(1).max(7) })).max(1000).optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
+    liftsOrder: z.array(z.enum(["trends", "balance", "coverage", "benchmarks"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
     exerciseIconStyle: z.enum(["light", "dark"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility", "crossfit"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),

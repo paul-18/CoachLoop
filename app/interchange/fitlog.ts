@@ -265,6 +265,9 @@ ${closingLine}`;
 
 export const FITLOG_V3_INSTRUCTIONS = fitlogV3Instructions(1);
 
+/** Sent to the same chat after an answer the app could not read. */
+export const FITLOG_FIX_REQUEST = `My workout app could not read your last answer. Write the same workout again, using exactly this format.\n\n${FITLOG_V3_INSTRUCTIONS}`;
+
 export function fitlogV3Reminder(blockCount = 1): string {
   return `${fitlogOutputRules(blockCount).replaceAll("FITLOG:1", "FITLOG:3")}
 Keep version 3 fields and separators. Blocks appear in performance order. The examples below describe separate lines, not a semicolon-separated paragraph.

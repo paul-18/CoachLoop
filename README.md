@@ -87,12 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v204**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v205**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **A workout you never planned** no longer says "Changed from plan" when you finish it.
-- **The summary for your AI** says "target" for numbers filled in from last time, and "planned" only when there was a plan.
+- **Supersets** follow you: tick a set and the page moves to the partner, then back up. Finished sets now stay on screen in both exercises.
+- **Lifts page:** put the chart, best lifts, muscles and tests in the order you like with "Change order".
+- **Today with nothing planned** has one button, "Log something", that holds everything.
+- **Coach:** "Your goals" is the same size as the rest. If a paste does not work, there is one message to copy and send to your AI.
+- **Sharing lifting** opens on the square picture.
 
-See the [v204 release notes](docs/releases/V204-UPDATE-NOTES.md) for details.
+See the [v205 release notes](docs/releases/V205-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

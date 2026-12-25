@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openHyrox } from "./helpers/open-hyrox";
 import { closeFirstQuestion } from "./helpers/close-first-question";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
+import { startBlank } from "./helpers/start-from-today";
 
 const noOverflow = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 async function seed(page: Page, workouts: unknown[]) {
@@ -11,13 +12,13 @@ async function seed(page: Page, workouts: unknown[]) {
 }
 
 async function openImport(page: Page) {
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Import workout" }).click();
 }
 
 test("v201: a blank workout asks what you do first and brings your last sets", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   const first = page.getByRole("dialog", { name: "What are you doing first?" });
   await expect(first).toContainText("Your last weights come with it.");
   await expect(first.getByRole("textbox").first()).not.toBeFocused();
@@ -29,7 +30,7 @@ test("v201: a blank workout asks what you do first and brings your last sets", a
 
 test("v201: a weight typed once fills the next sets in grey, and a tick keeps it", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   const first = page.getByRole("dialog", { name: "What are you doing first?" });
   await first.getByRole("textbox").first().fill("Dumbbell Hammer Curl");
   await first.getByRole("button", { name: /Hammer Curl/ }).first().click();
@@ -94,7 +95,7 @@ test("v201: an empty phone just restores; a phone with a log is asked", async ({
 
 test("v201: closing the first question leaves a normal empty workout", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   await closeFirstQuestion(page);
   await expect(page.locator(".set-check")).toHaveCount(3);
 });
@@ -107,7 +108,7 @@ const editFirst = async (page: Page) => {
   await edit.first().click();
 };
 const openRun = async (page: Page) => {
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Run", exact: true }).click();
   // Nobody can press Back before the screen is there.
   await expect(page.getByLabel("Distance (km)")).toBeVisible();
@@ -155,7 +156,7 @@ test("v201: a planned run opens on the small screen and is done in one tap", asy
 
 test("v201: a set takes the same five words, and an exact number", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   await closeFirstQuestion(page);
   await page.locator(".optional-effort summary").click();
   await page.getByRole("button", { name: /^How hard was Set 1/ }).click();
@@ -229,7 +230,7 @@ test("v201: a date is added, changed and removed in one short list, and a hidden
   await page.getByRole("button", { name: "Hide one" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Soccer" }).click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Today", exact: true }).click();
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await expect(page.locator(".activity-tile", { hasText: "Soccer" })).toHaveCount(0);
   await page.getByRole("button", { name: "Show hidden (1)" }).click();
   await expect(page.locator(".activity-tile", { hasText: "Soccer" })).toHaveCount(1);
@@ -237,7 +238,7 @@ test("v201: a date is added, changed and removed in one short list, and a hidden
 
 async function blankWith(page: Page, name: string, pick: RegExp) {
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   const first = page.getByRole("dialog", { name: "What are you doing first?" });
   await first.getByRole("textbox").first().fill(name);
   await first.getByRole("button", { name: pick }).first().click();
@@ -286,7 +287,7 @@ test("v201: pull-ups can be logged with help instead of weight", async ({ page }
 
 test("v201: a plank once logged as plain reps still gets a timer that counts up", async ({ page }) => {
   await seed(page, [makeSeedWorkout("Core", 3, "Plank")]);
-  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await startBlank(page);
   const first = page.getByRole("dialog", { name: "What are you doing first?" });
   await first.getByRole("button", { name: /^Plank/ }).first().click();
   await page.getByRole("button", { name: /^Start the timer for Plank/ }).click();

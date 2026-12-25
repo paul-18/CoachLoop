@@ -10,7 +10,7 @@ async function seed(page: Page, extra: Record<string, unknown> = {}) {
   await page.reload();
 }
 async function startPlan(page: Page) {
-  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("button", { name: /^Log something/ }).click();
   await page.locator(".log-choices").getByRole("button", { name: "Import workout" }).click();
   await page.getByLabel("FITLOG workout text").fill("[FITLOG:3]\nWORKOUT|Push day|2026-12-24\nEXERCISE|Barbell Bench Press\nREST|90\nSET|5|185 lb total\nSET|5|185 lb total\n[/FITLOG]");
   await page.getByRole("button", { name: "Start workout" }).click();

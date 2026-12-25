@@ -30,6 +30,11 @@ export const PROGRESS_SECTION_OPTIONS = [
 ] as const;
 export type ProgressSection = (typeof PROGRESS_SECTION_OPTIONS)[number]["id"];
 export const DEFAULT_PROGRESS_SECTIONS: ProgressSection[] = ["weekly", "coverage", "bodyweight", "trends"];
+/** The cards of the Lifts page, in the order they come unless you moved them. */
+export const LIFTS_SECTIONS = ["trends", "balance", "coverage", "benchmarks"] as const satisfies readonly ProgressSection[];
+export type LiftsSection = (typeof LIFTS_SECTIONS)[number];
+/** Your order first; anything it does not name keeps its usual place at the end. */
+export const liftsOrder = (saved?: readonly LiftsSection[]): LiftsSection[] => [...new Set([...(saved ?? []).filter((id) => LIFTS_SECTIONS.includes(id)), ...LIFTS_SECTIONS])];
 export function toggleChoice<T extends string>(current: readonly T[], value: T, selected: boolean): T[] {
   return selected ? [...new Set([...current, value])] : current.filter(item => item !== value);
 }
