@@ -80,10 +80,22 @@ const plainHeadings = (text: string) => text
   .replace(/\b(cap|amrap|emom)(\s*[:=]?\s*)(\d{1,3}):00(?![\d:])(?:\s*min(?:ute)?s?\b)?/gi, "$1 $3 min")
   .replace(/\b((?:amrap|emom)\s+\d{1,3})\s+[-–—]\s+/gi, "$1: ");
 
+/** Boards leave out "for time" after a count-down such as 21-15-9. Smaller ones without a cap may be lifting, so they are not guessed. */
+const withForTime = (lines: string[]) => {
+  if (lines.some((line) => readHeading(line) !== null)) return lines;
+  const at = lines.findIndex((line) => /^\d{1,3}(?:\s*-\s*\d{1,3}){2,}(?![\d-])/.test(line));
+  const match = /^(\d{1,3}(?:\s*-\s*\d{1,3}){2,})(?:\s*reps?\b)?(?:\s+of\b)?[\s:,]*(.*)$/i.exec(lines[at] ?? "");
+  if (!match || at > 3) return lines;
+  const counts = match[1]!.split("-").map(Number), capped = lines.some((line) => CAP.test(line));
+  const moves = [match[2]!, ...lines.slice(at + 1)].flatMap((line) => line.replace(CAP, " ").split(",")).filter((move) => /\p{L}{3}/u.test(move));
+  if (!counts.every((count, index) => index === 0 || count < counts[index - 1]!) || (counts[0]! < 21 && !capped) || moves.length < 2) return lines;
+  return lines.map((line, index) => index === at ? `${match[1]} for time: ${match[2]}` : line);
+};
+
 /** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
 export function parseWod(source: string): (Wod & { name: string }) | null {
   if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
-  const lines = plainHeadings(joinThousands(source)).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
+  const lines = withForTime(plainHeadings(joinThousands(source)).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean));
   const at = lines.findIndex((line) => readHeading(line) !== null);
   if (at < 0 || at > 3) return null;
   // "Helen: 3 rounds for time: …" starts with the name.
@@ -104,7 +116,7 @@ export function parseWod(source: string): (Wod & { name: string }) | null {
     const part = capped && capMinutes ? written.replace(capped[0], " ") : written;
     if (SCHEME.test(part.trim())) { if (heading.format === "for_time") scheme = part.replace(/[^\d-]/g, ""); continue; }
     if (/^(?:rx|scaled?|score|notes?|goal|post)\b/i.test(part)) break;
-    const pieces = part.split(/,\s*(?![^()]*\))|;|\s\+\s/);
+    const pieces = part.split(/,\s*(?![^()]*\))|;|\s\+\s|\s+(?:and\s+)?then\s+(?=\d)|\s+\/\s+(?=\d+\s+(?!(?:lbs?|kg|pood|in|inch|cm|m|km|cals?)\b)\p{L})/iu);
     const reps = heading.format === "for_time" ? pieces.find((piece) => SCHEME.test(piece.trim())) : undefined;
     if (reps) scheme ||= reps.replace(/[^\d-]/g, "");
     moves.push(...pieces.map(cleanMove).filter((move) => /\p{L}[\d&]?\p{L}/u.test(move)));

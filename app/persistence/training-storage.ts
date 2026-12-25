@@ -417,12 +417,14 @@ const hasLoggedData = (state: TrainingState) =>
   || (state.benchmarks?.length ?? 0) > 0
   || (state.customExercises?.length ?? 0) > 0
   || (state.trainingContext?.length ?? 0) > 0
+  || (state.settings.gyms?.length ?? 0) > 0
   || state.goals.some((goal) => goal.trim())
   || Boolean(state.coachProfile.trim())
   || hasOwnNameLinks(state.exerciseAliases)
   || state.scheduleContext.events.length + state.scheduleContext.phases.length > 0;
 
-export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<void> => {
+/** Resolves true when the erased log was kept as a recovery copy, false when there was nothing in it to keep. */
+export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<boolean> => {
   storageEpoch += 1;
   queuedState = null;
   const snapshot = structuredClone(nextState);
@@ -500,5 +502,5 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
     });
   });
   pendingSave = reset;
-  return reset;
+  return reset.then(() => Boolean(retained));
 };

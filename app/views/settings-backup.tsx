@@ -17,7 +17,7 @@ import { portableBackup } from "../persistence/portable-backup";
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
 import { useStorageHealth } from "../pwa/use-storage-health";
 import { RestoreChanges, SECTION_NAMES } from "./restore-changes";
-import { SettingsGroup, SettingsRow, settingsUpdater, type SetTrainingState } from "./settings-parts";
+import { SettingsGroup, SettingsRow, type SetTrainingState } from "./settings-parts";
 import { downloadText, friendlyTime, savesWithShareSheet } from "./shared";
 
 type LogProps = { state: TrainingState; canonicalState: TrainingState; setState: SetTrainingState; demoActive: boolean };
@@ -28,18 +28,18 @@ const countOf = (count: number, one: string, many = `${one}s`) => `${count} ${co
 export function useBackupExport({ state, canonicalState, setState, demoActive }: LogProps) {
   const { health, refresh: refreshStorageHealth } = useStorageHealth();
   const today = localDate();
-  const updateSettings = settingsUpdater(setState);
   const exportBackup = async () => {
     void refreshStorageHealth(true);
     if (demoActive) { toast.error("Exit demo before backing up"); return; }
     try {
       const backedUpAt = new Date().toISOString();
-      const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
-      const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt }, settingsUpdatedAt: backedUpAt };
+      // Making a backup changes no setting, so it must not make these settings look newer than those on another phone.
+      const canonicalStamped = { ...canonicalState, settings: { ...canonicalState.settings, lastBackupAt: backedUpAt } };
+      const displayedStamped = { ...state, settings: { ...state.settings, lastBackupAt: backedUpAt } };
       const text = serializeBackup(portableBackup(canonicalStamped, displayedStamped));
       const sheet = savesWithShareSheet();
       if (!await downloadText(text, `coach-loop-backup-${today}.json`, "application/json")) { toast("No backup saved"); return; }
-      updateSettings((settings) => ({ ...settings, lastBackupAt: backedUpAt }));
+      setState((current) => ({ ...current, settings: { ...current.settings, lastBackupAt: backedUpAt } }));
       toast(new Blob([text]).size > LARGE_BACKUP_BYTES ? "Large backup requested. Allow time to save it and confirm it is in Files." : sheet ? "Backup saved or shared" : "Backup download requested");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Backup could not be prepared; keep your log"); }
   };

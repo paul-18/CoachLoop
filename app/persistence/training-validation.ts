@@ -1,3 +1,4 @@
+import { stampSettings } from "./settings-merge";
 import { z } from "zod";
 import { COLOR_THEMES, type ColorTheme } from "../domain/display-preferences";
 import type { TrainingState, WorkoutSession } from "../domain/training-types";
@@ -175,6 +176,7 @@ export const storedStateBoundary = z.object({
     coachingPromptDismissed: z.boolean().optional(),
   }).passthrough(),
   settingsUpdatedAt: timestamp,
+  settingsChangedAt: z.record(shortText, timestamp).refine(boundedKeys).optional(),
   pendingConflicts: z.array(conflictSchema).max(500).optional(), resolvedConflictIds: stringArray.optional(),
 }).passthrough();
 
@@ -303,6 +305,8 @@ export function validateStateEdit(current: ValidatedState, candidate: TrainingSt
     validateWorkoutIntegrity(workout);
     return workout;
   });
+  // The settings page changed: remember which setting, for a later merge.
+  if (candidate.settings !== current.settings && state.settingsUpdatedAt !== current.settingsUpdatedAt) state.settingsChangedAt = stampSettings(current, state);
   validateStateIntegrity(state);
   return admit(state);
 }

@@ -114,7 +114,10 @@ export function drawWholeWorkout(canvas: HTMLCanvasElement, whole: WholeWorkout,
   const body = rows.reduce((sum, row) => sum + row.height, 0);
   const height = Math.max(WHOLE_MIN, Math.ceil(head + statsHeight + body + PAD));
   // Setting the size clears the canvas and its font.
-  canvas.width = width; canvas.height = height;
+  // iPhone gives an empty picture above about 16.7 million dots, so a very long workout is drawn smaller.
+  const shrink = Math.min(1, Math.sqrt(16_000_000 / (width * height)));
+  canvas.width = Math.floor(width * shrink); canvas.height = Math.floor(height * shrink);
+  ctx.scale(shrink, shrink);
   const text = (value: string, x: number, y: number, color: string, align: CanvasTextAlign = "left") => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value, x, y); };
   ctx.fillStyle = "#0f110e"; ctx.fillRect(0, 0, width, height);
   const glow = ctx.createLinearGradient(0, 0, width, 1100);

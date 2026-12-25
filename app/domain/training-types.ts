@@ -364,6 +364,8 @@ export interface TrainingState {
   };
   settings: AppSettings;
   settingsUpdatedAt: string;
+  /** When each setting was last changed; "*" stands for all the others. */
+  settingsChangedAt?: Record<string, string>;
 }
 
 export interface CoachBriefSections {

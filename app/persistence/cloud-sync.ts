@@ -2,6 +2,7 @@ import { defaultState, type CardioEntry, type ExerciseBlock, type ExerciseMuscle
 import { normalizedBlockOrder } from "../domain/block-order";
 import { canonicalExerciseName, exerciseKey } from "../domain/exercise-identity";
 import { mergeGyms } from "../domain/gyms";
+import { mergeSettings } from "./settings-merge";
 import { MAX_STREAK_GOALS } from "../domain/training-streak";
 export type SyncStatus = "connecting" | "synced" | "saving" | "offline" | "error";
 
@@ -194,7 +195,10 @@ export const mergeTrainingStates = (
     const merged = new Map<string, T>();
     for (const item of [...remoteItems, ...localItems]) {
       const current = merged.get(item.id);
-      if (!current || timestampValue(item.updatedAt) >= timestampValue(current.updatedAt)) merged.set(item.id, item);
+      const mine = timestampValue(item.updatedAt), theirs = timestampValue(current?.updatedAt);
+      // At the very same moment a deletion wins, whichever copy it is in.
+      const gone = (entry: T) => Boolean((entry as { deletedAt?: string }).deletedAt);
+      if (!current || mine > theirs || (mine === theirs && (gone(item) || !gone(current)))) merged.set(item.id, item);
     }
     return [...merged.values()];
   };
@@ -244,9 +248,13 @@ export const mergeTrainingStates = (
     .sort((a, b) => a.from.localeCompare(b.from)).slice(-MAX_STREAK_GOALS);
   const olderSettings = newestSettings === local.settings ? remote.settings : local.settings;
   const gyms = mergeGyms(newestSettings, olderSettings);
+  const [newestSide, olderSide] = newestSettings === local.settings ? [local, remote] : [remote, local];
+  const { settings: chosen, settingsChangedAt } = mergeSettings(newestSide, olderSide, timestampValue);
   const settings = {
-    ...newestSettings, ...gyms, ...(streakGoals.length ? { streakGoals } : {}),
-    ...(newestSettings.activeGymId && !gyms.gyms?.some((gym) => gym.id === newestSettings.activeGymId) ? { activeGymId: null } : {}),
+    ...chosen, ...gyms, ...(streakGoals.length ? { streakGoals } : {}),
+    ...(chosen.activeGymId && !gyms.gyms?.some((gym) => gym.id === chosen.activeGymId) ? { activeGymId: null } : {}),
+    // Whether this device was backed up is not something another copy can say.
+    lastBackupAt: local.settings.lastBackupAt,
   };
   const localAliasTime = timestampValue(local.exerciseAliasesUpdatedAt);
   const remoteAliasTime = timestampValue(remote.exerciseAliasesUpdatedAt);
@@ -329,6 +337,7 @@ export const mergeTrainingStates = (
     exerciseMuscleOverrides: exerciseMuscleOverrides as Record<string, ExerciseMuscleTarget>,
     scheduleContext,
     settings,
+    ...(settingsChangedAt ? { settingsChangedAt } : {}),
     settingsUpdatedAt: pickNewestSection(local.settingsUpdatedAt, remote.settingsUpdatedAt, local.settingsUpdatedAt, remote.settingsUpdatedAt),
   };
 };
@@ -348,6 +357,6 @@ export const mergeRestoredState = (current: TrainingState, backup: TrainingState
     ...merged,
     ...(neverSet(current.goalsUpdatedAt) && !current.goals.length ? { goals: backup.goals, goalsUpdatedAt: backup.goalsUpdatedAt } : {}),
     ...(neverSet(current.coachProfileUpdatedAt) && !current.coachProfile.trim() ? { coachProfile: backup.coachProfile, coachProfileUpdatedAt: backup.coachProfileUpdatedAt } : {}),
-    ...(neverSet(current.settingsUpdatedAt) && settingsUntouched(current) ? { settings: { ...backup.settings, ...(merged.settings.streakGoals ? { streakGoals: merged.settings.streakGoals } : {}), ...(merged.settings.gyms ? { gyms: merged.settings.gyms } : {}), ...(merged.settings.deletedGyms ? { deletedGyms: merged.settings.deletedGyms } : {}), lastBackupAt: merged.settings.lastBackupAt }, settingsUpdatedAt: backup.settingsUpdatedAt } : {}),
+    ...(neverSet(current.settingsUpdatedAt) && settingsUntouched(current) ? { settingsChangedAt: backup.settingsChangedAt, settings: { ...backup.settings, ...(merged.settings.streakGoals ? { streakGoals: merged.settings.streakGoals } : {}), ...(merged.settings.gyms ? { gyms: merged.settings.gyms } : {}), ...(merged.settings.deletedGyms ? { deletedGyms: merged.settings.deletedGyms } : {}), lastBackupAt: merged.settings.lastBackupAt }, settingsUpdatedAt: backup.settingsUpdatedAt } : {}),
   };
 };

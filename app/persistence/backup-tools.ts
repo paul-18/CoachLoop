@@ -100,6 +100,18 @@ function parseBackupReviewInWorker(file: File, signal?: AbortSignal): Promise<Re
     );
   });
 }
+/** A part of the wrong kind would be read as empty, and the loss would go unnoticed. A part an older backup never had is fine. */
+function refuseDamagedParts(input: Record<string, unknown>) {
+  const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+  const refuse = (part: string) => { throw new Error(`the ${part} cannot be read. Your current log has not changed.`); };
+  const lists = { benchmarks: "list of tests", deletedWorkoutIds: "list of deleted workouts", deletedBodyweightIds: "list of deleted bodyweights" };
+  for (const [key, part] of Object.entries(lists)) if (input[key] != null && !Array.isArray(input[key])) refuse(part);
+  const records = { settings: "settings part", scheduleContext: "events part", exerciseMuscleOverrides: "muscle choices part", exerciseAliases: "exercise names part", loadIncrements: "weight steps part" };
+  for (const [key, part] of Object.entries(records)) if (input[key] != null && !isRecord(input[key])) refuse(part);
+  const schedule = input.scheduleContext;
+  if (isRecord(schedule)) for (const key of ["events", "phases"]) if (schedule[key] != null && !Array.isArray(schedule[key])) refuse("events part");
+}
+
 /** Returns migration disclosures without writing or mutating the selected file. */
 export function parseBackupReview(text: string, options?: { skipSizeCheck?: boolean }): { state: TrainingState; notices: string[]; writtenByRelease: string | null; newerReleaseWarning: string | null } {
   if (!options?.skipSizeCheck) checkBackupSize(text);
@@ -112,6 +124,7 @@ export function parseBackupReview(text: string, options?: { skipSizeCheck?: bool
   try {
     const stateInput = { ...(raw as Record<string, unknown>) };
     delete stateInput.writtenByRelease;
+    refuseDamagedParts(stateInput);
     const state = prepareLoadedState(stateInput);
     const notices: string[] = [];
     if (obj.evidenceVersion !== 2) {

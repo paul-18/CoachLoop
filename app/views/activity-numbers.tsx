@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ClipboardEvent } from "react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { performedDistance, performedDuration } from "../domain/completion";
 import type { CardioEntry, Unit, WorkoutSession } from "../domain/training-types";
@@ -56,8 +57,20 @@ export const clockMinutes = ({ h, m, s }: Clock): number | null =>
 /** 27:30, 1:02:30 or 27.5, pasted from another app. */
 export const readTimeText = (text: string): Clock | null => {
   const parts = text.trim().split(":");
+  if (parts.length > 1 && parts.slice(1).some((part) => Number(part) >= 60)) return null;
   if (parts.length > 1) return parts.length <= 3 && parts.every((part) => /^\d{1,3}$/.test(part)) ? clockParts((parts.length === 3 ? Number(parts[0]) * 60 : 0) + Number(parts.at(-2)) + Number(parts.at(-1)) / 60) : null;
   return /^\d+(?:[.,]\d+)?$/.test(text.trim()) && /[.,]/.test(text) ? clockParts(Number(text.trim().replace(",", "."))) : null;
+};
+
+const WITH_UNITS = /^(?:(\d{1,3})\s*h(?:(?:ou)?rs?)?\.?)?\s*(?:(\d{1,4})\s*m(?:in(?:ute)?s?)?\.?)?\s*(?:(\d{1,5})\s*s(?:ec(?:ond)?s?)?\.?)?$/i;
+/** A whole time put in at once: "30 sec", "1h 20m" or 27:30. Null for plain digits, "unclear" when it must not be guessed. */
+export const readTimeEntry = (text: string): Clock | "unclear" | null => {
+  const clean = text.trim();
+  if (!clean || /^\d+$/.test(clean)) return null;
+  const read = readTimeText(clean);
+  if (read) return read;
+  const units = WITH_UNITS.exec(clean);
+  return units ? clockParts(Number(units[1] ?? 0) * 60 + Number(units[2] ?? 0) + Number(units[3] ?? 0) / 60) : "unclear";
 };
 
 /** Hours, minutes and seconds in their own boxes: the number keys on a phone have no colon. */
@@ -72,13 +85,18 @@ export function TimeBoxes({ label = "Time", value, planned, disabled, onChange }
     setTyped({ parts: next, value: minutes });
     onChange(minutes);
   };
+  const takeWhole = (text: string) => {
+    const read = readTimeEntry(text);
+    if (read === "unclear") toast.error(`“${text.trim().slice(0, 20)}” is not a time this box can read. Nothing was changed.`, { id: "number-entry" });
+    else if (read) put(read);
+    return read !== null;
+  };
   const paste = (event: ClipboardEvent<HTMLInputElement>) => {
-    const read = readTimeText(event.clipboardData.getData("text"));
-    if (read) { event.preventDefault(); put(read); }
+    if (takeWhole(event.clipboardData.getData("text"))) event.preventDefault();
   };
   const box = (key: keyof Clock, name: string, unit: string) => <label className="number-box">
     <Input aria-label={name} inputMode="numeric" enterKeyHint="done" autoComplete="off" disabled={disabled} value={parts[key]} placeholder={plan?.[key] || "0"} onPaste={paste}
-      onChange={(event) => { const read = readTimeText(event.target.value); if (read) put(read); else { const digits = event.target.value.replace(/\D/g, ""); if (digits.length <= (key === "m" ? 3 : 2)) put({ ...parts, [key]: digits }); } }} />
+      onChange={(event) => { const text = event.target.value, read = readTimeText(text); if (read) put(read); else if (Math.abs(text.length - parts[key].length) > 1 && takeWhole(text)) return; else { const digits = text.replace(/\D/g, ""); if (digits.length <= (key === "m" ? 3 : 2)) put({ ...parts, [key]: digits }); } }} />
     <span aria-hidden="true">{unit}</span>
   </label>;
   return <div className="number-field" role="group" aria-label={label}><p className="field-label">{label}</p><div className="time-boxes">{box("h", "Hours", "hr")}{box("m", "Minutes", "min")}{box("s", "Seconds", "sec")}</div></div>;

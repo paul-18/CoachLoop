@@ -152,7 +152,7 @@ self.addEventListener("fetch", event => {
         if (cached && isDrawing(cached)) return cached;
         try {
           const res = await fetch(request);
-          if (res && res.ok && isDrawing(res)) event.waitUntil(cache.put(request, res.clone()));
+          if (res && res.ok && isDrawing(res)) event.waitUntil(cache.put(request, res.clone()).catch(() => undefined));
           return res;
         } catch {
           return new Response("", { status: 503 });

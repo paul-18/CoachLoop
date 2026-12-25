@@ -367,9 +367,30 @@ const bracketPairs = (text: string) => text
   .replace(new RegExp(String.raw`(^|[\n;,])(\s*)(?!\s*\d+\s*[x×])(${PAIR_TEXT}${PAIR_SLASH}${PAIR_TEXT}?)\s*[x×]\s*(\d{1,2})\s*(?=$|[\n;,])`, "gi"), "$1$2$4 x ($3)")
   .replace(new RegExp(String.raw`(\d+\s*[x×]\s*)(${PAIR_TEXT}${PAIR_SLASH}(?!\s*(?:warm|cool))${PAIR_TEXT})`, "gi"), "$1($2)");
 
+/** ".5 km", "1,5 km" and "1,000 m" are one number each. */
+const plainNumbers = (text: string) => text
+  .replace(/(^|[^\d.,])\.(\d)/g, "$10.$2")
+  .replace(/(?<![\d.,])([1-9]\d?),(\d{3})(?=\s*(?:m|met(?:er|re)s?)\b)/gi, "$1$2")
+  .replace(/(?<![\d.,])(\d{1,2}),(\d{1,2})(?=\s*(?:km|min(?:ute)?s?)\b)/gi, "$1.$2");
+
+const SETS_OF = /^(\d+)\s*[x×]\s*\(\s*(\d+)\s*[x×]\s*(?:\(([^()]+)\)|([^()]*?\swith\s[^()]*))\s*\)\s*(?:with\s+)?(.*)$/i;
+/** "3 x (4 x 100 m with 30 s rest) with 3 min rest": the short rest follows every repeat, the long one every set. */
+function parseSets(clause: string): { count: number; pattern: ActivitySegment[] } | null {
+  const match = SETS_OF.exec(clause);
+  if (!match) return null;
+  const count = Number(match[1]), repeats = Number(match[2]);
+  const steps = (match[3] ?? match[4])!.split(/\s*(?:\/(?!\s*(?:km|mi|mile|100m|500m)\b)|[+|,])\s*|\s+with\s+/i).map((part) => part.trim()).filter(Boolean);
+  const parsed = steps.map((step) => /\d\s*[x×]/i.test(step) ? null : parseSingleStep(step));
+  const between = match[5]!.trim() ? parseSingleStep(match[5]!) : undefined;
+  if (count < 2 || count > 50 || repeats < 2 || repeats > 50 || parsed.length < 2 || parsed.some((step) => !step) || between === null || (between && between.kind !== "rest")) return null;
+  const pattern = Array.from({ length: repeats }, () => parsed.map((step) => ({ ...step!, id: uid("segment") }))).flat();
+  if (between) { if (pattern.at(-1)!.kind === "rest") pattern.pop(); pattern.push(between); }
+  return { count, pattern };
+}
+
 /** Interval redesign §3.1: Parse plain plan strings ("4 × (3 min run / 1 min walk)") into structured interval segments. Returns null when unparseable or single summary. */
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
-  const clean = bracketPairs(planText.replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim());
+  const clean = bracketPairs(plainNumbers(planText).replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim());
   if (!clean) return null;
   if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean)) return null;
   const segments: ActivitySegment[] = [];
@@ -381,6 +402,13 @@ export function parsePlanTextToSegments(planText: string): ActivitySegment[] | n
 
   for (let index = 0; index < clauses.length; index += 1) {
     const clause = clauses[index];
+    const sets = parseSets(clause);
+    if (sets) {
+      if (segments.length + sets.pattern.length * sets.count > 100) return null;
+      hasRepeatBlock = true;
+      segments.push(...repeatedSegments(sets.pattern, sets.count));
+      continue;
+    }
     const repeatMatch = /^(\d+)\s*[x×]\s*(?:\(([^)]+)\)|(.+))$/i.exec(clause);
     if (repeatMatch) {
       hasRepeatBlock = true;

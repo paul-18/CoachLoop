@@ -1222,11 +1222,20 @@ const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
   };
 };
 
+const NOT_SEGMENTED = new Set<CardioEntry["activityType"]>(["yoga", "grappling", "soccer", "water_polo", "force", "mobility"]);
+
 /** Personal details that FITLOG leaves out by design. */
 export function fitlogKeepsPrivate(workout: WorkoutSession): boolean {
   return Boolean(workout.notes.trim() || workout.sessionRpe.trim())
     || workout.exercises.some((exercise) => exercise.notes.trim() || exercise.sets.some((set) => set.notes.trim()))
     || workout.cardio.some((activity) => activity.notes.trim() || activity.effort.trim());
+}
+
+/** What was measured. In a FITLOG a heart rate, climb or pace is a target, so a result is never written there. */
+export function fitlogKeepsMeasured(workout: WorkoutSession): string[] {
+  if (workout.status === "planned") return [];
+  const some = (test: (activity: CardioEntry) => boolean) => workout.cardio.some((activity) => !activity.skipped && test(activity));
+  return [some((a) => a.averageHr !== null) && "heart rate", some((a) => a.elevationM !== null) && "climb", some((a) => Boolean(a.pace.trim()) || a.speedKmh != null) && "pace", some((a) => Boolean(a.roundMinutes)) && "round length"].filter((item): item is string => Boolean(item));
 }
 
 /** Everything the copied block cannot carry, in words the athlete can act on. */
@@ -1246,10 +1255,22 @@ export function fitlogOmissions(workout: WorkoutSession): string[] {
       } else if (!fitlogReps(set, preferActuals)) {
         const text = (set.actualReps.trim() || set.plannedReps.trim());
         omitted.push(`${exercise.name}, set ${index + 1} (${text ? `reps “${text}”` : "no reps"})`);
+      } else if (isHelpUnknown(set, preferActuals ? set.actualWeight : set.plannedWeight)) {
+        omitted.push(`${exercise.name}, set ${index + 1} (help used, but not how much)`);
       } else {
         const { left } = fitlogEffort(set, preferActuals);
         if (left.length) omitted.push(`${exercise.name}, set ${index + 1} (${left.join(", ")})`);
       }
+    });
+  }
+  for (const activity of workout.cardio) {
+    const parts = activity.segments?.length ?? 0, moves = activity.mobilityMoves.length;
+    if (activity.skipped) { if (!preferActuals) omitted.push(`${activity.name} (skipped)`); continue; }
+    if (preferActuals && !performedForFitlog(activity)) continue;
+    if (parts && (activity.efforts?.length || NOT_SEGMENTED.has(activity.activityType))) omitted.push(`${activity.name}, its ${parts} ${parts === 1 ? "part" : "parts"}`);
+    if (moves && activity.efforts?.length) omitted.push(`${activity.name}, its ${moves} ${moves === 1 ? "move" : "moves"}`);
+    if (!preferActuals) activity.efforts?.forEach((effort, index) => {
+      if ([effort.plannedDistanceM ?? effort.actualDistanceM, effort.plannedLoad ?? effort.actualLoad, effort.plannedDurationSec ?? effort.actualDurationSec, effort.plannedLevel ?? effort.actualLevel].every((value) => value == null)) omitted.push(`${activity.name}, set ${index + 1} (empty)`);
     });
   }
   if (preferActuals) for (const activity of workout.cardio) {
@@ -1275,6 +1296,7 @@ export function canSerializeFitlogV3(workout: WorkoutSession): boolean {
     return validSets.length > 0 && validSets.length <= 100;
   });
   const validActivities = workout.cardio.filter((activity) => {
+    if (!preferActuals && activity.skipped) return false;
     if (preferActuals && !hasCompletedActivityWork(activity)) return false;
     if ((activity.efforts?.length ?? 0) > 100) return false;
     if ((activity.segments?.length ?? 0) > 100) return false;
@@ -1295,7 +1317,6 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
   const supersets = supersetLabels(workout);
   const exerciseById = new Map(workout.exercises.map((item) => [item.id, item]));
   const activityById = new Map(workout.cardio.map((item) => [item.id, item]));
-  const nonSegmentedTypes = new Set<CardioEntry["activityType"]>(["yoga", "grappling", "soccer", "water_polo", "force", "mobility"]);
 
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
@@ -1339,7 +1360,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
 
     const stored = activityById.get(block.id);
     const activity = stored && preferActuals ? performedForFitlog(stored) : stored;
-    if (!activity) continue;
+    if (!activity || (!preferActuals && activity.skipped)) continue;
     const activityName = cleanFitlogText(activity.name) || "Activity";
     lines.push(`${activity.activityType === "mobility" ? "MOBILITY" : "CARDIO"}|${activityName}`);
     const wod = isCrossfit(activity) ? parseWod(activity.intervals) : null;
@@ -1369,7 +1390,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if ((activity.effortRestSec ?? 0) > 0 && activity.effortRestSec! <= 86400) {
         lines.push(`REST|${Math.round(activity.effortRestSec!)}`);
       }
-    } else if ((activity.segments?.length ?? 0) > 0 && !nonSegmentedTypes.has(activity.activityType)) {
+    } else if ((activity.segments?.length ?? 0) > 0 && !NOT_SEGMENTED.has(activity.activityType)) {
       lines.push("MODE|segments");
       if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);

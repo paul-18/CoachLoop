@@ -243,7 +243,7 @@ export function useTrainingPersistence() {
     operation.current = true; exclusiveOperation.current = true; setBusy(true);
     const cleared = validatedState(defaultState());
     try {
-      await resetTrainingData(cleared, undefined, latestStateRef.current);
+      const kept = await resetTrainingData(cleared, undefined, latestStateRef.current);
       if (typeof loadTrainingStateWithRevision === "function") {
         const { revision } = await loadTrainingStateWithRevision();
         expectedRevisionRef.current = revision;
@@ -259,7 +259,7 @@ export function useTrainingPersistence() {
       lastPersistedStateRef.current = cleared;
       dirtyRef.current = false;
       latestStateRef.current = cleared; setReactState(cleared); setLocalSaveError(null); setLocalSaveStatus("saved");
-      toast.success("This device's log was erased. One recovery copy of the previous log was kept");
+      toast.success(kept === false ? "This device's log was erased. It was empty, so any earlier recovery copy was left as it is" : "This device's log was erased. One recovery copy of the previous log was kept");
       return true;
     } catch { toast.error("Reset failed; your local log was retained"); return false; }
     finally { operation.current = false; exclusiveOperation.current = false; setBusy(false); }

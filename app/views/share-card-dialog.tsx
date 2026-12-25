@@ -43,7 +43,11 @@ function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null 
         const extra = [options.volume && data && data.volume > 0 ? `${data.volume.toLocaleString()} ${data.unit}` : "", options.rpe && data?.rpe ? `RPE ${data.rpe}` : ""];
         drawWholeWorkout(canvas, whole, { ...options, summary: [whole.summary, ...extra].filter(Boolean).join(" · ") });
       } else drawShareCard(canvas, data, options);
-      canvas.toBlob((blob) => { if (live) setFile(blob ? new File([blob], `coach-loop-${whole.date}.png`, { type: "image/png" }) : null); }, "image/png");
+      canvas.toBlob((blob) => {
+        if (!live) return;
+        setFile(blob ? new File([blob], `coach-loop-${whole.date}.png`, { type: "image/png" }) : null);
+        if (!blob) toast.error("The picture could not be made on this device");
+      }, "image/png");
     } catch { toast.error("The card could not be drawn on this device"); }
     return () => { live = false; };
   }, [data, whole, options]);

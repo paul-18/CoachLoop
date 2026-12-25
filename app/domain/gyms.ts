@@ -17,7 +17,8 @@ export function toggleEquipment(text: string, item: string): string {
   return (has ? list.filter((entry) => entry.toLowerCase() !== item.toLowerCase()) : [...list, item]).join(", ");
 }
 
-const time = (value: string | undefined) => { const ms = Date.parse(value ?? ""); return Number.isFinite(ms) ? ms : 0; };
+/** A time more than a day ahead comes from a wrong clock, so any real change outranks it. */
+const time = (value: string | undefined) => { const ms = Date.parse(value ?? ""); return !Number.isFinite(ms) ? 0 : ms > Date.now() + 86_400_000 ? 1 : ms; };
 export const MAX_GYMS = 50;
 const MAX_DELETED = 200;
 type GymSettings = Pick<AppSettings, "gyms" | "deletedGyms">;

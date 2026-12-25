@@ -1,5 +1,13 @@
 # Changelog
 
+## v208 — release
+
+- **Merging two copies** keeps your later choice for each setting. Making a backup no longer makes a whole page of settings look newer.
+- **Damaged backups:** a backup with an unreadable part is refused with a clear message, instead of losing that part quietly.
+- **Copy FITLOG** says when heart rate, climb or pace stay behind. In a plan, a skipped activity is left out and named.
+- **Typed and pasted text:** "30 sec" is 30 seconds, ".5 km" is half a kilometre, rests inside sets land in the right place, and boards such as 21-15-9 are read without "for time".
+- **Small fixes:** very long workouts still make a picture, and erasing an empty log no longer claims a copy was kept.
+
 ## v207 — release
 
 - **Supersets:** warm-ups come first and no longer count as rounds, so the exercises take turns properly. A folded partner opens by itself, and changing an old workout in History no longer moves the page.

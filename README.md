@@ -87,15 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v207**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v208**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Supersets:** warm-ups come first and no longer count as rounds, so the exercises take turns properly. A folded partner opens by itself, and changing an old workout in History no longer moves the page.
-- **Undo** after "Returned to planned workouts" can no longer leave two workouts open at once.
-- **Goals** only count finished workouts.
-- **Hold timer:** typing 45 for a "30 sec/side" plank keeps the countdown and both sides. Typing a note no longer pulls the page back to the timer.
-- **Small fixes:** FITLOG reads a hold such as 0:05, kg logs get kg for sleds, and text boxes are full size on a computer.
+- **Merging two copies** keeps your later choice for each setting. Making a backup no longer makes a whole page of settings look newer.
+- **Damaged backups:** a backup with an unreadable part is refused with a clear message, instead of losing that part quietly.
+- **Copy FITLOG** says when heart rate, climb or pace stay behind. In a plan, a skipped activity is left out and named.
+- **Typed and pasted text:** "30 sec" is 30 seconds, ".5 km" is half a kilometre, rests inside sets land in the right place, and boards such as 21-15-9 are read without "for time".
+- **Small fixes:** very long workouts still make a picture, and erasing an empty log no longer claims a copy was kept.
 
-See the [v207 release notes](docs/releases/V207-UPDATE-NOTES.md) for details.
+See the [v208 release notes](docs/releases/V208-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
