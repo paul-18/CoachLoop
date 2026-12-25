@@ -102,12 +102,15 @@ test("v201: closing the first question leaves a normal empty workout", async ({ 
 const editFirst = async (page: Page) => {
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   const card = page.locator(".history-card").first();
+  await expect(card).toBeVisible();
   if (!await edit.count()) await card.getByRole("button").first().click();
   await edit.first().click();
 };
 const openRun = async (page: Page) => {
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Run", exact: true }).click();
+  // Nobody can press Back before the screen is there.
+  await expect(page.getByLabel("Distance (km)")).toBeVisible();
 };
 
 test("v201: a run opened by mistake leaves nothing, a typed one asks, and History opens the same screen", async ({ page }) => {
