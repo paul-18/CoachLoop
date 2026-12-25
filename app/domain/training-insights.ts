@@ -1,7 +1,9 @@
-import { canonicalExerciseName, convertWeight, estimatedOneRepMax, exerciseIdentity, formatLoad, hasAddedLoad, isPrimaryStrengthExercise, performedWeight, repEvidence } from "./training-metrics";
+import { canonicalExerciseName, convertWeight, estimatedOneRepMax, exerciseIdentity, formatLoad, hasAddedLoad, hasAssist, isHelpUnknown, isPrimaryStrengthExercise, performedWeight, repEvidence } from "./training-metrics";
 import { localDate, type TrainingState } from "./training-types";
 
-export type TrendMetric = "e1rm" | "load" | "reps";
+export type TrendMetric = "e1rm" | "load" | "reps" | "help";
+/** Every number is better when it is higher, except help from a machine or band. */
+export const isBetter = (metric: TrendMetric, value: number, than: number) => metric === "help" ? value < than : value > than;
 export type TrendPoint = { date: string; value: number; setLabel: string; effort: string };
 export type TrendSeries = { key: string; name: string; metric: TrendMetric; points: TrendPoint[] };
 
@@ -52,12 +54,18 @@ export function buildExerciseTrends(state: TrainingState, today = localDate(), r
       if (!set.completed || set.skipped || set.warmup) return;
       const evidence = repEvidence(set);
       if (evidence === null) return;
+      if (isHelpUnknown(set, performedWeight(set))) return;
       const { reps, perSide } = evidence;
       const added = hasAddedLoad(set, performedWeight(set));
       let metric: TrendMetric;
       let value: number;
       let suffix = "";
-      if (set.loadType === "bodyweight" && !added) {
+      const helped = hasAssist(set, performedWeight(set));
+      if (helped) {
+        metric = "help";
+        value = convertWeight(performedWeight(set)!, set.unit, state.settings.defaultUnit);
+        suffix = " · assisted";
+      } else if (set.loadType === "bodyweight" && !added) {
         metric = "reps";
         value = reps;
       } else {
@@ -74,15 +82,15 @@ export function buildExerciseTrends(state: TrainingState, today = localDate(), r
       }
       if (perSide) suffix += " · per side";
       const seriesName = name + suffix;
-      const seriesKey = [exerciseIdentity(exercise.name, state.exerciseAliases), metric, added ? "weighted" : set.loadType, set.weightMode, ...(perSide ? ["side"] : [])].join("|");
+      const seriesKey = [exerciseIdentity(exercise.name, state.exerciseAliases), metric, added ? "weighted" : helped ? "bodyweight" : set.loadType, set.weightMode, ...(perSide ? ["side"] : [])].join("|");
       const current = series.get(seriesKey) ?? { key: seriesKey, name: seriesName, metric, points: [] };
-      const label = set.loadType === "bodyweight" && !added ? `${reps} reps${perSide ? " per side" : ""}` : `${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${reps}${perSide ? "/side" : ""}`;
+      const label = set.loadType === "bodyweight" && !added && !helped ? `${reps} reps${perSide ? " per side" : ""}` : `${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${reps}${perSide ? "/side" : ""}`;
       const point = { date: workout.date, value, setLabel: label, effort: set.rpe ? `RPE ${set.rpe}` : set.rir ? `RIR ${set.rir}` : "" };
       const days = dayIndices.get(seriesKey) ?? new Map<string, number>();
       dayIndices.set(seriesKey, days);
       const existing = days.get(workout.date);
       if (existing === undefined) { days.set(workout.date, current.points.length); current.points.push(point); }
-      else if (point.value > current.points[existing].value) current.points[existing] = point;
+      else if (isBetter(metric, point.value, current.points[existing].value)) current.points[existing] = point;
       series.set(seriesKey, current);
     });
   }));

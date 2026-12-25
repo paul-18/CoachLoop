@@ -486,10 +486,10 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
           <>
             <div className="trend-top">
               <div>
-                <p title={primary?.name}>{primary ? <><span className="trend-series-name" title={primary.name}>{primary.name}</span><small>{metric === "e1rm" ? "estimated best" : metric === "load" ? "best weight" : "best reps"}</small></> : "Pick an exercise"}</p>
+                <p title={primary?.name}>{primary ? <><span className="trend-series-name" title={primary.name}>{primary.name}</span><small>{metric === "e1rm" ? "estimated best" : metric === "load" ? "best weight" : metric === "help" ? "help used, less is better" : "best reps"}</small></> : "Pick an exercise"}</p>
                 {primaryNow && <h2>{Math.round(primaryNow.value)} {metricUnit}</h2>}
                 {primaryNow && metric === "e1rm" && <small className="trend-when">best in the last {RECENT_STRENGTH_WINDOW_DAYS / 7} weeks</small>}
-                {primaryChange ? <p className={`trend-moved${primaryChange > 0 ? " is-up" : ""}`}>{primaryChange > 0 ? "+" : "−"}{Math.abs(primaryChange)} {metricUnit} {range === "all" ? "since you started" : range === "180" ? "in 6 months" : `in ${range} days`}</p> : null}
+                {primaryChange ? <p className={`trend-moved${(metric === "help" ? primaryChange < 0 : primaryChange > 0) ? " is-up" : ""}`}>{primaryChange > 0 ? "+" : "−"}{Math.abs(primaryChange)} {metricUnit} {range === "all" ? "since you started" : range === "180" ? "in 6 months" : `in ${range} days`}</p> : null}
               </div>
               <ListPicker label="Choose exercise" hideLabel look="small" placeholder="Change" value={primary?.key ?? ""} groups={[{ items: trendSeries.map((series) => ({ value: series.key, label: series.name })) }]} onChange={chooseExercise} />
             </div>

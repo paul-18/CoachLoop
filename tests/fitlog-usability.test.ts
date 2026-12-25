@@ -37,7 +37,9 @@ test("explicit load meanings import cleanly while old ambiguous loads stay compa
   assert.equal(old.exercises[0].sets[0].plannedWeight, 40);
   assert.match(old.importWarnings![0], /Line 4 · Dumbbell press, set 1.*per hand/);
   assert.equal(parseFitlog(exampleFitlog(), "lb", {}).importWarnings?.length, 0);
-  assert.throws(() => parseFitlog(block("EXERCISE|Assisted pull-up\nSET|6|Bodyweight - 20 lb|RIR 2"), "lb", {}), /SET: use Bodyweight/);
+  const helped = parseFitlog(block("EXERCISE|Assisted pull-up\nSET|6|Bodyweight - 20 lb|RIR 2"), "lb", {}).exercises[0].sets[0];
+  assert.deepEqual([helped.loadType, helped.weightMode, helped.plannedWeight], ["bodyweight", "assisted", 20]);
+  assert.throws(() => parseFitlog(block("EXERCISE|Pull-up\nSET|6|Bodyweight * 20 lb|RIR 2"), "lb", {}), /SET: use Bodyweight/);
 });
 
 test("unsupported fields stay visible and workout-level notes become session coach cues", () => {

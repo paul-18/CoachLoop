@@ -1,10 +1,10 @@
 import { isRecordedWorkingSet, performedReps, performedWeight, repEvidence } from "./completion";
-import { convertWeight, formatLoad } from "./training-metrics";
+import { convertWeight, formatLoad, hasAssist } from "./training-metrics";
 import type { TrainingSet, Unit } from "./training-types";
 
 export interface PriorEntry { date: string; sets: TrainingSet[]; notes?: string; }
 export interface MemoryRow { date: string; lines: Array<{ text: string; rpe: string; rir: string }>; note: string; }
-export interface ExerciseMemory { rows: MemoryRow[]; trend: { delta: number; unit: Unit; since: string } | null; }
+export interface ExerciseMemory { rows: MemoryRow[]; trend: { delta: number; unit: Unit; since: string; /** The number is help from a machine or band. */ help?: true } | null; }
 
 const comparisonKey = (set: TrainingSet) => {
   const evidence = repEvidence(set);
@@ -35,7 +35,8 @@ export function exerciseMemory(entries: readonly PriorEntry[], unit: Unit): Exer
 
 /** Change in load at exactly the same reps and load type; anything else is not a fair comparison. */
 function trendOf(recent: readonly PriorEntry[], unit: Unit): ExerciseMemory["trend"] {
-  const weightOf = (set: TrainingSet) => convertWeight(performedWeight(set) ?? 0, set.unit, unit);
+  // Help is counted below zero: the set with the least help is the top one.
+  const weightOf = (set: TrainingSet) => convertWeight(performedWeight(set) ?? 0, set.unit, unit) * (hasAssist(set, performedWeight(set)) ? -1 : 1);
   const top = [...(recent[0]?.sets ?? [])].filter((set) => (performedWeight(set) ?? 0) > 0).sort((a, b) => weightOf(b) - weightOf(a))[0];
   const key = top && comparisonKey(top);
   if (!top || !key) return null;
@@ -43,7 +44,7 @@ function trendOf(recent: readonly PriorEntry[], unit: Unit): ExerciseMemory["tre
     const matching = entry.sets.filter((set) => (performedWeight(set) ?? 0) > 0 && comparisonKey(set) === key).map(weightOf);
     if (!matching.length) continue;
     const delta = Math.round((weightOf(top) - Math.max(...matching)) * 10) / 10;
-    return delta ? { delta, unit, since: entry.date } : null;
+    return delta ? { delta, unit, since: entry.date, ...(hasAssist(top, performedWeight(top)) ? { help: true } : {}) } : null;
   }
   return null;
 }

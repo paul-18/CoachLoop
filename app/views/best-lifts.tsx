@@ -11,7 +11,7 @@ import { formatDate } from "./shared";
 
 const FIRST = 5;
 const setText = (label: string) => label.replace(/ total(?= ×)/, "").replace("Bodyweight + ", "+");
-const MEANING = { e1rm: "est. 1 rep max", load: "heaviest", reps: "most reps" } as const;
+const MEANING = { e1rm: "est. 1 rep max", load: "heaviest", reps: "most reps", help: "least help" } as const;
 
 function Row({ lift, unit, recent, onOpen }: { lift: BestLift; unit: Unit; recent: boolean; onOpen?: () => void }) {
   const percent = Math.min(100, Math.floor(lift.share * 100));
@@ -21,7 +21,7 @@ function Row({ lift, unit, recent, onOpen }: { lift: BestLift; unit: Unit; recen
       <strong>{lift.name}</strong>
       <small className="strength-result-note">{setText(lift.best.setLabel)} · {formatDate(lift.best.date)}</small>
     </span>
-    <span className="best-lift-value"><b>{Math.round(lift.best.value * 10) / 10 % 1 && lift.metric === "load" ? Math.round(lift.best.value * 10) / 10 : Math.round(lift.best.value)}{lift.metric !== "reps" && <i> {unit}</i>}</b><small>{MEANING[lift.metric]}</small></span>
+    <span className="best-lift-value"><b>{Math.round(lift.best.value * 10) / 10 % 1 && (lift.metric === "load" || lift.metric === "help") ? Math.round(lift.best.value * 10) / 10 : Math.round(lift.best.value)}{lift.metric !== "reps" && <i> {unit}</i>}</b><small>{MEANING[lift.metric]}</small></span>
     {onOpen && <ChevronRight aria-hidden="true" />}
     {recent && <span className="best-lift-bar"><span aria-hidden="true"><i style={{ width: `${percent}%` }} /></span><small className={isBest ? "is-best" : ""}>{isBest ? "Your best ever" : `${percent}% of your best ever`}</small></span>}
   </>;

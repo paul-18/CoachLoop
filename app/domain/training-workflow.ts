@@ -2,7 +2,7 @@ import { makeExercise, makeSet, uid, type WorkoutSession, type TrainingState, ty
 import { normalizedBlockOrder } from "./block-order";
 import { swappedOriginalExerciseMap } from "./completion";
 import { hasCompletedActivityWork, performedActivityMeasure } from "./completion";
-import { exerciseIdentity, convertWeight } from './training-metrics';
+import { exerciseIdentity, convertWeight, isAssistedName } from './training-metrics';
 import { coverageTarget } from './training-coverage';
 
 /** Copy a result while retaining the destination set's displayed unit. */
@@ -97,11 +97,13 @@ export function substituteExercise(
   if (!remaining.length) return workout;
   const now = new Date().toISOString();
   const trimmedName = name.trim();
-  const sameEquipment = swapPreservesLoad(original.name, trimmedName);
+  const assisted = isAssistedName(trimmedName);
+  // Help on one exercise says nothing about the weight on another.
+  const sameEquipment = swapPreservesLoad(original.name, trimmedName) && assisted === isAssistedName(original.name);
   const targetFamily = equipmentFamily(trimmedName);
   const isWeightedBodyweight = /\bweighted\b/i.test(trimmedName);
-  const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
-  const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : isWeightedBodyweight ? "added" : "total";
+  const nextLoadType: TrainingSet["loadType"] = assisted || targetFamily === "bodyweight" ? "bodyweight" : "weighted";
+  const nextWeightMode: TrainingSet["weightMode"] = assisted ? "assisted" : targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : isWeightedBodyweight ? "added" : "total";
   // Nothing was chosen before, so this names the card. A swap would leave an empty exercise with skipped sets behind.
   if (isUnnamedExercise(original.name)) {
     const named = { ...original, name: trimmedName, updatedAt: now, sets: original.sets.map((set) => set.completed || set.skipped ? set : { ...set, loadType: nextLoadType, weightMode: nextWeightMode, updatedAt: now }) };

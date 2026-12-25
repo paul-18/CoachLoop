@@ -19,7 +19,7 @@ export function ExerciseMemoryCard({ id, name, memory }: { id: string; name: str
           </tbody>
         ))}
       </table>
-      {trend && <p className="exercise-memory-trend">{trend.delta > 0 ? "+" : "−"}{Math.abs(trend.delta)} {trend.unit} since {formatDate(trend.since)} <span>at the same reps</span></p>}
+      {trend && <p className="exercise-memory-trend">{trend.help ? `${Math.abs(trend.delta)} ${trend.unit} ${trend.delta > 0 ? "less" : "more"} help` : `${trend.delta > 0 ? "+" : "−"}${Math.abs(trend.delta)} ${trend.unit}`} since {formatDate(trend.since)} <span>at the same reps</span></p>}
       {rows[0]?.note && <p className="exercise-memory-note">Last note: {rows[0].note}</p>}
     </section>
   );

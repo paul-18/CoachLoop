@@ -2,7 +2,8 @@ import type { ColorTheme, WeeklyCard, ProgressSection } from "./display-preferen
 import type { HyroxSession } from "./hyrox";
 export type Unit = "lb" | "kg";
 export type LoadType = "weighted" | "bodyweight" | "unrecorded";
-export type WeightMode = "total" | "per_hand" | "added";
+/** "assisted" is help from a machine or band: it takes weight off you, so it is never lifted weight. */
+export type WeightMode = "total" | "per_hand" | "added" | "assisted";
 export type WorkoutBlockType = "exercise" | "activity";
 
 export interface MobilityMove {

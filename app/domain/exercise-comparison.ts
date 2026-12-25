@@ -101,7 +101,7 @@ export function exerciseComparisons(
 
       for (const s of ex.sets) {
         if (!s.completed || s.skipped || s.warmup) continue;
-        if (s.loadType === "unrecorded") continue;
+        if (s.loadType === "unrecorded" || s.weightMode === "assisted") continue;
         const evidence = repEvidence(s);
         if (evidence === null) continue;
         const { reps, perSide } = evidence;

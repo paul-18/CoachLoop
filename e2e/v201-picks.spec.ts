@@ -231,3 +231,67 @@ test("v201: a date is added, changed and removed in one short list, and a hidden
   await page.getByRole("button", { name: "Show hidden (1)" }).click();
   await expect(page.locator(".activity-tile", { hasText: "Soccer" })).toHaveCount(1);
 });
+
+async function blankWith(page: Page, name: string, pick: RegExp) {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  const first = page.getByRole("dialog", { name: "What are you doing first?" });
+  await first.getByRole("textbox").first().fill(name);
+  await first.getByRole("button", { name: pick }).first().click();
+}
+
+test("v201: a plank counts down, saves the time and starts the rest", async ({ page }) => {
+  await blankWith(page, "Plank", /^Plank/);
+  const reps = page.locator("[id^=reps-]");
+  await reps.first().fill("2");
+  await reps.first().blur();
+  await page.getByRole("button", { name: /^Start the timer for Plank.*2 sec/ }).click();
+  const timer = page.getByRole("group", { name: /^Timer for Plank/ });
+  await expect(timer).toContainText("Get ready");
+  await noOverflow(page);
+  await expect(timer.getByRole("status")).toHaveText("Hold", { timeout: 8000 });
+  await expect(reps.first()).toHaveValue("2 sec");
+  await expect(page.locator("button.set-check.complete")).toHaveCount(1, { timeout: 6000 });
+  // The next set offers its own timer with the same time, and Stop keeps what was held.
+  await page.getByRole("button", { name: /^Start the timer for Plank.*2 sec/ }).click();
+  await expect(page.locator(".hold-timer")).toBeVisible();
+  await page.locator(".hold-timer").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("button.set-check.complete")).toHaveCount(1);
+});
+
+test("v201: pull-ups can be logged with help instead of weight", async ({ page }) => {
+  await blankWith(page, "Pull-Up", /^Pull-?Up/i);
+  await page.locator(".set-number").first().click();
+  await page.getByRole("menuitem", { name: "Add help (machine or band)" }).click();
+  await expect(page.locator(".set-table-heading")).toContainText("Help (lb)");
+  const help = page.getByLabel(/actual help in pounds, taken off you/);
+  await help.first().fill("40");
+  await page.locator("[id^=reps-]").first().fill("8");
+  await page.locator("button.set-check").first().click();
+  await expect(page.locator("button.set-check.complete")).toHaveCount(1);
+  await expect(help.nth(1)).toHaveAttribute("placeholder", "40");
+  await noOverflow(page);
+  await page.locator("button.set-check").nth(1).click();
+  await expect(help.nth(1)).toHaveValue("40");
+  const saved = await page.evaluate(() => new Promise<string>((resolve, reject) => {
+    const open = indexedDB.open("coach-loop", 4);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => { const get = open.result.transaction("app").objectStore("app").get("training-state"); get.onsuccess = () => { open.result.close(); resolve(JSON.stringify(get.result)); }; };
+  }));
+  expect(saved.match(/"weightMode":"assisted"/g)?.length).toBeGreaterThanOrEqual(2);
+});
+
+test("v201: a plank once logged as plain reps still gets a timer that counts up", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Core", 3, "Plank")]);
+  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  const first = page.getByRole("dialog", { name: "What are you doing first?" });
+  await first.getByRole("button", { name: /^Plank/ }).first().click();
+  await page.getByRole("button", { name: /^Start the timer for Plank/ }).click();
+  const timer = page.locator(".hold-timer");
+  await expect(timer.locator(".hold-clock")).toHaveText("2", { timeout: 9000 });
+  await expect(timer.getByRole("status")).toHaveText("Hold", { timeout: 8000 });
+  await expect(timer.locator(".hold-clock")).toHaveText("2", { timeout: 8000 });
+  await timer.getByRole("button", { name: "Stop and save" }).click();
+  // One set, so the exercise closes to a short row that says what was held.
+  await expect(page.locator("main")).toContainText(/[23] sec/);
+});

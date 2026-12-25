@@ -1,5 +1,5 @@
 import { catalogItemKey, findCatalogMatch, type CatalogExercise } from "./exercise-catalog";
-import { convertWeight, formatLoad, performedReps, performedWeight } from "./training-metrics";
+import { convertWeight, formatLoad, hasAssist, performedReps, performedWeight } from "./training-metrics";
 import type { CardioEntry, ExerciseBlock, TrainingSet, TrainingState, WorkoutSession } from "./training-types";
 
 const finished = (state: Pick<TrainingState, "workouts">) => state.workouts
@@ -9,14 +9,14 @@ const finished = (state: Pick<TrainingState, "workouts">) => state.workouts
 const doneSets = (exercise: ExerciseBlock) => exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup);
 
 function heaviest(sets: TrainingSet[]): TrainingSet | undefined {
-  const load = (set: TrainingSet) => convertWeight(performedWeight(set) ?? 0, set.unit, "lb");
+  const load = (set: TrainingSet) => convertWeight(performedWeight(set) ?? 0, set.unit, "lb") * (hasAssist(set, performedWeight(set)) ? -1 : 1);
   return sets.reduce<TrainingSet | undefined>((best, set) => !best || load(set) > load(best) + 0.01 ? set : best, undefined);
 }
 
 function setText(set: TrainingSet): string {
   const reps = performedReps(set);
   const weight = performedWeight(set);
-  if (set.loadType === "bodyweight" && !(set.weightMode === "added" && weight)) {
+  if (set.loadType === "bodyweight" && !((set.weightMode === "added" || set.weightMode === "assisted") && weight)) {
     if (!reps) return "";
     return /[a-z]/i.test(reps) ? reps : `${reps} reps`;
   }

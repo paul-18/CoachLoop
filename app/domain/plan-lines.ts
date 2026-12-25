@@ -6,6 +6,7 @@ import { formatMeasure } from "./training-metrics";
 import type { CardioEntry, ExerciseBlock, TrainingSet } from "./training-types";
 
 const loadText = (set: TrainingSet) => {
+  if (set.weightMode === "assisted") return set.loadType === "unrecorded" || set.plannedWeight === 0 ? "" : set.plannedWeight === null ? "assisted" : `${set.plannedWeight} ${set.unit} assisted`;
   if (set.loadType === "bodyweight") return set.weightMode === "added" && set.plannedWeight ? `+${set.plannedWeight} ${set.unit}` : "";
   if (set.loadType === "unrecorded" || set.plannedWeight === null) return "";
   return `${set.weightMode === "added" ? "+" : ""}${set.plannedWeight} ${set.unit}${set.weightMode === "per_hand" ? " each" : ""}`;

@@ -1,4 +1,4 @@
-import { canonicalExerciseName, convertWeight, estimatedOneRepMax, parseExactReps, performedReps, performedWeight } from "./training-metrics";
+import { canonicalExerciseName, convertWeight, estimatedOneRepMax, isHelpUnknown, parseExactReps, performedReps, performedWeight } from "./training-metrics";
 import { localDateDaysEarlier } from "./training-insights";
 import { localDate, type TrainingState, type Unit } from "./training-types";
 
@@ -30,7 +30,7 @@ export function strengthProfile(state: TrainingState, unit: Unit, days = 42, tod
         const weight = performedWeight(set);
         if (lift === "Pull-ups") {
           // Added weight and assistance are different tests; show strict bodyweight reps only.
-          if (set.loadType !== "bodyweight" || (weight !== null && weight !== 0)) continue;
+          if (set.loadType !== "bodyweight" || isHelpUnknown(set, weight) || (weight !== null && weight !== 0)) continue;
           const current = results.get(lift);
           if (!current || reps > current.value) results.set(lift, { lift, date: workout.date, display: `${reps} reps`, value: reps, reps });
         } else {

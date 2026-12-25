@@ -7,6 +7,8 @@ import { validateLocalState, validateSyncedState } from "./training-validation";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 
 const inferredLoadType = (exerciseName: string, set: TrainingSet): LoadType => {
+  // Help is never lifted weight, whatever an edited backup calls it.
+  if (set.weightMode === "assisted" && set.loadType !== "unrecorded") return "bodyweight";
   if (set.loadType === "weighted" || set.loadType === "bodyweight" || set.loadType === "unrecorded") return set.loadType;
   if (typeof set.actualWeight === "number" || typeof set.plannedWeight === "number") return "weighted";
   return /bodyweight|push[ -]?up|pull[ -]?up|chin[ -]?up|leg raise|plank|dead bug/i.test(exerciseName)
@@ -15,7 +17,7 @@ const inferredLoadType = (exerciseName: string, set: TrainingSet): LoadType => {
 };
 
 const inferredWeightMode = (exerciseName: string, set: TrainingSet): WeightMode => {
-  if (set.weightMode === "total" || set.weightMode === "per_hand" || set.weightMode === "added") return set.weightMode;
+  if (set.weightMode === "total" || set.weightMode === "per_hand" || set.weightMode === "added" || set.weightMode === "assisted") return set.weightMode;
   if (/weighted (dip|pull|chin)/i.test(exerciseName)) return "added";
   // Legacy Coach Loop entries stored one number without semantics. Preserve it as
   // a total rather than silently reinterpreting old dumbbell history as per-hand.

@@ -11,6 +11,7 @@ import {
 } from "./training-types";
 
 import { canonicalExerciseName, foldedName } from "./exercise-identity";
+import { isAssistedName } from "./training-metrics";
 
 export const PICKER_CATEGORIES = [
   "Recent",
@@ -337,9 +338,10 @@ export function buildWorkoutItemFromCatalog(
   if (tt === "weight_reps" || tt === "bodyweight_optional_load" || tt === "bodyweight_reps" || tt === "bodyweight_optional_load_time") {
     const exercise = makeBlankExercise(unit, defaultRestSec);
     exercise.name = item.name;
-    const loadType = tt === "weight_reps" ? "weighted" : "bodyweight";
+    const assisted = isAssistedName(item.name);
+    const loadType = tt === "weight_reps" && !assisted ? "weighted" : "bodyweight";
     const weightMode =
-      tt === "weight_reps"
+      assisted ? "assisted" : tt === "weight_reps"
         ? (/\b(dumbbell|db|kettlebell|kb|single[- ]arm|one[- ]arm)\b/i.test(item.name) ? "per_hand" : "total")
         : tt === "bodyweight_optional_load" || tt === "bodyweight_optional_load_time"
           ? "added"

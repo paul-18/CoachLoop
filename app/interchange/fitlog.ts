@@ -1,5 +1,6 @@
 import { parseRepTarget, validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
+import { hasAssist, isAssistedName, isHelpUnknown } from "../domain/training-metrics";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { hasCompletedActivityWork, performedDistance, performedDuration, performedReps, roundsScore, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
@@ -136,7 +137,7 @@ const parseRestSeconds = (value: string) => {
   return Number(amount[1]) * (/^min/i.test(amount[2] ?? "") ? 60 : 1);
 };
 
-const loadPattern = /^(?:(?:body\s*weight|bw)\s*\+\s*)?(\d+(?:\.\d+)?)\s*(kg|lbs?)(?:\s+(total|combined|each|per hand|each hand|added))?$/i;
+const loadPattern = /^(?:(?:body\s*weight|bw)\s*[+\-\u2212\u2013]\s*)?(\d+(?:\.\d+)?)\s*(kg|lbs?)(?:\s+(total|combined|each|per hand|each hand|added|assisted|assist|assistance|help))?$/i;
 const ruckLoadPattern = /^(\d+(?:\.\d+)?)\s*(kg|lbs?)$/i;
 
 /** The last SET column: blank, WARMUP, DROP, FAILURE, or DROP FAILURE. Null when it says anything else. */
@@ -204,7 +205,7 @@ RULES
 STRENGTH
 EXERCISE|name, then one SET|reps|load|effort|type line per prescribed set, then one REST line per exercise in seconds. REST covers the whole block; put exceptions in NOTES.
 - Reps: a positive whole number or increasing range (10 or 8-10), plus /side for unilateral work (10/side). No other text: SET|10 slow reps|10 lb total|RPE 7 is invalid. Do not double 10/side into 20; the app counts both sides in volume. The athlete enters actual reps when logging.
-- Load: 185 lb total, 40 lb each, 25 lb added, Bodyweight (unweighted only), or blank if unspecified. Assisted loads are not supported; never write assistance as added load.
+- Load: 185 lb total, 40 lb each, 25 lb added, 40 lb assisted, Bodyweight (unweighted only), or blank if unspecified. Assisted is the help a machine or band takes off the athlete, as on assisted pull-ups and dips: less is harder. Never write it as added or total load.
 - Effort: RPE 7-8, RIR 2, or blank.
 - Type, optional: WARMUP (minimal and clearly lighter), DROP, FAILURE or DROP FAILURE. A DROP set follows the set above it with less load and no rest. Use DROP and FAILURE only when they serve the goal, never on warm-ups.
 - Supersets: add SUPERSET|A (or SUPERSET|B) under each paired EXERCISE.
@@ -691,10 +692,11 @@ const parseFitlogV1 = (
         const effort = parts[2] || "";
         const effortTarget = parseEffortTarget(effort);
         const addedBodyweight = /(?:body\s*weight|bw)\s*\+\s*\d/i.test(weightText);
+        const lessBodyweight = /(?:body\s*weight|bw)\s*[-\u2212\u2013]\s*\d/i.test(weightText);
         const isBodyweight = !addedBodyweight && /^(?:body\s*weight|bw)$/i.test(weightText.trim());
         const loadMatch = isBodyweight || !weightText.trim() ? null : loadPattern.exec(weightText.trim());
         if (!isBodyweight && weightText.trim() && !loadMatch) {
-          throw new Error(`SET: use Bodyweight or a load such as 175 lb, 80 kg, 40 lb each, or Bodyweight + 45 lb.`);
+          throw new Error(`SET: use Bodyweight or a load such as 175 lb, 80 kg, 40 lb each, Bodyweight + 45 lb, or 40 lb assisted.`);
         }
         const unit: Unit = loadMatch
           ? /^kg$/i.test(loadMatch[2]) ? "kg" : "lb"
@@ -702,7 +704,11 @@ const parseFitlogV1 = (
         const numericWeight = loadMatch ? Number(loadMatch[1]) : null;
         if (numericWeight !== null && (!Number.isFinite(numericWeight) || numericWeight < 0 || numericWeight > 5000)) throw new Error("SET load must be between 0 and 5000 lb/kg.");
         const loadMeaning = loadMatch?.[3] ?? "";
-        const weightMode = /^(?:total|combined)$/i.test(loadMeaning)
+        const assisted = /^(?:assist|help)/i.test(loadMeaning) || lessBodyweight || (!isBodyweight && !loadMeaning && !addedBodyweight && isAssistedName(currentExercise.name));
+        if (loadMatch && (addedBodyweight && /^(?:assist|help)/i.test(loadMeaning) || lessBodyweight && loadMeaning && !/^(?:assist|help)/i.test(loadMeaning))) throw new Error("SET: a load is either added or assisted, not both. Use Bodyweight + 45 lb, or 40 lb assisted.");
+        const weightMode = assisted
+          ? "assisted"
+          : /^(?:total|combined)$/i.test(loadMeaning)
           ? "total"
           : /^(?:each|per hand|each hand)$/i.test(loadMeaning)
             ? "per_hand"
@@ -713,15 +719,15 @@ const parseFitlogV1 = (
                 : /weighted (dip|pull|chin)/i.test(currentExercise.name)
                   ? "added"
                   : "total";
-        if (loadMatch && !loadMeaning && !addedBodyweight && !warnedLoadSemantics.has(currentExercise.id)) {
+        if (loadMatch && !loadMeaning && !addedBodyweight && !lessBodyweight && !warnedLoadSemantics.has(currentExercise.id)) {
           warnedLoadSemantics.add(currentExercise.id);
-          warnings.push(`Line ${line.number} · ${currentExercise.name}, set ${currentExercise.sets.length + 1}: loads without total/each/added (such as ${weightText}) are treated as ${weightMode === "per_hand" ? "per hand" : weightMode === "added" ? "added load" : "total load"}. Make the meaning explicit if this is wrong.`);
+          warnings.push(`Line ${line.number} · ${currentExercise.name}, set ${currentExercise.sets.length + 1}: loads without total/each/added/assisted (such as ${weightText}) are treated as ${weightMode === "per_hand" ? "per hand" : weightMode === "added" ? "added load" : weightMode === "assisted" ? "help (assisted)" : "total load"}. Make the meaning explicit if this is wrong.`);
         }
         currentExercise.sets.push(
           makeSet(unit, {
             plannedReps: reps,
             plannedWeight: numericWeight,
-            loadType: isBodyweight ? "bodyweight" : numericWeight === null ? "unrecorded" : "weighted",
+            loadType: isBodyweight || weightMode === "assisted" ? "bodyweight" : numericWeight === null ? "unrecorded" : "weighted",
             weightMode,
             ...effortTarget,
             ...setType,
@@ -1270,7 +1276,11 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
         const reps = fitlogReps(set, preferActuals);
         const weight = fitlogWeight(set, preferActuals)?.value ?? null;
         let load = "";
-        if (set.loadType === "bodyweight") {
+        if (hasAssist(set, weight)) {
+          load = `${weight} ${set.unit} assisted`;
+        } else if (isHelpUnknown(set, weight)) {
+          load = "";
+        } else if (set.loadType === "bodyweight") {
           load = set.weightMode === "added" && weight !== null ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight";
         } else if (set.loadType === "weighted" && weight !== null) {
           const suffix = set.weightMode === "per_hand" ? "each" : set.weightMode === "added" ? "added" : "total";

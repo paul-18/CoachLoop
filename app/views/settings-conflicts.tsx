@@ -12,7 +12,7 @@ function ConflictReviewItem({ conflict, onResolve }: { conflict: FieldConflict; 
   const format = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value);
   const freeText = /^(notes|coachNotes|coachProfile|skipReason)$/.test(field);
   const numeric = typeof conflict.remoteValue === "number" || /^(actualWeight|plannedWeight|ruckLoad|averageHr|elevationM|weight|cm|retestDays|actualDurationMin|plannedDurationMin|actualDistanceKm|plannedDistanceKm)$/.test(field);
-  const options: Record<string, string[]> = { unit: ["lb", "kg"], defaultUnit: ["lb", "kg"], ruckLoadUnit: ["lb", "kg"], effortLoadUnit: ["lb", "kg"], loadType: ["weighted", "bodyweight", "unrecorded"], weightMode: ["total", "per_hand", "added"], status: ["planned", "active", "completed", "skipped"], loggingStyle: ["single", "routine", "efforts"], activityType: ["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] };
+  const options: Record<string, string[]> = { unit: ["lb", "kg"], defaultUnit: ["lb", "kg"], ruckLoadUnit: ["lb", "kg"], effortLoadUnit: ["lb", "kg"], loadType: ["weighted", "bodyweight", "unrecorded"], weightMode: ["total", "per_hand", "added", "assisted"], status: ["planned", "active", "completed", "skipped"], loggingStyle: ["single", "routine", "efforts"], activityType: ["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] };
   const choices = typeof conflict.remoteValue === "boolean" ? ["true", "false"] : options[field];
   const resolveFresh = () => {
     let value: unknown = fresh;

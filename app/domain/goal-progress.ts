@@ -2,7 +2,7 @@ import { benchmarkAttempts } from "./benchmarks";
 import { hasCompletedActivityWork, hasTrainingEvidence, performedDistance, performedDuration, performedReps, performedWeight } from "./completion";
 import { canonicalExerciseName, foldedName } from "./exercise-identity";
 import { testValue } from "./test-trend";
-import { convertWeight, hasAddedLoad } from "./training-metrics";
+import { convertWeight, hasAddedLoad, hasAssist, isHelpUnknown } from "./training-metrics";
 import { localDate, type CardioEntry, type TrainingSet, type TrainingState, type Unit } from "./training-types";
 import { monSunBounds } from "./weekly-summary";
 
@@ -162,7 +162,7 @@ function liftGoal(text: string, target: number, unit: Unit, state: TrainingState
   let best: { weight: number; reps: number; unit: Unit; score: number } | null = null, done = false;
   for (const set of setsNamed(state, words, today)) {
     const count = repsOf(set), raw = performedWeight(set);
-    if (count === null || raw === null || raw <= 0 || (added ? !hasAddedLoad(set, raw) : set.loadType !== "weighted" || set.weightMode === "added")) continue;
+    if (count === null || raw === null || raw <= 0 || hasAssist(set, raw) || (added ? !hasAddedLoad(set, raw) : set.loadType !== "weighted" || set.weightMode === "added")) continue;
     const weight = convertWeight(raw, set.unit, unit), score = strength(weight, count);
     if (weight >= target - 0.05 && count >= reps) done = true;
     if (!best || score > best.score) best = { weight: raw, reps: count, unit: set.unit, score };
@@ -188,7 +188,7 @@ function countGoal(text: string, state: TrainingState, today: string): GoalProgr
   if (Number(numbers[0]) >= 40 && /\b(?:squat|bench|deadlift|press|row|clean|snatch|curl)\s+\d+\s*$/i.test(text.trim())) return null;
   const target = Number(numbers[0]);
   const words = wordsOf(text.replace(numbers[0]!, " "));
-  const counts = setsNamed(state, words, today).flatMap((set) => set.loadType === "bodyweight" || set.weightMode === "added" ? repsOf(set) ?? [] : []);
+  const counts = setsNamed(state, words, today).flatMap((set) => hasAssist(set, performedWeight(set)) || isHelpUnknown(set, performedWeight(set)) ? [] : set.loadType === "bodyweight" || set.weightMode === "added" ? repsOf(set) ?? [] : []);
   if (!counts.length || target < 1) return null;
   const best = Math.max(...counts);
   return { label: `Best: ${best} ${best === 1 ? "rep" : "reps"}`, percent: best >= target ? 100 : percentOf(best / target), done: best >= target };

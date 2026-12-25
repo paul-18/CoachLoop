@@ -26,7 +26,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
 });
 const unit = z.enum(["lb", "kg"]);
 const loadType = z.enum(["weighted", "bodyweight", "unrecorded"]);
-const weightMode = z.enum(["total", "per_hand", "added"]);
+const weightMode = z.enum(["total", "per_hand", "added", "assisted"]);
 const stringArray = z.array(shortText).max(10000);
 const boundedKeys = (record: Record<string, unknown>) => Object.keys(record).length <= 2000;
 const timestamp = z.string().datetime({ offset: true }).transform(value => new Date(value).toISOString());

@@ -25,6 +25,8 @@ import { DecimalInput } from "./shared";
 import { carriedSet, withCarried, type CarriedSet } from "../domain/carry-sets";
 import { insertExerciseSet } from "../domain/exercise-sets";
 import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
+import { holdResult } from "../domain/hold-timer";
+import { HoldTimer } from "./hold-timer";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { dropSetFollows, exerciseProgressCopy, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
 import { type ExerciseMemory } from "../domain/exercise-memory";
@@ -277,6 +279,8 @@ function SetRow({
   noWeight = false,
   onAddWeight,
   timed = false,
+  holdTimer,
+  onAddHelp,
   carried,
 }: {
   /** Grey numbers from the set above, for a set without a plan. */
@@ -284,6 +288,10 @@ function SetRow({
   /** Every set is bodyweight with nothing added, so there is no weight box. */
   noWeight?: boolean;
   onAddWeight: () => void;
+  /** Help from a machine or band, for pull-ups and dips. */
+  onAddHelp: () => void;
+  /** Offered on the first open set of a hold. */
+  holdTimer?: { soundEnabled: boolean; onStart: () => void };
   /** A hold such as a plank: a plain 45 is saved as 45 sec. */
   timed?: boolean;
   exerciseName: string;
@@ -319,6 +327,7 @@ function SetRow({
   const badgeLabel = `${badgePrefix}${numberShort}${set.notes ? "•" : ""}`;
   const badgeTone = set.warmup ? "" : set.failure ? "text-amber-200" : set.dropSet ? "text-sky-200" : "";
   const isNormalType = !isSpecialType;
+  const assisted = set.weightMode === "assisted";
   return (
     <>
     {/* [V152-2: SET-CARD-GRID] */}
@@ -368,30 +377,31 @@ function SetRow({
           <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
           {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
           {noWeight && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={onAddWeight}><Plus /> Add weight</DropdownMenuItem>}
+          {noWeight && !timed && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={onAddHelp}><Plus /> Add help (machine or band)</DropdownMenuItem>}
           {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
-          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem></>}
+          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null, ...(assisted ? { weightMode: "total" } : {}) })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem>{!assisted && !timed && <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", weightMode: "assisted" })}>Switch to help (machine or band)</DropdownMenuItem>}</>}
           <DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {!noWeight && <label className="set-input">
-        <span>Weight{showMixedUnit && set.loadType !== "bodyweight" ? ` (${set.unit})` : ""}{set.completed && set.completedAsPlanned ? " · Suggested" : ""}</span>
+        <span>{assisted ? "Help" : "Weight"}{showMixedUnit && (assisted || set.loadType !== "bodyweight") ? ` (${set.unit})` : ""}{set.completed && set.completedAsPlanned ? " · Suggested" : ""}</span>
         <DecimalInput entryUnit={set.unit}
           id={`weight-${set.id}`}
           min={0}
           max={5000}
-          aria-label={`${context}, actual weight in ${set.unit === "lb" ? "pounds" : "kilograms"}${set.weightMode === "per_hand" ? " per hand" : set.weightMode === "added" ? " added" : " total"}${set.loadType === "bodyweight" ? ", bodyweight only" : ""}`}
+          aria-label={`${context}, actual ${assisted ? "help" : "weight"} in ${set.unit === "lb" ? "pounds" : "kilograms"}${set.weightMode === "per_hand" ? " per hand" : set.weightMode === "added" ? " added" : assisted ? ", taken off you" : " total"}${!assisted && set.loadType === "bodyweight" ? ", bodyweight only" : ""}`}
           aria-describedby={evidenceError ? errorId : undefined}
           value={set.actualWeight}
           onValueChange={(actualWeight) => onChange({
             actualWeight,
-            ...(actualWeight !== null
+            ...(assisted ? {} : actualWeight !== null
               ? { loadType: "weighted", ...(set.loadType === "bodyweight" ? { weightMode: "added" } : {}) }
               // An emptied box on a bodyweight move means nothing was added.
               : set.weightMode === "added" && set.plannedWeight === null ? { loadType: "bodyweight" } : {}),
           })}
-          placeholder={set.loadType === "bodyweight" && carried.weight === null ? "BW" : set.plannedWeight !== null ? String(set.plannedWeight) : carried.weight !== null ? String(carried.weight) : "—"}
+          placeholder={!assisted && set.loadType === "bodyweight" && carried.weight === null ? "BW" : set.plannedWeight !== null ? String(set.plannedWeight) : carried.weight !== null ? String(carried.weight) : "—"}
           className={set.actualWeight == null ? "is-target" : "has-actual"}
         />
       </label>}
@@ -438,6 +448,11 @@ function SetRow({
       onApply={(weight) => onChange({ actualWeight: weight, loadType: "weighted" })}
     />
     {evidenceError && <p id={errorId} className="px-3 text-xs text-amber-100" role="status" aria-live="polite">{context}: {set.completed ? "Older result needs review; its original text is preserved. " : "Incomplete draft: "}{evidenceError}</p>}
+    {holdTimer && !set.completed && !set.skipped && <HoldTimer context={context} target={!timed ? "" : (repsDraft ?? set.actualReps).trim() || set.plannedReps.trim() || carried.reps} soundEnabled={holdTimer.soundEnabled} onStart={holdTimer.onStart} onHeld={(seconds, perSide) => {
+      setRepsDraft(null);
+      onChange({ actualReps: holdResult(seconds, set.plannedReps, perSide) });
+      onToggle();
+    }} />}
     <Dialog open={noteOpen} onOpenChange={setNoteOpen}><DialogContent onCloseAutoFocus={event => { event.preventDefault(); optionsTrigger.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm"><DialogHeader><DialogTitle>{context} note</DialogTitle><DialogDescription className="text-white/50">Only for this set. Included in History and the summary for your AI.</DialogDescription></DialogHeader><Textarea aria-label={`Note for ${context}`} value={set.notes} onChange={(event) => onChange({ notes: event.target.value })} placeholder="Technique, pain, or what changed…" className="min-h-20 border-white/10 bg-black/20" /><Button type="button" onClick={() => setNoteOpen(false)} className="bg-[var(--lime)] text-[#11140d]">Done</Button></DialogContent></Dialog>
     </>
   );
@@ -480,6 +495,7 @@ export function ExerciseEditor({
   catalogSvg,
   catalogSubtitle,
   timedHold = false,
+  soundEnabled = true,
   iconStyle = "light",
   onPreviewThumb,
 }: {
@@ -522,6 +538,7 @@ export function ExerciseEditor({
   catalogSvg?: string | null;
   catalogSubtitle?: string;
   timedHold?: boolean;
+  soundEnabled?: boolean;
   iconStyle?: "light" | "dark";
   onPreviewThumb?: (item: { name: string; svg?: string | null; subtitle?: string }) => void;
 }) {
@@ -530,7 +547,7 @@ export function ExerciseEditor({
   const [ladderOpen, setLadderOpen] = useState(false);
   const [weightAsked, setWeightAsked] = useState(false);
   // Pull-ups need no weight box until some weight is added.
-  const noWeight = !weightAsked && exercise.sets.length > 0 && exercise.sets.every((set) => set.loadType === "bodyweight" && !set.actualWeight && !set.plannedWeight);
+  const noWeight = !weightAsked && exercise.sets.length > 0 && exercise.sets.every((set) => set.loadType === "bodyweight" && set.weightMode !== "assisted" && !set.actualWeight && !set.plannedWeight);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
   const justDone = useRef({ id: "", at: 0 });
@@ -600,6 +617,18 @@ export function ExerciseEditor({
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
+  const helped = exercise.sets.length > 0 && exercise.sets.every((set) => set.weightMode === "assisted" && set.loadType !== "unrecorded");
+  const firstOpenId = exercise.sets.find((set) => !set.completed && !set.skipped)?.id;
+  const changeLoad = (value: LoadType | WeightMode) => {
+    const updatedAt = new Date().toISOString();
+    const loadType: LoadType = value === "assisted" ? "bodyweight" : value === "bodyweight" || value === "unrecorded" ? value : "weighted";
+    const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" || value === "assisted" ? value : "total";
+    const empty = value === "bodyweight" || value === "unrecorded";
+    const current = latestExercise.current;
+    const next = { ...current, updatedAt, sets: current.sets.map((item) => item.completed || item.skipped ? item : { ...item, loadType, weightMode, actualWeight: empty ? null : item.actualWeight, plannedWeight: empty ? null : item.plannedWeight, updatedAt }) };
+    latestExercise.current = next;
+    onChange(next);
+  };
   const perHand = exercise.sets.length > 0 && exercise.sets.every((set) => set.weightMode === "per_hand");
   const guessing = exercise.sets.some((set) => { const carried = carriedSet(exercise.sets, set.id); return carried.weight !== null || carried.reps !== ""; });
   const allDone = exercise.sets.length > 0 && exercise.sets.every((set) => set.completed || set.skipped);
@@ -741,18 +770,9 @@ export function ExerciseEditor({
                     <ChoiceChips
                       label="Load for remaining sets"
                       disabled={!hasRemaining}
-                      value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
-                      options={[["total", "Total load"], ["per_hand", "Per hand"], ["added", "Added weight"], ["bodyweight", "Bodyweight"], ["unrecorded", "Load not recorded"]]}
-                      onChange={(value: LoadType | WeightMode) => {
-                        const updatedAt = new Date().toISOString();
-                        const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
-                        const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
-                        onChange({
-                          ...exercise,
-                          updatedAt,
-                          sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.plannedWeight, updatedAt })),
-                        });
-                      }}
+                      value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.weightMode === "assisted" && remaining.loadType !== "unrecorded" ? "assisted" : remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
+                      options={[["total", "Total load"], ["per_hand", "Per hand"], ["added", "Added weight"], ["assisted", "Help from machine or band"], ["bodyweight", "Bodyweight"], ["unrecorded", "Load not recorded"]]}
+                      onChange={changeLoad}
                     />
                     <ChoiceChips
                       label="Units for remaining sets (converts weights)"
@@ -845,9 +865,10 @@ export function ExerciseEditor({
         {copyChoices && copyChoices.length > 0 && <div className="copy-sets" role="group" aria-label={`Start ${exercise.name || "this exercise"} from`}>
           {copyChoices.map((choice) => <button key={choice.from} type="button" onClick={() => replaceOpenSets((before) => withCopiedSets(before, choice, defaultUnit), "Sets copied. Change any of them.")}><CopyPlus aria-hidden="true" /><span><strong>{choice.from}</strong><small>{choice.label}</small></span></button>)}
         </div>}
+        {helped && !allDone && !exercise.sets.some((set) => set.completed) && <p className="set-hint">Type how much the machine or band helps you. Less help is harder.</p>}
         {perHand && !allDone && !exercise.sets.some((set) => set.completed) && <p className="set-hint">Type the weight of one {/kettlebell|\bkb\b/i.test(exercise.name) ? "kettlebell" : /dumbbell|\bdb\b/i.test(exercise.name) ? "dumbbell" : "side"}.</p>}
         {/* [V152-2: SET-CARD-GRID] */}
-        <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>{hasMixedUnits ? "Weight" : perHand ? `${refSet?.unit ?? defaultUnit} each` : `Weight (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
+        <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>{hasMixedUnits ? "Weight" : helped ? `Help (${refSet?.unit ?? defaultUnit})` : perHand ? `${refSet?.unit ?? defaultUnit} each` : `Weight (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
             <SetRow
@@ -860,6 +881,8 @@ export function ExerciseEditor({
               noWeight={noWeight}
               onAddWeight={() => { setWeightAsked(true); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
               timed={timed}
+              holdTimer={(timed || timedHold) && set.id === firstOpenId ? { soundEnabled, onStart: () => onCompleteSet(set.id, 0) } : undefined}
+              onAddHelp={() => { changeLoad("assisted"); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
               carried={carriedSet(exercise.sets, set.id)}
               pr={personalRecords?.get(set.id)}
               barWeightLb={barWeightLb}

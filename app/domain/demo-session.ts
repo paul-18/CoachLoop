@@ -248,7 +248,7 @@ export function buildDemoState(today = localDate()): TrainingState {
     { name: "Deadlift", sets: [workingSet("lb", "5", deadlift - 20), workingSet("lb", "5", deadlift), workingSet("lb", "3", deadlift + 20, "weighted", { rpe: "8.5" })] },
     { name: "Romanian Deadlift", sets: [workingSet("lb", "8", squat - 40), workingSet("lb", "8", squat - 30), workingSet("lb", "6", squat - 20)] },
     { name: "Standing Calves", sets: [workingSet("lb", "12", 80), workingSet("lb", "10", 100)] },
-    { name: "Plank", sets: [workingSet("lb", "1", null, "bodyweight"), workingSet("lb", "1", null, "bodyweight")] },
+    { name: "Plank", sets: [workingSet("lb", "45 sec", null, "bodyweight"), workingSet("lb", "45 sec", null, "bodyweight")] },
   ]);
 
   const tempoRun = run("Tempo interval run", 4.8, 24, "Moderate", "7", "4 x (2 min run / 1 min walk)");

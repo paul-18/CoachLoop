@@ -399,7 +399,7 @@ export function templateWorkoutDraft(original: WorkoutSession): WorkoutSession {
           if (!origSet || !origSet.completed) return set;
           const isDefaultBlankReps = original.source === "manual" && origSet.plannedWeight == null && origSet.loadType !== "bodyweight" && origSet.plannedReps.trim() === "8" && Boolean(performedReps(origSet));
           const hasPlannedReps = Boolean(origSet.plannedReps.trim()) && !isDefaultBlankReps;
-          const hasPlannedLoad = origSet.plannedWeight != null || origSet.loadType === "bodyweight";
+          const hasPlannedLoad = origSet.plannedWeight != null || (origSet.loadType === "bodyweight" && origSet.weightMode !== "assisted");
           const fallbackWeight = !hasPlannedLoad ? performedWeight(origSet) : null;
           return {
             ...set,

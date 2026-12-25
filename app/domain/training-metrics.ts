@@ -5,7 +5,7 @@ import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export { performedDuration, performedDistance, completedActivityValues, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, minutesText, roundedMeasure, displayedDistance } from "./completion";
 import { parseExactReps, performedReps, performedWeight, repEvidence } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
-  mode === "per_hand" ? "each" : mode === "added" ? "added" : "total";
+  mode === "per_hand" ? "each" : mode === "added" ? "added" : mode === "assisted" ? "assisted" : "total";
 
 export const formatLoad = (
   loadType: TrainingSet["loadType"],
@@ -13,6 +13,7 @@ export const formatLoad = (
   unit: Unit,
   mode: WeightMode,
 ) => {
+  if (mode === "assisted" && loadType !== "unrecorded") return weight === null ? "Assisted" : weight > 0 ? `${weight} ${unit} assisted` : "Bodyweight";
   if (loadType === "bodyweight") return mode === "added" && weight !== null && weight > 0 ? `Bodyweight + ${weight} ${unit}` : "Bodyweight";
   if (loadType === "unrecorded" || weight === null) return "Load not recorded";
   const suffix = mode === "per_hand" ? " each" : mode === "added" ? " added" : " total";
@@ -67,6 +68,16 @@ export const isPrimaryStrengthExercise = (name: string) => {
 export const hasAddedLoad = (set: Pick<TrainingSet, "loadType" | "weightMode">, weight: number | null): weight is number =>
   (set.loadType === "bodyweight" || set.loadType === "weighted") && set.weightMode === "added" && weight !== null && Number.isFinite(weight) && weight > 0;
 
+/** Help from a machine or band. Less of it is harder, and none of it was lifted. */
+export const hasAssist = (set: Pick<TrainingSet, "loadType" | "weightMode">, weight: number | null): weight is number =>
+  set.loadType !== "unrecorded" && set.weightMode === "assisted" && weight !== null && Number.isFinite(weight) && weight > 0;
+
+/** Helped by an amount nobody wrote down: not a bodyweight set, and not one to compare. */
+export const isHelpUnknown = (set: Pick<TrainingSet, "loadType" | "weightMode">, weight: number | null) => set.loadType !== "unrecorded" && set.weightMode === "assisted" && weight === null;
+
+/** A pull-up, chin-up or dip whose own name says it is assisted. */
+export const isAssistedName = (name: string) => /\bassisted\b/i.test(name) && /pull[- ]?ups?|chin[- ]?ups?|\bdips?\b|muscle[- ]?ups?|push[- ]?ups?/i.test(name);
+
 export type StrengthRecord = {
   weight: number;
   unit: Unit;
@@ -119,7 +130,7 @@ export const workoutLiftingVolume = (workout: WorkoutSession, unit: Unit) => {
     if (!set.completed || set.skipped || set.warmup) continue;
     const evidence = repEvidence(set);
     const weight = performedWeight(set);
-    const loaded = set.loadType === "weighted" || hasAddedLoad(set, weight);
+    const loaded = set.weightMode !== "assisted" && (set.loadType === "weighted" || hasAddedLoad(set, weight));
     if (!loaded || weight === null || !Number.isFinite(weight) || weight <= 0 || evidence === null) {
       excludedSets++;
       continue;

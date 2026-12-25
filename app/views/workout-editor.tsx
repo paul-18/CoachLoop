@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
 import { moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
 import { workoutPersonalRecords } from "../domain/personal-records";
-import { convertWeight, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
+import { convertWeight, hasAssist, isHelpUnknown, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
 import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
@@ -398,7 +398,8 @@ export function WorkoutEditor({
     if (!prior) return null;
     const target = workout.exercises.find(e => exerciseIdentity(e.name, state.exerciseAliases) === identity)?.sets.find(s => !s.warmup);
     const work = prior.sets.filter(set => set.completed && !set.warmup && (!target || target.loadType === "unrecorded" || (set.loadType === target.loadType && set.weightMode === target.weightMode)));
-    const best = [...work].sort((a, b) => convertWeight(performedWeight(b) ?? 0, b.unit, state.settings.defaultUnit) - convertWeight(performedWeight(a) ?? 0, a.unit, state.settings.defaultUnit) || (Number(performedReps(b)) || 0) - (Number(performedReps(a)) || 0))[0];
+    const heaviness = (set: TrainingSet) => convertWeight(performedWeight(set) ?? 0, set.unit, state.settings.defaultUnit) * (hasAssist(set, performedWeight(set)) ? -1 : 1);
+    const best = [...work].sort((a, b) => heaviness(b) - heaviness(a) || (Number(performedReps(b)) || 0) - (Number(performedReps(a)) || 0))[0];
     return best ? compactSetSummary([best]) : null;
   };
   const recentHistoryFor = (name: string) => {
@@ -543,7 +544,7 @@ export function WorkoutEditor({
     if (!targetSet) return base;
     const repsText = (targetSet.actualReps || targetSet.plannedReps).trim();
     const weight = targetSet.actualWeight ?? targetSet.plannedWeight;
-    const weightText = targetSet.loadType === "weighted" && weight !== null
+    const weightText = hasAssist(targetSet, weight) ? `${weight} ${targetSet.unit} assisted` : isHelpUnknown(targetSet, weight) ? "" : targetSet.loadType === "weighted" && weight !== null
       ? `${weight} ${targetSet.unit}${targetSet.weightMode === "per_hand" ? " each" : targetSet.weightMode === "added" ? " added" : ""}`
       : targetSet.loadType === "bodyweight"
         ? (targetSet.weightMode === "added" && weight !== null ? `BW + ${weight} ${targetSet.unit}` : "BW")
@@ -695,6 +696,7 @@ export function WorkoutEditor({
                   onCompleteSet={(setId, seconds) => { if (seconds <= 0) { setRestUntil(null); return; } if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
                   onRemove={() => removeExercise(block.exercise.id)}
                   personalRecords={personalRecords}
+                  soundEnabled={soundEnabled}
                   supersetLabel={supersets.get(block.exercise.id)}
                   supersetGroup={isSuperset ? supersetGroup : undefined}
                   supersetPlates={supersetPlates}

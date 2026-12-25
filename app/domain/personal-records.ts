@@ -1,9 +1,9 @@
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { performedWeight, repEvidence } from "./completion";
-import { convertWeight, estimatedOneRepMax, formatLoad, hasAddedLoad, isPrimaryStrengthExercise } from "./training-metrics";
+import { convertWeight, estimatedOneRepMax, formatLoad, hasAddedLoad, hasAssist, isHelpUnknown, isPrimaryStrengthExercise } from "./training-metrics";
 import { timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
 
-export type PersonalRecordKind = "Load PR" | "Estimated best PR" | "Rep PR";
+export type PersonalRecordKind = "Load PR" | "Less help PR" | "Estimated best PR" | "Rep PR";
 
 export interface SetPersonalRecord {
   setId: string;
@@ -53,15 +53,17 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
       if (!evidence) continue;
       const weight = performedWeight(set);
       const added = hasAddedLoad(set, weight);
-      const bodyweight = set.loadType === "bodyweight" && !added;
-      if (!bodyweight && !added && (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0)) continue;
+      const assisted = hasAssist(set, weight);
+      if (isHelpUnknown(set, weight)) continue;
+      const bodyweight = set.loadType === "bodyweight" && !added && !assisted;
+      if (!bodyweight && !added && !assisted && (set.loadType !== "weighted" || weight === null || !Number.isFinite(weight) || weight <= 0)) continue;
 
       const { reps, perSide } = evidence;
-      const family = bodyweight ? "bodyweight" : added ? "added" : set.weightMode;
+      const family = bodyweight ? "bodyweight" : added ? "added" : assisted ? "assisted" : set.weightMode;
       const key = `${identity}|${family}|${perSide ? "side" : "all"}`;
       let bucket = buckets.get(key);
       if (!bucket) {
-        bucket = { hasPrior: false, bestWeight: 0, bestE1rm: 0, bestReps: 0, sets: new Map() };
+        bucket = { hasPrior: false, bestWeight: -Infinity, bestE1rm: 0, bestReps: 0, sets: new Map() };
         buckets.set(key, bucket);
       }
       touched.add(bucket);
@@ -70,9 +72,10 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
       if (bodyweight) {
         if (reps > bucket.bestReps) { kind = "Rep PR"; bucket.bestReps = reps; }
       } else {
-        const load = Number(convertWeight(weight!, set.unit, targetUnit).toFixed(4));
+        // Help counts below zero, so less help is the heavier set and every rule here still holds.
+        const load = Number(convertWeight(weight!, set.unit, targetUnit).toFixed(4)) * (assisted ? -1 : 1);
         const e1rm = primary && family === "total" && !perSide ? estimatedOneRepMax(load, reps) : null;
-        if (load > bucket.bestWeight + SAME_LOAD) kind = "Load PR";
+        if (load > bucket.bestWeight + SAME_LOAD) kind = assisted ? "Less help PR" : "Load PR";
         else if (e1rm !== null && bucket.bestE1rm > 0 && e1rm > bucket.bestE1rm + 1e-6) kind = "Estimated best PR";
         else {
           // More reps than ever at this load or heavier, and this load has been done before.

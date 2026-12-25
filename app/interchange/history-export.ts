@@ -1,6 +1,6 @@
 import { hyroxExport } from "../domain/hyrox";
 import type { TrainingState, TrainingSet } from "../domain/training-types";
-import { performedReps, performedWeight, performedDistance, performedDuration, formatMeasure, exerciseIdentity } from "../domain/training-metrics";
+import { performedReps, performedWeight, performedDistance, performedDuration, formatMeasure, exerciseIdentity, hasAssist, isHelpUnknown } from "../domain/training-metrics";
 
 import { hasCompletedActivityWork, roundsText } from "../domain/completion";
 import { segmentCountLabel } from "../domain/activity-segments";
@@ -11,7 +11,11 @@ const setDescription = (set: TrainingSet) => {
   if (set.loadType === "unrecorded") {
     return `Weight unrecorded × ${performedReps(set).trim() || "reps unrecorded"}${suffix}`;
   }
-  const load = set.loadType === "bodyweight"
+  const load = isHelpUnknown(set, weight)
+    ? "Assisted"
+    : hasAssist(set, weight)
+    ? `${weight} ${set.unit} assisted`
+    : set.loadType === "bodyweight"
     ? weight !== null && set.weightMode === "added" ? `Bodyweight + ${weight} ${set.unit}` : "Bodyweight"
     : weight !== null ? `${weight} ${set.unit}${set.weightMode === "per_hand" ? " each" : set.weightMode === "added" ? " added" : ""}` : "Weight unrecorded";
   return `${load} × ${performedReps(set).trim() || "reps unrecorded"}${suffix}`;
