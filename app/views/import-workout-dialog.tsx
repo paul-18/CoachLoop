@@ -11,7 +11,7 @@ import { SwitchRow } from "./settings-parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ActivityTypePicker } from "./list-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { exampleSafeImportFitlog, extractFitlogBlocks, fitlogRequest, isPlainPlan, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
 import { MovesList } from "./crossfit-card";
@@ -22,7 +22,7 @@ import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
-import { localDate, type CardioEntry, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { localDate, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { setTypeText } from "../domain/completion";
 import { MobilityMoves, copyText, countLabel, formatDate, orderedWorkoutBlocks } from "./shared";
 import { RunPlan } from "./run-plan";
@@ -397,7 +397,7 @@ export function ImportWorkoutDialog({
               ) : (
                 <div key={block.activity.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-4">
                   <p className="min-w-0 font-bold">{block.activity.name}</p>
-                  <label className="mt-2 block text-xs text-white/60">Category<span className="mt-1 block [&>[data-slot=native-select-wrapper]]:w-full"><NativeSelect aria-label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(event) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? sanitizeActivityForTypeChange(item, event.target.value as CardioEntry["activityType"]) : item) } : current)} className="h-11 w-full border-white/15 bg-[#20231e] text-white">{(["run", "ruck", "bike", "swim", "water_polo", "row", "walk", "hike", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type.replace("_", " ")}</NativeSelectOption>)}</NativeSelect></span></label>
+                  <div className="mt-2"><ActivityTypePicker label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(type) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? sanitizeActivityForTypeChange(item, type) : item) } : current)} /></div>
                   <p className="mt-1 text-sm text-white/60">
                     {block.activity.plannedDurationMin ? `${formatMeasure(block.activity.plannedDurationMin)} min` : block.activity.segments?.length ? `${block.activity.segments.length} intervals` : "No set time"}
                     {block.activity.plannedDistanceKm ? ` · ${formatMeasure(block.activity.plannedDistanceKm)} km` : ""}

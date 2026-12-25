@@ -44,7 +44,7 @@ test("HYROX Open session closes the setup modal and shows the live session", asy
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeVisible();
   await page.getByRole("button", { name: "Open session", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "HYROX gym simulation" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "End session early", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start timer", exact: true })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });

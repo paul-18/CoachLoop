@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openHyrox } from "./helpers/open-hyrox";
 import { closeFirstQuestion } from "./helpers/close-first-question";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
 
@@ -96,4 +97,109 @@ test("v201: closing the first question leaves a normal empty workout", async ({ 
   await page.getByRole("button", { name: "Blank workout", exact: true }).click();
   await closeFirstQuestion(page);
   await expect(page.locator(".set-check")).toHaveCount(3);
+});
+
+const editFirst = async (page: Page) => {
+  const edit = page.getByRole("button", { name: "Edit", exact: true });
+  const card = page.locator(".history-card").first();
+  if (!await edit.count()) await card.getByRole("button").first().click();
+  await edit.first().click();
+};
+const openRun = async (page: Page) => {
+  await page.getByRole("button", { name: "Log something else" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Run", exact: true }).click();
+};
+
+test("v201: a run opened by mistake leaves nothing, a typed one asks, and History opens the same screen", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await openRun(page);
+  await page.goBack();
+  await expect(page.locator(".mobile-nav")).toBeVisible();
+  await expect(page.locator(".active-workout-card")).toHaveCount(0);
+  await openRun(page);
+  await page.getByLabel("Distance (km)").fill("5.2");
+  await page.getByLabel("Minutes").fill("27");
+  await page.getByLabel("Seconds").fill("30");
+  await expect(page.getByText("5:17 per km")).toBeVisible();
+  await page.getByRole("button", { name: "Hard", exact: true }).click();
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Back to today" }).click();
+  await page.getByRole("button", { name: "Go back to it" }).click();
+  await page.getByRole("button", { name: "Save run" }).click();
+  await editFirst(page);
+  await expect(page.getByLabel("Seconds")).toHaveValue("30");
+  await page.getByLabel("Seconds").fill("45");
+  await page.getByRole("button", { name: "Back to History" }).click();
+  await page.getByRole("alertdialog", { name: "Leave without saving?" }).getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(page.locator(".mobile-nav")).toBeVisible();
+  await editFirst(page);
+  await expect(page.getByLabel("Seconds")).toHaveValue("30");
+  await page.getByLabel("Seconds").fill("45");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await editFirst(page);
+  await expect(page.getByLabel("Seconds")).toHaveValue("45");
+});
+
+test("v201: a planned run opens on the small screen and is done in one tap", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await openImport(page);
+  await page.getByRole("dialog", { name: "Paste your plan" }).getByRole("textbox").fill("[FITLOG:3]\nWORKOUT|Easy run|2030-01-01\nCARDIO|Easy run\nTYPE|run\nMODE|summary\nDURATION|30\nDISTANCE|5\n[/FITLOG]");
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByText("Plan: 30 min · 5 km")).toBeVisible();
+  await page.getByRole("button", { name: "Done as planned" }).click();
+  await expect(page.getByRole("region", { name: "Session complete summary" })).toContainText("30 min");
+});
+
+test("v201: a set takes the same five words, and an exact number", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await page.getByRole("button", { name: "Blank workout", exact: true }).click();
+  await closeFirstQuestion(page);
+  await page.locator(".optional-effort summary").click();
+  await page.getByRole("button", { name: /^How hard was Set 1/ }).click();
+  const sheet = page.getByRole("dialog", { name: "How hard was it?" });
+  await expect(sheet.getByRole("button")).toHaveCount(6);
+  await sheet.getByRole("button", { name: /Very hard/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "How hard was Set 1? Very hard" })).toContainText("RPE 9");
+  await noOverflow(page);
+});
+
+test("v201: a HYROX race shows one big clock, what is next, and keeps the rest in a menu", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await openHyrox(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Open session" }).click();
+  await expect(page.locator(".hyrox-count")).toHaveText("1 of 16");
+  await page.getByRole("button", { name: "Start timer" }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole("button", { name: "Done, next" }).click();
+  await expect(page.locator(".hyrox-count")).toHaveText("2 of 16");
+  await expect(page.locator(".hyrox-splits")).toContainText("Run 1");
+  await expect(page.locator(".hyrox-splits")).toContainText("Next: Run 2");
+  expect(await page.locator(".hyrox-clock").evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThan(80);
+  await expect(page.getByText("Discard session")).toHaveCount(0);
+  await page.getByRole("button", { name: "Session options" }).click();
+  const menu = page.getByRole("dialog", { name: "This session" });
+  await menu.getByLabel("HYROX session notes").fill("Turf was slow");
+  await expect(menu.getByRole("button", { name: "Discard session" })).toBeVisible();
+  await menu.getByRole("button", { name: "Stop here and save" }).click();
+  await page.getByRole("button", { name: "Save partial session" }).click();
+  await expect(page.locator(".hyrox-controls")).toBeHidden();
+  await noOverflow(page);
+});
+
+test("v201: Coach copies a plan request or only the results with the same button", async ({ page }) => {
+  await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
+  await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Copy for AI" })).toHaveCount(1);
+  await page.locator(".coach-change > summary").click();
+  await page.getByText("Preview exact text", { exact: true }).click();
+  await expect(page.locator(".coach-change pre")).toContainText("FITLOG");
+  await page.getByRole("button", { name: "Talk about my results" }).click();
+  await expect(page.getByRole("group", { name: "How much?" })).toBeVisible();
+  await page.getByLabel("Anything to add for your AI").fill("Was this too heavy?");
+  await expect(page.locator(".coach-change pre")).toContainText("Barbell Bench Press");
+  await expect(page.locator(".coach-change pre")).toContainText("Was this too heavy?");
+  await expect(page.locator(".coach-change pre")).not.toContainText("FITLOG|");
+  await noOverflow(page);
 });

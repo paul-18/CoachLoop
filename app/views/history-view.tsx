@@ -13,7 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ListPicker } from "./list-picker";
 
 import { RunPlan } from "./run-plan";
 
@@ -347,7 +347,7 @@ export function HistoryView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="field-label block min-w-0">From<Input type="date" value={exportFrom} onChange={(event) => setExportFrom(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
               <label className="field-label block min-w-0">To<Input type="date" value={exportTo} onChange={(event) => setExportTo(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>
-              <label className="field-label block min-w-0">Exercise<NativeSelect value={exportExercise} onChange={(event) => setExportExercise(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20"><NativeSelectOption value="">All exercises</NativeSelectOption>{exportExercises.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}</NativeSelect></label>
+              <ListPicker label="Exercise" value={exportExercise} groups={[{ items: [{ value: "", label: "All exercises" }, ...exportExercises.map((name) => ({ value: name, label: name }))] }]} onChange={setExportExercise} />
             </div>
             {exportRangeInvalid && <p role="alert" className="text-sm text-amber-200">“From” date must be on or before “To” date.</p>}
             <pre className="max-h-[40dvh] overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/75">{exportText}</pre>

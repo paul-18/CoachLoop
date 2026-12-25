@@ -53,7 +53,7 @@ test("v121: Finish workout dialog places Session effort prominently at top with 
     assert.ok(childrenClasses[0].includes("finish-fields"), "finish-fields (Session effort + Notes) is the very first item in .finish-review");
 
     // Quick-select chip sets sessionRpe
-    const chip8 = [...document.querySelectorAll(".finish-effort-chip")].find((b) => b.textContent.includes("8") && b.textContent.includes("Hard"));
+    const chip8 = [...document.querySelectorAll(".finish-effort-card button")].find((b) => b.textContent === "Hard");
     assert.ok(chip8, "8 Hard quick-select chip exists");
     chip8.click();
     await until(() => document.querySelector('[aria-label="Session effort out of 10"]')?.value === "8", "tapping chip 8 populates sessionRpe input");

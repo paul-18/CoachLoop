@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ListPicker } from "./list-picker";
 
 import { BestLiftsCard } from "./best-lifts";
 import { TestCard } from "./test-card";
@@ -441,7 +441,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
       </div>
       <div id="progress-tabpanel" role="tabpanel" {...(progressTab === "calendar" ? { "aria-label": "Training calendar" } : { "aria-labelledby": `progress-tab-${progressTab}` })} className="space-y-4">
       {progressTab === "all" && <>{show("weekly") && <><WeekCard state={state} today={today} /><ActivityBreakdown state={state} /></>}<OverviewRows rows={overviewRows} /></>}
-      {progressTab === "cardio" && show("weekly") && <CardioWeeksCard state={state} today={today} />}
+      {progressTab === "cardio" && show("weekly") && <CardioWeeksCard state={state} today={today} onOpenWorkout={onOpenWorkoutInHistory} />}
       {onPage("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{latestBodyweight ? `${latestBodyweight.weight} ${latestBodyweight.unit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}` : "Log when it suits you."}</p></div><Button type="button" onClick={() => openBodyweightDialog()} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
         <BodyweightChart points={bwTrend.points} unit={state.settings.defaultUnit} today={today} width={compactChart ? 360 : 760} />
@@ -491,7 +491,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
                 {primaryNow && metric === "e1rm" && <small className="trend-when">best in the last {RECENT_STRENGTH_WINDOW_DAYS / 7} weeks</small>}
                 {primaryChange ? <p className={`trend-moved${primaryChange > 0 ? " is-up" : ""}`}>{primaryChange > 0 ? "+" : "−"}{Math.abs(primaryChange)} {metricUnit} {range === "all" ? "since you started" : range === "180" ? "in 6 months" : `in ${range} days`}</p> : null}
               </div>
-              <label className="trend-change"><span aria-hidden="true">Change</span><select aria-label="Choose exercise" value={primary?.key ?? ""} onChange={(event) => chooseExercise(event.target.value)}>{!primary && <option value="">Pick an exercise</option>}{trendSeries.map((series) => <option key={series.key} value={series.key}>{series.name}</option>)}</select></label>
+              <ListPicker label="Choose exercise" hideLabel look="small" placeholder="Change" value={primary?.key ?? ""} groups={[{ items: trendSeries.map((series) => ({ value: series.key, label: series.name })) }]} onChange={chooseExercise} />
             </div>
             {visiblePoints.length ? (
               <>
@@ -513,10 +513,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
             ) : <div className="trend-empty">{selectedExercises.length ? "No finished sets in this range. Try All." : "Choose an exercise to display."}</div>}
             <div className="range-switch" role="group" aria-label="Date range">{(["30", "90", "180", "all"] as const).map((value) => <button key={value} type="button" aria-pressed={range === value} className={range === value ? "active" : ""} onClick={() => setRange(value)}>{value === "180" ? "6 months" : value === "all" ? "All" : `${value} days`}</button>)}</div>
             <div className="trend-controls">
-              <NativeSelect value="" disabled={selectedExercises.length >= 3} aria-label="Add exercise to chart" onChange={(event) => { const key = event.target.value; if (key && !selectedExercises.includes(key) && selectedExercises.length < 3) { setSelectedExercises([...selectedExercises, key]); setActivePoint(null); } }}>
-                <NativeSelectOption value="">{selectedExercises.length >= 3 ? "Three on the chart" : "Compare with…"}</NativeSelectOption>
-                {trendSeries.filter((series) => !selectedExercises.includes(series.key) && (!primary || series.metric === primary.metric)).map((series) => <NativeSelectOption key={series.key} value={series.key}>{series.name}</NativeSelectOption>)}
-              </NativeSelect>
+              <ListPicker label="Compare with" hideLabel look="small" value="" disabled={selectedExercises.length >= 3} placeholder={selectedExercises.length >= 3 ? "Three on the chart" : "Compare with…"} groups={[{ items: trendSeries.filter((series) => !selectedExercises.includes(series.key) && (!primary || series.metric === primary.metric)).map((series) => ({ value: series.key, label: series.name })) }]} onChange={(key) => { if (!selectedExercises.includes(key) && selectedExercises.length < 3) { setSelectedExercises([...selectedExercises, key]); setActivePoint(null); } }} />
               {selectedSeries.length > 1 && <div className="trend-legend">{selectedSeries.map((series, index) => <button key={series.key} type="button" onClick={() => { setSelectedExercises(selectedExercises.filter((item) => item !== series.key)); setActivePoint(null); }} style={{ "--series-color": trendColors[index] } as React.CSSProperties} aria-label={`Remove ${series.name} from chart`}><i className="trend-series-dot" /><span className="trend-series-name" title={series.name}>{series.name}</span><X /></button>)}</div>}
               {bodyweightPoints.length > 0 && <button type="button" aria-pressed={showBodyweight} onClick={() => setShowBodyweight((value) => !value)} className={showBodyweight ? "trend-bodyweight-toggle active" : "trend-bodyweight-toggle"}><i />Bodyweight</button>}
             </div>

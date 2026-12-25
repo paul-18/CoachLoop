@@ -1,3 +1,4 @@
+import { closeFirstQuestion } from "./helpers/close-first-question";
 import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 402, height: 874 } });
@@ -14,6 +15,7 @@ test("v175: a new person gets from the welcome to logging a set without reading 
   await guide.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await guide.getByRole("button", { name: "Start my first workout" }).click();
+  await closeFirstQuestion(page);
   await expect(page.getByRole("button", { name: /Add exercise/ }).first()).toBeVisible();
   await expect(guide).toHaveCount(0);
 });

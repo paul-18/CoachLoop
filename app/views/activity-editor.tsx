@@ -5,6 +5,7 @@ import { EffortTable } from "./effort-table";
 import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus, Trash2, X } from "lucide-react";
 import { ExerciseThumb } from "./exercise-thumb";
 import { CrossfitCard } from "./crossfit-card";
+import { ActivityNumbers } from "./activity-numbers";
 import { EffortChips } from "./effort-chips";
 import { isCrossfit } from "../domain/crossfit";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ActivityTypePicker } from "./list-picker";
+import { ChoiceChips } from "./choice-chips";
 import { Textarea } from "@/components/ui/textarea";
 import { ROUND_TYPES, activityEffortSummary, activityLoggingStyle, completeActivityEffort, effortHasData, effortLines, makeActivityEffort, sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { roundConvertedWeight, performedDuration, performedDistance, formatMeasure, minutesText, displayedDistance } from "../domain/training-metrics";
@@ -295,7 +297,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     const isCompleted = segment.status === "completed" || segment.status === "modified";
     return <div className="activity-stepper-expanded">
     <div className="stepper-plan-fields">
-      <label className="field-label">Kind<NativeSelect aria-label={`${word} ${index + 1} kind`} value={segment.kind} onChange={event => updateOne(segment.id, { kind: event.target.value as ActivitySegment["kind"] })}><NativeSelectOption value="run">Run</NativeSelectOption><NativeSelectOption value="walk">Walk</NativeSelectOption><NativeSelectOption value="rest">Rest</NativeSelectOption><NativeSelectOption value="other">Other</NativeSelectOption></NativeSelect></label>
+      <div className="col-span-full"><ChoiceChips label={`${word} ${index + 1} kind`} value={segment.kind} options={[["run", "Run"], ["walk", "Walk"], ["rest", "Rest"], ["other", "Other"]]} onChange={(kind) => updateOne(segment.id, { kind })} /></div>
       <label className="field-label">Plan m:ss<IntervalTimeInput ariaLabel={`${word} ${index + 1} plan time`} valueSec={segment.plannedDurationSec} onCommit={(sec) => updateOne(segment.id, { plannedDurationSec: sec })} /></label>
       {segment.kind !== "rest" && <label className="field-label">Plan m<DecimalInput entryUnit="m" min={0} max={1000000} value={segment.plannedDistanceM ?? null} onValueChange={plannedDistanceM => updateOne(segment.id, { plannedDistanceM })} /></label>}
       <label className="field-label">Label · optional<Input aria-label={`${word} ${index + 1} label`} value={segment.label ?? ""} placeholder="Tempo, Freestyle…" onChange={event => {
@@ -1358,7 +1360,6 @@ export function CardioEditor({
     ? `${effortLines(efforts.map((effort) => ({ ...effort, completed: false })), activity.effortLoadUnit ?? "lb").join(" + ")}${activity.completed ? "" : effortsDone ? ` · ${effortsDone} of ${efforts.length} done` : ""}` : "";
   const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" || (activity.activityType === "other" && (style === "efforts" || Boolean(activity.segments?.length))) ? "m" : "km";
   const distanceValue = (value: number | null) => value === null ? null : displayedDistance(value, distanceUnit);
-  const readDistance = (value: number | null) => value === null ? null : distanceUnit === "m" ? value / 1000 : value;
   const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling", "water_polo"].includes(activity.activityType);
   const showPerformanceDetails = ["run", "ruck", "hike", "walk", "bike", "swim", "row"].includes(activity.activityType);
   const activityRef = useRef(activity);
@@ -1475,34 +1476,11 @@ export function CardioEditor({
   const hasIntervalsVisible = style !== "efforts" && (Boolean(activity.segments?.length) || intervalsOpen || hasParseablePlan);
   const totals = (
         <div className="activity-basics-row">
-        {style !== "efforts" && <div className="activity-basics">
-          <label className="field-label">Minutes<DecimalInput entryUnit="min" min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 min-h-11 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
-          {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput entryUnit={distanceUnit} min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 min-h-11 border-white/8 bg-black/20" /></label>}
-          {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 min-h-11 border-white/8 bg-black/20" /></label>}
-          {activity.activityType === "ruck" && style === "single" && (
-            <label className="field-label">
-              Pack load
-              <div className="mt-1 flex items-center gap-1.5">
-                <DecimalInput entryUnit={activity.ruckLoadUnit} min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="min-h-11 flex-1 border-white/8 bg-black/20" />
-                <button
-                  type="button"
-                  aria-label="Toggle ruck pack unit"
-                  onClick={() => {
-                    const nextUnit: Unit = activity.ruckLoadUnit === "lb" ? "kg" : "lb";
-                    update({ ruckLoadUnit: nextUnit, ruckLoad: activity.ruckLoad === null ? null : roundConvertedWeight(activity.ruckLoad, activity.ruckLoadUnit, nextUnit) }, true);
-                  }}
-                  className="min-h-11 rounded-md border border-white/12 bg-black/25 px-2.5 text-xs font-bold text-white/85 hover:text-white"
-                >
-                  {activity.ruckLoadUnit}
-                </button>
-              </div>
-            </label>
-          )}
-        </div>}
+        {style !== "efforts" && <ActivityNumbers activity={activity} unit={activity.ruckLoadUnit} showDistance={showDistance} metres={distanceUnit === "m"} total={Boolean(activity.segments?.length)} onPatch={(changes) => update(changes, true)} />}
+        {(activity.actualDurationMin !== null || activity.actualDistanceKm !== null || effortsDone > 0 || isActivityComplete) && <EffortChips className="mt-1" effort={activity.effort} onEffort={(effort) => update({ effort }, true)} />}
         <details className="activity-details"><summary>{activity.activityType === "mobility" ? "Activity options" : "More details"}{activity.intensity ? ` · ${activity.intensity}` : ""}</summary>
-          <div className="activity-option-grid"><label className="field-label">Activity effort / 10<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
-            <label className="field-label">Type<NativeSelect value={activity.activityType} onChange={(event) => {
-              const nextType = event.target.value as CardioEntry["activityType"];
+          <div className="activity-option-grid"><label className="field-label">Exact effort (1–10)<Input inputMode="decimal" value={activity.effort} placeholder="—" onChange={(event) => update({ effort: event.target.value }, true)} /></label>
+            <ActivityTypePicker value={activity.activityType} onChange={(nextType) => {
               const before = activityRef.current;
               if (nextType === before.activityType) return;
               const after = sanitizeActivityForTypeChange(before, nextType);
@@ -1523,15 +1501,19 @@ export function CardioEditor({
                   onChange({ ...before, updatedAt: new Date().toISOString() });
                 } },
               });
-            }} aria-label="Activity type" className="mt-1 w-full border-white/8 bg-black/20">{(["run", "swim", "water_polo", "bike", "row", "walk", "hike", "ruck", "mobility", "circuit", "force", "soccer", "grappling", "yoga", "other"] as const).map((type) => <NativeSelectOption key={type} value={type}>{type === "other" ? "Custom activity" : type === "force" ? "Sled / FORCE" : type === "water_polo" ? "Water Polo" : type.charAt(0).toUpperCase() + type.slice(1)}</NativeSelectOption>)}</NativeSelect></label>
-            {style === "efforts" && <><label className="field-label">Weight unit<NativeSelect value={activity.effortLoadUnit ?? "lb"} onChange={(event) => {
+            }} />
+            {style === "efforts" && <><ChoiceChips label="Weight unit" value={activity.effortLoadUnit ?? "lb"} options={[["lb", "lb"], ["kg", "kg"]]} onChange={(to: Unit) => {
               const from = activityRef.current.effortLoadUnit ?? "lb";
-              const to = event.target.value as Unit;
               const convert = (value: number | null) => value === null ? null : roundConvertedWeight(value, from, to);
               update({ effortLoadUnit: to, efforts: (activityRef.current.efforts ?? []).map((item) => ({ ...item, plannedLoad: convert(item.plannedLoad), actualLoad: convert(item.actualLoad) })) });
-            }} className="mt-1 w-full border-white/8 bg-black/20"><NativeSelectOption value="lb">lb</NativeSelectOption><NativeSelectOption value="kg">kg</NativeSelectOption></NativeSelect></label><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} entryUnit="s" value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => { if (effortRestSec !== null) update({ effortRestSec }); }} /></label></>}
+            }} /><label className="field-label">Rest · seconds<DecimalInput min={0} max={3600} entryUnit="s" value={activity.effortRestSec ?? 0} onValueChange={(effortRestSec) => { if (effortRestSec !== null) update({ effortRestSec }); }} /></label></>}
             {style === "single" && <label className="field-label">Intensity<Input value={activity.intensity} onChange={(event) => update({ intensity: event.target.value }, true)} placeholder="e.g. Easy" className="mt-1 border-white/8 bg-black/20" /></label>}
+            {activity.activityType === "ruck" && <ChoiceChips label="Pack weight unit" value={activity.ruckLoadUnit} options={[["lb", "lb"], ["kg", "kg"]]} onChange={(to: Unit) => {
+              const from = activityRef.current.ruckLoadUnit, load = activityRef.current.ruckLoad;
+              update({ ruckLoadUnit: to, ruckLoad: load === null ? null : roundConvertedWeight(load, from, to) }, true);
+            }} />}
             {showPerformanceDetails && <>
+              {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 border-white/8 bg-black/20" /></label>}
               {activity.activityType !== "bike" && <label className="field-label">Pace<Input value={activity.pace} onChange={(event) => update({ pace: event.target.value }, true)} placeholder={activity.activityType === "swim" ? "e.g. 2:00/100 m" : activity.activityType === "row" ? "e.g. 2:00/500 m" : "e.g. 5:30/km"} className="mt-1 border-white/8 bg-black/20" /></label>}
               <label className="field-label">Average HR<DecimalInput min={0} max={300} value={activity.averageHr} onValueChange={(averageHr) => update({ averageHr }, true)} placeholder="bpm" className="mt-1 border-white/8 bg-black/20" /></label>
               {["run", "ruck", "hike", "walk", "bike"].includes(activity.activityType) && <label className="field-label">Total ascent (m)<DecimalInput entryUnit="m" min={0} max={10000} value={activity.elevationM} onValueChange={(elevationM) => update({ elevationM }, true)} placeholder="Elevation gained" className="mt-1 border-white/8 bg-black/20" /></label>}

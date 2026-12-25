@@ -74,7 +74,7 @@ test("v162 Option C + P3: Today renders snapshot tiles, no repeated last session
   assert.doesNotMatch(html, /Save reusable workouts from History/);
 });
 
-test("v162 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col grid, and shows Offline status", () => {
+test("v162 D1/D2/P4: QuickActivityReview removes duplicate heading, has hours, minutes and seconds, and shows Offline status", () => {
   const workout = makeWorkout("lb", 90);
   workout.exercises = [];
   workout.cardio = [makeCardio("run")];
@@ -92,7 +92,7 @@ test("v162 D1/D2/P4: QuickActivityReview removes duplicate heading, uses 2-col g
   );
 
   assert.doesNotMatch(html, /<h2[^>]*>Log Run<\/h2>/);
-  assert.match(html, /grid-cols-2/);
+  assert.match(html, /aria-label="Hours"[\s\S]*aria-label="Minutes"[\s\S]*aria-label="Seconds"/);
   assert.match(html, />Offline</);
 });
 

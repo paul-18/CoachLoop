@@ -81,11 +81,9 @@ test('discarding a quick-log workout leaves the next quick log clean', async () 
     await until(() => quickLogButton('Run'), 'quick log offers Run');
     quickLogButton('Run').click();
     await until(() => document.querySelector('.workout-header'), 'quick-log editor opens');
-    button('Discard').click();
-    await until(() => document.querySelector('[role="alertdialog"]'), 'discard confirm opens');
-    const dialog = document.querySelector('[role="alertdialog"]');
-    [...dialog.querySelectorAll('button')].find(b => b.textContent.trim() === 'Discard').click();
-    await until(() => !document.querySelector('.workout-header'), 'editor closes after discard');
+    [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Back to today').click();
+    await until(() => !document.querySelector('.workout-header'), 'an untouched run closes without a question');
+    assert.equal(document.querySelector('.active-workout-card'), null, 'and leaves nothing in progress');
     // A second quick log must open with its own activity, not a stale focus id.
     await until(() => quickLogButton('Run'), 'quick log offers Run again');
     quickLogButton('Run').click();

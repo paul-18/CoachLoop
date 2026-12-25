@@ -30,7 +30,7 @@ test("v196: your own activity gets a button that stays, can be changed and remov
   await page.reload();
   await start(page, "Kayaking");
   await page.getByLabel("Distance (km)").fill("6");
-  await page.getByLabel("Time (min)").fill("55");
+  await page.getByLabel("Minutes").fill("55");
   await page.getByRole("button", { name: "Save kayaking" }).click();
   await tab(page, "History");
   await expect(page.getByText("Kayaking session").first()).toBeVisible();
@@ -47,7 +47,7 @@ test("v196: your own activity gets a button that stays, can be changed and remov
 test("v196: Other asks what you did and keeps a button for next time", async ({ page }) => {
   await seed(page);
   await start(page, "Other");
-  await page.getByLabel("Time (min)").fill("50");
+  await page.getByLabel("Minutes").fill("50");
   await page.getByRole("button", { name: "Save activity" }).click();
   await expect(page.getByRole("alert")).toContainText("name first");
   await page.getByLabel("What did you do?").fill("Tennis");

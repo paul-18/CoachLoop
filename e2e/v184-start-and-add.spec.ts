@@ -31,11 +31,12 @@ test("v184: the first screen also starts a sport, opens a pasted plan, and going
   await page.getByRole("button", { name: /^Run, bike or sport/ }).click();
   await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: "Run", exact: true }).click();
   await page.getByLabel("Distance (km)").fill("5");
-  await page.getByLabel("Time (min)").fill("28.5");
-  await expect(page.getByText("Pace 5:42 per km, worked out for you")).toBeVisible();
+  await page.getByLabel("Minutes").fill("28");
+  await page.getByLabel("Seconds").fill("30");
+  await expect(page.getByText("5:42 per km")).toBeVisible();
   await page.getByRole("button", { name: "Treadmill" }).click();
-  await page.getByRole("button", { name: "Medium" }).click();
-  await expect(page.getByRole("button", { name: "Medium" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Comfortable" }).click();
+  await expect(page.getByRole("button", { name: "Comfortable" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Save treadmill run" }).click();
   await page.getByRole("tab", { name: "History" }).filter({ visible: true }).click();
   await expect(page.locator(".history-card").first()).toContainText(/run/i);

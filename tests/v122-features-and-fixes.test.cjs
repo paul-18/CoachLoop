@@ -218,9 +218,11 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     assert.ok(!document.querySelector('.hyrox-live-actions'), 'Duplicate .hyrox-live-actions removed in v145');
     assert.ok(footerStartBtn && footerStartBtn.textContent.includes('Start timer'), 'Footer Start timer button present in .hyrox-controls');
     footerStartBtn.click();
-    await until(() => document.querySelector('.hyrox-controls')?.textContent.includes('Complete segment'), 'Clicking Start timer starts segment clock and reveals Pause + Complete segment');
+    await until(() => document.querySelector('.hyrox-controls')?.textContent.includes('Done'), 'Clicking Start timer starts the clock and reveals Pause and Done');
+    [...document.querySelectorAll('.hyrox-header button')].find(b => b.getAttribute('aria-label') === 'Session options').click();
+    await until(() => document.querySelector('.hyrox-menu'), 'the race menu opens');
     // Discard the focused HYROX test session so we can continue testing Templates & Supersets
-    const discardTrigger = [...document.querySelectorAll('.hyrox-main button')].find(b => b.textContent.includes('Discard session'));
+    const discardTrigger = [...document.querySelectorAll('.hyrox-menu button')].find(b => b.textContent.includes('Discard session'));
     discardTrigger.click();
     await until(() => [...document.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent.includes('Discard session')), 'Discard dialog opens');
     [...document.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent.includes('Discard session')).click();

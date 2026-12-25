@@ -41,7 +41,7 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await page.keyboard.press("Escape");
 
     await page.locator(".coach-change > summary").click();
-    await page.getByRole("button", { name: "All options", exact: true }).click();
+    await page.getByRole("button", { name: "All options and templates", exact: true }).click();
     await page.getByRole("dialog").getByText("Preview exact text").click();
     await expect(page.getByText(/saved workout notes — omits coach cues/i)).toBeVisible();
   });
@@ -61,22 +61,24 @@ test.describe("v142 mobile 402x874 audit fixes", () => {
     await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
 
     await page.getByText(/effort · optional/i).first().click();
+    await page.getByRole("button", { name: /^How hard was Set 1/ }).click();
+    const done = page.locator(".set-check.complete");
     const rpeInput = page.locator("input[id^='rpe-']").first();
     await rpeInput.fill("8");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
 
     await rpeInput.fill("8.");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
     await rpeInput.fill("8.5");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
 
     await rpeInput.fill("89");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
     await rpeInput.fill("9");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
 
     await rpeInput.fill("");
-    await expect(uncompleteBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(done).toHaveCount(1);
     await expect(page.getByText(/this set is now incomplete/i)).toHaveCount(0);
   });
 });

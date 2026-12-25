@@ -63,6 +63,7 @@ ENDREPEAT
   await expect(picker).toBeVisible();
   await picker.getByRole("button", { name: "Bike", exact: true }).click();
   await expect(picker).toBeHidden();
+  await page.locator(".activity-details summary").last().click();
   await expect(page.getByLabel("Speed (km/h)")).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

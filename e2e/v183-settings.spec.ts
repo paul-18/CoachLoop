@@ -64,6 +64,7 @@ test("v183: a goal, a unit and a hidden section are kept", async ({ page }) => {
 test("v183: adding goals from Coach lands on the goals page", async ({ page }) => {
   await open(page, []);
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
+  await page.locator(".coach-change > summary").click();
   await page.locator(".coach-goals summary").click();
   await page.locator(".coach-goals").getByRole("button").first().click();
   await expect(page.getByRole("dialog", { name: "Add training goal" })).toBeVisible();

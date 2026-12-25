@@ -101,8 +101,8 @@ test("v194: Coach options and the finish screen fit every screen size", async ({
   for (const [width, height] of [[390, 844], [402, 874], [874, 402]] as const) {
     await page.setViewportSize({ width, height });
     await tab(page, "Coach");
-    if (!(await page.getByRole("button", { name: "All options", exact: true }).isVisible())) await page.locator(".coach-change > summary").click();
-    await page.getByRole("button", { name: "All options", exact: true }).click();
+    if (!(await page.getByRole("button", { name: "All options and templates", exact: true }).isVisible())) await page.locator(".coach-change > summary").click();
+    await page.getByRole("button", { name: "All options and templates", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Summary for your AI" });
     await dialog.locator("summary", { hasText: "What is included" }).click();
     await dialog.getByRole("checkbox", { name: "FITLOG format rules" }).scrollIntoViewIfNeeded();

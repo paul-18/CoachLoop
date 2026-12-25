@@ -18,8 +18,10 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
 
   // Decided when a workout opens: adding one activity to a blank workout must not swap the screen under you.
   const [opened, setOpened] = useState<{ id: string; quick: boolean } | null>(null);
+  // The same workout opened again from History is a new visit.
+  const visit = displayedWorkout ? `${displayedWorkout.id}:${editingWorkoutId ? "edit" : "log"}` : "";
   const simple = displayedWorkout !== null && displayedWorkout !== undefined && isSimpleQuickActivityWorkout(displayedWorkout, quickLogActivityId);
-  if (displayedWorkout && opened?.id !== displayedWorkout.id) setOpened({ id: displayedWorkout.id, quick: simple });
+  if (displayedWorkout && opened?.id !== visit) setOpened({ id: visit, quick: simple });
 
   if (!displayedWorkout) return null;
   const retry = async () => {
@@ -28,8 +30,8 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
     // A retried Finish or Discard leaves nothing to edit; bring the tabs back.
     if (!latestStateRef.current.workouts.some((item) => item.id === openId && item.status === "active")) model.workouts.closeEditor({ skipHistoryRestore: true });
   };
-  const forceFullEditor = fullEditorWorkoutId === displayedWorkout.id;
-  const showQuickReview = !editingWorkoutId && !forceFullEditor && simple && opened?.quick !== false;
+  const forceFullEditor = fullEditorWorkoutId === visit;
+  const showQuickReview = !forceFullEditor && simple && opened?.quick !== false;
 
   return <>
     {(localSaveStatus === "error" || failedAction) && <SaveErrorBanner message={localSaveError} actionFailed={failedAction} onRetry={() => void retry()} onExport={() => exportCurrentLog(latestStateRef.current)} onDismiss={dismissFailedAction} />}
@@ -37,9 +39,11 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
     <ViewErrorBoundary onReload={model.restart} label="This workout" resetKey={displayedWorkout.id}>
       {showQuickReview ? (
         <QuickActivityReview
+          key={visit}
           workout={displayedWorkout}
+          editing={Boolean(editingWorkoutId)}
           unit={displayedState.settings.defaultUnit}
-          backLabel="Back to today"
+          backLabel={editingWorkoutId ? "Back to History" : "Back to today"}
           demoMode={demoActive}
           isOffline={isOffline}
           soundEnabled={displayedState.settings.restTimerSound !== false}
@@ -49,9 +53,9 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           onSaveOwn={model.progress.saveCustomExercise}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
-          onDiscard={discardWorkout}
+          onDiscard={editingWorkoutId ? undefined : discardWorkout}
           onBack={() => leaveEditor()}
-          onOpenFullEditor={() => setFullEditorWorkoutId(displayedWorkout.id)}
+          onOpenFullEditor={() => setFullEditorWorkoutId(visit)}
         />
       ) : (
         <Suspense fallback={<div className="page-stack" role="status" aria-label="Opening workout"><p className="text-sm text-white/60">Opening workout…</p></div>}>

@@ -159,7 +159,7 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
         onOpenFullEditor: () => {},
       }),
     );
-    await until(() => !container.querySelector(".workout-shell.in-demo") && (container.querySelector('input[placeholder="7"]') as HTMLInputElement | null)?.value === "12");
+    await until(() => !container.querySelector(".workout-shell.in-demo") && (container.querySelector('input[placeholder="7.5"]') as HTMLInputElement | null)?.value === "12");
     const saveBtn2 = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Save ruck")) as HTMLButtonElement;
     saveBtn2.click();
     await until(() => container.querySelector('[role="alert"]'));
@@ -181,7 +181,7 @@ test("v157 UI: QuickActivityReview validates effort/empty save, uses .workout-ma
         onOpenFullEditor: () => {},
       }),
     );
-    await until(() => (container.querySelector('input[placeholder="7"]') as HTMLInputElement | null)?.value === "7.5");
+    await until(() => (container.querySelector('input[placeholder="7.5"]') as HTMLInputElement | null)?.value === "7.5");
     const saveBtn3 = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Save ruck")) as HTMLButtonElement;
     saveBtn3.click();
     await until(() => finishCalls === 1 && !container.querySelector('[role="alert"]'));

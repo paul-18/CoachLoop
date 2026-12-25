@@ -89,16 +89,16 @@ test("v185: History groups by week, filters, searches and keeps Share above the 
   await noOverflow(page);
 });
 
-test("v185: Coach is two steps, and the copied text matches what was asked for", async ({ page, context }) => {
+test("v185: Coach is one question and one answer, and the copied text matches what was asked for", async ({ page, context }) => {
   void context;
   await seed(page, [done("Bench Day", 1, 0)]);
   await tab(page, "Coach");
-  await expect(page.locator(".coach-step h2")).toHaveText(["1Copy your summary", "2Paste the answer"]);
-  const text = async () => (await page.locator(".coach-change pre").first().textContent()) ?? "";
+  await expect(page.locator(".coach-step > h2")).toHaveText(["What do you want?", "Got an answer?"]);
+  const text = async () => (await page.locator(".coach-change pre").textContent()) ?? "";
   await page.locator(".coach-change > summary").click();
   await page.getByText("Preview exact text", { exact: true }).click();
   const single = await text();
-  await page.getByRole("button", { name: "Whole week", exact: true }).click();
+  await page.getByRole("button", { name: "A week of workouts", exact: true }).click();
   await page.getByRole("group", { name: "How many workouts" }).getByRole("button", { name: "4", exact: true }).click();
   await expect.poll(text).not.toBe(single);
   expect(await text()).toMatch(/4 (separate |distinct |planned )?(workouts|\[?FITLOG|blocks|training)/i);

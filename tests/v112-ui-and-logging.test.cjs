@@ -217,7 +217,7 @@ test('v113: AMRAP exercise rows, compact Minutes + Options row, single-exercise 
     document.querySelector('[aria-label="Complete Squat, Set 1"]').click();
     await until(() => document.querySelector('.amrap-plan'), 'Garage AMRAP opens automatically and renders .amrap-plan');
     assert.deepEqual([...document.querySelectorAll('.amrap-plan li')].map(li => li.textContent.trim()), ['110 burpees', '215 kettlebell swings (24 kg)', '3200 m run']);
-    assert.ok(document.querySelector('.activity-basics-row > .activity-basics') && document.querySelector('.activity-basics-row > .activity-details'), 'Minutes and Options share .activity-basics-row');
+    assert.ok(document.querySelector('.activity-basics-row > .activity-numbers') && document.querySelector('.activity-basics-row > .activity-details'), 'Minutes and Options share .activity-basics-row');
 
     // Completing Garage AMRAP automatically opens the next incomplete activity (Thoracic Recovery).
     button('Mark activity complete: Garage AMRAP 12 min').click();

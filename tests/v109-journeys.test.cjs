@@ -195,7 +195,7 @@ test('v109: circuit/swim WITH segments render the grouped stepper; segment-free 
     if (collapse) collapse.click();
     await openActivity(dom, 'Swim plain');
     assert.equal(document.querySelector('.activity-stepper'), null, 'segment-free swim has no stepper');
-    assert.match(document.querySelector('.activity-card').textContent, /Minutes/, 'segment-free swim keeps summary basics');
+    assert.match(document.querySelector('.activity-card').textContent, /Time/, 'segment-free swim keeps summary basics');
     assert.ok(!button('Add parts'), 'no Add parts button for swim');
     const collapse2 = button('Collapse');
     if (collapse2) collapse2.click();

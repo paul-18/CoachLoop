@@ -20,6 +20,7 @@ import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
+import { EffortChips } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
@@ -882,37 +883,7 @@ export function WorkoutEditor({
                   </div>
                 )}
                 <div className="finish-fields">
-                  <div className="finish-effort-card">
-                    <div className="finish-effort-header">
-                      <div>
-                        <p className="finish-effort-title">How hard was it?</p>
-                      </div>
-                      {reviewWorkout.sessionRpe.trim() && <span className="finish-effort-badge">RPE {reviewWorkout.sessionRpe.trim()}/10</span>}
-                    </div>
-                    <div className="finish-effort-chips" role="group" aria-label="Quick session effort">
-                      {([
-                        { value: "6", label: "6", sub: "Easy" },
-                        { value: "7", label: "7", sub: "Moderate" },
-                        { value: "8", label: "8", sub: "Hard" },
-                        { value: "9", label: "9", sub: "V. hard" },
-                        { value: "10", label: "10", sub: "Max" },
-                      ] as const).map((chip) => {
-                        const active = reviewWorkout.sessionRpe.trim() === chip.value;
-                        return (
-                          <button
-                            key={chip.value}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => updateReviewWorkout({ sessionRpe: active ? "" : chip.value })}
-                            className={`finish-effort-chip ${active ? "is-active" : ""}`}
-                          >
-                            <strong>{chip.label}</strong>
-                            <small>{chip.sub}</small>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <EffortChips className="finish-effort-card" effort={reviewWorkout.sessionRpe} onEffort={(sessionRpe) => updateReviewWorkout({ sessionRpe })} />
                   <label className="field-label">Notes · optional<Textarea value={reviewWorkout.notes} onChange={(event) => updateReviewWorkout({ notes: event.target.value })} placeholder="How it felt, anything changed…" className="mt-2 min-h-[5.25rem] border-white/8 bg-black/20" /></label>
                 </div>
                 {differences.length > 0 && <details className="log-notes"><summary>Changed from plan · {differences.length}</summary><ul className="space-y-1.5 py-2 text-sm text-white/70">{differences.map((change, index) => <li key={index} className="break-words">{change}</li>)}</ul></details>}

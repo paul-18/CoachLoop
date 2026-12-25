@@ -132,12 +132,12 @@ test('v108-ui-fixes: import preview Category control is full-width in the same p
     (buttonExact('Import a plan') || [...document.querySelectorAll('button')].find(b => b.querySelector('strong')?.textContent === 'Import workout')).click();
     await until(() => document.querySelector('[aria-label="FITLOG workout text"]'), 'import dialog opens');
     setValue(dom, document.querySelector('[aria-label="FITLOG workout text"]'), '[FITLOG:2]\nWORKOUT|Preview QC|2026-01-15\nCARDIO|Yoga after Down Dog\nTYPE|yoga\nMODE|summary\nDURATION|30\n[/FITLOG]');
-    await until(() => document.querySelector('[aria-label="Category for Yoga after Down Dog"]'), 'preview Category control appears');
-    const select = document.querySelector('[aria-label="Category for Yoga after Down Dog"]');
-    assert.ok(select.classList.contains('w-full'), 'Category select is full-width');
+    await until(() => document.querySelector('[aria-label^="Category for Yoga after Down Dog"]'), 'preview Category control appears');
+    const select = document.querySelector('[aria-label^="Category for Yoga after Down Dog"]');
+    assert.ok(select.closest('.pick-field'), 'Category button is full-width');
     assert.equal(select.classList.contains('max-w-36'), false, 'no truncation cap on the Category select');
     assert.equal(select.closest('.justify-between'), null, 'Category no longer shares a justify-between row with the name');
-    assert.equal(select.closest('label').parentElement.querySelector('p').textContent, 'Yoga after Down Dog', 'name sits on its own line above the control');
+    assert.equal(select.closest('.pick-field').parentElement.parentElement.querySelector('p').textContent, 'Yoga after Down Dog', 'name sits on its own line above the control');
   } finally { root.unmount(); await wait(30); dom.window.close(); }
 });
 

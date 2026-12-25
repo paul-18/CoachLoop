@@ -6,7 +6,7 @@ import { hasTrainingEvidence, hasCompletedActivityWork, isRecordedWorkingSet } f
 /** A log summary, not a readiness or fatigue score. Missing effort remains unknown. */
 export function weeklyTrainingSignals(state: TrainingState, today = localDate()) {
   const workouts = state.workouts.filter((item) => item.status === "completed" && hasTrainingEvidence(item) && dateInWindow(item.date, 7, today));
-  const hard = (value: string) => Number(value) >= 7 && Number(value) <= 10;
+  const hard = (value: string) => Number(value) >= 7.5 && Number(value) <= 10;
   const hardEnduranceDates = workouts.filter((item) => item.cardio.some((entry) => hasCompletedActivityWork(entry) && ["run", "ruck", "water_polo"].includes(entry.activityType) && hard(entry.effort))).map((item) => item.date);
   const lowerLiftingDates = workouts.filter((item) => item.exercises.some((exercise) => {
     const resolved = `${exercise.name} ${canonicalExerciseName(exercise.name, state.exerciseAliases)}`;

@@ -1,21 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Clipboard, Copy, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Clipboard, Copy, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SwitchRow } from "./settings-parts";
 import { COACH_BRIEF_SECTION_ITEMS, clearCoachDraft, defaultCoachDraft, loadCoachDraft, normalizeCoachDraftForDay, resolveCoachOptionsFromDraft, saveCoachDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt, buildQuickTrainingExtract, NEW_COACH_PROFILE_PARAGRAPH, type QuickTrainingRange } from "../interchange/coach-export";
 import { exampleFitlogV3, FITLOG_V3_INSTRUCTIONS } from "../interchange/fitlog";
 import { localDate, type AppSettings, type CoachCheckIn, type TrainingState } from "../domain/training-types";
+import { ChoiceChips } from "./choice-chips";
 import { copyText, countLabel } from "./shared";
 import { goalListKey } from "./goal-examples";
 import { GymPicker } from "./gym-picker";
+
+const RESULT_RANGES: ReadonlyArray<readonly [QuickTrainingRange, string]> = [["last", "Last workout"], ["today", "Today"], ["two-days", "2 days"], ["seven-days", "7 days"], ["fourteen-days", "14 days"], ["thirty-days", "30 days"], ["sixty-days", "60 days"]];
 
 export function CoachView({
   state,
@@ -66,7 +68,7 @@ export function CoachView({
     }
     toast.success("Draft cleared — equipment, time, profile, goals and history kept");
   };
-  const [kind, setKind] = useState<"single" | "multi_day" | "templates">("single");
+  const [kind, setKind] = useState<"single" | "multi_day" | "results">("single");
   const planCount = Math.min(5, Math.max(2, Math.round(activeDraft.planCount ?? 3)));
   const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
   const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
@@ -100,7 +102,7 @@ export function CoachView({
   };
   const hasGoals = state.goals.some(goal => goal.trim());
   const hasProfile = Boolean(state.coachProfile.trim());
-  const quickPrompt = buildCoachPrompt(
+  const quickPrompt = kind === "results" ? [buildQuickTrainingExtract(state, range), quickNote.trim()].filter(Boolean).join("\n\n") : buildCoachPrompt(
     state,
     resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
       planKind: kind,
@@ -115,19 +117,42 @@ export function CoachView({
   );
   const includedCount = COACH_BRIEF_SECTION_ITEMS.filter((item) => activeDraft.includeSections[item.key]).length;
   const on = activeDraft.includeSections;
-  const included = [on.goals && hasGoals ? "goals" : "", on.recentTraining ? `last ${kind === "templates" ? Math.max(14, quickDays) : quickDays} days` : "", on.restrictions ? "limits" : ""].filter(Boolean);
-  const includesText = included.length ? included.join(", ").replace(/, ([^,]*)$/, " and $1") : "only your request";
+  const included = [on.goals && hasGoals ? "goals" : "", on.recentTraining ? `last ${quickDays} days` : "", on.restrictions ? "limits" : ""].filter(Boolean);
+  const includesText = included.length ? included.join(", ") : "only your request";
+  const wants = [
+    ["single", "My next workout", includesText.charAt(0).toUpperCase() + includesText.slice(1)],
+    ["multi_day", "A week of workouts", "Same, for every day you train"],
+    ["results", "Talk about my results", "Just what you did"],
+  ] as const;
+  const copySummary = async () => {
+    if (kind === "results") { await copy(quickPrompt, "Copied. Paste it into your AI chat"); return; }
+    if (!(await copy(quickPrompt, "Copied. Paste it into your AI chat")) || demoActive) return;
+    const now = new Date(), stampedAt = now.toISOString(), today = localDate(now);
+    onRememberCheckIn?.({
+      date: today,
+      energy: resolvedQuick.energy,
+      sleep: resolvedQuick.sleep,
+      soreness: resolvedQuick.soreness,
+      restrictions: resolvedQuick.restrictions,
+      schedule: resolvedQuick.schedule,
+      equipment: resolvedQuick.equipment,
+      timeAvailable: resolvedQuick.timeAvailable,
+    });
+    onMarkSent?.(stampedAt);
+    if (activeDraft.since) setDraft((current) => ({ ...current, since: today, sinceAt: stampedAt }));
+  };
   return (
     <div className="page-stack">
-      <section className="topline"><div><h1>Coach</h1><p className="page-subtitle">Use any AI chat to plan your training.</p></div></section>
-      <section className="coach-step" aria-label="Copy your summary">
-        <h2><span aria-hidden="true">1</span>Copy your summary</h2>
-        <div className="choice-chips" role="group" aria-label="What to ask for">
-          {([["single", "Next workout"], ["multi_day", "Whole week"], ["templates", "Templates"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+      <section className="topline"><div><h1>Coach</h1><p className="page-subtitle">Works with any AI chat. Free.</p></div></section>
+      <section className="coach-step" aria-label="Copy for your AI">
+        <h2>What do you want?</h2>
+        <div className="coach-wants" role="group" aria-label="What to ask for">
+          {wants.map(([value, label, note]) => <button key={value} type="button" aria-label={label} aria-pressed={kind === value} onClick={() => setKind(value)}><i aria-hidden="true">{kind === value && <Check />}</i><span><strong>{label}</strong><small>{note}</small></span></button>)}
         </div>
-        {kind !== "single" && <div className="coach-count" role="group" aria-label={kind === "templates" ? "How many templates" : "How many workouts"}><span>{kind === "templates" ? "How many templates?" : "How many workouts?"}</span>
+        {kind === "multi_day" && <div className="coach-count" role="group" aria-label="How many workouts"><span>How many workouts?</span>
           <div className="choice-chips">{[2, 3, 4, 5].map((count) => <button key={count} type="button" aria-pressed={planCount === count} onClick={() => setDraft((current) => ({ ...current, planCount: count }))}>{count}</button>)}</div></div>}
-        {onGymChange && <GymPicker settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
+        {kind === "results" && <ChoiceChips label="How much?" value={range} options={RESULT_RANGES} onChange={setRange} />}
+        {kind !== "results" && onGymChange && <GymPicker settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
         <Input
           value={quickNote}
           onChange={(event) => setQuickNote(event.target.value)}
@@ -135,35 +160,11 @@ export function CoachView({
           aria-label="Anything to add for your AI"
           className="h-12 border-0 bg-white/[0.07] text-base text-white placeholder:text-white/55"
         />
-        <Button
-              onClick={async () => {
-                if ((await copy(quickPrompt, "Copied. Paste it into your AI chat")) && !demoActive) {
-                  const now = new Date();
-                  const stampedAt = now.toISOString();
-                  const today = localDate(now);
-                  onRememberCheckIn?.({
-                    date: today,
-                    energy: resolvedQuick.energy,
-                    sleep: resolvedQuick.sleep,
-                    soreness: resolvedQuick.soreness,
-                    restrictions: resolvedQuick.restrictions,
-                    schedule: resolvedQuick.schedule,
-                    equipment: resolvedQuick.equipment,
-                    timeAvailable: resolvedQuick.timeAvailable,
-                  });
-                  onMarkSent?.(stampedAt);
-                  if (activeDraft.since) {
-                    setDraft((current) => ({ ...current, since: today, sinceAt: stampedAt }));
-                  }
-                }
-              }}
-              className="today-main-button"
-            >
-              <Copy /> Copy for AI
-        </Button>
+        <Button onClick={() => void copySummary()} className="today-main-button"><Copy /> Copy for AI</Button>
         <details className="coach-change">
-          <summary><span>Includes {includesText}.</span> <b>Change</b></summary>
+          <summary><span>What is in it</span> <b>See or change</b></summary>
           <div className="coach-change-body">
+            {kind !== "results" && <>
             {(() => {
               const trimmedEnergy = quickEnergy.trim();
               const numericEnergy = /^(?:10|[1-9])$/.test(trimmedEnergy) ? Number(trimmedEnergy) : null;
@@ -229,17 +230,19 @@ export function CoachView({
               <SwitchRow label="FITLOG format rules" checked={activeDraft.includeFitlogRules !== false} onChange={(on) => setDraft((current) => ({ ...current, includeFitlogRules: on }))} />
             </div>
           </details>
-          <details className="sheet-more min-w-0 max-w-full">
+          </>}
+          {kind !== "results" && <details className="coach-goals"><summary><h2>Your goals</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals, with the most important first.</p>}{onEditGoals && <Button variant="ghost" onClick={onEditGoals} className="min-h-11">Edit goals</Button>}</details>}
+          <details key={kind} open={kind === "results"} className="sheet-more min-w-0 max-w-full">
             <summary>
               <span>Preview exact text</span>
               <span className="sheet-more-value">{quickPrompt.length.toLocaleString()} letters</span><ChevronDown aria-hidden="true" />
             </summary>
             <pre className="mt-2 max-h-56 max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y text-xs leading-5 text-white/80">{quickPrompt}</pre>
           </details>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" className="start-second flex-1" onClick={() => onBuild(kind)}><SlidersHorizontal aria-hidden="true" /> All options</button>
+          {kind !== "results" && <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" className="start-second basis-full" onClick={() => onBuild(kind)}><SlidersHorizontal aria-hidden="true" /> All options and templates</button>
             <Button type="button" variant="outline" onClick={handleClearDraft} className="coach-clear">Clear draft</Button>
-          </div>
+          </div>}
           </div>
         </details>
         {(!hasGoals || !hasProfile) && <div className="flex flex-wrap gap-2">
@@ -248,15 +251,10 @@ export function CoachView({
         </div>}
       </section>
       <section className="coach-step" aria-label="Paste the answer">
-        <h2><span aria-hidden="true">2</span>Paste the answer</h2>
-        <p>Copy the AI’s whole reply, then tap here. You check it before anything is saved.</p>
+        <h2>Got an answer?</h2>
         <button type="button" className="start-second" onClick={onImport}><Clipboard aria-hidden="true" /> Paste workout</button>
-      </section>
-      <details className="coach-goals"><summary><h2>Your priorities</h2><span>{countLabel(state.goals.filter(goal => goal.trim()).length, "goal", "goals")}</span></summary><div className="flex items-center justify-end gap-3">{onEditGoals && <Button variant="ghost" onClick={onEditGoals}>Edit goals</Button>}</div>{hasGoals ? <ol>{state.goals.filter(goal => goal.trim()).map((goal, index, goals) => <li key={goalListKey(goals, index)}><span>{index + 1}</span><p>{goal}</p></li>)}</ol> : <p>Add your goals in Settings, with the most important first.</p>}<p className="coach-goals-note">Edit them in Settings, Goals and events.</p></details>
-      <section className="coach-quick-copy" aria-label="Quick copy for an existing chat">
-        <h2>Only want to share results?</h2>
-        <div className="coach-quick-row"><div><strong>Recent training</strong><small>Just what you did, for a chat you already have</small></div><div className="coach-quick-controls"><NativeSelect value={range} onChange={(event) => setRange(event.target.value as QuickTrainingRange)} aria-label="Training to copy"><NativeSelectOption value="last">Last workout</NativeSelectOption><NativeSelectOption value="today">Today</NativeSelectOption><NativeSelectOption value="two-days">Last 2 days</NativeSelectOption><NativeSelectOption value="seven-days">Last 7 days</NativeSelectOption><NativeSelectOption value="fourteen-days">Last 14 days</NativeSelectOption><NativeSelectOption value="thirty-days">Last 30 days</NativeSelectOption><NativeSelectOption value="sixty-days">Last 60 days</NativeSelectOption></NativeSelect><Button type="button" variant="outline" onClick={() => copy(buildQuickTrainingExtract(state, range), "Training copied")}><Copy /> Copy</Button></div></div>
-        <details className="coach-format-disclosure"><summary>Need the FITLOG format?</summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>If your AI’s answer does not import, copy these rules into the chat and ask again.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
+        <p>Copy the AI’s whole reply first. You check it before anything is saved.</p>
+        <details className="coach-format-disclosure"><summary>The answer does not work? <ChevronDown aria-hidden="true" /></summary><div className="coach-quick-row"><div><strong>FITLOG format</strong><small>FITLOG is how an AI writes a workout the app can read. Copy these rules into the chat and ask again.</small></div><div className="coach-quick-controls"><Button type="button" variant="outline" onClick={() => copy(FITLOG_V3_INSTRUCTIONS, "FITLOG format copied")}><Copy /> Copy format</Button><Button type="button" variant="outline" onClick={() => copy(NEW_COACH_PROFILE_PARAGRAPH, "Coach profile paragraph copied")}><Copy /> Copy profile paragraph</Button></div></div><pre className="fitlog-example">{exampleFitlogV3()}</pre></details>
       </section>
       <Dialog open={Boolean(manualCopy)} onOpenChange={(open) => { if (!open) setManualCopy(null); }}><DialogContent className="max-h-[85dvh] border-white/10 bg-[#151713] text-white sm:max-w-lg"><DialogHeader><DialogTitle>{manualCopy?.title}</DialogTitle><DialogDescription className="text-white/55">Select and copy this text into your existing chat.</DialogDescription></DialogHeader><pre className="max-h-[60dvh] max-w-full overflow-y-auto overflow-x-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] touch-pan-y rounded-lg border border-white/10 bg-black/20 p-3 text-sm leading-5 select-text">{manualCopy?.text}</pre></DialogContent></Dialog>
     </div>

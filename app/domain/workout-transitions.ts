@@ -1,3 +1,4 @@
+import { isCrossfit, wodOf } from "./crossfit";
 import { hasGenuineTraining, isWorkoutFullySkipped } from "./completion";
 import { hyroxSegmentElapsed } from "./hyrox";
 import { localDate, timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
@@ -303,6 +304,20 @@ export function latestCompletedWorkout(
   maxDate?: string,
 ): WorkoutSession | null {
   return sortCompletedWorkoutsNewestFirst(workouts, maxDate)[0] ?? null;
+}
+
+/** Opened by mistake: one activity with nothing logged in it. Leaving it puts everything back as it was. */
+export function isUntouchedActivity(workout: WorkoutSession | null | undefined): boolean {
+  if (!workout || workout.status !== "active" || workout.exercises.length || workout.cardio.length !== 1 || workout.hyrox) return false;
+  const activity = workout.cardio[0]!;
+  if (!workout.startedFromPlan && !isCrossfit(activity) && quickActivityId(workout) !== activity.id) return false;
+  if (workout.notes.trim() || workout.sessionRpe.trim() || activity.completed || activity.skipped || activity.notes.trim() || activity.effort.trim()) return false;
+  if (activity.roundsDone || activity.extraReps || activity.roundMinutes) return false;
+  if ([activity.actualDurationMin, activity.actualDistanceKm, activity.averageHr, activity.elevationM, activity.speedKmh].some((value) => value != null)) return false;
+  if (activity.efforts?.some((effort) => effort.completed || effort.actualDistanceM !== null || effort.actualLoad !== null || effort.actualDurationSec !== null)) return false;
+  if (activity.segments?.some((segment) => segment.status !== "unknown" || segment.actualDurationSec != null || segment.actualDistanceM != null)) return false;
+  // Without a plan to go back to, anything you set up yourself is kept.
+  return workout.startedFromPlan === true || (activity.ruckLoad === null && !activity.segments?.length && (!isCrossfit(activity) || !wodOf(activity).moves.length));
 }
 
 /** The activity of a workout started with one tap (Log a run, Log something else), so it opens on the same small screen every time. */

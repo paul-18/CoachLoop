@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, Minus, Play, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Minus, Play, Plus, SlidersHorizontal, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +11,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActivitySegment, CardioEntry, CustomExerciseEntry, Unit, WorkoutSession } from "../domain/training-types";
 import { ownIconFor } from "../domain/activity-icons";
-import { isCrossfit } from "../domain/crossfit";
+import { isCrossfit, wodOf } from "../domain/crossfit";
 import { ROUND_TYPES } from "../domain/activity-logging";
 import { minutesText, roundedMeasure, roundsText } from "../domain/completion";
 import { completeActivity } from "../domain/activity-segments";
@@ -28,33 +27,18 @@ import { IntervalRun, IntervalSetup, PlanBar, forgetRunClock, runWasStarted } fr
 import { CrossfitCard } from "./crossfit-card";
 import { EffortChips } from "./effort-chips";
 import { ExerciseThumb } from "./exercise-thumb";
-import { PicturePicker, makeOwnActivity, ownActivities } from "./own-activity";
+import { PicturePicker, makeOwnActivity, ownActivities, ownPicture } from "./own-activity";
+import { ActivityNumbers, DISTANCE_TYPES, METRE_TYPES, lastPace, paceLine } from "./activity-numbers";
 import { DecimalInput, formatDate } from "./shared";
+import { CoachCue } from "./workout-badges";
+import { WorkoutDateDialog } from "./workout-date-dialog";
+import { activityTypeSvg } from "../domain/exercise-catalog";
+import { useLocalDay } from "../pwa/use-local-day";
 
-const DISTANCE_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "ruck", "bike", "swim", "row"]);
-const METRE_TYPES = new Set<CardioEntry["activityType"]>(["swim", "row"]);
+export { paceLine };
 
-const PACE_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "ruck"]);
-
-export function paceLine(activity: Pick<CardioEntry, "activityType" | "actualDurationMin" | "actualDistanceKm">): string {
-  const { actualDurationMin: minutes, actualDistanceKm: km } = activity;
-  if (!minutes || !km || minutes <= 0 || km <= 0) return "";
-  if (PACE_TYPES.has(activity.activityType)) {
-    const seconds = Math.round((minutes * 60) / km);
-    return seconds < 3600 ? `Pace ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} per km` : "";
-  }
-  if (activity.activityType === "bike") return `Speed ${(km / (minutes / 60)).toFixed(1)} km per hour`;
-  if (METRE_TYPES.has(activity.activityType)) {
-    const per = activity.activityType === "row" ? 500 : 100;
-    const seconds = Math.round((minutes * 60) / (km * 1000 / per));
-    return seconds < 3600 ? `Pace ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} per ${per} m` : "";
-  }
-  return "";
-}
-
-/** 27.3 is 27 min 18 sec, not 27:30. Saying it shows a slip at once. */
-const clockWords = (minutes: number) => { const seconds = Math.round(minutes * 60), whole = Math.floor(seconds / 60); return `${whole ? `${whole} min ` : ""}${seconds % 60} sec`; };
-
+const HEART_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "bike", "swim", "row"]);
+const HILL_TYPES = new Set<CardioEntry["activityType"]>(["run", "ruck", "hike", "walk", "bike"]);
 const RUN_PLACES = ["Run", "Treadmill run"];
 const INTERVAL_RUN = "Interval run";
 const NO_HISTORY: readonly WorkoutSession[] = [];
@@ -63,20 +47,34 @@ const UNNAMED = "Custom activity";
 const NOTE_IDEAS: Partial<Record<CardioEntry["activityType"], string>> = { circuit: "Stations, weights, how it felt", force: "Sleds, carries, how it felt", mobility: "Hips, shoulders, foam rolling", grappling: "Drills, sparring, how it felt", water_polo: "Match, practice, drills", swim: "Strokes, drills, how it felt" };
 const EDITOR_EXTRAS: Partial<Record<CardioEntry["activityType"], string>> = { circuit: "stations", force: "sleds or carries", mobility: "each drill" };
 
+/** Started from a planned day, or straight from a pasted plan. */
+const cameFromPlan = (workout: WorkoutSession) => workout.startedFromPlan === true || workout.source === "fitlog";
+
+/** Logged with a time, a distance or rounds. Stations, sleds and drills need the workout editor. */
+const SMALL_TYPES = new Set<CardioEntry["activityType"]>(["run", "walk", "hike", "ruck", "bike", "swim", "row", "yoga", "soccer", "grappling", "water_polo"]);
+
+/** One activity opens on one small screen, whether it was started with a tap, planned, or opened again from History. */
 export function isSimpleQuickActivityWorkout(
   workout: WorkoutSession,
   quickLogActivityId: string | null | undefined,
 ): boolean {
   if (workout.hyrox || workout.exercises.length > 0 || workout.cardio.length !== 1) return false;
   const activity = workout.cardio[0];
+  if (!activity || activity.skipped) return false;
+  const finished = workout.status === "completed";
+  // Notes and effort for the whole workout have no place here.
+  if (finished && (workout.notes.trim() || workout.sessionRpe.trim())) return false;
   // CrossFit has its own screen however it was started: from the button, a paste or a plan.
-  if (activity && isCrossfit(activity)) return true;
-  if (!quickLogActivityId || !activity || activity.id !== quickLogActivityId) return false;
-  return !(activity.segments?.length && !INTERVAL_TYPES.has(activity.activityType)) && !activity.efforts?.length && !activity.mobilityMoves?.length;
+  if (isCrossfit(activity)) return true;
+  if (activity.efforts?.length || activity.mobilityMoves?.length) return false;
+  if (quickLogActivityId && activity.id === quickLogActivityId) return !(activity.segments?.length && !INTERVAL_TYPES.has(activity.activityType));
+  if (activity.segments?.length || activity.intervals.trim() || !(SMALL_TYPES.has(activity.activityType) || (finished && activity.activityType === "other"))) return false;
+  return finished || cameFromPlan(workout);
 }
 
 export function QuickActivityReview({
-  workout,
+  workout: stored,
+  editing = false,
   unit,
   backLabel = "Back to today",
   demoMode = false,
@@ -86,13 +84,15 @@ export function QuickActivityReview({
   custom = NO_CUSTOM,
   iconStyle = "light",
   onSaveOwn,
-  onUpdate,
+  onUpdate: store,
   onFinish,
   onDiscard,
   onBack,
   onOpenFullEditor,
 }: {
   workout: WorkoutSession;
+  /** A finished one, opened from History. Changes wait here until Save. */
+  editing?: boolean;
   unit: Unit;
   backLabel?: string;
   demoMode?: boolean;
@@ -110,10 +110,15 @@ export function QuickActivityReview({
   onBack: () => void;
   onOpenFullEditor: () => void;
 }) {
+  const [draft, setDraft] = useState<WorkoutSession | null>(null);
+  const workout = draft ?? stored;
+  const onUpdate = editing ? setDraft : store;
   const [saving, setSaving] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const dateButton = useRef<HTMLButtonElement>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [extraOpen, setExtraOpen] = useState(() => Boolean(workout.cardio[0]?.notes.trim()));
+  const [extraOpen, setExtraOpen] = useState(() => Boolean(stored.cardio[0]?.notes.trim()));
   const [intervalsOpen, setIntervalsOpen] = useState(() => workout.cardio[0]?.name === INTERVAL_RUN);
   const [following, setFollowing] = useState(false);
   const [recipe, setRecipe] = useState<RunRecipe>(() => recipeFor(workout.cardio[0]?.activityType ?? "run"));
@@ -128,6 +133,7 @@ export function QuickActivityReview({
   const shellRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const activity = workout.cardio[0];
+  const today = useLocalDay();
 
   useEffect(() => {
     const shell = shellRef.current;
@@ -158,16 +164,16 @@ export function QuickActivityReview({
   const rounds = activity.roundsDone ?? 0;
   const roundsTotal = rounds > 0 && activity.roundMinutes ? roundedMeasure(rounds * activity.roundMinutes) : null;
   const usesMetres = METRE_TYPES.has(activity.activityType);
-  const distanceValue = activity.actualDistanceKm !== null
-    ? (usesMetres ? Math.round(activity.actualDistanceKm * 1000) : activity.actualDistanceKm)
-    : null;
 
   const segments = activity.segments ?? [];
   const intervals = INTERVAL_TYPES.has(activity.activityType) && (intervalsOpen || segments.length > 0);
   const resolved = segments.filter((segment) => segment.status !== "unknown").length;
   const finishedIntervals = segments.length > 0 && resolved === segments.length;
   const canChangePlan = resolved === 0 || loggedByHand;
-  const pace = intervals ? "" : paceLine(activity);
+  const planned = [activity.plannedDurationMin !== null ? minutesText(activity.plannedDurationMin) : "", activity.plannedDistanceKm !== null ? usesMetres ? `${Math.round(activity.plannedDistanceKm * 1000)} m` : `${roundedMeasure(activity.plannedDistanceKm)} km` : "", activity.intensity].filter(Boolean).join(" · ");
+  const fromPlan = cameFromPlan(workout);
+  const hasPlan = !editing && !crossfit && fromPlan && (activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null);
+  const picture = own ? ownPicture(own) : crossfit ? "own-crossfit" : activity.activityType === "other" ? ownSlug ?? ownIconFor(typedName) : activityTypeSvg(activity.activityType);
 
   const patchActivity = (changes: Partial<CardioEntry>, workoutName?: string) => {
     setError(null);
@@ -216,6 +222,13 @@ export function QuickActivityReview({
     if (RUN_PLACES.includes(activity.name)) patchActivity({ name: INTERVAL_RUN });
   };
 
+  const typedSomething = activity.actualDurationMin !== null || activity.actualDistanceKm !== null || rounds > 0 || Boolean(activity.extraReps)
+    || Boolean(activity.notes.trim()) || resolved > 0 || Boolean(activity.effort.trim()) || activity.averageHr !== null || activity.elevationM !== null || activity.speedKmh != null;
+  const hasAnyInput = typedSomething || Boolean(activity.tickOnly) || (!fromPlan && activity.ruckLoad !== null);
+  const asPlanned = hasPlan && !hasAnyInput;
+  const started = typedSomething || segments.length > 0 || (!fromPlan && activity.ruckLoad !== null) || (crossfit && (wodOf(activity).moves.length > 0 || runWasStarted(activity.id)));
+  const leave = () => { if (editing ? draft !== null : started && Boolean(onDiscard)) setDiscardOpen(true); else onBack(); };
+
   const handleSave = async () => {
     if (saving) return;
     const effortTrimmed = activity.effort.trim();
@@ -224,21 +237,11 @@ export function QuickActivityReview({
       setError("Effort must be between 1 and 10.");
       return;
     }
-    const hasAnyInput =
-      activity.actualDurationMin !== null
-      || activity.actualDistanceKm !== null
-      || activity.ruckLoad !== null
-      || rounds > 0
-      || Boolean(activity.extraReps)
-      || Boolean(activity.tickOnly)
-      || Boolean(activity.notes.trim())
-      || resolved > 0
-      || Boolean(effortTrimmed);
     if (naming && !typedName.trim()) {
       setError("Give it a name first, like Tennis.");
       return;
     }
-    if (!hasAnyInput) {
+    if (!hasAnyInput && !asPlanned && !editing) {
       setError("Enter a duration, distance, or note before saving.");
       return;
     }
@@ -254,10 +257,10 @@ export function QuickActivityReview({
         ...workout,
         updatedAt: now,
         cardio: workout.cardio.map((c, idx) =>
-          idx !== 0 ? c : c.segments?.length
+          idx !== 0 ? c : asPlanned ? completeActivity({ ...c, skipped: false }, now) : c.segments?.length
             // Rounds that were not reached are saved as skipped, never as done.
             ? completeActivity({ ...c, effort: effortTrimmed, skipped: false, segments: c.segments.map((segment) => segment.status === "unknown" ? { ...segment, status: "skipped" as const, updatedAt: now } : segment) }, now)
-            : { ...c, name: c.name.trim(), effort: effortTrimmed, ...(roundsTotal !== null && c.actualDurationMin === null ? { actualDurationMin: roundsTotal } : {}), completed: true, skipped: false, completedAsPlanned: false, updatedAt: now },
+            : { ...c, name: c.name.trim(), effort: effortTrimmed, ...(roundsTotal !== null && c.actualDurationMin === null ? { actualDurationMin: roundsTotal } : {}), completed: true, skipped: false, completedAsPlanned: editing && c.completedAsPlanned, updatedAt: now },
         ),
       };
       const saved = await onFinish(finished) !== false;
@@ -270,54 +273,46 @@ export function QuickActivityReview({
     }
   };
 
+  const fullEditor = <Button type="button" variant="ghost" onClick={() => { if (draft) store(draft); onOpenFullEditor(); }} className="mt-2 min-h-11 w-full text-sm font-semibold text-white/75 hover:text-white">
+    <SlidersHorizontal className="size-4" /> Open full editor to add {(!crossfit && EDITOR_EXTRAS[activity.activityType]) || "lifting or more"}
+  </Button>;
+
   return (
     <div ref={shellRef} className={`workout-shell${demoMode ? " in-demo" : ""}`} data-v156="quick-activity-review">
       <header ref={headerRef} className="workout-header">
-        <Button type="button" variant="ghost" size="sm" onClick={onBack} aria-label={backLabel} title={backLabel} className="min-h-11 min-w-11 shrink-0 gap-1.5 px-2 text-white/80 hover:text-white">
-          <ArrowLeft className="size-4 shrink-0" />
-          <span className="hidden text-xs font-bold sm:inline">{backLabel}</span>
-        </Button>
+        <ExerciseThumb key={picture ?? "none"} name={typedName || "Activity"} svg={picture} size={48} iconStyle={iconStyle} />
         <div className="workout-header-title flex-1">
           <h1 className="text-base font-black text-white">{(crossfit && !/ session$/.test(workout.name) ? workout.name : typedName) || "Something else"}</h1>
-          <p className="text-xs text-white/55">
-            {formatDate(workout.date)}
-            {isOffline && <> · <span role="status">Offline</span></>}
-          </p>
+          <button ref={dateButton} type="button" className="activity-date" onClick={() => setDateOpen(true)}>{workout.date === today ? "Today, " : ""}{formatDate(workout.date)} · Change</button>
+          {isOffline && <span role="status" className="activity-offline">Offline</span>}
         </div>
-        <div className="workout-header-actions flex items-center gap-1.5">
-          {onDiscard && (
-            <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-              <AlertDialogTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" className="min-h-11 text-red-200 hover:bg-red-400/10 hover:text-red-100">
-                  <Trash2 className="size-4" /> Discard
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Discard this workout?</AlertDialogTitle>
-                  <AlertDialogDescription className="text-white/60">
-                    The active session will be removed. You can undo right after discarding.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel className="min-h-11 border-white/10 bg-transparent text-white">Keep workout</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" className="min-h-11" onClick={() => { setDiscardOpen(false); onDiscard(); }}>
-                    Discard
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
-        </div>
+        <Button type="button" variant="ghost" size="icon" onClick={leave} aria-label={backLabel} title={backLabel} className="min-h-11 min-w-11 shrink-0 text-white/85 hover:text-white"><X className="size-5" /></Button>
+        <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+          <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{editing ? "Leave without saving?" : "Not saved yet"}</AlertDialogTitle>
+              <AlertDialogDescription className="text-white/70">{editing ? "Your changes will be lost. What was saved before stays." : "Keep it to finish later, or discard it."}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11 border-white/10 bg-transparent text-white">Go back to it</AlertDialogCancel>
+              {editing ? <AlertDialogAction variant="destructive" className="min-h-11" onClick={onBack}>Leave</AlertDialogAction> : <>
+                <AlertDialogAction className="min-h-11 bg-white/10 text-white hover:bg-white/15" onClick={onBack}>Keep for later</AlertDialogAction>
+                <AlertDialogAction variant="destructive" className="min-h-11" onClick={() => { setDiscardOpen(false); onDiscard?.(); }}>Discard</AlertDialogAction></>}
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </header>
 
+      {dateOpen && <WorkoutDateDialog workout={workout} open onOpenChange={setDateOpen} onUpdate={(next) => onUpdate({ ...workout, date: next.date })} returnFocus={dateButton} />}
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section aria-label={`Log ${activity.name}`} className="quick-review-card">
-          {activity.activityType === "run" && canChangePlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
+          {!crossfit && activity.coachNotes && <CoachCue text={activity.coachNotes} />}
+          {hasPlan && <p className="activity-plan">Plan: {planned}</p>}
+          {activity.activityType === "run" && canChangePlan && !editing && !hasPlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
             {RUN_PLACES.map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => chooseKind(name)}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
             <button type="button" aria-pressed={intervals} onClick={chooseIntervals}>Intervals</button>
           </div>}
-          {activity.activityType !== "run" && INTERVAL_TYPES.has(activity.activityType) && canChangePlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of session">
+          {activity.activityType !== "run" && INTERVAL_TYPES.has(activity.activityType) && canChangePlan && !editing && !hasPlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of session">
             <button type="button" aria-pressed={!intervals} onClick={() => chooseKind(activity.name)}>Steady</button>
             <button type="button" aria-pressed={intervals} onClick={chooseIntervals}>Intervals</button>
           </div>}
@@ -349,58 +344,7 @@ export function QuickActivityReview({
               {canChangePlan && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={changePlan}>Change intervals</Button>}
             </div>
           )}
-          {!activity.tickOnly && !crossfit && (!intervals || finishedIntervals) && <div className={`activity-numbers grid grid-cols-2 gap-3${intervals ? " mt-4" : ""}`}>
-            {showDistance && (
-              <label className="field-label">
-                {intervals ? "Total distance" : "Distance"} ({usesMetres ? "m" : "km"})
-                <DecimalInput
-                  min={0}
-                  max={usesMetres ? 200000 : 500}
-                  entryUnit={usesMetres ? "m" : "km"}
-                  value={distanceValue}
-                  placeholder={activity.plannedDistanceKm !== null ? String(usesMetres ? Math.round(activity.plannedDistanceKm * 1000) : activity.plannedDistanceKm) : intervals ? "Optional" : "0"}
-                  onValueChange={(val) => patchActivity({
-                    actualDistanceKm: val === null ? null : (usesMetres ? Number((val / 1000).toFixed(4)) : val),
-                  })}
-                  className="mt-1.5 min-h-11 border-white/10 bg-black/25"
-                />
-              </label>
-            )}
-            {(activity.activityType === "grappling" || activity.activityType === "water_polo") && (
-              <label className="field-label">
-                Each round (min)
-                <DecimalInput min={0} max={600} entryUnit="min" value={activity.roundMinutes ?? null} placeholder="Optional" onValueChange={(value) => patchActivity({ roundMinutes: value ?? undefined })} className="mt-1.5 min-h-11 border-white/10 bg-black/25" />
-              </label>
-            )}
-            <label className="field-label">
-              {intervals || inRounds ? "Total time" : "Time"} (min)
-              <DecimalInput
-                min={0}
-                max={1440}
-                entryUnit="min"
-                value={activity.actualDurationMin}
-                placeholder={activity.plannedDurationMin !== null ? String(activity.plannedDurationMin) : roundsTotal !== null ? String(roundsTotal) : intervals ? "Optional" : "0"}
-                onValueChange={(actualDurationMin) => patchActivity({ actualDurationMin })}
-                className="mt-1.5 min-h-11 border-white/10 bg-black/25"
-              />
-              {activity.actualDurationMin !== null && Math.round(activity.actualDurationMin * 60) % 60 !== 0 && <span className="time-in-words">{clockWords(activity.actualDurationMin)}</span>}
-            </label>
-            {activity.activityType === "ruck" && (
-              <label className="field-label">
-                Pack weight ({activity.ruckLoadUnit || unit})
-                <DecimalInput
-                  min={0}
-                  max={500}
-                  entryUnit={activity.ruckLoadUnit}
-                  value={activity.ruckLoad}
-                  placeholder="0"
-                  onValueChange={(ruckLoad) => patchActivity({ ruckLoad })}
-                  className="mt-1.5 min-h-11 border-white/10 bg-black/25"
-                />
-              </label>
-            )}
-          </div>}
-          {pace && <p className="mt-2 text-sm text-white/70" role="status">{pace}, worked out for you</p>}
+          {!activity.tickOnly && !crossfit && (!intervals || finishedIntervals) && <ActivityNumbers activity={activity} unit={unit} showDistance={showDistance} metres={usesMetres} total={intervals || inRounds} timePlan={roundsTotal} last={lastPace(activity, workout, history)} onPatch={patchActivity} />}
 
           {roundsTotal !== null && activity.actualDurationMin === null && <p className="mt-2 text-sm text-white/70" role="status">{roundsText(activity)} is {minutesText(roundsTotal)}, saved as the total time</p>}
 
@@ -408,18 +352,8 @@ export function QuickActivityReview({
           {naming && onSaveOwn && <label className="keep-button"><Checkbox checked={keepButton} onCheckedChange={(value) => setKeepButton(value === true)} /> Give it its own button for next time</label>}
 
           <details className="activity-extra mt-4" open={extraOpen} onToggle={(event) => setExtraOpen(event.currentTarget.open)}>
-            <summary>{activity.tickOnly ? "Notes" : "Exact effort and notes"}<span>Optional</span><ChevronDown aria-hidden="true" /></summary>
-            {!activity.tickOnly && <label className="field-label mt-2 block">
-              Effort (1–10)
-              <Input
-                value={activity.effort}
-                inputMode="decimal"
-                placeholder="7"
-                onChange={(event) => patchActivity({ effort: event.target.value })}
-                className="mt-1.5 min-h-11 border-white/10 bg-black/25 text-base"
-              />
-            </label>}
-            <label className="field-label mt-3 block">
+            <summary>More<span>{activity.tickOnly ? "Notes" : HEART_TYPES.has(activity.activityType) ? "Notes, heart rate" : "Notes"}</span><ChevronDown aria-hidden="true" /></summary>
+            <label className="field-label mt-2 block">
               Notes
               <Textarea
                 value={activity.notes}
@@ -428,6 +362,12 @@ export function QuickActivityReview({
                 className="mt-1.5 min-h-16 border-white/10 bg-black/25 text-base"
               />
             </label>
+            {!activity.tickOnly && <div className="activity-extra-grid">
+              <label className="field-label">Exact effort (1–10)<Input value={activity.effort} inputMode="decimal" placeholder="7.5" onChange={(event) => patchActivity({ effort: event.target.value })} className="mt-1.5 border-white/10 bg-black/25 text-base" /></label>
+              {HEART_TYPES.has(activity.activityType) && <label className="field-label">Average heart rate<DecimalInput min={0} max={300} value={activity.averageHr} placeholder="bpm" onValueChange={(averageHr) => patchActivity({ averageHr })} className="mt-1.5 border-white/10 bg-black/25" /></label>}
+              {HILL_TYPES.has(activity.activityType) && <label className="field-label">Climb (m)<DecimalInput min={0} max={10000} entryUnit="m" value={activity.elevationM} placeholder="0" onValueChange={(elevationM) => patchActivity({ elevationM })} className="mt-1.5 border-white/10 bg-black/25" /></label>}
+            </div>}
+            {fullEditor}
           </details></>}
 
           {error && (
@@ -443,17 +383,11 @@ export function QuickActivityReview({
               onClick={() => void handleSave()}
               className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
             >
-              <Check /> {saving ? "Saving…" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name === INTERVAL_RUN ? "run" : crossfit ? "CrossFit" : (typedName || "activity").toLowerCase()}`}
+              <Check /> {saving ? "Saving…" : asPlanned ? "Done as planned" : editing ? "Save changes" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name === INTERVAL_RUN ? "run" : crossfit ? "CrossFit" : (typedName || "activity").toLowerCase()}`}
             </Button>}
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onOpenFullEditor}
-              className="min-h-11 w-full text-xs font-semibold text-white/70 hover:text-white"
-            >
-              <SlidersHorizontal className="size-3.5" /> Open full editor to add {(!crossfit && EDITOR_EXTRAS[activity.activityType]) || "lifting or more"}
-            </Button>
+            {(setup || (intervals && resolved === 0)) && fullEditor}
           </div>
+          <p className="save-promise">{editing ? "Your changes are saved when you tap Save." : "Nothing is saved until you tap Save."}</p>
         </section>
       </div>
       {following && segments.length > 0 && (

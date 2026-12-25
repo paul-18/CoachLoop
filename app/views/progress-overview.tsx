@@ -3,10 +3,22 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { cardioWeeks, weekHeadline } from "../domain/progress-overview";
-import { weeklyProgressSummary, weeklySessions } from "../domain/weekly-summary";
+import { weekWindows, weeklyProgressSummary, weeklySessions } from "../domain/weekly-summary";
+import { performedActivityMeasure } from "../domain/completion";
+import { activityTypeSvg } from "../domain/exercise-catalog";
+import { activityRows } from "../domain/training-workflow";
+import { METRE_TYPES, paceLine } from "./activity-numbers";
+import { ExerciseThumb } from "./exercise-thumb";
+import { formatDate } from "./shared";
 import type { CardioEntry, TrainingState } from "../domain/training-types";
 
 const LABELS: Record<CardioEntry["activityType"], string> = { run: "Runs", ruck: "Rucks", bike: "Cycling", row: "Rowing", swim: "Swimming", water_polo: "Water polo", circuit: "Circuits", mobility: "Mobility", walk: "Walks", hike: "Hikes", force: "Sled", soccer: "Soccer", grappling: "Grappling", yoga: "Yoga", other: "Other" };
+
+/** 32:12 or 1:05:30. */
+const clockText = (minutes: number) => {
+  const total = Math.round(minutes * 60), h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
 
 function WeekBars({ values, label }: { values: number[]; label: string }) {
   const most = Math.max(1, ...values);
@@ -62,23 +74,61 @@ export function OverviewRows({ rows }: { rows: OverviewRow[] }) {
   );
 }
 
-export function CardioWeeksCard({ state, today }: { state: TrainingState; today: string }) {
+const LIST_STEP = 5;
+/** "Pace 5:22 per km" in two parts, so the number can be large. */
+const splitPace = (line: string) => /^(?:Pace|Speed) (\S+) (.+)$/.exec(line);
+
+export function CardioWeeksCard({ state, today, onOpenWorkout }: { state: TrainingState; today: string; onOpenWorkout?: (workoutId: string) => void }) {
   const weeks = useMemo(() => cardioWeeks(state, today), [state, today]);
   const [picked, setPicked] = useState<string | null>(null);
+  const [shown, setShown] = useState(LIST_STEP);
+  const [allTypes, setAllTypes] = useState(false);
   const active = weeks.find((item) => item.type === picked) ?? weeks[0];
+  const type = active?.type;
+  const rows = useMemo(() => type ? activityRows(state, type, "", today).map(({ workout, activity }) => {
+    const { minutes, distanceKm } = performedActivityMeasure(activity);
+    return { workout, activity, minutes, distanceKm, pace: activity.segments?.length ? "" : paceLine({ activityType: type, actualDurationMin: minutes, actualDistanceKm: distanceKm }) };
+  }) : [], [state, today, type]);
   if (!active) return <section className="progress-panel"><h2 className="font-bold">No cardio in the last 8 weeks</h2><p className="mt-1 text-sm text-white/65">Finished runs, rides, rucks and circuits show up here.</p></section>;
   const unit = (value: number) => active.measure === "sessions" ? `${value.toLocaleString()} session${value === 1 ? "" : "s"}` : `${value.toLocaleString()} ${active.measure}`;
   const now = active.values.at(-1)!;
   const best = Math.max(...active.values);
+  const paces = cardioPaces(rows.filter((row) => row.pace && row.workout.date >= weekWindows(today, 8)[0]!.start), active.type);
+  const typesShown = allTypes ? weeks : weeks.slice(0, weeks.length > 4 ? 3 : 4);
+  if (!typesShown.includes(active)) typesShown.push(active);
   const total = Number(active.values.reduce((sum, value) => sum + value, 0).toFixed(1));
   return (
+    <>
     <section className="progress-panel week-card" aria-label="Cardio by week">
-      {weeks.length > 1 && <div className="cardio-types" role="group" aria-label="Activity">{weeks.map((item) => <button key={item.type} type="button" aria-pressed={item === active} onClick={() => setPicked(item.type)}>{LABELS[item.type]}</button>)}</div>}
+      {weeks.length > 1 && <div className="cardio-types" role="group" aria-label="Activity">{typesShown.map((item) => <button key={item.type} type="button" aria-pressed={item === active} onClick={() => { setPicked(item.type); setShown(LIST_STEP); }}>{LABELS[item.type]}</button>)}{typesShown.length < weeks.length && <button type="button" onClick={() => setAllTypes(true)}>More</button>}</div>}
       <p className="week-card-when">{LABELS[active.type]}, this week</p>
       <h2>{unit(now)}</h2>
       <WeekBars values={active.values} label={`${LABELS[active.type]} per week in ${active.measure}`} />
-      <dl className="week-card-stats"><div><dt>in 8 weeks</dt><dd>{unit(total)}</dd></div><div><dt>biggest week</dt><dd>{unit(best)}</dd></div></dl>
+      <dl className="week-card-stats">{paces.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}<div><dt>in 8 weeks</dt><dd>{unit(total)}</dd></div>{!paces.length && <div><dt>biggest week</dt><dd>{unit(best)}</dd></div>}</dl>
       {active.incomplete && <p className="week-card-note">Some sessions have no {active.measure === "min" ? "time" : "distance"}, so the real total is higher.</p>}
     </section>
+    <section aria-label={`Last ${LABELS[active.type].toLowerCase()}`}>
+      <h2 className="overview-label">Last {LABELS[active.type].toLowerCase()}</h2>
+      <div className="overview-rows cardio-last">{rows.slice(0, shown).map(({ workout, activity, minutes, distanceKm, pace }) => {
+        const main = [distanceKm ? METRE_TYPES.has(active.type) ? `${Math.round(distanceKm * 1000).toLocaleString()} m` : `${Number(distanceKm.toFixed(2))} km` : "", minutes ? clockText(minutes) : ""].filter(Boolean).join(" · ") || activity.name;
+        const body = <><ExerciseThumb name={activity.name} svg={activityTypeSvg(active.type)} size={48} iconStyle={state.settings.exerciseIconStyle ?? "light"} /><span className="overview-copy"><strong>{main}</strong><small>{[formatDate(workout.date), pace.replace(/^(?:Pace|Speed) /, "") || (main === activity.name ? "" : activity.name)].filter(Boolean).join(" · ")}</small></span></>;
+        return onOpenWorkout ? <button key={activity.id} type="button" onClick={() => onOpenWorkout(workout.id)}>{body}<ChevronRight aria-hidden="true" /></button> : <div key={activity.id}>{body}</div>;
+      })}</div>
+      {rows.length > shown && <button type="button" className="start-second mt-3" onClick={() => setShown(shown + 20)}>Show more</button>}
+    </section>
+    </>
   );
+}
+
+/** Average and fastest, from the ones with both a time and a distance. */
+export function cardioPaces(rows: ReadonlyArray<{ minutes: number | null; distanceKm: number | null }>, type: CardioEntry["activityType"]): Array<{ label: string; value: string }> {
+  const timed = rows.filter((row): row is { minutes: number; distanceKm: number } => Boolean(row.minutes && row.distanceKm));
+  if (!timed.length) return [];
+  const sum = timed.reduce((all, row) => ({ minutes: all.minutes + row.minutes, km: all.km + row.distanceKm }), { minutes: 0, km: 0 });
+  const average = splitPace(paceLine({ activityType: type, actualDurationMin: sum.minutes, actualDistanceKm: sum.km }));
+  // A short sprint is not compared with a real run.
+  const long = type === "run" ? timed.filter((row) => row.distanceKm >= 5) : timed;
+  const quickest = long.length > 1 ? long.reduce((a, b) => b.minutes / b.distanceKm < a.minutes / a.distanceKm ? b : a) : null;
+  const fastest = quickest && splitPace(paceLine({ activityType: type, actualDurationMin: quickest.minutes, actualDistanceKm: quickest.distanceKm }));
+  return [...(average ? [{ label: `average ${average[2]}`, value: average[1]! }] : []), ...(fastest ? [{ label: type === "run" ? "fastest, 5 km+" : "fastest", value: fastest[1]! }] : [])];
 }

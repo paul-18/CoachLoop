@@ -35,8 +35,12 @@ test("v170: duplicate spellings can be counted together, undone and unlinked", a
   await expect(panel.getByRole("radio")).toHaveCount(2);
   await panel.getByRole("button", { name: "Count as one" }).click();
 
-  await panel.getByLabel("Count this name").selectOption("Rope Triceps Pushdown");
-  await panel.getByLabel("As this exercise").selectOption("Cable Triceps Pushdown");
+  await panel.getByRole("button", { name: "Count this name" }).click();
+  await page.getByRole("dialog", { name: "Count this name" }).getByRole("button", { name: "Rope Triceps Pushdown", exact: true }).click();
+  await panel.getByRole("button", { name: "As this exercise" }).click();
+  const keep = page.getByRole("dialog", { name: "As this exercise" });
+  await keep.getByLabel("Search this list").fill("cable triceps push");
+  await keep.getByRole("button", { name: "Cable Triceps Pushdown", exact: true }).click();
   await panel.getByRole("button", { name: "Link names" }).click();
   await expect(panel.getByRole("button", { name: "Unlink Rope Triceps Pushdown" })).toBeVisible();
   await noOverflow(page);

@@ -58,13 +58,12 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   expect(cardBox).not.toBeNull();
   expect(cardBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
   expect(cardBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(36);
-  const durationBox = await page.getByLabel("Time (min)").boundingBox();
-  const distanceBox = await page.getByLabel("Distance (km)").boundingBox();
-  expect(durationBox).not.toBeNull();
-  expect(distanceBox).not.toBeNull();
-  expect(Math.abs(durationBox!.y - distanceBox!.y)).toBeLessThanOrEqual(2);
+  const time = page.getByRole("group", { name: "Time", exact: true });
+  for (const box of ["Hours", "Minutes", "Seconds"]) expect((await time.locator("label").filter({ has: page.getByLabel(box) }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   // 4. Open full editor shows "Review" button and + Note clears header without 59px void
+  await page.locator(".activity-extra summary").click();
   await page.getByRole("button", { name: /Open full editor/i }).click();
   const noteSummary = page.locator(".session-personal-notes > summary");
   await expect(noteSummary).toBeVisible();

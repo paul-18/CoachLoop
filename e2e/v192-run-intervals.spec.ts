@@ -102,7 +102,7 @@ test("v192: the Intervals screen fits every size with buttons big enough to tap"
 test("v192: a pack weight uses the unit chosen in Settings", async ({ page }) => {
   await openQuick(page, "Ruck", "kg");
   await page.getByLabel("Pack weight (kg)").fill("15");
-  await page.getByLabel("Time (min)").fill("40");
+  await page.getByLabel("Minutes").fill("40");
   await page.getByRole("button", { name: "Save ruck march" }).click();
   await expect.poll(async () => (await readActivity(page)).activity).toMatchObject({ ruckLoad: 15, ruckLoadUnit: "kg" });
 });

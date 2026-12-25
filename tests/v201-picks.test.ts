@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import test from "node:test";
 import { isEmptyLog } from "../app/domain/backup-reminder";
 import { carriedSet, withCarried } from "../app/domain/carry-sets";
 import { completedSetValues } from "../app/domain/completion";
 import { isUntouchedWorkout } from "../app/domain/copy-sets";
+import { effortStep, effortStepForRir, EFFORT_SCALE } from "../app/domain/effort-scale";
+import { isUntouchedActivity } from "../app/domain/workout-transitions";
+import { clockMinutes, clockParts, lastPace, readTimeText } from "../app/views/activity-numbers";
+import { cardioPaces } from "../app/views/progress-overview";
 import { isCrossfit, wodOf } from "../app/domain/crossfit";
 import { FITLOG_V3_INSTRUCTIONS, FITLOG_V3_REMINDER, fitlogRequest, isPlainPlan, parseFitlog, suggestFitlogFix, workoutToFitlogV3 } from "../app/interchange/fitlog";
 import { isSimpleQuickActivityWorkout } from "../app/views/quick-activity-review";
@@ -123,4 +127,55 @@ test("v201: a plan in normal words gets a request for the AI, a broken FITLOG ke
   assert.match(request, /Today is 2026-12-24/);
   assert.ok(request.includes(FITLOG_V3_INSTRUCTIONS));
   assert.match(fitlogRequest(""), /photo of a workout/);
+});
+
+test("v201: a time in three boxes keeps every second and reads a watch time", () => {
+  for (const minutes of [27.5, 0.75, 62.5, 27.3333, 1439.9833]) assert.ok(Math.abs(clockMinutes(clockParts(minutes))! - minutes) < 0.001, String(minutes));
+  assert.deepEqual(clockParts(62.5), { h: "1", m: "2", s: "30" });
+  assert.deepEqual(clockParts(null), { h: "", m: "", s: "" });
+  assert.equal(clockMinutes({ h: "", m: "", s: "" }), null);
+  assert.deepEqual(readTimeText("27:30"), { h: "", m: "27", s: "30" });
+  assert.deepEqual(readTimeText("1:02:30"), { h: "1", m: "2", s: "30" });
+  assert.deepEqual(readTimeText("27.5"), { h: "", m: "27", s: "30" });
+  for (const text of ["27", "", "27:", "a:b", "1:2:3:4"]) assert.equal(readTimeText(text), null, text);
+});
+
+test("v201: five words cover every number from 1 to 10, for RPE and reps left", () => {
+  assert.deepEqual(EFFORT_SCALE.map((step) => effortStep(step.value)), [...EFFORT_SCALE]);
+  assert.deepEqual(["1", "6.4", "6.5", "7.5", "8.4", "9.5"].map((value) => effortStep(value)?.word), ["Easy", "Easy", "Comfortable", "Hard", "Hard", "Everything I had"]);
+  for (const value of ["", "0", "11", "hard"]) assert.equal(effortStep(value), null, value);
+  assert.deepEqual(EFFORT_SCALE.map((step) => effortStepForRir(step.rir)), [...EFFORT_SCALE]);
+  assert.equal(effortStepForRir("9")?.word, "Easy");
+});
+
+test("v201: an untouched run leaves nothing behind, anything typed is kept", () => {
+  const run = () => ({ ...parseFitlog("[FITLOG:3]\nWORKOUT|Run session|2026-12-24\nCARDIO|Run\nTYPE|run\nMODE|summary\nDURATION|30\n[/FITLOG]"), name: "Run session", source: "manual" as const, status: "active" as const });
+  const change = (base: ReturnType<typeof run>, changes: object) => ({ ...base, cardio: [{ ...base.cardio[0]!, plannedDurationMin: null, ...changes }] });
+  const empty = change(run(), {});
+  assert.equal(isUntouchedActivity(empty), true);
+  for (const typed of [{ actualDurationMin: 0.5 }, { actualDistanceKm: 1 }, { notes: "windy" }, { effort: "7" }, { ruckLoad: 20 }, { averageHr: 140 }, { roundsDone: 1 }]) assert.equal(isUntouchedActivity(change(run(), typed)), false, JSON.stringify(typed));
+  assert.equal(isUntouchedActivity({ ...empty, status: "completed" }), false);
+  assert.equal(isUntouchedActivity({ ...empty, name: "Training session" }), false);
+  assert.equal(isUntouchedActivity({ ...run(), startedFromPlan: true }), true);
+});
+
+test("v201: the last pace comes from the last steady one of the same kind", () => {
+  const base = parseFitlog("[FITLOG:3]\nWORKOUT|Run|2026-12-24\nCARDIO|Run\nTYPE|run\nMODE|summary\nDURATION|30\n[/FITLOG]");
+  const done = (id: string, date: string, minutes: number, changes = {}) => ({ ...base, id, date, status: "completed" as const, cardio: [{ ...base.cardio[0]!, completed: true, actualDurationMin: minutes, actualDistanceKm: 5, ...changes }] });
+  const history = [done("a", "2026-12-20", 27), done("b", "2026-12-22", 30), done("c", "2026-12-23", 50, { activityType: "walk" }), done("d", "2026-12-25", 20)];
+  assert.equal(lastPace(base.cardio[0]!, base, history), "6:00");
+  assert.equal(lastPace(base.cardio[0]!, base, []), "");
+});
+
+test("v201: Cardio pace only counts real runs, and one run has no fastest", () => {
+  const rows = [{ minutes: 30, distanceKm: 5 }, { minutes: 50, distanceKm: 10 }, { minutes: 3, distanceKm: 1 }, { minutes: 20, distanceKm: null }, { minutes: null, distanceKm: 4 }];
+  assert.deepEqual(cardioPaces(rows, "run"), [{ label: "average per km", value: "5:11" }, { label: "fastest, 5 km+", value: "5:00" }]);
+  assert.deepEqual(cardioPaces(rows.slice(0, 1), "run"), [{ label: "average per km", value: "6:00" }]);
+  assert.deepEqual(cardioPaces([{ minutes: 60, distanceKm: 24 }], "bike"), [{ label: "average km per hour", value: "24.0" }]);
+  assert.deepEqual(cardioPaces(rows, "soccer"), []);
+  assert.deepEqual(cardioPaces([], "run"), []);
+});
+
+test("v201: no old drop-down lists are left", () => {
+  for (const file of readdirSync(new URL("../app/views", import.meta.url))) if (file.endsWith(".tsx")) assert.doesNotMatch(source(`app/views/${file}`), /<select\b|NativeSelect/, file);
 });

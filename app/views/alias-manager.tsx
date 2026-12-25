@@ -3,7 +3,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { ListPicker } from "./list-picker";
 import { activeAliases, duplicateNameGroups, linkNames, loggedExerciseNames, separateNames, type LoggedName } from "../domain/exercise-aliases";
 import { findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, type CatalogExercise } from "../domain/exercise-catalog";
 import { exerciseKey } from "../domain/exercise-identity";
@@ -87,15 +87,8 @@ export function AliasManager({ state, setState }: { state: TrainingState; setSta
         </section>
         <section aria-label="Link two names" className="space-y-3">
           <h3 className="text-sm font-bold text-white">Link two names yourself</h3>
-          <label className="field-label">Count this name
-            <NativeSelect value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1 w-full border-white/10 bg-black/20"><NativeSelectOption value="">Choose a logged name…</NativeSelectOption>{names.map((item) => <NativeSelectOption key={item.key} value={item.name}>{item.name}</NativeSelectOption>)}</NativeSelect>
-          </label>
-          <label className="field-label">As this exercise
-            <NativeSelect value={to} onChange={(event) => setTo(event.target.value)} className="mt-1 w-full border-white/10 bg-black/20"><NativeSelectOption value="">Choose the name to keep…</NativeSelectOption>
-              <optgroup label="In your log">{names.map((item) => <NativeSelectOption key={item.key} value={item.name}>{item.name}</NativeSelectOption>)}</optgroup>
-              <optgroup label="Exercise library">{catalog.filter((item) => !item.activityType && !loggedKeys.has(exerciseKey(item.name))).map((item) => <NativeSelectOption key={item.id} value={item.name}>{item.name}</NativeSelectOption>)}</optgroup>
-            </NativeSelect>
-          </label>
+          <ListPicker label="Count this name" value={from} placeholder="Choose a logged name" groups={[{ items: names.map((item) => ({ value: item.name, label: item.name })) }]} onChange={setFrom} />
+          <ListPicker label="As this exercise" value={to} placeholder="Choose the name to keep" groups={[{ title: "In your log", items: names.map((item) => ({ value: item.name, label: item.name })) }, { title: "All exercises", items: catalog.filter((item) => !item.activityType && !loggedKeys.has(exerciseKey(item.name))).map((item) => ({ value: item.name, label: item.name })) }]} onChange={setTo} />
           <Button type="button" variant="outline" className="min-h-11 w-full border-white/15 bg-white/[0.03] text-white" disabled={!from || !to || exerciseKey(from) === exerciseKey(to)} onClick={() => { save((current) => linkNames(current, [from], to), `“${from}” now counts as “${to}”`); setFrom(""); setTo(""); }}>Link names</Button>
         </section>
         {links.length > 0 && <section aria-label="Linked names">

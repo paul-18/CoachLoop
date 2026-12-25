@@ -50,19 +50,18 @@ test("v200: a run time can be a watch time, and a slip never becomes another num
   await seed(page, [makeSeedWorkout("Push Day", 3, "Barbell Bench Press")]);
   await page.getByRole("button", { name: "Log something else" }).click();
   await page.getByRole("button", { name: /^Run/ }).first().click();
-  const time = page.getByLabel(/^Time \(min\)/);
-  await time.fill("27:30");
-  await time.blur();
-  await expect(time).toHaveValue("27.5");
-  await expect(page.getByText("27 min 30 sec")).toBeVisible();
-  await time.fill("2730");
-  await time.blur();
-  await expect(time).toHaveValue("27.5");
-  await expect(page.getByText(/2730 is too big/)).toBeVisible();
+  const minutes = page.getByLabel("Minutes"), seconds = page.getByLabel("Seconds");
+  await minutes.fill("27:30");
+  await expect(minutes).toHaveValue("27");
+  await expect(seconds).toHaveValue("30");
+  await minutes.fill("2730");
+  await expect(minutes).toHaveValue("27");
   await noOverflow(page);
   await page.getByRole("button", { name: "Back to today" }).click();
+  await page.getByRole("alertdialog", { name: "Not saved yet" }).getByRole("button", { name: "Keep for later" }).click();
   await page.locator(".active-workout-card").first().click();
-  await expect(page.getByLabel(/^Time \(min\)/)).toHaveValue("27.5");
+  await expect(minutes).toHaveValue("27");
+  await expect(seconds).toHaveValue("30");
 });
 
 test("v200: retyping the reps of a done set keeps it done", async ({ page }) => {

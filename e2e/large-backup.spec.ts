@@ -24,11 +24,11 @@ test("large backup restores through the worker", async ({ page }) => {
 
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await page.getByLabel("Choose a backup to restore").setInputFiles(largePath);
-  await expect(page.getByRole("dialog", { name: "Review backup restore" })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("dialog", { name: "Restore this backup?" })).toBeVisible({ timeout: 30000 });
   const resources = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
   expect(resources.some((name) => name.includes("backup-worker"))).toBe(true);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Review backup restore" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Restore this backup?" })).toBeHidden();
 
   expect(pageErrors).toEqual([]);
 });

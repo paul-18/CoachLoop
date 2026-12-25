@@ -1,6 +1,7 @@
 "use client";
 /** One lifting exercise inside a workout: its set rows, plates, effort and notes. */
 
+import { SetEffort } from "./set-effort";
 import { ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
 import { ExerciseThumb } from "./exercise-thumb";
@@ -902,12 +903,8 @@ export function ExerciseEditor({
                 catch (error) {
                   const message = error instanceof Error ? error.message : "Enter the reps you performed";
                   toast.error(message);
-                  if (/RIR/i.test(message)) {
-                    const effortEl = document.getElementById(`rir-${set.id}`);
-                    effortEl?.closest("details")?.setAttribute("open", "");
-                    effortEl?.focus();
-                  } else if (/RPE/i.test(message)) {
-                    const effortEl = document.getElementById(`rpe-${set.id}`);
+                  if (/RIR|RPE/i.test(message)) {
+                    const effortEl = document.getElementById(`effort-${set.id}`);
                     effortEl?.closest("details")?.setAttribute("open", "");
                     effortEl?.focus();
                   } else {
@@ -1071,7 +1068,8 @@ export function ExerciseEditor({
           </div>
         </div>
         <div className="exercise-footer-disclosures">
-          <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => { const rir = Boolean(set.rir) || (!set.rpe && !set.plannedRpe && Boolean(set.plannedRir)); return <label key={set.id} className="field-label">{setNumbers[index].label} · {rir ? "RIR" : "RPE"}<EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} /></label>; })}</div></details>
+          <details className="log-notes optional-effort"><summary>Effort · optional{exercise.sets.some((set) => set.rpe || set.rir) ? " · recorded" : ""}</summary><div className="optional-effort-sets">{exercise.sets.map((set, index) => <SetEffort key={set.id} set={set} label={setNumbers[index].label} onChange={(effort) => updateSet(set.id, effort)}
+            exact={(rir) => <EffortInput id={rir ? `rir-${set.id}` : `rpe-${set.id}`} value={rir ? set.rir : set.rpe} isRir={rir} placeholder="—" onCommit={(next) => updateSet(set.id, rir ? { rir: next, rpe: "" } : { rpe: next, rir: "" })} />} />)}</div></details>
           <details className="log-notes"><summary>{exercise.notes.trim() ? `Your note · ${exercise.notes.trim().slice(0, 36)}${exercise.notes.trim().length > 36 ? "…" : ""}` : "Add your note"}</summary><Textarea
             value={exercise.notes}
             onChange={(event) => {

@@ -14,7 +14,8 @@ import { useWakeLock } from "../pwa/use-wake-lock";
 import { RecipeRow, clockText, readClock, writeClock } from "./interval-run";
 import { toast } from "sonner";
 import { fitlogRequest } from "../interchange/fitlog";
-import { DecimalInput, copyText, formatDate } from "./shared";
+import { NumberBox, TimeBoxes } from "./activity-numbers";
+import { copyText, formatDate } from "./shared";
 
 const LEAD_MS = 10_000;
 const DAY_MS = 86_400_000;
@@ -47,9 +48,6 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
   const copyRequest = async () => { if (await copyText(fitlogRequest(""))) toast.success("Copied. Send it with your photo"); else toast.error("Copying is blocked on this device. Import workout has the same text to select."); };
   const typeMoves = (value: string) => { setText(value); save({ ...wod, moves: value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 30) }); };
   const already = () => { if (activity.actualDurationMin === null && wod.minutes && wod.format !== "for_time") onPatch({ actualDurationMin: wod.minutes }); onShowResult(true); };
-  const minutes = activity.actualDurationMin === null ? null : Math.floor(Math.round(activity.actualDurationMin * 60) / 60);
-  const seconds = activity.actualDurationMin === null ? null : Math.round(activity.actualDurationMin * 60) % 60;
-  const setTime = (m: number | null, s: number | null) => onPatch({ actualDurationMin: m === null && s === null ? null : toMinutes(((m ?? 0) * 60 + (s ?? 0)) * 1000) });
   const rounds = activity.roundsDone ?? 0;
 
   if (showResult) return <>
@@ -60,12 +58,9 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
       <output aria-label="Rounds done">{rounds}</output>
       <Button type="button" variant="ghost" size="icon" aria-label="One round more" disabled={rounds >= 100} onClick={() => onPatch({ roundsDone: rounds + 1 })}><Plus /></Button>
     </div>}
-    <div className="activity-numbers grid grid-cols-2 gap-3">
-      {wod.format === "amrap" && <label className="field-label">Extra reps<DecimalInput min={0} max={2000} value={activity.extraReps ?? null} placeholder="0" onValueChange={(value) => onPatch({ extraReps: value === null ? undefined : Math.round(value) })} className="mt-1.5 min-h-11 border-white/10 bg-black/25" /></label>}
-      {wod.format === "amrap" || wod.format === "emom"
-        ? <label className="field-label">Time (min)<DecimalInput min={0} max={1440} entryUnit="min" value={activity.actualDurationMin} placeholder="0" onValueChange={(actualDurationMin) => onPatch({ actualDurationMin })} className="mt-1.5 min-h-11 border-white/10 bg-black/25" /></label>
-        : <><label className="field-label">Minutes<DecimalInput min={0} max={1439} value={minutes} placeholder="0" onValueChange={(value) => setTime(value === null ? null : Math.floor(value), seconds)} className="mt-1.5 min-h-11 border-white/10 bg-black/25" /></label>
-          <label className="field-label">Seconds<DecimalInput min={0} max={59} value={seconds} placeholder="0" onValueChange={(value) => setTime(minutes, value === null ? null : Math.floor(value))} className="mt-1.5 min-h-11 border-white/10 bg-black/25" /></label></>}
+    <div className="activity-numbers">
+      {wod.format === "amrap" && <NumberBox label="Extra reps" unit="reps" name="Extra reps" min={0} max={2000} value={activity.extraReps ?? null} placeholder="0" onValueChange={(value) => onPatch({ extraReps: value === null ? undefined : Math.round(value) })} />}
+      <TimeBoxes value={activity.actualDurationMin} onChange={(actualDurationMin) => onPatch({ actualDurationMin })} />
     </div>
     {last && <p className="mt-2 text-sm text-white/70">{lastLine(last)}</p>}
     <Button type="button" variant="ghost" className="mt-1 min-h-11 w-full text-sm font-bold text-white/75" onClick={() => onShowResult(false)}>Change the workout</Button>

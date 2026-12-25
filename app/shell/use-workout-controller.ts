@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { quickActivityId } from "../domain/workout-transitions";
+import { isUntouchedActivity, quickActivityId } from "../domain/workout-transitions";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
@@ -8,6 +8,7 @@ import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "..
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type CustomExerciseEntry, type WorkoutSession } from "../domain/training-types";
 import { buildWorkoutItemFromCatalog, customEntryToCatalog } from "../domain/exercise-catalog";
+import { runWasStarted } from "../views/interval-run";
 import { DEFAULT_WOD, makeCrossfit } from "../domain/crossfit";
 import { makeFirstWorkout, type FirstWorkout } from "../domain/first-workouts";
 import { blankStartState, welcomePending } from "../views/starter-plan";
@@ -88,6 +89,14 @@ export function useWorkoutController(
         }));
         toast.info("Restored original workout work while keeping your notes/details");
       }
+    }
+    // A run opened by mistake is not a workout in progress.
+    const active = !options?.skipHistoryRestore && !editingId && workoutOpenRef.current ? selectedActiveWorkout(liveStateRef.current) : null;
+    if (active && isUntouchedActivity(active) && !runWasStarted(active.cardio[0]!.id)) {
+      applyProjectedUpdate((current) => {
+        const latest = current.workouts.find((item) => item.id === active.id);
+        return latest && isUntouchedActivity(latest) ? discardOrRestoreWorkoutState(current, latest.id).state : current;
+      });
     }
     setEditingWorkoutId(null);
     setWorkoutOpen(false);

@@ -88,12 +88,13 @@ test("v169: changing the activity type can be undone, and the activity shows art
   await page.getByRole("button", { name: /^(Edit|Log) Easy aerobic run/ }).click();
   await expect(page.locator(".activity-card img.exercise-thumb")).toHaveAttribute("src", /running\.svg/);
   await page.locator(".activity-details > summary").click();
-  const type = page.getByLabel("Activity type");
-  await type.selectOption("grappling");
+  const type = page.getByRole("button", { name: /^Activity type/ });
+  await type.click();
+  await page.getByRole("dialog", { name: "Activity type" }).getByRole("button", { name: "Grappling" }).click();
   await expect(page.locator(".activity-card img.exercise-thumb")).toHaveAttribute("src", /grappling\.svg/);
   await expect(page.getByText(/Removed intervals, plan text/)).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(type).toHaveValue("run");
+  await expect(type).toHaveText("Run");
   await expect(page.getByLabel("Activity name")).toHaveValue("Easy aerobic run");
   await expect(page.getByRole("textbox", { name: /Plan \/ intervals/ })).toHaveValue("4 x (3 min run / 1 min walk)");
 });
@@ -125,7 +126,7 @@ test("v169: double-tapping the last HYROX segment does not save the session", as
   await setup.getByRole("button", { name: "Open session" }).click();
   await page.getByRole("button", { name: "Start timer" }).click();
   await page.waitForTimeout(700);
-  const complete = page.getByRole("button", { name: "Complete segment" });
+  const complete = page.getByRole("button", { name: "Done", exact: true });
   const box = (await complete.boundingBox())!;
   await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2, { delay: 30 });
   const save = page.getByRole("button", { name: "Save to history" });

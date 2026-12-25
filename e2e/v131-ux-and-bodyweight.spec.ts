@@ -74,13 +74,13 @@ test("Coach template shortcut opens focused dialog, planned cards & exercise hea
   // Return to Today, open Coach -> Design templates outside button
   await page.locator(".workout-back-btn").click();
   await page.locator(".mobile-nav").getByRole("tab", { name: "Coach", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Whole week", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Templates", exact: true }).click();
+  await expect(page.getByRole("button", { name: "A week of workouts", exact: true })).toBeVisible();
   await page.locator(".coach-change > summary").click();
-  await page.getByRole("button", { name: "All options", exact: true }).click();
+  await page.getByRole("button", { name: "All options and templates", exact: true }).click();
 
   const templateDialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await expect(templateDialog).toBeVisible();
+  await templateDialog.getByRole("button", { name: "Workout templates", exact: true }).click();
   await expect(templateDialog.getByRole("button", { name: "Workout templates", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(templateDialog.getByLabel("Energy (1–10)")).toBeHidden();
   await templateDialog.getByLabel("Split / routine style").fill("Upper / Lower");

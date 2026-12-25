@@ -1,6 +1,6 @@
 /* Synthetic DOM + IndexedDB journeys; no physical iPhone claims. */
 const test = require('node:test'), assert = require('node:assert/strict');
-const { environment, until, tab, wait } = require('./helpers/dom-environment.cjs');
+const { environment, until, wait } = require('./helpers/dom-environment.cjs');
 const button = text => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === text);
 function inputValue(dom, input, value) {
   Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(input, value);
