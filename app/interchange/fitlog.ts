@@ -47,7 +47,7 @@ const tidyFitlogLine = (line: string) => {
   else if (command === "REST") edit(1, (text) => { const both = /^(\d+) ?m(?:in(?:ute)?s?)?(?: (\d+) ?s(?:ec(?:ond)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
   else if (command === "DURATION") edit(1, (text) => { const both = /^(\d+(?:\.\d+)?) ?h(?:(?:ou)?rs?)?(?: (\d+) ?m(?:in(?:ute)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
   else if (command === "SET") {
-    edit(1, (text) => /^max(?: reps)?$/i.test(text) ? "AMRAP" : text.replace(/^(\d+(?:\s*-\s*\d+)?) ?reps?(?= |\/|$)/i, "$1").replace(/^0?0:([1-5]\d)(?=\D|$)/, "$1 sec"));
+    edit(1, (text) => /^max(?: reps)?$/i.test(text) ? "AMRAP" : text.replace(/^(\d+(?:\s*-\s*\d+)?) ?reps?(?= |\/|$)/i, "$1").replace(/^0?0:(?:0([1-9])|([1-5]\d))(?=\D|$)/, "$1$2 sec"));
     edit(2, (text) => /^(?:-|n\/?a|none)$/i.test(text) ? "" : text.replace(/^(.*\d) ?(?:pounds?)\b/i, "$1 lb").replace(/^(.*\d) ?(?:kgs|kilos?|kilograms?)\b/i, "$1 kg").replace(/ (?:per|each) (?:dumbbell|db|arm)$/i, " each"));
     edit(3, (text) => text.replace(/^@ ?(?=\d)/, "RPE ").replace(/^(\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)?) ?(RPE|RIR)$/i, "$2 $1").replace(/^(RPE|RIR) ?[@~:]? ?(\d.*?)(?:\/10)?$/i, "$1 $2"));
     // The kind of set one column too early.
@@ -801,13 +801,13 @@ const parseFitlogV1 = (
           actualDurationSec: null, ...(levelNum !== null ? { plannedLevel: levelNum } : {}), completed: false,
         }];
       } else if (command === "CARDIO") {
-        currentCardio = makeCardio(normalizeType(value), value || "Cardio");
+        currentCardio = { ...makeCardio(normalizeType(value), value || "Cardio"), effortLoadUnit: defaultUnit };
         inferredActivities.push({ activity: currentCardio, line: line.number, explicit: false });
         cardio.push(currentCardio);
         blockOrder.push({ type: "activity", id: currentCardio.id });
         currentExercise = null;
       } else if (command === "MOBILITY") {
-        currentCardio = makeCardio("mobility", value || "Mobility");
+        currentCardio = { ...makeCardio("mobility", value || "Mobility"), effortLoadUnit: defaultUnit };
         cardio.push(currentCardio);
         blockOrder.push({ type: "activity", id: currentCardio.id });
         currentExercise = null;

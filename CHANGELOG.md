@@ -1,5 +1,14 @@
 # Changelog
 
+## v207 — release
+
+- **Supersets:** warm-ups come first and no longer count as rounds, so the exercises take turns properly. A folded partner opens by itself, and changing an old workout in History no longer moves the page.
+- **Undo** after "Returned to planned workouts" can no longer leave two workouts open at once.
+- **Goals** only count finished workouts.
+- **Hold timer:** typing 45 for a "30 sec/side" plank keeps the countdown and both sides. Typing a note no longer pulls the page back to the timer.
+- **Add weight** and **Add help** on a bodyweight set now leave the cursor in the new box, so what you type goes in.
+- **Small fixes:** FITLOG reads a hold such as 0:05, kg logs get kg for sleds, and text boxes are full size on a computer.
+
 ## v206 — release
 
 - **FITLOG forgives small slips** by an AI chat: "5 reps", "135 pounds", "@8", "2 RIR", "90 sec" and extra bars at the end of a line. Anything that could mean two things is still refused.

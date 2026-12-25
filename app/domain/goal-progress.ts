@@ -79,7 +79,7 @@ function setsNamed(state: TrainingState, words: string[], today: string) {
   // "Press 135" is the standing press; a bench or leg press is always named.
   if (words.length === 1 && words[0] === "press") words = ["overhead", "press"];
   const wanted = words.join("");
-  return state.workouts.filter((workout) => (workout.status === "completed" || workout.status === "active") && workout.date <= today).flatMap((workout) => workout.exercises).flatMap((exercise) => {
+  return state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today).flatMap((workout) => workout.exercises).flatMap((exercise) => {
     const name = foldedName(canonicalExerciseName(exercise.name, state.exerciseAliases)), parts = name.split(" ");
     const named = words.every((word) => parts.includes(word)) || joinedWords(parts, wanted);
     if (!named || parts.some((part) => VARIATIONS.includes(part) && !words.includes(part))) return [];

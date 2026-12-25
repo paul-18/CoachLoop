@@ -99,6 +99,19 @@ export function finishSkippedWorkoutState(state: TrainingState, workout: Workout
   return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
 }
 
+/** Undo of "Returned to planned workouts". Only a plan nobody has started, skipped or deleted since comes back. When another workout is open by now, this one stays in the plan with its sets, so there is never a second open workout. */
+export function reopenReturnedPlanState(state: TrainingState, snapshot: WorkoutSession, now = new Date().toISOString()): TrainingState {
+  if (!state.workouts.some(w => w.id === snapshot.id && w.status === "planned")) return state;
+  const open = selectedActiveWorkout(state);
+  return {
+    ...state,
+    workouts: state.workouts.map(w => w.id !== snapshot.id ? w : open
+      ? { ...snapshot, date: w.date, status: "planned" as const, startedAt: null, completedAt: null, startedFromPlan: undefined, originPlannedDate: undefined, originBlockIds: undefined, updatedAt: now }
+      : { ...snapshot, updatedAt: now }),
+    activeWorkoutId: open ? state.activeWorkoutId : snapshot.id,
+  };
+}
+
 export function skipPlannedWorkoutState(state: TrainingState, id: string, reason: string, skippedAt = new Date().toISOString()): TrainingState {
   if (!state.workouts.some(w => w.id === id && w.status === "planned" && !w.isTemplate)) return state;
   return {

@@ -82,7 +82,7 @@ export function advanceRun(segments: readonly ActivitySegment[], clock: RunClock
     next = { segmentId: following.id, heldMs: elapsed - planned, earlierMs: next.earlierMs + planned, runningSince: now, seenAt: now };
     advanced += 1;
   }
-  return { segments: list, clock: next, advanced, wentAway: false };
+  return { segments: list, clock: { ...next, seenAt: now }, advanced, wentAway: false };
 }
 
 /** The runner tapped Done. `clock` is null when that was the last interval. */

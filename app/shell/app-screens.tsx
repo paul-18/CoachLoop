@@ -248,7 +248,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
         {/* No bottom bar during a live workout: the workout header's Back
             button is the way out (the workout stays active and resumable
             from Today). Tapping a tab used to close the workout mid-set. */}
-        {!workoutOpen && (
+        {!showingWorkoutScreen && (
         <TabsList className="mobile-nav" aria-label="Primary">
           {navItems.map(({ value, label, icon: Icon }) => <TabsTrigger key={value} id={`mobile-tab-${value}`} aria-controls={`panel-${value}`} value={value} data-active={view === value ? "true" : undefined} aria-current={view === value ? "page" : undefined} onClick={() => { closeEditor(); returnTabToTop(value); }} className="mobile-tab"><Icon /><span>{label}</span></TabsTrigger>)}
         </TabsList>

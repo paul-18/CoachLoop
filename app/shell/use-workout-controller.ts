@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { isUntouchedActivity, quickActivityId } from "../domain/workout-transitions";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
-import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
+import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, reopenReturnedPlanState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
 import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type CustomExerciseEntry, type WorkoutSession } from "../domain/training-types";
@@ -477,15 +477,7 @@ export function useWorkoutController(
               }
               void commitState((current) => {
                 const hasActive = Boolean(selectedActiveWorkout(current));
-                if (restoredPlan) {
-                  // Only a plan nobody has started, skipped or deleted since goes back to being the workout in progress.
-                  if (!current.workouts.some((w) => w.id === snapshot.id && w.status === "planned")) return current;
-                  return {
-                    ...current,
-                    workouts: current.workouts.map((w) => w.id === snapshot.id ? { ...snapshot, updatedAt: new Date().toISOString() } : w),
-                    activeWorkoutId: hasActive ? current.activeWorkoutId : snapshot.id,
-                  };
-                }
+                if (restoredPlan) return reopenReturnedPlanState(current, snapshot);
                 if (current.workouts.some(w => w.id === snapshot.id)) return current;
                 const restored = hasActive
                   ? { ...snapshot, status: "planned" as const, startedAt: null, completedAt: null, updatedAt: new Date().toISOString() }
@@ -498,6 +490,9 @@ export function useWorkoutController(
                   deletedWorkoutIds: current.deletedWorkoutIds.filter(did => did !== snapshot.id),
                   activeWorkoutId: current.activeWorkoutId ?? (hasActive ? null : snapshot.id),
                 };
+              }).then((saved) => {
+                const open = selectedActiveWorkout(saved);
+                if (open && open.id !== snapshot.id && saved.workouts.some((w) => w.id === snapshot.id && w.status === "planned")) toast.info(`“${open.name}” is open, so “${snapshot.name}” is kept in your plan`);
               }).catch(saveFailure);
             },
           },

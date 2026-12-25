@@ -696,8 +696,8 @@ export function TodayView({
                             </Button>
                             {inSplit && splitIds.length > 1 && (
                               <>
-                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === 0} aria-label={`Move ${template.name} up in split`} onClick={() => moveTemplateInSplit(splitIndex, -1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowUp className="size-3.5" /></Button>
-                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === splitIds.length - 1} aria-label={`Move ${template.name} down in split`} onClick={() => moveTemplateInSplit(splitIndex, 1)} className="min-h-11 min-w-9 text-white/65 hover:bg-white/8 hover:text-white"><ArrowDown className="size-3.5" /></Button>
+                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === 0} aria-label={`Move ${template.name} up in split`} onClick={() => moveTemplateInSplit(splitIndex, -1)} className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white"><ArrowUp className="size-3.5" /></Button>
+                                <Button type="button" size="icon-sm" variant="ghost" disabled={splitIndex === splitIds.length - 1} aria-label={`Move ${template.name} down in split`} onClick={() => moveTemplateInSplit(splitIndex, 1)} className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white"><ArrowDown className="size-3.5" /></Button>
                               </>
                             )}
                           </>

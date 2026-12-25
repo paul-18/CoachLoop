@@ -366,6 +366,12 @@ export function supersetLabels(workout: WorkoutSession): Map<string, string> {
   return labels;
 }
 
+/** Whose turn it is in a superset: warm-ups come first, then the exercise with the fewest working sets behind it. A warm-up is not a round. */
+function supersetTurn(exercise: ExerciseBlock) {
+  const done = (warmup: boolean) => exercise.sets.filter(set => Boolean(set.warmup) === warmup && (set.completed || set.skipped)).length;
+  return exercise.sets.some(set => set.warmup && !set.completed && !set.skipped) ? done(true) - 10_000 : done(false);
+}
+
 export function nextOpenBlock(workout: WorkoutSession) {
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
@@ -375,9 +381,7 @@ export function nextOpenBlock(workout: WorkoutSession) {
         if (group.length >= 2) {
           const openInGroup = group.filter(item => item.sets.some(set => !set.completed && !set.skipped));
           const chosen = openInGroup.reduce((best, candidate) => {
-            const bestDone = best.sets.filter(set => set.completed || set.skipped).length;
-            const candidateDone = candidate.sets.filter(set => set.completed || set.skipped).length;
-            return candidateDone < bestDone ? candidate : best;
+            return supersetTurn(candidate) < supersetTurn(best) ? candidate : best;
           }, openInGroup[0]!);
           return { type: "exercise" as const, exercise: chosen };
         }

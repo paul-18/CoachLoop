@@ -87,15 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v206**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v207**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **FITLOG forgives small slips** by an AI chat: "5 reps", "135 pounds", "@8", "2 RIR", "90 sec" and extra bars at the end of a line. Anything that could mean two things is still refused.
-- **Repeats keep their easy part:** "12 x 1 min hard / 1 min easy" makes 12 of each, not one easy minute at the end.
-- **CrossFit workouts** open again exactly as you saved them, even with a move such as "Row for time".
-- **Effort boxes** only take a number from 1 to 10. Bodyweight, waist, set effort and HYROX boxes take a comma, such as 82,5.
-- **Goals and plans:** "sub 4 marathon" means hours, a mile counts as a mile, and "8 per side" is compared the right way.
+- **Supersets:** warm-ups come first and no longer count as rounds, so the exercises take turns properly. A folded partner opens by itself, and changing an old workout in History no longer moves the page.
+- **Undo** after "Returned to planned workouts" can no longer leave two workouts open at once.
+- **Goals** only count finished workouts.
+- **Hold timer:** typing 45 for a "30 sec/side" plank keeps the countdown and both sides. Typing a note no longer pulls the page back to the timer.
+- **Small fixes:** FITLOG reads a hold such as 0:05, kg logs get kg for sleds, and text boxes are full size on a computer.
 
-See the [v206 release notes](docs/releases/V206-UPDATE-NOTES.md) for details.
+See the [v207 release notes](docs/releases/V207-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

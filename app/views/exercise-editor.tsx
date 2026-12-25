@@ -318,6 +318,8 @@ function SetRow({
   // Emptying the box of a done set to type a new number must not untick it halfway.
   const [repsDraft, setRepsDraft] = useState<string | null>(null);
   const optionsTrigger = useRef<HTMLButtonElement>(null);
+  /** The closing menu takes the focus back, so the new weight box gets it only after that. */
+  const boxAfterMenu = useRef(false);
   const context = `${exerciseName || "Unnamed exercise"}, ${numberLabel}`;
   const evidenceError = (set.completed || set.actualReps.trim() || set.rpe.trim() || set.rir.trim()) ? setEvidenceError(set) : null;
   const errorId = `evidence-${set.id}`;
@@ -334,7 +336,7 @@ function SetRow({
     <div data-v152="set-card" data-set-id={set.id} className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
+        <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} onCloseAutoFocus={(event) => { if (!boxAfterMenu.current) return; boxAfterMenu.current = false; event.preventDefault(); document.getElementById(`weight-${set.id}`)?.focus(); }} className="border-white/10 bg-[#20231e] text-white">
           <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
             <span className="block px-1 pb-1.5 text-sm font-bold text-white/70">Set type</span>
             <div className="grid grid-cols-4 gap-1">
@@ -376,8 +378,8 @@ function SetRow({
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
           {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
-          {noWeight && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={onAddWeight}><Plus /> Add weight</DropdownMenuItem>}
-          {noWeight && !timed && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={onAddHelp}><Plus /> Add help (machine or band)</DropdownMenuItem>}
+          {noWeight && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={() => { boxAfterMenu.current = true; onAddWeight(); }}><Plus /> Add weight</DropdownMenuItem>}
+          {noWeight && !timed && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={() => { boxAfterMenu.current = true; onAddHelp(); }}><Plus /> Add help (machine or band)</DropdownMenuItem>}
           {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
           <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
@@ -448,7 +450,7 @@ function SetRow({
       onApply={(weight) => onChange({ actualWeight: weight, loadType: "weighted" })}
     />
     {evidenceError && <p id={errorId} className="px-3 text-xs text-amber-100" role="status" aria-live="polite">{context}: {set.completed ? "Older result needs review; its original text is preserved. " : "Incomplete draft: "}{evidenceError}</p>}
-    {holdTimer && !set.completed && !set.skipped && <HoldTimer context={context} target={!timed ? "" : (repsDraft ?? set.actualReps).trim() || set.plannedReps.trim() || carried.reps} soundEnabled={holdTimer.soundEnabled} onStart={holdTimer.onStart} onHeld={(seconds, perSide) => {
+    {holdTimer && !set.completed && !set.skipped && <HoldTimer context={context} target={!timed ? "" : asHoldResult(repsDraft ?? set.actualReps, set.plannedReps || carried.reps) || set.plannedReps.trim() || carried.reps} soundEnabled={holdTimer.soundEnabled} onStart={holdTimer.onStart} onHeld={(seconds, perSide) => {
       setRepsDraft(null);
       onChange({ actualReps: holdResult(seconds, set.plannedReps, perSide) });
       onToggle();
@@ -879,10 +881,10 @@ export function ExerciseEditor({
               set={set}
               showMixedUnit={hasMixedUnits}
               noWeight={noWeight}
-              onAddWeight={() => { setWeightAsked(true); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
+              onAddWeight={() => setWeightAsked(true)}
               timed={timed}
               holdTimer={(timed || timedHold) && set.id === firstOpenId ? { soundEnabled, onStart: () => onCompleteSet(set.id, 0) } : undefined}
-              onAddHelp={() => { changeLoad("assisted"); requestAnimationFrame(() => document.getElementById(`weight-${set.id}`)?.focus()); }}
+              onAddHelp={() => changeLoad("assisted")}
               carried={carriedSet(exercise.sets, set.id)}
               pr={personalRecords?.get(set.id)}
               barWeightLb={barWeightLb}

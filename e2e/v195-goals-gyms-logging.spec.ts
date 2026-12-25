@@ -63,6 +63,9 @@ test("v195: bodyweight moves have no weight box until weight is added, and a lad
   await page.locator(".set-number").nth(1).click();
   await page.getByRole("menuitem", { name: "Add weight" }).click();
   const weight = page.locator(".set-row").nth(1).locator("input").first();
+  // The menu holds the focus until it has closed; then the cursor is in the new box.
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(weight).toBeFocused();
   await weight.fill("25");
   await weight.blur();
   await expect(page.locator(".set-table-heading")).toContainText("Weight");

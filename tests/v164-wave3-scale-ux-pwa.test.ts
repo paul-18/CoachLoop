@@ -31,7 +31,7 @@ test("Wave 3: TodayView update badge uses Installed wording", () => {
     }),
   );
 
-  assert.match(html, /aria-label="Installed app version 2\.5\.1 — update available"/);
+  assert.match(html, /aria-label="Installed app version 2\.5\.2 — update available"/);
   assert.doesNotMatch(html, /Published app version/);
 });
 
@@ -48,5 +48,5 @@ test("Wave 3 (Option B, BUG-03, UX3-03): ProgressView persists tab, WorkoutApp s
   assert.match(css, /var\(--kb-inset,\s*0px\)/);
 
   const inputSrc = fs.readFileSync(path.join(process.cwd(), "components/ui/input.tsx"), "utf8");
-  assert.match(inputSrc, /min-h-11 md:min-h-9/);
+  assert.match(inputSrc, /"min-h-11 (?!.*md:)/);
 });

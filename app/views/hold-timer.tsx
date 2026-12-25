@@ -28,7 +28,11 @@ export function HoldTimer({ context, target, soundEnabled, onStart, onHeld }: {
   const running = run !== null;
   useEffect(() => {
     if (!running) return;
-    const show = () => panel.current?.scrollIntoView({ block: "nearest" });
+    const show = () => {
+      // The keyboard opening for a note elsewhere must not pull the page back here.
+      if (document.activeElement?.matches("input, textarea")) return;
+      panel.current?.scrollIntoView({ block: "nearest" });
+    };
     show();
     window.addEventListener("resize", show);
     return () => window.removeEventListener("resize", show);
@@ -73,7 +77,8 @@ export function HoldTimer({ context, target, soundEnabled, onStart, onHeld }: {
   const title = view.phase === "hold" && run.perSide ? "Second side" : TITLE[view.phase];
   const holding = view.phase === "hold" || view.phase === "first";
   const stop = () => {
-    const result = stopHold(run, Date.now());
+    const time = Date.now(), result = stopHold(run, time);
+    setNow(time);
     if ("run" in result) { setRun(result.run); return; }
     setRun(null);
     if (result.seconds !== null) onHeld(result.seconds, run.perSide);
