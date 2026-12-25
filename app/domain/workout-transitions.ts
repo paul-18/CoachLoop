@@ -304,3 +304,13 @@ export function latestCompletedWorkout(
 ): WorkoutSession | null {
   return sortCompletedWorkoutsNewestFirst(workouts, maxDate)[0] ?? null;
 }
+
+/** The activity of a workout started with one tap (Log a run, Log something else), so it opens on the same small screen every time. */
+export function quickActivityId(workout: WorkoutSession | null | undefined): string | null {
+  if (!workout || workout.source !== "manual" || workout.startedFromPlan || workout.hyrox || workout.exercises.length || workout.cardio.length !== 1) return null;
+  const activity = workout.cardio[0]!;
+  // The small screen has no place for a plan, so anything that came with one opens in the full editor.
+  if (activity.intervals.trim() || activity.coachNotes.trim() || activity.plannedDurationMin !== null || activity.plannedDistanceKm !== null) return null;
+  // "Training session" and "Dec 24 session" are blank workouts someone added one activity to.
+  return / session$/.test(workout.name) && !/^training session$|\d/i.test(workout.name) ? activity.id : null;
+}

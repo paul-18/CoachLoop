@@ -1,4 +1,4 @@
-import type { CardioEntry, ExerciseBlock, ExerciseMuscleTarget, TrainingSet, TrainingState, WorkoutSession } from "../domain/training-types";
+import { defaultState, type CardioEntry, type ExerciseBlock, type ExerciseMuscleTarget, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { canonicalExerciseName, exerciseKey } from "../domain/exercise-identity";
 import { mergeGyms } from "../domain/gyms";
@@ -39,6 +39,19 @@ const mergeById = <T extends { id: string; updatedAt: string }>(older: T[], newe
   return [...items.values()];
 };
 
+/** The newer copy decides the order. What only the other copy has goes after the item it followed there. */
+const inOrderOf = <T extends { id: string }>(items: T[], newer: readonly { id: string }[], other: readonly { id: string }[]): T[] => {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const order = newer.map((item) => item.id);
+  const known = new Set(order);
+  other.forEach((item, index) => {
+    if (known.has(item.id)) return;
+    known.add(item.id);
+    order.splice(index === 0 ? 0 : order.indexOf(other[index - 1]!.id) + 1, 0, item.id);
+  });
+  return order.flatMap((id) => byId.get(id) ?? []);
+};
+
 const pickNewestSection = <T>(local: T, remote: T, localUpdatedAt?: string, remoteUpdatedAt?: string) =>
   timestampValue(localUpdatedAt) >= timestampValue(remoteUpdatedAt)
     ? local
@@ -49,7 +62,7 @@ const mergeExercise = (left: ExerciseBlock, right: ExerciseBlock): ExerciseBlock
   const allDeletedSetIds = [...new Set([...(left.deletedSetIds ?? []), ...(right.deletedSetIds ?? [])])];
   const deletedSets = new Set(allDeletedSetIds);
   const deletedSetIds = compactTombstones(allDeletedSetIds);
-  return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: mergeById<TrainingSet>(left.sets, right.sets).filter((set) => !deletedSets.has(set.id)) };
+  return { ...newer, ...(deletedSetIds.length ? { deletedSetIds } : {}), sets: inOrderOf(mergeById<TrainingSet>(left.sets, right.sets), newer.sets, (newer === right ? left : right).sets).filter((set) => !deletedSets.has(set.id)) };
 };
 
 const mergeOptionalById = <T extends { id: string; updatedAt?: string }>(
@@ -59,17 +72,19 @@ const mergeOptionalById = <T extends { id: string; updatedAt?: string }>(
   rightParentUpdatedAt?: string,
 ): T[] | undefined => {
   if (left === undefined && right === undefined) return undefined;
-  const items = new Map<string, { item: T; ts: number }>();
+  const items = new Map<string, { item: T; ts: number; own: boolean }>();
   const ingest = (list: T[] | undefined, parentUpdatedAt?: string) => {
     for (const item of list ?? []) {
-      const ts = timestampValue(item.updatedAt ?? parentUpdatedAt);
+      const ts = timestampValue(item.updatedAt ?? parentUpdatedAt), own = Boolean(item.updatedAt);
       const current = items.get(item.id);
-      if (!current || ts >= current.ts) items.set(item.id, { item, ts });
+      // An item without its own time was never touched, so a note on its activity must not undo a finished one.
+      if (!current || (own !== current.own ? own : ts >= current.ts)) items.set(item.id, { item, ts, own });
     }
   };
   ingest(left, leftParentUpdatedAt);
   ingest(right, rightParentUpdatedAt);
-  return [...items.values()].map((entry) => entry.item);
+  const rightIsNewer = timestampValue(rightParentUpdatedAt) >= timestampValue(leftParentUpdatedAt);
+  return inOrderOf([...items.values()].map((entry) => entry.item), (rightIsNewer ? right : left) ?? [], (rightIsNewer ? left : right) ?? []);
 };
 
 const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry => {
@@ -102,6 +117,9 @@ const mergeCardio = (left: CardioEntry, right: CardioEntry): CardioEntry => {
 
 const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSession => {
   const newer = timestampValue(workoutTime(right)) >= timestampValue(workoutTime(left)) ? right : left;
+  const finished = [left, right].find((workout) => workout.status === "completed");
+  // Finished on one copy, only planned or skipped on the other: what was done stands as a whole, with its sets and notes.
+  if (finished && (newer.status === "planned" || newer.status === "skipped")) return { ...finished, updatedAt: newer.updatedAt };
   const allDeletedExerciseIds = [...new Set([...(left.deletedExerciseIds ?? []), ...(right.deletedExerciseIds ?? [])])];
   const deletedExercises = new Set(allDeletedExerciseIds);
   const deletedExerciseIds = compactTombstones(allDeletedExerciseIds);
@@ -125,8 +143,8 @@ const mergeWorkout = (left: WorkoutSession, right: WorkoutSession): WorkoutSessi
     ...(deletedExerciseIds.length ? { deletedExerciseIds } : {}),
     ...(deletedActivityIds.length ? { deletedActivityIds } : {}),
     // A workout finished on either copy stays finished, even when the other copy was edited later.
-    ...(newer.status === "active" && (left.status === "completed" || right.status === "completed")
-      ? { status: "completed" as const, completedAt: (left.status === "completed" ? left : right).completedAt }
+    ...(newer.status !== "completed" && finished
+      ? { status: "completed" as const, completedAt: finished.completedAt, date: finished.date, sessionRpe: newer.sessionRpe || finished.sessionRpe, notes: newer.notes || finished.notes, skippedAt: null, skipReason: "" }
       : {}),
     exercises: [...exercises.values()],
     cardio: [...cardio.values()],
@@ -316,5 +334,20 @@ export const mergeTrainingStates = (
 };
 
 /** Merge an imported backup into current state so stale backups cannot undo deletes or newer edits. */
-export const mergeRestoredState = (current: TrainingState, backup: TrainingState): TrainingState =>
-  mergeTrainingStates(current, backup);
+const settingsUntouched = (state: TrainingState) => {
+  const { lastBackupAt: _backup, lastCoachBriefAt: _brief, ...defaults } = defaultState().settings;
+  void _backup; void _brief;
+  return Object.entries(defaults).every(([key, value]) => JSON.stringify(state.settings[key as keyof typeof defaults]) === JSON.stringify(value));
+};
+
+export const mergeRestoredState = (current: TrainingState, backup: TrainingState): TrainingState => {
+  const merged = mergeTrainingStates(current, backup);
+  // Old backups carry no change date for these. On a phone where they were never set, the backup's own must not lose to an empty default.
+  const neverSet = (time: string) => timestampValue(time) <= 0;
+  return {
+    ...merged,
+    ...(neverSet(current.goalsUpdatedAt) && !current.goals.length ? { goals: backup.goals, goalsUpdatedAt: backup.goalsUpdatedAt } : {}),
+    ...(neverSet(current.coachProfileUpdatedAt) && !current.coachProfile.trim() ? { coachProfile: backup.coachProfile, coachProfileUpdatedAt: backup.coachProfileUpdatedAt } : {}),
+    ...(neverSet(current.settingsUpdatedAt) && settingsUntouched(current) ? { settings: { ...backup.settings, ...(merged.settings.streakGoals ? { streakGoals: merged.settings.streakGoals } : {}), ...(merged.settings.gyms ? { gyms: merged.settings.gyms } : {}), ...(merged.settings.deletedGyms ? { deletedGyms: merged.settings.deletedGyms } : {}), lastBackupAt: merged.settings.lastBackupAt }, settingsUpdatedAt: backup.settingsUpdatedAt } : {}),
+  };
+};

@@ -22,7 +22,7 @@ import {
   type PickerCategory,
 } from "../domain/exercise-catalog";
 import { lastDoneByKey, usuallyNextKeys, workoutKeys } from "../domain/exercise-suggestions";
-import { exerciseIdentity, nameMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
+import { exerciseIdentity, nameMatchesQuery, nameNearlyMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
 import {
   uid,
   type CustomExerciseEntry,
@@ -34,7 +34,7 @@ import { ExerciseThumb } from "./exercise-thumb";
 import { AddActivityGrid, MoreActivitiesButton } from "./add-activity";
 import { CROSSFIT_ITEM } from "../domain/exercise-catalog";
 import { OwnActivityForm, ownActivities } from "./own-activity";
-import { swapPreservesLoad } from "../domain/training-workflow";
+import { isUnnamedExercise, swapPreservesLoad } from "../domain/training-workflow";
 import { SwitchRow } from "./settings-parts";
 import { ChoiceChips } from "./choice-chips";
 
@@ -142,6 +142,7 @@ function ExerciseActivityPickerContent({
   const [gymBusy, setGymBusy] = useState(true);
   const [creating, setCreating] = useState(false);
   const swapFrom = swap?.name;
+  const naming = swap !== undefined && isUnnamedExercise(swap.name);
   const [tiles, setTiles] = useState(initialTab === "Activity");
   const [catalog, setCatalog] = useState<CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
   const [loading, setLoading] = useState(() => !getCachedExerciseCatalog());
@@ -205,9 +206,8 @@ function ExerciseActivityPickerContent({
   const filteredItems = useMemo(() => {
     const q = normalizeExerciseLookup(query);
     if (q) {
-      const matches = allItems.filter((item) =>
-        nameMatchesQuery(item.name, query) || item.aliases.some((alias) => nameMatchesQuery(alias, query)),
-      );
+      const found = (matcher: typeof nameMatchesQuery) => allItems.filter((item) => [item.name, ...item.aliases].some((name) => matcher(name, query)));
+      const exact = found(nameMatchesQuery), matches = exact.length ? exact : found(nameNearlyMatchesQuery);
       const isClose = (item: CatalogExercise) => [item.name, ...item.aliases].some((name) => nameStartsWithQuery(name, query));
       return [...matches.filter(isClose), ...matches.filter((item) => !isClose(item))];
     }
@@ -316,17 +316,17 @@ function ExerciseActivityPickerContent({
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
           <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
           <DialogDescription className="text-white/65">
-            {swap ? `Your remaining sets move over. Sets you finished stay under ${swap.name}.` : "Tap a name to add it, or tap + to pick several."}
+            {naming ? "Tap the one you are doing." : swap ? `Your remaining sets move over. Sets you finished stay under ${swap.name}.` : "Tap a name to add it, or tap + to pick several."}
           </DialogDescription>
           <div className="relative mt-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/60" aria-hidden="true" />
             <Input
               ref={searchRef}
               value={query}
               onChange={(event) => searchFor(event.target.value)}
               placeholder={swap ? "Search exercises" : "Search exercises or activities"}
               aria-label={swap ? "Search exercises" : "Search exercises and activities"}
-              className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/45"
+              className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/60"
             />
             {query && (
               <button
@@ -501,9 +501,9 @@ function ExerciseActivityPickerContent({
 
         {swap && picked && (
           <div className="picker-footer swap-footer">
-            <p>{swapPreservesLoad(swap.name, picked) ? "Your planned weights carry over." : "Different equipment, so you enter the weight."}</p>
-            <SwitchRow label="The machine was busy" note={`Keeps ${swap.name} in future plans.`} checked={gymBusy} onChange={setGymBusy} />
-            <Button type="button" aria-label="Swap exercise" onClick={() => swap.onSwap(picked, gymBusy)} className="today-main-button"><ArrowLeftRight aria-hidden="true" /> <span className="truncate">Swap to {picked}</span></Button>
+            {!naming && <p>{swapPreservesLoad(swap.name, picked) ? "Your planned weights carry over." : "Different equipment, so you enter the weight."}</p>}
+            {!naming && <SwitchRow label="The machine was busy" note={`Keeps ${swap.name} in future plans.`} checked={gymBusy} onChange={setGymBusy} />}
+            <Button type="button" aria-label={naming ? "Use exercise" : "Swap exercise"} onClick={() => swap.onSwap(picked, gymBusy)} className="today-main-button">{naming ? <Check aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />} <span className="truncate">{naming ? "Use" : "Swap to"} {picked}</span></Button>
           </div>
         )}
         {!swap && selectedItems.length > 0 && (

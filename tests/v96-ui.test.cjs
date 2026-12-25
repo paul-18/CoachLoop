@@ -46,7 +46,7 @@ test("change date opened from the menu returns focus to Workout options", async 
 test("closing substitute returns focus to that exercise's options button", async () => {
   const { dom, root } = await openEditor();
   try {
-    const options = await choose("Options for Barbell Bench Press", "Substitute remaining sets");
+    const options = await choose("Options for Barbell Bench Press", "Swap exercise");
     await until(() => document.querySelector('[role="dialog"]'), "substitute dialog");
     document.querySelector('[data-slot="dialog-close"]').click();
     await until(() => !document.querySelector('[role="dialog"]'), "substitute closed");

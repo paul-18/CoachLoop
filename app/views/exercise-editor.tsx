@@ -11,15 +11,15 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { matchedPreviousSetValues } from "../domain/training-workflow";
+import { isUnnamedExercise, matchedPreviousSetValues } from "../domain/training-workflow";
 import { type SetPersonalRecord } from "../domain/personal-records";
 import { completedSetValues, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit, type WeightMode } from "../domain/training-types";
 import { withCopiedSets, type SetsToCopy } from "../domain/copy-sets";
 import { withLadder } from "../domain/rep-ladder";
 import { LadderDialog } from "./ladder-dialog";
+import { ChoiceChips } from "./choice-chips";
 import { DecimalInput } from "./shared";
 import { insertExerciseSet } from "../domain/exercise-sets";
 import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
@@ -302,6 +302,8 @@ function SetRow({
   const [noteOpen, setNoteOpen] = useState(false);
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [editingTime, setEditingTime] = useState(false);
+  // Emptying the box of a done set to type a new number must not untick it halfway.
+  const [repsDraft, setRepsDraft] = useState<string | null>(null);
   const optionsTrigger = useRef<HTMLButtonElement>(null);
   const context = `${exerciseName || "Unnamed exercise"}, ${numberLabel}`;
   const evidenceError = (set.completed || set.actualReps.trim() || set.rpe.trim() || set.rir.trim()) ? setEvidenceError(set) : null;
@@ -329,7 +331,7 @@ function SetRow({
                 aria-label="Normal set"
                 onClick={() => onChange({ warmup: false, failure: false, dropSet: false })}
                 className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${isNormalType ? "border-white/30 bg-white/15 text-white" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
-              >Norm</button>
+              >Normal</button>
               <button
                 type="button"
                 role="menuitemcheckbox"
@@ -337,7 +339,7 @@ function SetRow({
                 aria-label="Warm-up set"
                 onClick={onToggleWarmup}
                 className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.warmup ? "border-amber-300/40 bg-amber-300/20 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
-              >W</button>
+              >Warm-up</button>
               <button
                 type="button"
                 role="menuitemcheckbox"
@@ -345,7 +347,7 @@ function SetRow({
                 aria-label="Failure set"
                 onClick={() => onChange({ failure: !set.failure, ...(!set.failure ? { warmup: false } : {}) })}
                 className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.failure ? "border-amber-400/50 bg-amber-400/25 text-amber-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
-              >F</button>
+              >Failure</button>
               <button
                 type="button"
                 role="menuitemcheckbox"
@@ -353,7 +355,7 @@ function SetRow({
                 aria-label="Drop set"
                 onClick={() => onChange({ dropSet: !set.dropSet, ...(!set.dropSet ? { warmup: false } : {}) })}
                 className={`min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors ${set.dropSet ? "border-sky-400/50 bg-sky-400/25 text-sky-200" : "border-white/10 bg-black/25 text-white/65 hover:text-white"}`}
-              >D</button>
+              >Drop</button>
             </div>
           </div>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
@@ -397,10 +399,15 @@ function SetRow({
           aria-describedby={evidenceError ? errorId : undefined}
           inputMode="numeric"
           pattern="[0-9]*"
-          value={(timed && editingTime ? holdNumber(set.actualReps, set.plannedReps) : null) ?? set.actualReps}
+          value={repsDraft ?? (timed && editingTime ? holdNumber(set.actualReps, set.plannedReps) : null) ?? set.actualReps}
           onFocus={() => setEditingTime(true)}
-          onChange={(event) => onChange({ actualReps: event.target.value })}
-          onBlur={() => { setEditingTime(false); const trimmed = timed ? asHoldResult(set.actualReps, set.plannedReps) : set.actualReps.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
+          onChange={(event) => {
+            const actualReps = event.target.value;
+            if (set.completed && setEvidenceError({ ...set, actualReps })) return setRepsDraft(actualReps);
+            setRepsDraft(null);
+            onChange({ actualReps });
+          }}
+          onBlur={() => { setEditingTime(false); setRepsDraft(null); const typed = repsDraft ?? set.actualReps; const trimmed = timed ? asHoldResult(typed, set.plannedReps) : typed.trim(); if (trimmed !== set.actualReps) onChange({ actualReps: trimmed }); }}
           placeholder={set.plannedReps || "—"}
           className={set.actualReps.trim() ? "has-actual" : "is-target"}
         />
@@ -617,6 +624,19 @@ export function ExerciseEditor({
   if (collapsed && !allDone) {
     return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
   }
+  const skipSetsLeft = () => {
+    const before = latestExercise.current, now = new Date().toISOString();
+    const left = new Set(before.sets.filter((set) => !set.completed && !set.skipped).map((set) => set.id));
+    const mark = (skipped: boolean, current: ExerciseBlock, updatedAt: string) => {
+      latestExercise.current = { ...current, updatedAt, sets: current.sets.map((set) => left.has(set.id) && !set.completed && set.skipped !== skipped ? { ...set, skipped, updatedAt } : set) };
+      onChange(latestExercise.current);
+    };
+    mark(true, before, now);
+    const toastId = toast(`${left.size} ${left.size === 1 ? "set" : "sets"} of ${before.name.trim() || "this exercise"} skipped`, { action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      mark(false, latestExercise.current, new Date().toISOString());
+    } } });
+  };
   /** Swaps the sets not started yet for new ones, with an Undo that keeps whatever was done in between. */
   const replaceOpenSets = (change: (before: ExerciseBlock) => ExerciseBlock, message: string) => {
     const before = latestExercise.current;
@@ -692,13 +712,13 @@ export function ExerciseEditor({
           </div></details>
         <div className="exercise-header-actions flex items-center gap-0">
           {exercise.sets.some((set) => !set.completed && !set.skipped) && (
-            <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={`Swap ${exercise.name}`} title={`Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} title={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Substitute remaining sets</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={()=>{ const cur = latestExercise.current; const now = new Date().toISOString(); const next = {...cur,updatedAt:now,sets:cur.sets.map(s=>s.completed?s:{...s,skipped:true,updatedAt:now})}; latestExercise.current = next; onChange(next); }}>Finish exercise · skip remaining</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Swap exercise</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some((set) => !set.completed && !set.skipped)} onSelect={skipSetsLeft}>Skip the sets left</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           {ladderOpen && <LadderDialog exerciseName={exercise.name} onOpenChange={setLadderOpen} onAdd={(reps) => replaceOpenSets((before) => withLadder(before, reps, defaultUnit), `Ladder added: ${reps.length} sets`)} />}
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
-            <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
+            <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
               <DialogHeader><DialogTitle>{exercise.name} · Load &amp; units</DialogTitle><DialogDescription className="text-white/65">Updates apply to remaining unfinished sets only.</DialogDescription></DialogHeader>
               {(() => {
                 const hasRemaining = exercise.sets.some((set) => !set.completed && !set.skipped);
@@ -711,53 +731,40 @@ export function ExerciseEditor({
                         All sets are finished — edit individual sets via the set menu.
                       </p>
                     )}
-                    <label className="field-label">Load for remaining sets
-                      <NativeSelect
-                        disabled={!hasRemaining}
-                        value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
-                        onChange={(event) => {
-                          const value = event.target.value as LoadType | WeightMode;
-                          const updatedAt = new Date().toISOString();
-                          const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
-                          const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
-                          onChange({
-                            ...exercise,
-                            updatedAt,
-                            sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.plannedWeight, updatedAt })),
-                          });
-                        }}
-                        className="mt-1.5 w-full border-white/10 bg-black/20"
-                      >
-                        <NativeSelectOption value="total">Total load</NativeSelectOption>
-                        <NativeSelectOption value="per_hand">Per hand</NativeSelectOption>
-                        <NativeSelectOption value="added">Added weight</NativeSelectOption>
-                        <NativeSelectOption value="bodyweight">Bodyweight</NativeSelectOption>
-                        <NativeSelectOption value="unrecorded">Load not recorded</NativeSelectOption>
-                      </NativeSelect>
-                    </label>
-                    <label className="field-label">Units for remaining sets (converts weights)
-                      <NativeSelect
-                        disabled={!hasRemaining}
-                        value={currentUnit}
-                        onChange={(event) => {
-                          const updatedAt = new Date().toISOString();
-                          const unit = event.target.value as Unit;
-                          onChange({
-                            ...exercise,
-                            updatedAt,
-                            sets: exercise.sets.map((set) => {
-                              if (set.completed || set.skipped) return set;
-                              const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit);
-                              return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
-                            }),
-                          });
-                        }}
-                        className="mt-1.5 w-full border-white/10 bg-black/20"
-                      >
-                        <NativeSelectOption value="lb">lb</NativeSelectOption>
-                        <NativeSelectOption value="kg">kg</NativeSelectOption>
-                      </NativeSelect>
-                    </label>
+                    <ChoiceChips
+                      label="Load for remaining sets"
+                      disabled={!hasRemaining}
+                      value={(() => { const remaining = exercise.sets.find((set) => !set.completed && !set.skipped) ?? exercise.sets[0]; return remaining?.loadType === "weighted" ? remaining.weightMode : remaining?.loadType ?? "unrecorded"; })()}
+                      options={[["total", "Total load"], ["per_hand", "Per hand"], ["added", "Added weight"], ["bodyweight", "Bodyweight"], ["unrecorded", "Load not recorded"]]}
+                      onChange={(value: LoadType | WeightMode) => {
+                        const updatedAt = new Date().toISOString();
+                        const loadType: LoadType = value === "bodyweight" || value === "unrecorded" ? value : "weighted";
+                        const weightMode: WeightMode = value === "total" || value === "per_hand" || value === "added" ? value : "total";
+                        onChange({
+                          ...exercise,
+                          updatedAt,
+                          sets: exercise.sets.map((item) => item.completed || item.skipped ? item : ({ ...item, loadType, weightMode, actualWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.actualWeight, plannedWeight: loadType === "bodyweight" || loadType === "unrecorded" ? null : item.plannedWeight, updatedAt })),
+                        });
+                      }}
+                    />
+                    <ChoiceChips
+                      label="Units for remaining sets (converts weights)"
+                      disabled={!hasRemaining}
+                      value={currentUnit}
+                      options={[["lb", "lb"], ["kg", "kg"]]}
+                      onChange={(unit) => {
+                        const updatedAt = new Date().toISOString();
+                        onChange({
+                          ...exercise,
+                          updatedAt,
+                          sets: exercise.sets.map((set) => {
+                            if (set.completed || set.skipped) return set;
+                            const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit);
+                            return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
+                          }),
+                        });
+                      }}
+                    />
                     <Button
                       type="button"
                       variant="outline"
@@ -812,7 +819,7 @@ export function ExerciseEditor({
                   aria-expanded={historyOpen}
                   aria-controls={historyOpen ? `memory-${exercise.id}` : undefined}
                   aria-label={recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}
-                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-1.5 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
+                  className="relative inline-flex min-h-8 before:absolute before:-inset-x-1 before:-inset-y-2 min-w-0 max-w-full items-center gap-1 rounded-2xl border border-[var(--lime)]/25 bg-[var(--lime)]/10 px-2.5 py-1 text-left !text-[13px] leading-tight font-bold text-[var(--lime)] hover:bg-[var(--lime)]/15"
                 >
                   <span>{previous ? `Last: ${previous}` : recentHistory.rows.length === 1 ? "Last session" : `Last ${recentHistory.rows.length} sessions`}</span>
                   <span aria-hidden="true">{historyOpen ? "▾" : "▸"}</span>
@@ -972,11 +979,10 @@ export function ExerciseEditor({
             {(() => {
               const working = exercise.sets.filter((s) => !s.warmup);
               const sourceSet = working.find((s) => (s.actualWeight ?? s.plannedWeight) != null || (s.actualReps || s.plannedReps).trim()) ?? working[0];
-              const remaining = working.filter((s) => s.id !== sourceSet?.id && !s.completed && !s.skipped);
+              const remaining = working.filter((s) => !s.completed && !s.skipped);
               if (!sourceSet || !remaining.length) return null;
               const copyWeight = sourceSet.actualWeight ?? sourceSet.plannedWeight;
-              const copyReps = (sourceSet.actualReps || sourceSet.plannedReps).trim();
-              if (copyWeight == null && !copyReps) return null;
+              if (copyWeight == null) return null;
               const activeUnit = sourceSet.unit;
               const step = sourceSet.unit === (refSet?.unit ?? defaultUnit) && sourceSet.weightMode === (refSet?.weightMode ?? "total") && increment > 0
                 ? increment
@@ -992,17 +998,32 @@ export function ExerciseEditor({
                     const current = latestExercise.current;
                     const updatedAt = new Date().toISOString();
                     const ids = new Set(weightedRemaining.map((s) => s.id));
-                    onChange({
+                    const next: ExerciseBlock = {
                       ...current,
                       updatedAt,
-                      sets: current.sets.map((s) => {
+                      sets: current.sets.map((s): TrainingSet => {
                         if (!ids.has(s.id)) return s;
-                        const base = s.plannedWeight ?? copyWeight ?? 0;
+                        const base = s.plannedWeight ?? copyWeight;
                         return s.actualWeight != null
                           ? { ...s, actualWeight: Number((s.actualWeight + step).toFixed(2)), loadType: "weighted", updatedAt }
                           : { ...s, plannedWeight: Number((base + step).toFixed(2)), loadType: "weighted", updatedAt };
                       }),
-                    });
+                    };
+                    latestExercise.current = next;
+                    onChange(next);
+                    const toastId = toast(`${step} ${activeUnit} added to ${ids.size} ${ids.size === 1 ? "set" : "sets"}`, { action: { label: "Undo", onClick: () => {
+                      toast.dismiss(toastId);
+                      const latest = latestExercise.current, now = new Date().toISOString();
+                      // A set done or changed since keeps what it says.
+                      const sets = latest.sets.map((s) => {
+                        const before = current.sets.find((item) => item.id === s.id), raised = next.sets.find((item) => item.id === s.id);
+                        return ids.has(s.id) && before && raised && !s.completed && s.actualWeight === raised.actualWeight && s.plannedWeight === raised.plannedWeight
+                          ? { ...s, actualWeight: before.actualWeight, plannedWeight: before.plannedWeight, loadType: before.loadType, updatedAt: now }
+                          : s;
+                      });
+                      latestExercise.current = { ...latest, sets, updatedAt: now };
+                      onChange(latestExercise.current);
+                    } } });
                   }}
                   className="min-h-11 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
                 >

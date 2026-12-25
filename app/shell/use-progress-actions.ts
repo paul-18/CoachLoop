@@ -21,6 +21,12 @@ export function restoreDeletedBodyweight(
   };
 }
 
+/** One entry a day. Deleted ones stay marked, so an old backup cannot bring them back. */
+export const withWaistEntry = (entries: readonly WaistEntry[], entry: WaistEntry, replaceId?: string): WaistEntry[] => [
+  ...entries.filter((item) => item.id !== entry.id && item.id !== replaceId && (item.date !== entry.date || Boolean(item.deletedAt))),
+  entry,
+];
+
 export function useProgressActions({ setState, demoActive = false, logEpochRef }: Pick<ReturnType<typeof useTrainingPersistence>, "setState"> & { demoActive?: boolean; logEpochRef?: { current: number } }) {
   const demoActiveRef = useRef(demoActive);
   demoActiveRef.current = demoActive;
@@ -108,10 +114,7 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
   const saveWaist = (entry: WaistEntry, replaceId?: string) =>
     setState(current => ({
       ...current,
-      waistEntries: [
-        ...(current.waistEntries ?? []).filter(e => e.id !== entry.id && e.id !== replaceId && e.date !== entry.date),
-        entry,
-      ],
+      waistEntries: withWaistEntry(current.waistEntries ?? [], entry, replaceId),
     }));
   const updateLoadIncrement = (key: string, value: number) =>
     setState(current => ({ ...current, loadIncrements: { ...current.loadIncrements, [key]: { value, updatedAt: new Date().toISOString() } } }));

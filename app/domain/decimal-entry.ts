@@ -13,6 +13,13 @@ const UNIT_NAMES: Record<string, EntryUnit> = {
  * A comma is a decimal mark (92,5) unless it could be a thousands mark (1,000). */
 export function readDecimalEntry(input: string, unit?: EntryUnit): DecimalEntry {
   let text = input.trim();
+  // A watch shows 27:30 or 1:04:10. "27:" on the way there is still 27.
+  const clock = unit === "min" ? /^(\d{1,4}):([0-5]?\d?)(?::([0-5]?\d?))?$/.exec(text) : null;
+  if (clock) {
+    const [first, second, third] = [Number(clock[1]), Number(clock[2] || 0), clock[3] === undefined ? null : Number(clock[3] || 0)];
+    const seconds = third === null ? first * 60 + second : first * 3600 + second * 60 + third;
+    return { ok: true, raw: text, value: Number((seconds / 60).toFixed(4)) };
+  }
   const suffix = /^(.*\d[.,]?)\s*([a-z]+)$/i.exec(text);
   if (suffix) {
     const typed = UNIT_NAMES[suffix[2]!.toLowerCase()];

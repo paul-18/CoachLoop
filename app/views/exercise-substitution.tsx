@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { suggestedSubstitutions } from "../domain/training-workflow";
+import { isUnnamedExercise, suggestedSubstitutions } from "../domain/training-workflow";
 import type { ExerciseBlock, TrainingState } from "../domain/training-types";
 import { ExerciseActivityPicker } from "./exercise-picker";
 
@@ -19,7 +19,7 @@ export function ExerciseSubstitution({ exercise, state, onClose, onSelect, retur
     open={exercise !== null}
     onOpenChange={(open) => { if (!open) onClose(); }}
     initialTab="Recent"
-    title={exercise ? `Swap ${exercise.name}` : "Swap exercise"}
+    title={!exercise ? "Swap exercise" : isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`}
     state={state}
     swap={exercise ? {
       name: exercise.name,

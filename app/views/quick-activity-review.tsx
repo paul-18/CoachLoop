@@ -52,6 +52,9 @@ export function paceLine(activity: Pick<CardioEntry, "activityType" | "actualDur
   return "";
 }
 
+/** 27.3 is 27 min 18 sec, not 27:30. Saying it shows a slip at once. */
+const clockWords = (minutes: number) => { const seconds = Math.round(minutes * 60), whole = Math.floor(seconds / 60); return `${whole ? `${whole} min ` : ""}${seconds % 60} sec`; };
+
 const RUN_PLACES = ["Run", "Treadmill run"];
 const INTERVAL_RUN = "Interval run";
 const NO_HISTORY: readonly WorkoutSession[] = [];
@@ -380,6 +383,7 @@ export function QuickActivityReview({
                 onValueChange={(actualDurationMin) => patchActivity({ actualDurationMin })}
                 className="mt-1.5 min-h-11 border-white/10 bg-black/25"
               />
+              {activity.actualDurationMin !== null && Math.round(activity.actualDurationMin * 60) % 60 !== 0 && <span className="time-in-words">{clockWords(activity.actualDurationMin)}</span>}
             </label>
             {activity.activityType === "ruck" && (
               <label className="field-label">

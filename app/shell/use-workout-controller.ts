@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { quickActivityId } from "../domain/workout-transitions";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
 import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, skipPlannedWorkoutState } from "../domain/workout-transitions";
@@ -30,6 +31,8 @@ export function useWorkoutController(
   const demoActiveRef = useRef(demoActive);
   demoActiveRef.current = demoActive;
   const [workoutOpen, setWorkoutOpen] = useState(false);
+  const workoutOpenRef = useRef(false);
+  useEffect(() => { workoutOpenRef.current = workoutOpen; }, [workoutOpen]);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
   const editingWorkoutIdRef = useRef<string | null>(null);
   editingWorkoutIdRef.current = editingWorkoutId;
@@ -63,6 +66,9 @@ export function useWorkoutController(
   const displayedWorkout = editingWorkout ?? activeWorkout;
 
   const closeEditor = useCallback((options?: { skipHistoryRestore?: boolean }) => {
+    // The editor's own messages go with it. This runs before the next one appears, so "Workout discarded · Undo" stays.
+    // Changing tabs comes through here too, with no editor open: messages such as "Deleted · Undo" are left alone then.
+    if (workoutOpenRef.current) toast.dismiss?.();
     const editingId = editingWorkoutIdRef.current;
     const preEditSnapshot = editedWorkoutSnapshotRef.current;
     editedWorkoutSnapshotRef.current = null;
@@ -90,10 +96,11 @@ export function useWorkoutController(
 
   const openActiveWorkout = useCallback(() => {
     setEditingWorkoutId(null);
+    setQuickLogActivityId(quickActivityId(selectedActiveWorkout(liveStateRef.current)));
     setWorkoutOpen(true);
     pushEditorHistory?.();
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
-  }, [pushEditorHistory]);
+  }, [pushEditorHistory, liveStateRef]);
 
   const putWorkout = (workout: WorkoutSession) =>
     applyProjectedUpdate((current) => ({ ...current, workouts: current.workouts.map((item) => item.id === workout.id && item.status === workout.status ? { ...workout, updatedAt: new Date().toISOString() } : item) }));
@@ -440,14 +447,13 @@ export function useWorkoutController(
       return res.state;
     }).then(() => {
       leaveEditor();
-      if (outcome.restoredPlan) {
-        toast("Returned to planned workouts");
-      } else if (outcome.discarded) {
+      if (outcome.discarded) {
         const snapshot = outcome.discarded;
         const insertAt = outcome.index;
         const wasDemo = demoActiveRef.current;
         const epoch = persistence.logEpochRef?.current ?? 0;
-        const toastId = toast("Workout discarded", {
+        const { restoredPlan } = outcome;
+        const toastId = toast(restoredPlan ? "Returned to planned workouts" : "Workout discarded", {
           action: {
             label: "Undo",
             onClick: () => {
@@ -461,8 +467,17 @@ export function useWorkoutController(
                 return;
               }
               void commitState((current) => {
-                if (current.workouts.some(w => w.id === snapshot.id)) return current;
                 const hasActive = Boolean(selectedActiveWorkout(current));
+                if (restoredPlan) {
+                  // Only a plan nobody has started, skipped or deleted since goes back to being the workout in progress.
+                  if (!current.workouts.some((w) => w.id === snapshot.id && w.status === "planned")) return current;
+                  return {
+                    ...current,
+                    workouts: current.workouts.map((w) => w.id === snapshot.id ? { ...snapshot, updatedAt: new Date().toISOString() } : w),
+                    activeWorkoutId: hasActive ? current.activeWorkoutId : snapshot.id,
+                  };
+                }
+                if (current.workouts.some(w => w.id === snapshot.id)) return current;
                 const restored = hasActive
                   ? { ...snapshot, status: "planned" as const, startedAt: null, completedAt: null, updatedAt: new Date().toISOString() }
                   : { ...snapshot, updatedAt: new Date().toISOString() };
@@ -665,7 +680,8 @@ export function useWorkoutController(
 
   const resumeWorkout = (id: string) => {
     setEditingWorkoutId(null);
-    void commitState(current => resumeWorkoutState(current, id)).then(() => {
+    void commitState(current => resumeWorkoutState(current, id)).then((next) => {
+      setQuickLogActivityId(quickActivityId(selectedActiveWorkout(next)));
       navigateTab("today");
       setWorkoutOpen(true);
       pushEditorHistory?.();

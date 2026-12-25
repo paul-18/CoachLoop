@@ -109,7 +109,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
             <details key={exercise.id} className="history-exercise" open={exercise.sets.length <= 6 ? true : undefined}>
               <summary className="history-detail-heading">
                 <div><h3>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</h3>{exercise.notes && <p>Your note: {exercise.notes}</p>}</div>
-                <span className="flex shrink-0 items-center gap-2"><Badge variant="outline" className="border-white/9 text-white/48">{progress.skippedOnly ? "Skipped" : `${progress.done}/${progress.total} ${progress.total === 1 ? "set" : "sets"}`}</Badge><ChevronDown className="history-chevron" /></span>
+                <span className="flex shrink-0 items-center gap-2"><Badge variant="outline" className="border-white/9 text-white/60">{progress.skippedOnly ? "Skipped" : `${progress.done}/${progress.total} ${progress.total === 1 ? "set" : "sets"}`}</Badge><ChevronDown className="history-chevron" /></span>
               </summary>
               {exercise.coachNotes && <details className="history-extra"><summary>Coach cue<ChevronDown aria-hidden="true" /></summary><p>{exercise.coachNotes}</p></details>}
               {exercise.sets.length ? (
@@ -342,7 +342,7 @@ export function HistoryView({
       <section className="topline"><h1>History</h1><Button type="button" size="icon" variant="ghost" aria-label={searchOpen ? "Close search" : "Search history"} aria-expanded={searchOpen} onClick={() => { if (searchOpen) { setSearch(""); setPage(0); } setSearchOpen(!searchOpen); }} className="size-11 rounded-full bg-white/[0.07] text-white">{searchOpen ? <X /> : <Search />}</Button></section>
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
         <DialogContent onOpenAutoFocus={(event) => { event.preventDefault(); exportTitleRef.current?.focus(); }} onCloseAutoFocus={(event) => { event.preventDefault(); historyOptionsRef.current?.focus(); }} className="flex max-h-[85dvh] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-white/10 bg-[#151713] p-0 text-white sm:max-w-lg">
-          <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/48">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
+          <DialogHeader className="shrink-0 border-b border-white/8 p-5 pb-4"><DialogTitle ref={exportTitleRef} tabIndex={-1} className="outline-none">Completed training history</DialogTitle><DialogDescription className="text-white/60">Every completed set and activity, grouped by date. No skipped plans or notes. This text is for reading and saving; a backup file from Settings is needed to restore the log.</DialogDescription></DialogHeader>
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="field-label block min-w-0">From<Input type="date" value={exportFrom} onChange={(event) => setExportFrom(event.target.value)} className="mt-1 w-full min-w-0 max-w-full box-border border-white/10 bg-black/20 text-left [color-scheme:dark]" /></label>

@@ -24,6 +24,8 @@ import { downloadText, friendlyTime, savesWithShareSheet, shareTextFile } from "
 type LogProps = { state: TrainingState; canonicalState: TrainingState; setState: SetTrainingState; demoActive: boolean };
 
 /** Saving is offered on the Settings front page and on the backup page; both write the same file. */
+const countOf = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
 export function useBackupExport({ state, canonicalState, setState, demoActive }: LogProps) {
   const { health, refresh: refreshStorageHealth } = useStorageHealth();
   const today = localDate();
@@ -139,8 +141,8 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
         {restoreWarning && <div role="alert" className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100"><p>{restoreWarning}</p><label className="mt-3 flex min-h-11 items-center gap-3"><Checkbox checked={restoreWarningAcknowledged} disabled={restoring} onCheckedChange={value => setRestoreWarningAcknowledged(value === true)} />I understand that some newer details may not appear here.</label></div>}
         <ChoiceChips label="Restore method" value={restoreMode} disabled={restoring} options={[["merge", "Combine both"], ["replace", "Use only the backup"]]} onChange={(mode) => { setRestoreMode(mode); setRecover(false); }} />
         <p className="text-sm text-white/65">{restoreMode === "replace" ? "Replaces the current workouts, goals, coach profile, measurements and settings with exactly what is in the backup. Current records absent from the backup are removed." : "Combines both logs. Newer local goals, profile and measurements can win over older backup values."}</p>
-        <p className="text-sm text-white/65">Adds {restoreAdditions} workouts; removes {restoreRemovals}; changes {changes?.changed ?? 0} existing workouts. Other changed sections: {changes?.sections.map((key) => SECTION_NAMES[key] ?? key).join(", ") || "none"}.</p>
-        <p className="text-sm text-white/65">After restore: {restorePreview?.goals.length ?? 0} goals, {restorePreview?.bodyweightEntries.length ?? 0} bodyweight entries; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
+        <p className="text-sm text-white/65">Adds {countOf(restoreAdditions, "workout")}; removes {restoreRemovals}; changes {countOf(changes?.changed ?? 0, "existing workout")}. Other changed sections: {changes?.sections.map((key) => SECTION_NAMES[key] ?? key).join(", ") || "none"}.</p>
+        <p className="text-sm text-white/65">After restore: {countOf(restorePreview?.goals.length ?? 0, "goal")}, {countOf(restorePreview?.bodyweightEntries.length ?? 0, "bodyweight entry", "bodyweight entries")}; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
         {restoreReview.error && <p role="alert" className="text-sm text-red-200">Could not preview this method: {restoreReview.error} Your log has not changed. You can cancel or choose Use only the backup.</p>}
         {provenance.length > 0 && <p className="text-sm text-amber-100">Possible duplicates share an old import origin. All distinct workouts are kept: {provenance.map(group => group.map(w => `${w.name} (${w.date})`).join(", ")).join("; ")}. Review them after restore before deleting anything.</p>}
         {restorePreview && <RestoreChanges key={`${restoreMode}-${recover}`} base={canonicalState} next={restorePreview} sections={changes?.sections ?? []} />}

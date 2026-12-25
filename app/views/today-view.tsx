@@ -332,7 +332,7 @@ export function TodayView({
                 <>
                   <Flame className="size-3.5 text-amber-400" aria-hidden="true" />
                   <span className="font-bold text-[var(--lime)] tabular-nums">{streak.weeks}w</span>
-                  <span className="text-white/45">·</span>
+                  <span className="text-white/60">·</span>
                 </>
               )}
               <span className="tabular-nums text-white/80">{streak.daysThisWeek} of {streak.targetDays} days</span>

@@ -87,15 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v199**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v200**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Swap an exercise** with pictures, search and good swaps for that lift.
-- **Make your own activity** during a workout.
-- **Buttons in place of drop-down lists,** and a fresher look for the older windows.
-- **Sharing** shows one activity in big numbers, includes sets logged as 8-10, and includes your CrossFit score.
-- **Fixed:** goals following the wrong lift, "Cut 10 lb", commas in numbers, more pasted CrossFit, Back restarting a paused interval, a few counts, and gyms lost when merging a backup.
+- **Undo works after discarding a workout.** The message used to vanish at once. A workout started from a plan can be brought back too, with its sets.
+- **Run times:** 27:30 is read as a watch shows it, and the time is spelled out so a slip is easy to see.
+- **Typing slips no longer save a different number.** A number that is too big is refused and the old one stays.
+- **Undo** for swapping an exercise, skipping the sets left and adding weight. Adding weight now covers every open set.
+- **Search** understands "db press", "bb row" and small typing mistakes.
+- **Importing** copes with bold text, bullets and "30 min" from an AI chat.
+- **Fixed:** a done set dropping out while you retype its reps, a quick run reopening on the big screen, and sets, finished workouts, goals or settings going wrong when an old backup is combined.
 
-See the [v199 release notes](docs/releases/V199-UPDATE-NOTES.md) for details.
+See the [v200 release notes](docs/releases/V200-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

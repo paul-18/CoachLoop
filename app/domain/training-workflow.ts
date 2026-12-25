@@ -80,6 +80,9 @@ const setTags = (set: TrainingSet) => ({
   ...(set.plannedDropSet ? { plannedDropSet: true } : {}),
 });
 
+/** A card that was added but has no exercise chosen yet. */
+export const isUnnamedExercise = (name: string) => !name.trim() || name === "New exercise";
+
 export function substituteExercise(
   workout: WorkoutSession,
   id: string,
@@ -97,6 +100,13 @@ export function substituteExercise(
   const sameEquipment = swapPreservesLoad(original.name, trimmedName);
   const targetFamily = equipmentFamily(trimmedName);
   const isWeightedBodyweight = /\bweighted\b/i.test(trimmedName);
+  const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
+  const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : isWeightedBodyweight ? "added" : "total";
+  // Nothing was chosen before, so this names the card. A swap would leave an empty exercise with skipped sets behind.
+  if (isUnnamedExercise(original.name)) {
+    const named = { ...original, name: trimmedName, updatedAt: now, sets: original.sets.map((set) => set.completed || set.skipped ? set : { ...set, loadType: nextLoadType, weightMode: nextWeightMode, updatedAt: now }) };
+    return { ...workout, exercises: workout.exercises.map((exercise) => exercise.id === id ? named : exercise), updatedAt: now };
+  }
   const rootName = original.substitutedFor ?? original.name;
   const rootId = original.substitutedForId ?? original.id;
   const revertsToRoot = trimmedName.toLocaleLowerCase() === rootName.trim().toLocaleLowerCase();
@@ -120,8 +130,6 @@ export function substituteExercise(
           ...setTags(s),
         });
       }
-      const nextLoadType: TrainingSet["loadType"] = targetFamily === "bodyweight" ? "bodyweight" : "weighted";
-      const nextWeightMode: TrainingSet["weightMode"] = targetFamily === "dumbbell" || targetFamily === "kettlebell" ? "per_hand" : isWeightedBodyweight ? "added" : "total";
       return makeSet(s.unit ?? unit, {
         plannedReps: s.plannedReps,
         plannedWeight: null,
@@ -151,6 +159,29 @@ export function substituteExercise(
   if (!order.some(b => b.id === id)) order.push({ type: 'exercise', id });
   order.splice(order.findIndex(b => b.id === id) + 1, 0, { type: 'exercise', id: replacement.id });
   return { ...workout, exercises, blockOrder: order, updatedAt: now };
+}
+
+/** Takes back one swap and leaves everything else done since. Null once a set of the new exercise is logged, or it was swapped again. */
+export function undoSubstitution(latest: WorkoutSession, before: WorkoutSession, swapped: WorkoutSession): WorkoutSession | null {
+  const added = swapped.exercises.find((exercise) => !before.exercises.some((item) => item.id === exercise.id));
+  const original = before.exercises.find((exercise) => swapped.exercises.some((item) => item.id === exercise.id && item !== exercise));
+  if (!added || !original) return null;
+  const current = latest.exercises.find((item) => item.id === added.id);
+  if (current && (current.sets.some((set) => set.completed) || current.sets.length && current.sets.every((set) => set.skipped))) return null;
+  const now = new Date().toISOString();
+  const reopened = new Map(original.sets.filter((set) => !set.completed && !set.skipped).map((set) => [set.id, set]));
+  return {
+    ...latest,
+    updatedAt: now,
+    deletedExerciseIds: [...new Set([...(latest.deletedExerciseIds ?? []), added.id])],
+    blockOrder: latest.blockOrder.filter((block) => block.id !== added.id),
+    exercises: latest.exercises.filter((exercise) => exercise.id !== added.id).map((exercise) => exercise.id !== original.id ? exercise : {
+      ...exercise,
+      ...(original.supersetId ? { supersetId: original.supersetId } : {}),
+      updatedAt: now,
+      sets: exercise.sets.map((set) => set.skipped && reopened.has(set.id) ? { ...reopened.get(set.id)!, updatedAt: now } : set),
+    }),
+  };
 }
 
 const SWAP_EQUIVALENTS: readonly (readonly string[])[] = [

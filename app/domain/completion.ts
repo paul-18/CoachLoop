@@ -47,7 +47,6 @@ export const performedDistance = (activity: CardioEntry) => {
   return null;
 };
 
-export const DISTANCE_ACTIVITY_TYPES = ["run", "ruck", "swim", "bike", "row", "walk", "hike"] as const;
 
 /** One shared performed measure for an activity, used by every view that
  * totals it (History, Progress cards, Activity histories, Monthly review,

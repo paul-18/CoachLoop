@@ -7,8 +7,6 @@ export function starterGoals(unit: Unit = "lb") {
     : ["Bench press 225 lb", "Run a 5k under 30 minutes"];
 }
 
-export const STARTER_GOALS = starterGoals("lb");
-
 export function goalsAreStarter(goals: string[], _unit: Unit = "lb") {
   void _unit;
   return (["lb", "kg"] as const).some((u) => {

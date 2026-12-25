@@ -21,13 +21,13 @@ test('bodyweight unit selection converts the prefilled draft and durable saved m
     root.render(React.createElement(App)); await until(() => document.querySelector('[role="tab"]'), 'opens');
     tab('Progress'); await until(() => document.getElementById('progress-tab-body'), 'Progress opens'); document.getElementById('progress-tab-body').click(); await until(() => document.querySelector('[aria-label="Log bodyweight"]'), 'bodyweight action'); document.querySelector('[aria-label="Log bodyweight"]').click();
     await until(() => document.querySelector('[role="dialog"]'), 'dialog opens');
-    const dialog = document.querySelector('[role="dialog"]'), weight = dialog.querySelector('input'), unit = dialog.querySelector('select');
+    const dialog = document.querySelector('[role="dialog"]'), weight = dialog.querySelector('input'), unit = name => [...dialog.querySelectorAll('.choice-chips button')].find(item => item.textContent === name).click();
     assert.equal(weight.value, '180');
-    unit.value = 'kg'; unit.dispatchEvent(new Event('change', { bubbles: true }));
+    unit('kg');
     await until(() => Math.abs(Number(weight.value) - 81.6466) < 0.001, 'kg draft converted');
-    unit.value = 'lb'; unit.dispatchEvent(new Event('change', { bubbles: true }));
+    unit('lb');
     await until(() => Math.abs(Number(weight.value) - 180) < 0.001, 'roundtrip preserves mass');
-    unit.value = 'kg'; unit.dispatchEvent(new Event('change', { bubbles: true })); await wait(20);
+    unit('kg'); await wait(20);
     button('Save bodyweight').click();
     await until(async () => (await storage.loadTrainingState()).bodyweightEntries[0].unit === 'kg', 'kg saved');
     const saved = (await storage.loadTrainingState()).bodyweightEntries[0];
@@ -53,7 +53,9 @@ test('invalid completed-set edit loses credit; aborted Finish keeps editor/draft
     const expand = document.querySelector('.completed-block'); expand.click();
     await until(() => document.getElementById(`reps-${workout.exercises[0].sets[0].id}`), 'set opens');
     let reps = document.getElementById(`reps-${workout.exercises[0].sets[0].id}`);
-    inputValue(dom, reps, 'abc');
+    inputValue(dom, reps, ''); await wait(30);
+    assert.equal((await storage.loadTrainingState()).workouts[0].exercises[0].sets[0].completed, true, 'emptying the box to retype keeps the set done');
+    inputValue(dom, reps, 'abc'); reps.dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true }));
     await until(async () => (await storage.loadTrainingState()).workouts[0].exercises[0].sets[0].completed === false, 'invalid actual loses credit');
     assert.match(document.body.textContent, /Incomplete draft/);
     inputValue(dom, reps, '8'); await wait(20);

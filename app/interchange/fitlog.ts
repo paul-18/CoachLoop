@@ -19,12 +19,25 @@ import {
 } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 
+/** The words a FITLOG line may start with. */
+const FITLOG_COMMANDS = "WORKOUT|EXERCISE|SET|REST|NOTES|CARDIO|MOBILITY|MOVE|TYPE|MODE|DURATION|DISTANCE|RUCKLOAD|HR|ELEVATION|PACE|INTENSITY|INTERVALS|EFFORT|SUPERSET|SEGMENT|REPEAT";
+/** AI chats like to decorate: "- **SET | 5 | 100 lb total**" is still a SET line. */
+const DECORATED_LINE = new RegExp(String.raw`^[ \t]*(?:[-*>•]+[ \t]+)?([*_\x60]{0,3})(?:(${FITLOG_COMMANDS})([*_\x60]{0,3})[ \t]*(\|.*)|(ENDREPEAT|\[\/?FITLOG(?::\d)?\])[*_\x60]{0,3}[ \t]*)$`, "gmi");
+const plainFitlogLine = (_line: string, opening: string, command?: string, closing?: string, rest = "", bare?: string) => {
+  if (bare) return bare;
+  // Only marks that were opened on this line are closed, so a note that ends in * keeps it.
+  const text = opening && !closing ? rest.trimEnd().replace(/[*_\x60]{1,3}$/, "") : rest;
+  return `${command}${text}`;
+};
+
 const normalizedFitlogText = (source: string) => source
+  .replace(/\uFEFF/g, "")
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
   .replace(/\u00a0/g, " ")
   .replace(/[\u2018\u2019]/g, "'")
   .replace(/[\u201c\u201d]/g, '"')
-  .replace(/[\u2013\u2014]/g, "-");
+  .replace(/[\u2013\u2014]/g, "-")
+  .replace(DECORATED_LINE, plainFitlogLine);
 
 /** Stable enough to warn about an exact accidental re-paste; it is not a security hash. */
 export const fitlogFingerprint = (source: string) => {
@@ -45,6 +58,9 @@ const parsedWorkoutSchema = z.object({
   exercises: z.array(z.object({ name: z.string().min(1), sets: z.array(z.any()) })),
   cardio: z.array(z.object({ name: z.string().min(1) })),
 });
+
+/** "30 min" in a box that is already in minutes is 30. */
+const bareNumber = (value: string, withUnit: RegExp) => withUnit.exec(value.trim())?.[1] ?? value;
 
 const parseNonNegativeNumber = (value: string, field: string, max?: number): number | null => {
   const text = value.trim();
@@ -533,6 +549,7 @@ export const suggestFitlogFix = (message: string): string | null => {
   if (/recorded after the session:.*SEGMENT lines/i.test(message) || /Mobility uses MOVE lines, not SEGMENT lines/i.test(message)) return "Use MODE|summary with DURATION/NOTES (or MOVE lines for mobility) instead of SEGMENT lines.";
   if (/MODE must be summary or segments/i.test(message)) return "The MODE line takes only summary or segments — put duration and distance on DURATION and DISTANCE lines as bare numbers (minutes, km).";
   if (/RPE.*from 1 to 10/i.test(message)) return "Set RPE or target RPE to a number from 1 to 10 (e.g. RPE|8).";
+  if (/missing date/i.test(message)) return "The WORKOUT line needs a name and a date, such as WORKOUT|Push day|2026-09-14. Add the date, then try again.";
   if (/pipe-separated|pipe characters/i.test(message)) return "Remove the | inside a name or note — use a comma instead, and keep one command per line.";
   if (/SET:.*rep target/i.test(message)) return "Reps take a whole number, a range (6-8), a per-side target (10 each side) or a time (30 sec). Put other instructions in NOTES and use 40 lb each for per-hand weight.";
   return null;
@@ -744,9 +761,10 @@ const parseFitlogV1 = (
       currentCardio.loggingStyle = makeCardio(currentCardio.activityType).loggingStyle;
     }
       } else if (command === "DURATION" && currentCardio) {
-        currentCardio.plannedDurationMin = parseNonNegativeNumber(value, "DURATION", 10080);
+        currentCardio.plannedDurationMin = parseNonNegativeNumber(bareNumber(value, /^(\d+(?:\.\d+)?) ?(?:min|mins|minutes?)\.?$/i), "DURATION", 10080);
       } else if (command === "DISTANCE" && currentCardio) {
-        currentCardio.plannedDistanceKm = parseNonNegativeNumber(value, "DISTANCE", 1000);
+        const metres = /^(\d+(?:\.\d+)?)\s*m(?:et(?:er|re)s?)?$/i.exec(value.trim());
+        currentCardio.plannedDistanceKm = metres ? parseNonNegativeNumber(String(Number(metres[1]) / 1000), "DISTANCE", 1000) : parseNonNegativeNumber(bareNumber(value, /^(\d+(?:\.\d+)?) ?(?:km|kilomet(?:er|re)s?)$/i), "DISTANCE", 1000);
       } else if (command === "RUCKLOAD" && currentCardio) {
         if (currentCardio.activityType !== "ruck" && currentCardio.activityType !== "other") throw new Error("RUCKLOAD is only valid for a ruck activity");
         const load = value ? ruckLoadPattern.exec(value) : null;
@@ -1050,8 +1068,10 @@ const formatFitlogSegmentDistance = (metres: number | null) => {
 };
 
 const formatFitlogSegmentLine = (segment: ActivitySegment, preferActuals = false) => {
-  const dur = preferActuals ? (segment.actualDurationSec ?? segment.plannedDurationSec ?? null) : (segment.plannedDurationSec ?? segment.actualDurationSec ?? null);
-  const dist = preferActuals ? (segment.actualDistanceM ?? segment.plannedDistanceM ?? null) : (segment.plannedDistanceM ?? segment.actualDistanceM ?? null);
+  // "Completed" means done as planned; a changed interval keeps only what was measured.
+  const asPlanned = segment.status !== "modified";
+  const dur = preferActuals ? (segment.actualDurationSec ?? (asPlanned ? segment.plannedDurationSec : null) ?? null) : (segment.plannedDurationSec ?? segment.actualDurationSec ?? null);
+  const dist = preferActuals ? (segment.actualDistanceM ?? (asPlanned ? segment.plannedDistanceM : null) ?? null) : (segment.plannedDistanceM ?? segment.actualDistanceM ?? null);
   const durText = formatFitlogSegmentDuration(dur);
   const distText = segment.kind === "rest" ? "" : formatFitlogSegmentDistance(dist);
   let labelText = cleanFitlogText(segment.label ?? "");
@@ -1148,6 +1168,10 @@ export function fitlogOmissions(workout: WorkoutSession): string[] {
       : 0;
     if (!done) omitted.push(`${activity.name} (not done)`);
     else if (dropped > 0) omitted.push(`${activity.name}, ${dropped} unfinished ${dropped === 1 ? "part" : "parts"}`);
+    done?.efforts?.forEach((effort, index) => {
+      const missing = [effort.plannedDistanceM !== null && effort.actualDistanceM === null && "distance", effort.plannedLoad !== null && effort.actualLoad === null && "weight", effort.plannedDurationSec !== null && effort.actualDurationSec === null && "time"].filter(Boolean);
+      if (missing.length) omitted.push(`${activity.name}, set ${index + 1} (${missing.join(" and ")} not recorded)`);
+    });
   }
   return omitted;
 }
@@ -1229,16 +1253,16 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
     const distanceKm = preferActuals ? (activity.actualDistanceKm ?? activity.plannedDistanceKm) : (activity.plannedDistanceKm ?? activity.actualDistanceKm);
     const effortUnit = activity.effortLoadUnit ?? "lb";
     const effortLines = (activity.efforts ?? []).flatMap((effort) => {
-      const dist = preferActuals ? (effort.actualDistanceM ?? effort.plannedDistanceM) : (effort.plannedDistanceM ?? effort.actualDistanceM);
-      const load = preferActuals ? (effort.actualLoad ?? effort.plannedLoad) : (effort.plannedLoad ?? effort.actualLoad);
-      const sec = preferActuals ? (effort.actualDurationSec ?? effort.plannedDurationSec) : (effort.plannedDurationSec ?? effort.actualDurationSec);
-      const level = preferActuals ? (effort.actualLevel ?? effort.plannedLevel) : (effort.plannedLevel ?? effort.actualLevel);
+      const dist = preferActuals ? effort.actualDistanceM : (effort.plannedDistanceM ?? effort.actualDistanceM);
+      const load = preferActuals ? effort.actualLoad : (effort.plannedLoad ?? effort.actualLoad);
+      const sec = preferActuals ? effort.actualDurationSec : (effort.plannedDurationSec ?? effort.actualDurationSec);
+      const level = preferActuals ? effort.actualLevel : (effort.plannedLevel ?? effort.actualLevel);
       if (dist === null && load === null && sec === null && level == null) return [];
       return [`EFFORT|${dist !== null ? `${dist} m` : ""}|${load !== null ? `${load} ${effortUnit}` : ""}|${sec !== null ? `${sec} sec` : ""}${level != null ? `|level ${level}` : ""}`];
     });
 
     if (effortLines.length > 0) {
-      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
       if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
         lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
@@ -1251,7 +1275,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       }
     } else if ((activity.segments?.length ?? 0) > 0 && !nonSegmentedTypes.has(activity.activityType)) {
       lines.push("MODE|segments");
-      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
       if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
         lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
@@ -1304,7 +1328,7 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       }
     } else {
       lines.push("MODE|summary");
-      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${durationMin}`);
+      if (durationMin !== null && Number.isFinite(durationMin)) lines.push(`DURATION|${Math.round(durationMin * 100) / 100}`);
       if (distanceKm !== null && Number.isFinite(distanceKm)) lines.push(`DISTANCE|${distanceKm}`);
       if (activity.activityType === "ruck" && activity.ruckLoad !== null) {
         lines.push(`RUCKLOAD|${activity.ruckLoad} ${activity.ruckLoadUnit}`);
@@ -1313,15 +1337,10 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       if (activity.activityType !== "mobility" && activity.intervals.trim()) {
         lines.push(`INTERVALS|${cleanFitlogText(activity.intervals)}`);
       }
-      if (activity.activityType === "mobility") {
-        if (activity.mobilityMoves.length > 0) {
-          for (const move of activity.mobilityMoves) {
-            lines.push(`MOVE|${cleanFitlogText(move.name) || "Movement"}|${cleanFitlogText(move.prescription)}`);
-          }
-        } else {
-          lines.push(`MOVE|${activityName}|as prescribed`);
-        }
+      for (const move of activity.mobilityMoves) {
+        lines.push(`MOVE|${cleanFitlogText(move.name) || "Movement"}|${cleanFitlogText(move.prescription)}`);
       }
+      if (activity.activityType === "mobility" && !activity.mobilityMoves.length) lines.push(`MOVE|${activityName}|as prescribed`);
     }
 
     // FITLOG has no field for a score, so it travels as a note. A score from an earlier copy is replaced.

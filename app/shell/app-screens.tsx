@@ -215,8 +215,9 @@ export function AppScreens({ model }: { model: ShellModel }) {
       (view === "history" && Boolean(editingWorkoutId))
     ),
   );
+  // Manual tabs: a closing message hands focus back to the last tab used, and focus alone must not switch to it.
   return (
-      <Tabs value={view} onValueChange={(value) => handleTabChange(value as MainView)} className="app-shell min-h-dvh w-full max-w-full min-w-0 bg-[#10120f] text-white">
+      <Tabs activationMode="manual" value={view} onValueChange={(value) => handleTabChange(value as MainView)} className="app-shell min-h-dvh w-full max-w-full min-w-0 bg-[#10120f] text-white">
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <aside className="desktop-rail">
           <div className="rail-brand"><AppMark /></div>

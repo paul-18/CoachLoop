@@ -43,6 +43,8 @@ const WORDS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six:
 const inRange = (value: string | undefined, most: number) => { const n = Number(value); return value && Number.isFinite(n) && n > 0 && n <= most ? n : null; };
 const MIN = String.raw`(\d{1,3}(?:\.\d)?)\s*(?:-\s*)?(?:min(?:ute)?s?\b|['′’])`;
 
+const SCHEME = /^\d{1,3}(?:\s*-\s*\d{1,3}){2,}(?:\s*reps?)?$/i;
+
 /** Reads one heading such as "AMRAP 20", "20 min AMRAP", "3 rounds for time" or "21-15-9 reps for time". */
 function readHeading(line: string): Omit<Wod, "moves"> | null {
   const text = line.replace(/\b(two|three|four|five|six|seven|eight|nine|ten)\b(?=\s+rounds?\b)/gi, (word) => String(WORDS[word.toLowerCase()]));
@@ -89,9 +91,12 @@ export function parseWod(source: string): (Wod & { name: string }) | null {
     const capped = CAP.exec(written), capMinutes = inRange(capped?.[1] ?? capped?.[2], LIMITS.minutes);
     if (capMinutes && heading.format === "for_time") cap = capMinutes;
     const part = capped && capMinutes ? written.replace(capped[0], " ") : written;
-    if (/^\d{1,3}(?:\s*-\s*\d{1,3}){2,}(?:\s*reps?)?$/i.test(part.trim())) { if (heading.format === "for_time") scheme = part.replace(/[^\d-]/g, ""); continue; }
+    if (SCHEME.test(part.trim())) { if (heading.format === "for_time") scheme = part.replace(/[^\d-]/g, ""); continue; }
     if (/^(?:rx|scaled?|score|notes?|goal|post)\b/i.test(part)) break;
-    moves.push(...part.split(/,\s*(?![^()]*\))|;|\s\+\s/).map(cleanMove).filter((move) => /\p{L}{2}/u.test(move)));
+    const pieces = part.split(/,\s*(?![^()]*\))|;|\s\+\s/);
+    const reps = heading.format === "for_time" ? pieces.find((piece) => SCHEME.test(piece.trim())) : undefined;
+    if (reps) scheme ||= reps.replace(/[^\d-]/g, "");
+    moves.push(...pieces.map(cleanMove).filter((move) => /\p{L}{2}/u.test(move)));
   }
   if (!moves.length || (heading.format === "rounds" && !moves.some((move) => /\d/.test(move)))) return null;
   const name = ownName || (at > 0 ? lines[0]!.replace(/^(?:wod|workout(?: of the day)?|crossfit)\s*[-:]\s*/i, "").replace(/:$/, "").trim().slice(0, 80) : "");

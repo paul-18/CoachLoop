@@ -91,11 +91,15 @@ export function DecimalInput({
         const parsed = parseRaw(raw);
         if (parsed !== null && !Number.isFinite(parsed)) {
           setRaw(value === null ? "" : String(value));
+        } else if (dirty.current && parsed !== null && parsed !== clamp(parsed)) {
+          // A slip such as 1855 for 185.5 must not become some other number.
+          const before = valueAtFocus.current;
+          if (before !== value) onValueChange(before);
+          setRaw(before === null ? "" : String(before));
+          refuse(`${raw.trim()} is too ${parsed > clamp(parsed) ? "big" : "small"}: the ${parsed > clamp(parsed) ? "most" : "least"} is ${clamp(parsed)}. Nothing was changed.`);
         } else if (dirty.current) {
-          const bounded = parsed === null ? null : clamp(parsed);
-          if (bounded !== lastSubmitted.current) onValueChange(bounded);
-          if (bounded !== parsed) refuse(`${parsed} is outside the allowed range, so ${bounded} was saved.`);
-          setRaw(bounded === null ? "" : String(bounded));
+          if (parsed !== lastSubmitted.current) onValueChange(parsed);
+          setRaw(parsed === null ? "" : String(parsed));
         }
         dirty.current = false;
         lastSubmitted.current = undefined;
@@ -117,10 +121,10 @@ export function DecimalInput({
         setRaw(entry.raw);
         dirty.current = true;
         const parsed = entry.value;
-        if (parsed === null || Number.isFinite(parsed)) {
-          const bounded = parsed === null ? null : clamp(parsed);
-          lastSubmitted.current = bounded;
-          onValueChange(bounded);
+        const next = parsed !== null && parsed !== clamp(parsed) ? valueAtFocus.current : parsed;
+        if (next === null || Number.isFinite(next)) {
+          lastSubmitted.current = next;
+          onValueChange(next);
         }
       }}
     />
@@ -339,7 +343,7 @@ export function EmptyPanel({
       </span>
       <div>
         <h2 className="font-extrabold tracking-[-0.025em] text-white">{title}</h2>
-        <p className="mt-1 max-w-md text-sm leading-6 text-white/48">{text}</p>
+        <p className="mt-1 max-w-md text-sm leading-6 text-white/60">{text}</p>
       </div>
       {action}
     </div>
