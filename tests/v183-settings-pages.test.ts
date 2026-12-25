@@ -55,7 +55,7 @@ test("v183: HYROX stays off Today until it is used or turned on, and a choice al
 });
 
 test("v183: demo mode cannot save, restore or erase from any page", () => {
-  assert.match(show(defaultState(), undefined, true), /<button[^>]*disabled=""[^>]*aria-label="Download full backup"|<button[^>]*aria-label="Download full backup"[^>]*disabled=""/);
+  assert.doesNotMatch(show(defaultState(), undefined, true), /aria-label="Download full backup"/, "no Save button for the sample log");
   const backup = show(defaultState(), "backup", true);
   for (const label of ["Restore a backup", "Check a saved backup", "Erase this device"]) assert.match(backup, new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`), label);
 });

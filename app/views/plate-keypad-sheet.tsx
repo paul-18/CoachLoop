@@ -66,13 +66,13 @@ export function PlateKeypadSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="min-w-0 overflow-x-hidden border-white/10 bg-[#151713] text-white sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Plate keypad · {exerciseName}</DialogTitle>
+          <DialogTitle>{exerciseName}</DialogTitle>
           <DialogDescription className="text-white/60">
-            Tap plate pairs (both sides) to add to {barWeight} {unit} bar.
+            Tap a plate to add one to each side. The bar is {barWeight} {unit}.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-w-0 rounded-xl border border-white/10 bg-black/30 p-3.5 text-center">
+        <div className="plate-total">
           <div className="text-3xl font-black tabular-nums text-[var(--lime)]">
             {total} <span className="text-base font-bold text-white/70">{unit}</span>
           </div>
@@ -97,17 +97,17 @@ export function PlateKeypadSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="plate-keys">
           {pairSteps.map((plate) => (
             <Button
               key={plate}
               type="button"
               variant="outline"
               onClick={() => setTotal((prev) => Math.min(5000, Number((prev + plate * 2).toFixed(2))))}
-              className="min-h-12 min-w-0 flex-col gap-0 border-white/15 bg-white/[0.04] px-1 text-white hover:bg-white/10"
+              className="plate-key"
             >
-              <span className="text-sm font-black tabular-nums">+{plate * 2}</span>
-              <span className="text-xs text-white/55">{plate}/side</span>
+              <span className="plate-key-add">+{plate * 2}</span>
+              <span className="plate-key-side">{plate}/side</span>
             </Button>
           ))}
         </div>
@@ -117,7 +117,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="outline"
             onClick={() => setTotal((prev) => Math.max(0, Number((prev - fineStep).toFixed(2))))}
-            className="min-h-11 min-w-0 border-white/10 bg-transparent px-1 text-xs text-white"
+            className="plate-key is-small"
           >
             −{fineStep} {unit}
           </Button>
@@ -125,7 +125,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="outline"
             onClick={() => setTotal((prev) => Math.min(5000, Number((prev + fineStep).toFixed(2))))}
-            className="min-h-11 min-w-0 border-white/10 bg-transparent px-1 text-xs text-white"
+            className="plate-key is-small"
           >
             +{fineStep} {unit}
           </Button>
@@ -133,7 +133,7 @@ export function PlateKeypadSheet({
             type="button"
             variant="ghost"
             onClick={() => setTotal(barWeight)}
-            className="min-h-11 min-w-0 px-1 text-xs text-white/70"
+            className="plate-key is-small"
           >
             <RotateCcw className="size-3.5" /> Bar
           </Button>

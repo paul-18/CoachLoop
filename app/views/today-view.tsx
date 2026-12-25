@@ -104,7 +104,7 @@ function SplitRotationDialog({
           )}
           {available.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">Add template to rotation</p>
+              <p className="text-xs font-bold text-white/55">Add template to rotation</p>
               <div className="flex flex-wrap gap-2">
                 {available.map((tpl) => (
                   <Button
@@ -307,7 +307,7 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
-  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={demoActive ? undefined : onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
+  const logSomethingElse = <LogSomethingElse settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">
@@ -424,7 +424,7 @@ export function TodayView({
             </span>
             <p className="truncate text-sm font-bold text-white">{workoutDisplayTitle(latestTodayCompleted)}</p>
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={onHistory} className="min-h-10 shrink-0 border-white/15 bg-black/25 text-xs font-bold text-white">
+          <Button type="button" size="sm" variant="outline" onClick={onHistory} className="min-h-11 shrink-0 border-white/15 bg-black/25 text-xs font-bold text-white">
             View
           </Button>
         </section>

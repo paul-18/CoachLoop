@@ -15,6 +15,7 @@ import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, parseHyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
 import { formatDate } from "./shared";
+import { ChoiceChips } from "./choice-chips";
 import { useLocalDay } from "../pwa/use-local-day";
 import { useWakeLock } from "../pwa/use-wake-lock";
 
@@ -25,7 +26,7 @@ function NumberField({ label, value, onChange, integer = false, max, ariaLabel }
 }
 
 export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }: { open: boolean; onOpenChange: (open: boolean) => void; onSave: (workout: WorkoutSession) => Promise<void>; onStart: (workout: WorkoutSession) => Promise<void>; active: boolean; unit: Unit }) {
-  const [mode, setMode] = useState("full");
+  const [mode, setMode] = useState<"full" | "focused">("full");
   const [selected, setSelected] = useState<string[]>(["run-1","station-1","run-2","station-2"]);
   const [setupLabel, setSetupLabel] = useState("");
   const [division, setDivision] = useState<HyroxDivision>("men_open");
@@ -46,9 +47,9 @@ export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }
   return <Dialog open={open} onOpenChange={value => { if (!saving) onOpenChange(value); }}><DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="hyrox-setup border-white/10 bg-[#151713] text-white">
     <DialogHeader><DialogTitle>HYROX gym simulation</DialogTitle><DialogDescription>Singles · full simulation or focused practice.</DialogDescription></DialogHeader>
     <div className="hyrox-scroll">
-      <label className="field-label">Session<NativeSelect className="w-full mt-1" value={mode} onChange={e=>setMode(e.target.value)}><NativeSelectOption value="full">Full simulation</NativeSelectOption><NativeSelectOption value="focused">Focused practice · choose segments</NativeSelectOption></NativeSelect></label>
+      <ChoiceChips label="Session" value={mode} onChange={setMode} options={[["full", "Full simulation"], ["focused", "Choose parts"]]} />
       <label className="field-label">Gym / route label · optional<Input className="mt-1" placeholder="Base gym · treadmill / turf" value={setupLabel} onChange={e=>setSetupLabel(e.target.value)} /></label><p className="hyrox-muted">Use the same label for comparable equipment and routes.</p>
-      <label className="field-label">Division<NativeSelect className="w-full mt-1" value={division} onChange={(event) => { const next = event.target.value as HyroxDivision; setDivision(next); setSegments(hyroxPreset(next)); }}>{Object.entries(HYROX_DIVISIONS).map(([key,label]) => <NativeSelectOption key={key} value={key}>{label}</NativeSelectOption>)}</NativeSelect></label>
+      <ChoiceChips label="Division" value={division} onChange={(next) => { setDivision(next); setSegments(hyroxPreset(next)); }} options={Object.entries(HYROX_DIVISIONS) as Array<[HyroxDivision, string]>} />
       <p className="hyrox-muted">Changing division resets setup edits. Presets use kg; {unit === "lb" ? "pound equivalents are approximate." : "edit loads below if your gym differs."}</p>
       <details className="hyrox-info"><summary>Equipment & timing <ChevronDown size={16} /></summary><p>Measured run route or treadmill, SkiErg, sled and rope, measured lanes, rower, two kettlebells, sandbag and a wall ball with a target.</p><p>Sled loads include the sled itself. Gym turf and equipment affect difficulty. Tap Complete segment at the end of each run or station; transitions count toward the next segment. Pause only for gym interruptions—paused time is excluded and flagged.</p><p>Self-timed training, not an official result. <a href={HYROX_RULEBOOK} target="_blank" rel="noopener noreferrer">{HYROX_SEASON} singles rulebook</a> · Independent tracker.</p></details>
       <ol className="hyrox-plan">{segments.map((s,index) => <li key={s.id}><div className="hyrox-plan-line"><span>{mode === "focused" ? <Checkbox className="hyrox-include" aria-label={`Include ${s.name}`} checked={selected.includes(s.id)} onCheckedChange={v=>setSelected(ids=>v?[...ids,s.id]:ids.filter(id=>id!==s.id))} /> : index+1}</span><div><strong>{s.name}</strong><small>{hyroxPrescription(s, unit)}</small></div></div><details className="hyrox-adjust"><summary>How to do it, or change it <ChevronDown size={16} /></summary><p>{s.cue}</p><label className="field-label">Exercise or substitution<Input value={s.name} onChange={(event) => update(s.id, { name: event.target.value })} /></label><div className="hyrox-fields">{s.distanceM !== null && <NumberField label="Distance (m)" ariaLabel={`${s.name} distance (m)`} max={100000} value={s.distanceM} onChange={(distanceM) => update(s.id, { distanceM })} />}{s.reps !== null && <NumberField label="Reps" ariaLabel={`${s.name} reps`} integer max={10000} value={s.reps} onChange={(reps) => update(s.id, { reps })} />}{s.loadKg !== null && <NumberField label={s.loadCount === 2 ? "Each weight (kg)" : "Load (kg)"} ariaLabel={`${s.name} ${s.loadCount === 2 ? "each weight (kg)" : "load (kg)"}`} max={1000} value={s.loadKg} onChange={(loadKg) => update(s.id, { loadKg })} />}{s.targetM !== null && <NumberField label="Target height (m)" ariaLabel={`${s.name} target height (m)`} max={10} value={s.targetM} onChange={(targetM) => update(s.id, { targetM })} />}</div></details></li>)}</ol>

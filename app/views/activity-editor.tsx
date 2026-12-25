@@ -98,7 +98,7 @@ function IntervalCountdownButton({ segmentId, durationSec, soundEnabled = true }
         deadlineRef.current = Date.now() + Math.max(1, startFrom) * 1000;
         setRunning(true);
       }}
-      className="min-h-10 shrink-0 gap-1.5 border-white/15 bg-black/25 px-2.5 text-xs font-bold tabular-nums text-white"
+      className="min-h-11 shrink-0 gap-1.5 border-white/15 bg-black/25 px-2.5 text-xs font-bold tabular-nums text-white"
     >
       {running ? <Pause className="size-3.5 text-[var(--lime)]" /> : <Play className="size-3.5 text-[var(--lime)]" />}
       {formatDuration(remaining)}
@@ -478,7 +478,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
   return <section className="activity-stepper grouped-activity-stepper" aria-label={`${unitWord}s for ${activity.name}`}>
     {parsedPlanSegments && segments.length === 0 && (
       <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
-        <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
+        <p className="text-sm font-bold text-[var(--lime)]">Plan ready</p>
         <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
         <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-11 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
           Build intervals
@@ -865,8 +865,8 @@ function ActivityStepper({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.max(15, (segment.plannedDurationSec ?? 0) - 15) })} className="min-h-9 border-white/10 px-2.5 text-xs text-white">−15s</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.min(86400, (segment.plannedDurationSec ?? 0) + 15) })} className="min-h-9 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.max(15, (segment.plannedDurationSec ?? 0) - 15) })} className="min-h-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => updateOne(segment.id, { plannedDurationSec: Math.min(86400, (segment.plannedDurationSec ?? 0) + 15) })} className="min-h-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
           {([
             { label: "1:00", sec: 60, m: null },
             { label: "2:00", sec: 120, m: null },
@@ -877,7 +877,7 @@ function ActivityStepper({
               key={preset.label}
               type="button"
               onClick={() => updateOne(segment.id, preset.sec !== null ? { plannedDurationSec: preset.sec } : { plannedDistanceM: preset.m })}
-              className="min-h-9 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/80 hover:border-white/25 hover:text-white"
+              className="min-h-11 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/80 hover:border-white/25 hover:text-white"
             >
               {preset.label}
             </button>
@@ -942,7 +942,7 @@ function ActivityStepper({
                 setLabelError(null);
                 updateOne(segment.id, { label: value.trim() ? value : undefined });
               }}
-              className="mt-1 h-9 border-white/10 bg-black/25"
+              className="mt-1 min-h-11 border-white/10 bg-black/25"
             />
             {labelError && <p role="alert" className="mt-1 text-xs text-amber-100">{labelError}</p>}
           </label>
@@ -1062,7 +1062,7 @@ function ActivityStepper({
     <section className={`activity-stepper ${editing ? "" : "is-following"}`} aria-label={`Intervals for ${activity.name}`}>
       {parsedPlanSegments && segments.length === 0 && (
         <div className="rounded-xl border border-[var(--lime)]/25 bg-[var(--lime)]/6 p-3">
-          <p className="text-xs font-bold uppercase tracking-[0.06em] text-[var(--lime)]">Plan ready</p>
+          <p className="text-sm font-bold text-[var(--lime)]">Plan ready</p>
           <p className="mt-1 text-sm font-semibold text-white">{summarizeSegmentsToPlanLine(parsedPlanSegments)}</p>
           <Button type="button" size="sm" onClick={buildFromPlan} className="mt-2.5 min-h-11 bg-[var(--lime)] px-3.5 font-black text-[#11140d] hover:bg-[var(--lime)]/90">
             Build intervals
@@ -1476,14 +1476,14 @@ export function CardioEditor({
   const totals = (
         <div className="activity-basics-row">
         {style !== "efforts" && <div className="activity-basics">
-          <label className="field-label">Minutes<DecimalInput entryUnit="min" min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 h-9 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
-          {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput entryUnit={distanceUnit} min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
-          {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 h-9 border-white/8 bg-black/20" /></label>}
+          <label className="field-label">Minutes<DecimalInput entryUnit="min" min={0} max={1440} value={activity.actualDurationMin} onValueChange={(actualDurationMin) => update({ actualDurationMin }, true)} placeholder={activity.plannedDurationMin === null ? "—" : formatMeasure(activity.plannedDurationMin)} className={`mt-1 min-h-11 border-white/8 bg-black/20 ${activity.actualDurationMin == null ? "is-target" : "has-actual"}`} /></label>
+          {showDistance && <label className="field-label">Distance {distanceUnit}<DecimalInput entryUnit={distanceUnit} min={0} max={distanceUnit === "m" ? 1000000 : 1000} value={distanceValue(activity.actualDistanceKm)} onValueChange={(value) => update({ actualDistanceKm: readDistance(value) }, true)} placeholder={distanceValue(activity.plannedDistanceKm) === null ? "—" : formatMeasure(distanceValue(activity.plannedDistanceKm)!)} className="mt-1 min-h-11 border-white/8 bg-black/20" /></label>}
+          {activity.activityType === "bike" && <label className="field-label">Speed (km/h)<DecimalInput min={0} max={150} value={activity.speedKmh ?? null} onValueChange={(speedKmh) => update({ speedKmh }, true)} placeholder="—" className="mt-1 min-h-11 border-white/8 bg-black/20" /></label>}
           {activity.activityType === "ruck" && style === "single" && (
             <label className="field-label">
               Pack load
               <div className="mt-1 flex items-center gap-1.5">
-                <DecimalInput entryUnit={activity.ruckLoadUnit} min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="h-9 flex-1 border-white/8 bg-black/20" />
+                <DecimalInput entryUnit={activity.ruckLoadUnit} min={0} max={1000} value={activity.ruckLoad} onValueChange={(ruckLoad) => update({ ruckLoad }, true)} placeholder="—" className="min-h-11 flex-1 border-white/8 bg-black/20" />
                 <button
                   type="button"
                   aria-label="Toggle ruck pack unit"
@@ -1491,7 +1491,7 @@ export function CardioEditor({
                     const nextUnit: Unit = activity.ruckLoadUnit === "lb" ? "kg" : "lb";
                     update({ ruckLoadUnit: nextUnit, ruckLoad: activity.ruckLoad === null ? null : roundConvertedWeight(activity.ruckLoad, activity.ruckLoadUnit, nextUnit) }, true);
                   }}
-                  className="h-9 rounded-md border border-white/12 bg-black/25 px-2.5 text-xs font-bold text-white/85 hover:text-white"
+                  className="min-h-11 rounded-md border border-white/12 bg-black/25 px-2.5 text-xs font-bold text-white/85 hover:text-white"
                 >
                   {activity.ruckLoadUnit}
                 </button>
@@ -1734,7 +1734,7 @@ export function CardioEditor({
                   size="sm"
                   variant="ghost"
                   onClick={() => { setEditingMoves(true); update({ mobilityMoves: [...activityRef.current.mobilityMoves, { id: uid("move"), name: "", prescription: "" }] }); }}
-                  className="text-xs font-bold text-[var(--lime)]"
+                  className="text-sm font-bold text-[var(--lime)]"
                 >
                   <Plus className="size-3.5" /> Add move
                 </Button>}

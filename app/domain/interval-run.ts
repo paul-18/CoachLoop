@@ -109,7 +109,7 @@ export function stepBack(segments: readonly ActivitySegment[], clock: RunClock, 
     segments: segments.map((segment) => segment.id === previous.id
       ? { ...segment, status: "unknown", actualDurationSec: null, actualDistanceM: segment.actualDistanceM === segment.plannedDistanceM ? null : segment.actualDistanceM }
       : segment),
-    clock: { segmentId: previous.id, heldMs, earlierMs: total - heldMs, runningSince: now, seenAt: now },
+    clock: { segmentId: previous.id, heldMs, earlierMs: total - heldMs, runningSince: clock.runningSince === null ? null : now, seenAt: now },
   };
 }
 

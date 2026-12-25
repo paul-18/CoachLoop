@@ -7,9 +7,20 @@ import { Import, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { type WorkoutSession } from "../domain/training-types";
+import { ChoiceChips } from "./choice-chips";
+
+/** The first part is what is saved, so older logs and summaries keep matching. */
+const REASONS = [
+  ["Time / work / study", "No time"],
+  ["Recovery / fatigue", "Tired"],
+  ["Soreness / pain", "Sore or in pain"],
+  ["Schedule changed", "Plans changed"],
+  ["Weather / access", "Weather or gym closed"],
+  ["Other", "Other"],
+] as const;
+type Reason = (typeof REASONS)[number][0];
 
 export function SkipWorkoutDialog({
   workout,
@@ -22,7 +33,7 @@ export function SkipWorkoutDialog({
   onOpenChange: (open: boolean) => void;
   onSkip: (id: string, reason: string, importReplacement: boolean) => Promise<boolean> | boolean | void;
 }) {
-  const [reason, setReason] = useState("Time / work / study");
+  const [reason, setReason] = useState<Reason>("Time / work / study");
   const [details, setDetails] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -48,28 +59,18 @@ export function SkipWorkoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!saving) onOpenChange(nextOpen); }}>
-      <DialogContent onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-lg">
+      <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-lg">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-black tracking-[-0.035em]">Skip {workout.name}?</DialogTitle>
-          <DialogDescription className="leading-6 text-white/48">
+          <DialogTitle className="text-xl font-extrabold">Skip {workout.name}?</DialogTitle>
+          <DialogDescription className="leading-6 text-white/65">
             It will stay in your timeline with the reason, but it will not count as completed training.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
+          <ChoiceChips label="Main reason" options={REASONS} value={reason} disabled={saving} onChange={setReason} />
           <label className="field-label">
-            Main reason
-            <NativeSelect value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 w-full border-white/10 bg-black/20 text-white">
-              <NativeSelectOption value="Time / work / study">Time / work / study</NativeSelectOption>
-              <NativeSelectOption value="Recovery / fatigue">Recovery / fatigue</NativeSelectOption>
-              <NativeSelectOption value="Soreness / pain">Soreness / pain</NativeSelectOption>
-              <NativeSelectOption value="Schedule changed">Schedule changed</NativeSelectOption>
-              <NativeSelectOption value="Weather / access">Weather / access</NativeSelectOption>
-              <NativeSelectOption value="Other">Other</NativeSelectOption>
-            </NativeSelect>
-          </label>
-          <label className="field-label">
-            Optional detail
-            <Textarea value={details} onChange={(event) => setDetails(event.target.value)} placeholder="What changed?" className="mt-2 min-h-20 border-white/10 bg-black/20" />
+            Anything to add?
+            <Textarea value={details} onChange={(event) => setDetails(event.target.value)} placeholder="What changed?" className="mt-2 min-h-20" />
           </label>
         </div>
         <DialogFooter>

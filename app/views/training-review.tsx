@@ -10,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { type CardioEntry, type TrainingState, type WaistEntry, localDate, uid } from '../domain/training-types';
 import { useLocalDay } from '../pwa/use-local-day';
+import { hasDoneWork } from '../domain/completion';
 import { performedDuration, performedDistance, workoutLiftingVolume, strengthRecords, convertWeight } from '../domain/training-metrics';
 import { activityRows, activityTotals, readableNumber as num, validMeasurementDate } from '../domain/training-workflow';
 const labels:Record<string,string>={run:'Runs',ruck:'Rucks',bike:'Bike',row:'Row',swim:'Swim',water_polo:'Water polo',circuit:'Circuits',mobility:'Mobility',walk:'Walks',hike:'Hikes',force:'Sled / FORCE',soccer:'Soccer',grappling:'Grappling',yoga:'Yoga',other:'Other'};
@@ -52,7 +53,7 @@ const numRaw=(n:number)=>Number(n.toFixed(2));
 export function MonthlyReviewContent({state,month:selectedMonth}:{state:TrainingState;month:string}){
  const today = useLocalDay();
  const [manualCopy,setManualCopy]=useState(false);
- const workouts=state.workouts.filter(w=>w.status==='completed'&&w.date.startsWith(selectedMonth)&&w.date<=today);
+ const workouts=state.workouts.filter(w=>w.status==='completed'&&w.date.startsWith(selectedMonth)&&w.date<=today&&hasDoneWork(w));
  const filtered={...state,workouts};
  const records=[...strengthRecords(filtered,state.settings.defaultUnit).entries()];
  const rows=activityRows(filtered);const types=[...new Set(rows.map(r=>r.activity.activityType))];

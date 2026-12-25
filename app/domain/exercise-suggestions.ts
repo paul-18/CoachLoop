@@ -21,7 +21,7 @@ function setText(set: TrainingSet): string {
     return /[a-z]/i.test(reps) ? reps : `${reps} reps`;
   }
   const load = formatLoad(set.loadType, weight, set.unit, set.weightMode).replace(/ total$/, "").replace(/^Bodyweight \+ /, "+");
-  if (weight === null) return reps ? `${reps} reps` : "";
+  if (weight === null) return !reps ? "" : /[a-z]/i.test(reps) ? reps : `${reps} reps`;
   return reps ? `${load} × ${reps}` : load;
 }
 

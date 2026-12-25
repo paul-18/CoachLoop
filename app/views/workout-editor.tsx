@@ -915,7 +915,7 @@ export function WorkoutEditor({
                 <WorkoutVolume workout={reviewWorkout} unit={state.settings.defaultUnit} />
                 <Button type="button" variant="outline" onClick={() => { setReturnToFinishAfterDate(true); setFinishOpen(false); setDateOpen(true); }}>Workout date: {formatDate(reviewWorkout.date)} · Change</Button>
                 {onSaveTemplate && (
-                  <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => { setReturnToFinishAfterTemplate(true); setFinishOpen(false); setPendingTemplateSave(finishCandidate ?? latestWorkout.current); }} className="h-9 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
+                  <Button type="button" variant="ghost" size="sm" disabled={finishing} onClick={() => { setReturnToFinishAfterTemplate(true); setFinishOpen(false); setPendingTemplateSave(finishCandidate ?? latestWorkout.current); }} className="min-h-11 self-start px-2 text-xs font-semibold text-white/65 underline-offset-4 hover:bg-white/6 hover:text-white hover:underline">
                     Save as template
                   </Button>
                 )}

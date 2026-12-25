@@ -1,6 +1,7 @@
 import type { CardioEntry, ExerciseBlock, ExerciseMuscleTarget, TrainingSet, TrainingState, WorkoutSession } from "../domain/training-types";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { canonicalExerciseName, exerciseKey } from "../domain/exercise-identity";
+import { mergeGyms } from "../domain/gyms";
 import { MAX_STREAK_GOALS } from "../domain/training-streak";
 export type SyncStatus = "connecting" | "synced" | "saving" | "offline" | "error";
 
@@ -223,7 +224,12 @@ export const mergeTrainingStates = (
   // Streak goals are dated entries, so an unrelated settings change on the other copy must not erase them.
   const streakGoals = [...new Map([local.settings, remote.settings, newestSettings].flatMap((source) => source.streakGoals ?? []).map((goal) => [goal.from, goal])).values()]
     .sort((a, b) => a.from.localeCompare(b.from)).slice(-MAX_STREAK_GOALS);
-  const settings = streakGoals.length ? { ...newestSettings, streakGoals } : newestSettings;
+  const olderSettings = newestSettings === local.settings ? remote.settings : local.settings;
+  const gyms = mergeGyms(newestSettings, olderSettings);
+  const settings = {
+    ...newestSettings, ...gyms, ...(streakGoals.length ? { streakGoals } : {}),
+    ...(newestSettings.activeGymId && !gyms.gyms?.some((gym) => gym.id === newestSettings.activeGymId) ? { activeGymId: null } : {}),
+  };
   const localAliasTime = timestampValue(local.exerciseAliasesUpdatedAt);
   const remoteAliasTime = timestampValue(remote.exerciseAliasesUpdatedAt);
   const exerciseAliases: Record<string, string> = {};

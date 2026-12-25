@@ -40,17 +40,17 @@ export const CUSTOM_CATEGORIES = [
 ] as const;
 
 export const TRACKING_TYPE_OPTIONS: Array<{ value: ExerciseTrackingType; label: string; short: string }> = [
-  { value: "weight_reps", label: "Weight & reps (barbell, dumbbell, machine)", short: "Weight × Reps" },
-  { value: "bodyweight_optional_load", label: "Bodyweight + optional added weight", short: "BW + Load" },
-  { value: "bodyweight_reps", label: "Bodyweight reps only", short: "Bodyweight" },
-  { value: "bodyweight_optional_load_time", label: "Timed hold + optional weight", short: "Hold / Time" },
-  { value: "weight_distance_time", label: "Loaded carry / sled / ruck (weight, distance, time)", short: "Load · Dist · Time" },
-  { value: "distance_time", label: "Cardio (distance & time)", short: "Dist · Time" },
-  { value: "time", label: "Sport / mobility / timed session", short: "Time" },
+  { value: "weight_reps", label: "Weight & reps (barbell, dumbbell, machine)", short: "Weight and reps" },
+  { value: "bodyweight_optional_load", label: "Bodyweight + optional added weight", short: "Bodyweight, weight optional" },
+  { value: "bodyweight_reps", label: "Bodyweight reps only", short: "Bodyweight reps" },
+  { value: "bodyweight_optional_load_time", label: "Timed hold + optional weight", short: "Timed hold" },
+  { value: "weight_distance_time", label: "Loaded carry / sled / ruck (weight, distance, time)", short: "Carry or sled" },
+  { value: "distance_time", label: "Cardio (distance & time)", short: "Distance and time" },
+  { value: "time", label: "Sport / mobility / timed session", short: "Time only" },
 ];
 
 export function trackingShortLabel(trackingType: ExerciseTrackingType): string {
-  return TRACKING_TYPE_OPTIONS.find((opt) => opt.value === trackingType)?.short ?? "Weight × Reps";
+  return TRACKING_TYPE_OPTIONS.find((opt) => opt.value === trackingType)?.short ?? "Weight and reps";
 }
 
 export interface CatalogExercise {

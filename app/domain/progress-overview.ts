@@ -1,4 +1,4 @@
-import { performedActivityMeasure } from "./completion";
+import { hasDoneWork, performedActivityMeasure } from "./completion";
 import { exerciseIdentity } from "./exercise-identity";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
@@ -80,13 +80,13 @@ export interface MonthSummary {
 }
 
 export function summaryMonths(state: TrainingState, today: string): string[] {
-  return [...new Set([today.slice(0, 7), ...state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today).map((workout) => workout.date.slice(0, 7))])].filter((month) => /^\d{4}-\d{2}$/.test(month)).sort().reverse();
+  return [...new Set([today.slice(0, 7), ...state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today && hasDoneWork(workout)).map((workout) => workout.date.slice(0, 7))])].filter((month) => /^\d{4}-\d{2}$/.test(month)).sort().reverse();
 }
 
 /** Counts exactly what Monthly review counts, so the two never disagree. */
 export function monthSummary(state: TrainingState, month: string, today: string): MonthSummary {
   const unit = state.settings.defaultUnit;
-  const workouts = state.workouts.filter((workout) => workout.status === "completed" && workout.date.startsWith(month) && workout.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  const workouts = state.workouts.filter((workout) => workout.status === "completed" && workout.date.startsWith(month) && workout.date <= today && hasDoneWork(workout)).sort((a, b) => a.date.localeCompare(b.date));
   const days = [...new Set(workouts.map((workout) => Number(workout.date.slice(8, 10))))];
   const volume = workouts.reduce((sum, workout) => sum + workoutLiftingVolume(workout, unit).volume, 0);
   const sets = workouts.flatMap((workout) => workout.exercises.flatMap((exercise) => exercise.sets)).filter((set) => set.completed && !set.skipped && !set.warmup).length;

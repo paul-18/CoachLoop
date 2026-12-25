@@ -611,7 +611,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
                 disabled={Boolean(activeWorkoutId) || committing}
                 title={activeWorkoutId ? "Finish or discard the active workout first" : undefined}
                 onClick={() => onStartWorkoutOnDate(selectedDate)}
-                className="min-h-10 border-white/12 bg-black/20 text-xs text-white"
+                className="min-h-11 border-white/12 bg-black/20 text-xs text-white"
               >
                 + Log workout
               </Button>
@@ -621,7 +621,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
               size="sm"
               variant="outline"
               onClick={() => openBodyweightDialog(selectedDate)}
-              className="min-h-10 border-white/12 bg-black/20 text-xs text-white"
+              className="min-h-11 border-white/12 bg-black/20 text-xs text-white"
             >
               + Log bodyweight
             </Button>

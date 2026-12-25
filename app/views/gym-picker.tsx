@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { activeGym, equipmentList, GYM_EQUIPMENT, gymText, toggleEquipment } from "../domain/gyms";
+import { activeGym, equipmentList, GYM_EQUIPMENT, gymText, removeGym, saveGym, toggleEquipment } from "../domain/gyms";
 import { uid, type AppSettings, type SavedGym } from "../domain/training-types";
 
 /** Where you train today. Picking a place fills in its equipment for the summary. */
@@ -14,28 +14,26 @@ export function GymPicker({ settings, onChange }: { settings: AppSettings; /** R
   const heading = useRef<HTMLHeadingElement>(null);
   const gyms = settings.gyms ?? [], active = activeGym(settings);
   const isNew = editing !== null && !gyms.some((gym) => gym.id === editing.id);
-  const use = (current: AppSettings, gym: SavedGym | null, list = current.gyms ?? []): AppSettings => ({ ...current, gyms: list, activeGymId: gym?.id ?? null, coachCheckIn: { ...current.coachCheckIn, equipment: gym ? gymText(gym) : "" } });
+  const use = (current: AppSettings, gym: SavedGym | null): AppSettings => ({ ...current, activeGymId: gym?.id ?? null, coachCheckIn: { ...current.coachCheckIn, equipment: gym ? gymText(gym) : "" } });
   const save = () => {
     if (!editing) return;
     const gym = { ...editing, name: editing.name.trim(), equipment: equipmentList(editing.equipment).join(", ") };
     if (!gym.name) return;
     onChange((current) => {
-      const list = current.gyms ?? [];
-      return use(current, gym, list.some((item) => item.id === gym.id) ? list.map((item) => item.id === gym.id ? gym : item) : [...list, gym]);
+      return use(saveGym(current, gym), gym);
     });
     setEditing(null);
   };
   const remove = (gym: SavedGym) => {
     const index = gyms.findIndex((item) => item.id === gym.id), wasActive = active?.id === gym.id;
     setEditing(null);
-    onChange((current) => { const list = (current.gyms ?? []).filter((item) => item.id !== gym.id); return wasActive ? use(current, null, list) : { ...current, gyms: list }; });
+    onChange((current) => { const next = removeGym(current, gym.id); return wasActive ? use(next, null) : next; });
     const toastId = toast(`${gym.name} removed`, { action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       onChange((current) => {
-        const list = current.gyms ?? [];
-        if (list.some((item) => item.id === gym.id)) return current;
-        const next = [...list.slice(0, index), gym, ...list.slice(index)];
-        return wasActive && !current.activeGymId && !current.coachCheckIn.equipment ? use(current, gym, next) : { ...current, gyms: next };
+        if (current.gyms?.some((item) => item.id === gym.id)) return current;
+        const next = saveGym(current, gym, undefined, index);
+        return wasActive && !current.activeGymId && !current.coachCheckIn.equipment ? use(next, gym) : next;
       });
     } } });
   };

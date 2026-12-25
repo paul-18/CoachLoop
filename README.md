@@ -87,11 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v198**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v199**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Best lifts** says "6 weeks" instead of "42 days". Same length of time, easier to read.
+- **Swap an exercise** with pictures, search and good swaps for that lift.
+- **Make your own activity** during a workout.
+- **Buttons in place of drop-down lists,** and a fresher look for the older windows.
+- **Sharing** shows one activity in big numbers, includes sets logged as 8-10, and includes your CrossFit score.
+- **Fixed:** goals following the wrong lift, "Cut 10 lb", commas in numbers, more pasted CrossFit, Back restarting a paused interval, a few counts, and gyms lost when merging a backup.
 
-See the [v198 release notes](docs/releases/V198-UPDATE-NOTES.md) for details.
+See the [v199 release notes](docs/releases/V199-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

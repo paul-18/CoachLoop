@@ -62,10 +62,15 @@ function readHeading(line: string): Omit<Wod, "moves"> | null {
   return null;
 }
 
+/** A heading that runs straight into its first move: "20 min AMRAP 5 pull-ups", "AMRAP 20 5 pull-ups", "3 rounds for time 10 burpees". */
+const RUN_ON = new RegExp(String.raw`^((?:(?:${MIN}\s*(?:amrap|emom))|(?:amrap|emom)\s*${MIN}|(?:amrap|emom)\s+\d{1,3}(?=\s+\d)|(?:[\d-]+\s*(?:rounds?|reps?)?\s*)?for time|\d{1,3}\s*rft))[\s,;-]+(\d.*)$`, "i");
+/** "cap 20 min", "time cap: 20", "20 min cap". */
+const CAP = /[\s,;(-]*(?:(?:\btime\s*)?\bcap\b(?:\s+(?:of|at|is))?\s*[:=]?\s*(\d{1,3})(?::\d{2})?(?:\s*-?\s*min(?:ute)?s?\b)?|\b(\d{1,3})\s*-?\s*min(?:ute)?s?\s*(?:time\s*)?cap\b)\)?/i;
+
 /** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
 export function parseWod(source: string): (Wod & { name: string }) | null {
   if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
-  const lines = source.replace(/\r/g, "\n").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
+  const lines = source.replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
   const at = lines.findIndex((line) => readHeading(line) !== null);
   if (at < 0 || at > 3) return null;
   // "Helen: 3 rounds for time: …" starts with the name.
@@ -74,14 +79,16 @@ export function parseWod(source: string): (Wod & { name: string }) | null {
   const line = (ownName ? named![2]! : lines[at]!).replace(/\b(amrap|emom|for time|rft)\s+[-–—]\s+/i, "$1: ");
   // The heading ends at a colon or "of"; what follows on the same line is already a move.
   const split = /^(.*?(?:amrap|emom|every minute|for time|rft|rounds?|cap|min(?:ute)?s?|\d)\b[^:]*?)(?::\s*|\s+of\s*:?\s+)(.*)$/i.exec(line);
-  const heading = readHeading(split?.[1] ?? line) ?? readHeading(line)!;
-  const rest = [split?.[2] ?? "", ...lines.slice(at + 1)];
+  const runOn = split ? null : RUN_ON.exec(line) ?? /^(\d+(?:\s*-\s*\d+){2,}\s*(?:reps?\s*)?for time)[\s,;-]+(\D.*)$/i.exec(line);
+  const heading = readHeading(split?.[1] ?? runOn?.[1] ?? line) ?? readHeading(line)!;
+  const rest = [split?.[2] ?? runOn?.at(-1) ?? "", ...lines.slice(at + 1)];
   let cap = heading.minutes;
   let scheme = heading.scheme;
   const moves: string[] = [];
-  for (const part of rest) {
-    const capLine = /\b(?:time\s*)?cap\b/i.test(part) ? inRange(/(\d{1,3})/.exec(part)?.[1], LIMITS.minutes) : null;
-    if (capLine) { if (heading.format === "for_time") cap = capLine; continue; }
+  for (const written of rest) {
+    const capped = CAP.exec(written), capMinutes = inRange(capped?.[1] ?? capped?.[2], LIMITS.minutes);
+    if (capMinutes && heading.format === "for_time") cap = capMinutes;
+    const part = capped && capMinutes ? written.replace(capped[0], " ") : written;
     if (/^\d{1,3}(?:\s*-\s*\d{1,3}){2,}(?:\s*reps?)?$/i.test(part.trim())) { if (heading.format === "for_time") scheme = part.replace(/[^\d-]/g, ""); continue; }
     if (/^(?:rx|scaled?|score|notes?|goal|post)\b/i.test(part)) break;
     moves.push(...part.split(/,\s*(?![^()]*\))|;|\s\+\s/).map(cleanMove).filter((move) => /\p{L}{2}/u.test(move)));
@@ -113,6 +120,9 @@ export function workoutFromWod(source: string, unit: Unit, restSec: number): Wor
 /** What the clock says after so many seconds. */
 export function wodClock(wod: Wod, seconds: number): { shown: number; label: string; minute: number | null; over: boolean } {
   const limit = (wod.minutes ?? 0) * 60;
+  // Without a length there is nothing to run out, so the clock counts up.
+  if (wod.format === "amrap" && !limit) return { shown: seconds, label: "so far", minute: null, over: false };
+  if (wod.format === "emom" && !limit) return { shown: 60 - Math.floor(seconds) % 60, label: `left in minute ${Math.floor(seconds / 60) + 1}`, minute: Math.floor(seconds / 60) + 1, over: false };
   if (wod.format === "amrap") return { shown: Math.max(0, limit - seconds), label: "left", minute: null, over: seconds >= limit };
   if (wod.format === "emom") {
     const minute = Math.min(wod.minutes ?? 1, Math.floor(seconds / 60) + 1);

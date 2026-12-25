@@ -37,7 +37,7 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasTrainingEvidence, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasDoneWork, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { isCrossfit, wodHeading, wodOf } from "../domain/crossfit";
 import { effortLines } from "../domain/activity-logging";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
@@ -123,7 +123,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
                       return (
                         <div key={set.id} className={`history-set-compact ${set.completed ? "" : "incomplete"}`}>
                           <span className="history-set-index">{numbers[index]?.short ?? index + 1}</span>
-                          <strong>{formatLoad(set.loadType, weight, set.unit, set.weightMode)} × {reps || "?"}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-[10px] font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-[10px] font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
+                          <strong>{formatLoad(set.loadType, weight, set.unit, set.weightMode)} × {reps || "?"}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-xs font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-xs font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
                           <small>{set.completed ? set.rpe ? `RPE ${set.rpe}` : set.rir ? `${set.rir} RIR` : "" : set.skipped ? "Skipped" : "Not done"}</small>
                           {set.notes && <p className="history-set-note">{set.notes}</p>}
                         </div>
@@ -367,7 +367,7 @@ export function HistoryView({
             const isOpen = expanded === workout.id;
             const hasPr = prWorkoutIds.has(workout.id);
             const displayTitle = workoutDisplayTitle(workout);
-            const canShare = workout.status === "completed" && !isWorkoutFullySkipped(workout) && hasTrainingEvidence(workout);
+            const canShare = workout.status === "completed" && !isWorkoutFullySkipped(workout) && hasDoneWork(workout);
             const sameDay = state.workouts.filter((w) => w.date === workout.date && w.status === "completed");
             const compliance = workoutComplianceSummary(workout, sameDay);
             return (

@@ -2698,3 +2698,63 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 .template-card-launch { min-height:54px; }
 .template-card-start { border:0; border-radius:999px; padding:8px 14px; font-size:.92rem; background:rgba(var(--theme-accent-rgb),.16); }
 .template-card-actions svg { width:18px; height:18px; }
+/* After saving a workout. */
+.receipt { position:relative; display:grid; gap:4px; border-radius:22px; background:rgba(var(--theme-accent-rgb),.1); padding:18px; }
+.receipt h2 { padding-right:8px; font-size:1.3rem; font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
+.receipt-close { position:absolute; top:8px; right:8px; display:grid; width:44px; height:44px; place-items:center; border-radius:50%; color:rgba(255,255,255,.65); }
+.receipt-close svg { width:18px; height:18px; }
+.receipt-saved { display:flex; min-height:26px; align-items:center; gap:7px; padding-right:44px; font-size:.95rem; font-weight:700; color:var(--lime); }
+.receipt-saved svg { width:17px; height:17px; stroke-width:3; }
+.receipt-when { font-size:.92rem; color:rgba(255,255,255,.66); }
+.receipt-numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px; margin-top:10px; }
+.receipt-numbers > div { min-width:0; border-radius:16px; background:rgba(255,255,255,.07); padding:10px 12px; }
+.receipt-numbers dt { font-size:.88rem; color:rgba(255,255,255,.66); }
+.receipt-numbers dd { display:flex; align-items:center; gap:6px; font-size:1.12rem; font-weight:800; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.receipt-numbers svg { width:17px; height:17px; flex:none; color:var(--lime); }
+.receipt-records { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:.95rem; font-weight:650; color:#fbe3a6; }
+.receipt-records li { display:flex; min-width:0; align-items:center; gap:7px; border-radius:999px; background:rgba(252,211,77,.13); padding:6px 12px; }
+.receipt-records svg { width:16px; height:16px; flex:none; color:#fcd34d; }
+.receipt .start-second { margin-top:10px; }
+/* Swap: the Add exercise screen with one choice. */
+.picker-row-dot { display:grid; width:26px; height:26px; flex:none; margin:0 15px; place-items:center; border-radius:50%; background:rgba(255,255,255,.1); }
+.picker-row.is-selected .picker-row-dot { background:var(--lime); color:#11140d; } .picker-row-dot svg { width:16px; height:16px; stroke-width:3; }
+.swap-footer { display:grid; gap:8px; } .swap-footer > p { font-size:.95rem; color:rgba(255,255,255,.75); }
+.picker-footer .today-main-button { min-height:54px; border-radius:16px; background:var(--lime); }
+.choice-field .choice-chips { margin-top:8px; }
+/* Messages stay under the sample-log bar and the workout header, so they never cover a button. */
+body:has(.demo-bar) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + 8px) !important; }
+body:has(.demo-bar):has(.workout-header, .hyrox-header) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + var(--top-bar-height, 72px) + 8px) !important; }
+body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + var(--top-bar-height, 72px) + 68px) !important; }
+.picker-footer .switch-row [data-slot="checkbox"] { display:block; width:50px; min-height:0; border-radius:999px; background:rgba(255,255,255,.2); } .picker-footer .switch-row [data-slot="checkbox"][data-state="checked"] { background:var(--lime); }
+/* One look for every window: no thin frames, the same title, readable labels and full-size buttons. */
+[data-slot="dialog-content"]:not(.interval-run, .month-summary), [data-slot="alert-dialog-content"] { border:0; background:#171916; }
+[data-slot="dialog-title"], [data-slot="alert-dialog-title"] { font-size:1.3rem; font-weight:800; line-height:1.2; letter-spacing:-.015em; overflow-wrap:anywhere; }
+[data-slot="dialog-description"], [data-slot="alert-dialog-description"] { font-size:.95rem; line-height:1.45; color:rgba(255,255,255,.68); }
+[data-slot="dialog-content"] .field-label, [data-slot="alert-dialog-content"] .field-label { font-size:.95rem; font-weight:650; }
+[data-slot="dialog-footer"] > button, [data-slot="alert-dialog-footer"] > button { min-height:50px; border-radius:16px; font-size:1rem; font-weight:750; }
+[data-slot="dialog-footer"] > button[data-variant="outline"], [data-slot="alert-dialog-footer"] > button[data-variant="outline"] { border:0; background:rgba(255,255,255,.09); color:#fff; }
+/* Plates */
+.plate-total { min-width:0; border-radius:18px; background:var(--card-fill); padding:16px; text-align:center; }
+.plate-keys { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.plate-key { display:flex; min-width:0; min-height:62px; height:auto; flex-direction:column; justify-content:center; gap:1px; border:0; border-radius:16px; background:rgba(255,255,255,.09); padding:0 4px; color:#fff; }
+.plate-key.is-small { min-height:48px; flex-direction:row; gap:6px; font-size:.95rem; font-weight:700; background:var(--field-fill); }
+.plate-key-add { font-size:1.12rem; font-weight:800; font-variant-numeric:tabular-nums; } .plate-key-side { font-size:.82rem; font-weight:500; color:rgba(255,255,255,.66); }
+/* Muscles for an exercise: buttons to tap instead of a form. */
+.mapping-muscle-options { gap:8px; }
+.mapping-muscle-options label { min-height:48px; border-radius:14px; background:var(--field-fill); padding:8px 12px; font-size:.95rem; }
+.mapping-muscle-options label:has([data-state="checked"]) { background:rgba(var(--theme-accent-rgb),.18); font-weight:700; }
+.mapping-entry { border-radius:16px; background:var(--card-fill); padding:12px 14px; } .mapping-group { border:0; }
+/* Small labels are written like any other text, not in tiny capitals. */
+.eyebrow, .run-plan-label, .history-cardio-grid small, .coach-cue strong, .finish-pr-title, .amrap-plan-head, .preview-repeat-head { font-size:.88rem; font-weight:700; letter-spacing:0; text-transform:none; line-height:1.3; }
+.coverage-unmapped-chip em { font-size:.8rem; letter-spacing:0; text-transform:none; }
+.workout-main .exercise-title-line > .exercise-name-input, .workout-main .activity-title-input { min-height:44px; }
+.receipt-numbers dd { flex-wrap:nowrap; white-space:nowrap; font-size:1.05rem; }
+.context-chip { border-color:transparent; background:rgba(255,255,255,.09); font-size:.95rem; } .context-chip[aria-pressed="true"] { border-color:transparent; }
+/* On a wide screen a window keeps a readable width instead of stretching across. */
+@media (min-width:640px) { [data-slot="dialog-content"]:not(.interval-run, .long-text-dialog) { max-width:min(560px, calc(100vw - 28px)); } }
+/* Phone on its side: the list needs the height more than the explanations do. */
+@media (max-height:480px) {
+  .swap-footer > p, .swap-footer .switch-row small, .picker-sheet:has(.swap-footer) [data-slot="dialog-description"] { display:none; }
+  .swap-footer { grid-template-columns:auto minmax(0,1fr); align-items:center; gap:18px; }
+}
+.plate-total .plate-visualizer { justify-content:safe center; }

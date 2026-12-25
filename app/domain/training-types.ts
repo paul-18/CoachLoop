@@ -256,6 +256,8 @@ export interface AppSettings {
   quickLogActivities?: QuickLogActivityType[];
   /** Places you train and what each one has. The one in use fills in Equipment for the summary. */
   gyms?: SavedGym[];
+  /** Removed gyms, so an older backup does not bring them back. */
+  deletedGyms?: { id: string; at: string }[];
   activeGymId?: string | null;
   showHyroxOnToday?: boolean;
   defaultUnit: Unit;
@@ -295,7 +297,7 @@ export type ExerciseTrackingType =
   | "distance_time"
   | "time";
 
-export interface SavedGym { id: string; name: string; equipment: string }
+export interface SavedGym { id: string; name: string; equipment: string; updatedAt?: string }
 
 export interface CustomExerciseEntry {
   id: string;

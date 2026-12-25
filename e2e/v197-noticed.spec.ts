@@ -76,7 +76,7 @@ test("v197: Share opens on the whole workout", async ({ page }) => {
   await page.getByRole("button", { name: "Share card for Push Day" }).click();
   const dialog = page.getByRole("dialog", { name: "Share card" });
   await expect(dialog.getByRole("button", { name: "Workout", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => dialog.locator("canvas").evaluate((node) => [(node as HTMLCanvasElement).width, (node as HTMLCanvasElement).height >= 1350])).toEqual([1080, true]);
+  await expect.poll(() => dialog.locator("canvas").evaluate((node) => [(node as HTMLCanvasElement).width, (node as HTMLCanvasElement).height >= 760])).toEqual([1080, true]);
   await expect(dialog.getByRole("button", { name: /^Share/ })).toBeEnabled();
   await noOverflow(page);
 });

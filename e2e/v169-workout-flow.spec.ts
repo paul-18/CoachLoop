@@ -117,7 +117,7 @@ test("v169: double-tapping the last HYROX segment does not save the session", as
   await turnOnHyrox(page);
   await page.locator(".hyrox-entry").click();
   const setup = page.getByRole("dialog", { name: "HYROX gym simulation" });
-  await setup.getByLabel(/^Session/).selectOption("focused");
+  await setup.getByRole("button", { name: "Choose parts" }).click();
   const boxes = setup.getByRole("checkbox");
   for (let index = 0; index < await boxes.count(); index += 1) {
     const wanted = index === 0 ? "true" : "false";

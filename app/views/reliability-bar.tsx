@@ -23,7 +23,7 @@ export function ReliabilityBar({ disabled, onUndo, onDismiss }: { disabled?: boo
       <span>Last imported plan</span>
       <Button size="sm" variant="outline" disabled={disabled} onClick={onUndo}>Undo import</Button>
       {onDismiss && (
-        <Button type="button" size="icon-sm" variant="ghost" aria-label="Dismiss last imported plan bar" onClick={onDismiss} className="ml-auto min-h-10 min-w-10 text-white/60 hover:text-white">
+        <Button type="button" size="icon-sm" variant="ghost" aria-label="Dismiss last imported plan bar" onClick={onDismiss} className="ml-auto min-h-11 min-w-11 text-white/60 hover:text-white">
           <X className="size-4" />
         </Button>
       )}

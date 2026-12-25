@@ -49,7 +49,7 @@ export function buildExerciseTrends(state: TrainingState, today = localDate(), r
   completed.forEach((workout) => workout.exercises.forEach((exercise) => {
     const name = names.get(exerciseIdentity(exercise.name, state.exerciseAliases))!;
     exercise.sets.forEach((set) => {
-      if (!set.completed || set.warmup) return;
+      if (!set.completed || set.skipped || set.warmup) return;
       const evidence = repEvidence(set);
       if (evidence === null) return;
       const { reps, perSide } = evidence;

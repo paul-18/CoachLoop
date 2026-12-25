@@ -46,7 +46,7 @@ export function WorkoutScreen({ model }: { model: ShellModel }) {
           history={displayedState.workouts}
           custom={displayedState.customExercises}
           iconStyle={displayedState.settings.exerciseIconStyle ?? "light"}
-          onSaveOwn={demoActive ? undefined : model.progress.saveCustomExercise}
+          onSaveOwn={model.progress.saveCustomExercise}
           onUpdate={putWorkout}
           onFinish={(workout) => finishEditor(workout)}
           onDiscard={discardWorkout}

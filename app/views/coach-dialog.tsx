@@ -9,9 +9,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { SwitchRow } from "./settings-parts";
+import { ChoiceChips } from "./choice-chips";
 import { COACH_BRIEF_SECTION_ITEMS, resolveCoachOptionsFromDraft, type CoachDraft } from "../domain/coach-draft";
 import { buildCoachPrompt } from "../interchange/coach-export";
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, currentCoachCheckIn, type CoachOptions, type TrainingState } from "../domain/training-types";
@@ -237,20 +237,7 @@ export function CoachDialog({
           {isTemplates ? (
             <>
               <div className="col-span-2 grid gap-3 sm:grid-cols-3">
-                <label className="field-label">
-                  How many templates
-                  <NativeSelect
-                    value={String(Math.min(5, Math.max(1, options.planCount ?? 3)))}
-                    onChange={(event) => field("planCount", Number(event.target.value))}
-                    className="mt-1.5 w-full"
-                  >
-                    <NativeSelectOption value="1">1 template</NativeSelectOption>
-                    <NativeSelectOption value="2">2 templates</NativeSelectOption>
-                    <NativeSelectOption value="3">3 templates (PPL / Split)</NativeSelectOption>
-                    <NativeSelectOption value="4">4 templates (Upper/Lower)</NativeSelectOption>
-                    <NativeSelectOption value="5">5 templates</NativeSelectOption>
-                  </NativeSelect>
-                </label>
+                <ChoiceChips label="How many templates" value={String(Math.min(5, Math.max(1, options.planCount ?? 3)))} options={["1", "2", "3", "4", "5"].map((count) => [count, count] as const)} onChange={(count) => field("planCount", Number(count))} />
                 <label className="field-label">
                   Split / routine style
                   <Input
@@ -319,19 +306,7 @@ export function CoachDialog({
               </div>
               {planKind === "multi_day" && (
                 <div className="col-span-2 grid gap-3 sm:grid-cols-2">
-                  <label className="field-label">
-                    How many workouts
-                    <NativeSelect
-                      value={String(Math.min(5, Math.max(2, options.planCount ?? 3)))}
-                      onChange={(event) => field("planCount", Number(event.target.value))}
-                      className="mt-1.5 w-full"
-                    >
-                      <NativeSelectOption value="2">Next 2 workouts</NativeSelectOption>
-                      <NativeSelectOption value="3">Next 3 workouts</NativeSelectOption>
-                      <NativeSelectOption value="4">Next 4 workouts</NativeSelectOption>
-                      <NativeSelectOption value="5">Next 5 workouts</NativeSelectOption>
-                    </NativeSelect>
-                  </label>
+                  <ChoiceChips label="How many workouts" value={String(Math.min(5, Math.max(2, options.planCount ?? 3)))} options={["2", "3", "4", "5"].map((count) => [count, count] as const)} onChange={(count) => field("planCount", Number(count))} />
                   <label className="field-label">
                     Target schedule / days
                     <Input
@@ -414,23 +389,10 @@ export function CoachDialog({
               <details className="sheet-more col-span-2">
                 <summary><span>More options</span><ChevronDown aria-hidden="true" /></summary>
                 <div className="mt-3 grid gap-3">
-                  <label className="field-label">
-                    Training history
-                    <NativeSelect
-                      value={options.days}
-                      onChange={(event) => setOptions((current) => ({ ...current, days: Number(event.target.value) as CoachOptions["days"], since: null, sinceAt: null }))}
-                      className="mt-1.5 w-full"
-                    >
-                      <NativeSelectOption value="0">Latest completed session</NativeSelectOption>
-                      <NativeSelectOption value="1">Last 1 day</NativeSelectOption>
-                      <NativeSelectOption value="2">Last 2 days</NativeSelectOption>
-                      <NativeSelectOption value="7">Last 7 days</NativeSelectOption>
-                      <NativeSelectOption value="14">Last 14 days</NativeSelectOption>
-                      <NativeSelectOption value="30">Last 30 days</NativeSelectOption>
-                      <NativeSelectOption value="60">Last 60 days</NativeSelectOption>
-                    </NativeSelect>
+                  <div>
+                    <ChoiceChips label="Training history" value={options.since ? null : String(options.days)} options={[["0", "Last workout"], ["1", "1 day"], ["2", "2 days"], ["7", "7 days"], ["14", "14 days"], ["30", "30 days"], ["60", "60 days"]]} onChange={(days) => setOptions((current) => ({ ...current, days: Number(days) as CoachOptions["days"], since: null, sinceAt: null }))} />
                     {state.settings.lastCoachBriefAt && <button type="button" aria-pressed={Boolean(options.since)} onClick={() => setOptions((current) => current.since ? { ...current, since: null, sinceAt: null } : { ...current, since: state.settings.lastCoachBriefAt ? localDate(new Date(state.settings.lastCoachBriefAt)) : null, sinceAt: state.settings.lastCoachBriefAt })} className={options.since ? "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-bold text-[var(--lime)]" : "mt-1.5 inline-flex min-h-11 items-center text-left text-xs font-semibold text-white/75 hover:text-white"}>Use only sessions since your last summary ({formatDate(localDate(new Date(state.settings.lastCoachBriefAt)))})</button>}
-                  </label>
+                  </div>
                   <label className="field-label">What should your AI do?<Textarea value={options.request} onChange={(event) => field("request", event.target.value)} placeholder={planKind === "multi_day" ? "Plan my next 2–5 workouts based on my recent training, recovery, and goals." : "Recommend my next workout based on my recent training, recovery, and goals."} className="mt-1.5 min-h-16" /></label>
                   <Button
                     type="button"

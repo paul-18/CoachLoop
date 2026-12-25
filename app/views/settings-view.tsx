@@ -138,7 +138,7 @@ function SettingsList({ state, today, demoActive, updateReady, onSave, onOpen, c
       <section className="settings-backup-card" aria-label="Backup">
         <span className="settings-row-icon"><ShieldCheck aria-hidden="true" /></span>
         <div><strong>{demoActive ? "Sample log" : backup.title}</strong><small>{demoActive ? "Backup is off in demo mode" : backup.note}</small></div>
-        <Button disabled={demoActive} title={demoActive ? "Disabled in demo mode" : undefined} aria-label={savesWithShareSheet() ? "Save full backup" : "Download full backup"} onClick={onSave}>Save</Button>
+        {!demoActive && <Button aria-label={savesWithShareSheet() ? "Save full backup" : "Download full backup"} onClick={onSave}>Save</Button>}
       </section>
       <SettingsGroup title="Your training">{(["goals", "you", "defaults", "exercises"] as const).map(row)}</SettingsGroup>
       <SettingsGroup title="The app">{(["colors", "visible"] as const).map(row)}</SettingsGroup>

@@ -208,9 +208,7 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     // Verify HYROX Start timer is visible in both Focused practice (segment) and Full simulation modes
     document.querySelector('.hyrox-entry').click();
     await until(() => document.querySelector('.hyrox-setup'), 'HYROX setup dialog opens');
-    const modeSelect = document.querySelector('.hyrox-setup select');
-    modeSelect.value = 'focused';
-    modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    [...document.querySelectorAll('.hyrox-setup button')].find(b => b.textContent === 'Choose parts').click();
     const openHyroxBtn = [...document.querySelectorAll('.hyrox-setup button')].find(b => b.textContent.includes('Open session'));
     openHyroxBtn.click();
     await until(() => document.querySelector('.hyrox-workout'), 'Focused HYROX session opens');

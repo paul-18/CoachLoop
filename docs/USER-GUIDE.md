@@ -115,7 +115,8 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Copy sets**: an exercise you just added offers **Last time** and **Same as** the exercise above it. Tap one to fill in the sets, then change any of them.
 - **Things you just tick off**: under **Add activity → Search or create your own → Create**, choose **Nothing, just tick it off**.
 - **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
-- **Your own activities**: under **Log something else**, tap **New**, type a name and choose what to write down. It gets a picture and its own button. Change or remove it under **Choose which come first**.
+- **Swap an exercise**: tap the two arrows on an exercise. Pick a good swap or search for any other. Finished sets stay under the first exercise.
+- **Your own activities**: under **Log something else**, or **Add activity** during a workout, tap **New**, type a name and choose what to write down. It gets a picture and its own button. Change or remove it under **Choose which come first**.
 - **CrossFit**: choose For time, AMRAP, EMOM or Rounds, write one move on each line or paste the whole workout, then start the clock.
 - **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
 - **Readable intervals**: semicolon-separated run instructions display as stages.

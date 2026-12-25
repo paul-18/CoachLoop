@@ -4,10 +4,10 @@ import { ChevronDown, ChevronRight, Download, FileJson, FileSpreadsheet, Import,
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { SwitchRow } from "./settings-parts";
+import { ChoiceChips } from "./choice-chips";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { sessionsChangedSinceBackup } from "../domain/backup-reminder";
 import { localDate, type TrainingState } from "../domain/training-types";
 import { exportTrainingCsv } from "../interchange/training-csv";
@@ -17,7 +17,7 @@ import { portableBackup } from "../persistence/portable-backup";
 import { listSnapshots, loadSnapshot, type SnapshotMetadata } from "../persistence/training-storage";
 import { useStorageHealth } from "../pwa/use-storage-health";
 import { BackupVerification } from "./backup-verification";
-import { RestoreChanges } from "./restore-changes";
+import { RestoreChanges, SECTION_NAMES } from "./restore-changes";
 import { SettingsGroup, SettingsRow, settingsUpdater, type SetTrainingState } from "./settings-parts";
 import { downloadText, friendlyTime, savesWithShareSheet, shareTextFile } from "./shared";
 
@@ -137,11 +137,11 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
       <Dialog open={Boolean(restoreCandidate)} onOpenChange={(open) => { if (!open && !restoring) setRestoreCandidate(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] text-white"><DialogHeader><DialogTitle>Review backup restore</DialogTitle><DialogDescription className="text-white/55">Choose how to restore. A recovery copy of the current log is saved before applying either option.</DialogDescription></DialogHeader>
         {restoreNotices.map(notice => <p key={notice} className="text-sm text-amber-100">{notice}</p>)}
         {restoreWarning && <div role="alert" className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100"><p>{restoreWarning}</p><label className="mt-3 flex min-h-11 items-center gap-3"><Checkbox checked={restoreWarningAcknowledged} disabled={restoring} onCheckedChange={value => setRestoreWarningAcknowledged(value === true)} />I understand that some newer details may not appear here.</label></div>}
-        <label className="field-label">Restore method<NativeSelect aria-label="Restore method" value={restoreMode} disabled={restoring} onChange={event => { setRestoreMode(event.target.value as RestoreMode); setRecover(false); }}><NativeSelectOption value="merge">Merge — keep newer changes</NativeSelectOption><NativeSelectOption value="replace">Complete restore — backup only</NativeSelectOption></NativeSelect></label>
+        <ChoiceChips label="Restore method" value={restoreMode} disabled={restoring} options={[["merge", "Combine both"], ["replace", "Use only the backup"]]} onChange={(mode) => { setRestoreMode(mode); setRecover(false); }} />
         <p className="text-sm text-white/65">{restoreMode === "replace" ? "Replaces the current workouts, goals, coach profile, measurements and settings with exactly what is in the backup. Current records absent from the backup are removed." : "Combines both logs. Newer local goals, profile and measurements can win over older backup values."}</p>
-        <p className="text-sm text-white/65">Adds {restoreAdditions} workouts; removes {restoreRemovals}; changes {changes?.changed ?? 0} existing workouts. Other changed sections: {changes?.sections.join(", ") || "none"}.</p>
+        <p className="text-sm text-white/65">Adds {restoreAdditions} workouts; removes {restoreRemovals}; changes {changes?.changed ?? 0} existing workouts. Other changed sections: {changes?.sections.map((key) => SECTION_NAMES[key] ?? key).join(", ") || "none"}.</p>
         <p className="text-sm text-white/65">After restore: {restorePreview?.goals.length ?? 0} goals, {restorePreview?.bodyweightEntries.length ?? 0} bodyweight entries; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
-        {restoreReview.error && <p role="alert" className="text-sm text-red-200">Could not preview this method: {restoreReview.error} Your log has not changed. You can cancel or choose Complete restore.</p>}
+        {restoreReview.error && <p role="alert" className="text-sm text-red-200">Could not preview this method: {restoreReview.error} Your log has not changed. You can cancel or choose Use only the backup.</p>}
         {provenance.length > 0 && <p className="text-sm text-amber-100">Possible duplicates share an old import origin. All distinct workouts are kept: {provenance.map(group => group.map(w => `${w.name} (${w.date})`).join(", ")).join("; ")}. Review them after restore before deleting anything.</p>}
         {restorePreview && <RestoreChanges key={`${restoreMode}-${recover}`} base={canonicalState} next={restorePreview} sections={changes?.sections ?? []} />}
         {restoreMode === "merge" && <><SwitchRow label="Bring back things you deleted" note="Only if you deleted them by accident." checked={recover} disabled={restoring} onChange={setRecover} /></>}

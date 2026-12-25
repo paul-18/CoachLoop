@@ -6,10 +6,15 @@ import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export const hasCompletedActivityWork = (activity: CardioEntry) => !activity.skipped && (activity.segments?.length
   ? activity.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
   : activity.completed || !!activity.efforts?.some((e) => e.completed) || (activity.roundsDone ?? 0) > 0);
+/** "14 rounds + 7 reps": the score of an AMRAP or a sparring session, or nothing. */
+export const roundsScore = (activity: Pick<CardioEntry, "roundsDone" | "extraReps">) => {
+  const rounds = activity.roundsDone ?? 0, extra = activity.extraReps ?? 0;
+  return [rounds > 0 ? `${rounds} ${rounds === 1 ? "round" : "rounds"}` : "", extra > 0 ? `${extra} ${extra === 1 ? "rep" : "reps"}` : ""].filter(Boolean).join(" + ");
+};
 /** "5 rounds done", or "5 rounds of 5 min" when the length of a round is known. */
 export const roundsText = (activity: Pick<CardioEntry, "roundsDone" | "roundMinutes" | "extraReps">) => {
-  const rounds = activity.roundsDone ?? 0, extra = activity.extraReps ?? 0;
-  if (extra > 0) return `${rounds > 0 ? `${rounds} ${rounds === 1 ? "round" : "rounds"} + ` : ""}${extra} ${extra === 1 ? "rep" : "reps"}`;
+  const rounds = activity.roundsDone ?? 0;
+  if ((activity.extraReps ?? 0) > 0) return roundsScore(activity);
   if (rounds <= 0) return "";
   return `${rounds} ${rounds === 1 ? "round" : "rounds"} ${activity.roundMinutes ? `of ${minutesText(activity.roundMinutes)}` : "done"}`;
 };
@@ -211,6 +216,10 @@ export const hasTrainingActivity = (workout: WorkoutSession) =>
   || !!workout.hyrox?.segments.some(s => s.splitMs !== null)
   || Boolean(workout.hyrox?.endedEarly && workout.hyrox.segmentElapsedMs > 0);
 export const hasTrainingEvidence = (workout: WorkoutSession) => hasWorkingStrength(workout) || hasTrainingActivity(workout);
+
+/** Anything really done, even a set logged as a range such as 6-8. Warm-ups alone do not count. */
+export const hasDoneWork = (workout: WorkoutSession) =>
+  workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup)) || hasTrainingActivity(workout);
 
 export const isWorkoutFullySkipped = (workout: WorkoutSession) => {
   if (workout.status === "skipped") return true;

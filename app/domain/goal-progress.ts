@@ -21,6 +21,8 @@ const FILLER = new Set(["a", "an", "the", "to", "for", "of", "at", "my", "i", "w
 
 const BODY_WORDS = new Set(["weigh", "weight", "bodyweight", "body", "bw", "cut", "bulk", "down", "up", "slim", "gain", "lose", "drop", "stay", "under", "below", "over", "above", "around", "about", "maintain", "from", "back", "keep", "until"]);
 
+/** "5,5 km" is 5.5 km and "1,000 m" is 1000 m. */
+const plainNumbers = (text: string) => text.replace(/(\d),(\d{3})(?!\d)/g, "$1$2").replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2");
 const percentOf = (part: number) => Math.max(0, Math.min(99, Math.round(part * 100)));
 const clock = (seconds: number) => {
   const whole = Math.round(seconds), hours = Math.floor(whole / 3600), minutes = Math.floor((whole % 3600) / 60);
@@ -53,14 +55,23 @@ function timeIn(text: string, assumeMinutes: boolean): number | null {
 }
 const wordsOf = (text: string) => foldedName(text.replace(/\b(?:in a row|up to|down to)\b/gi, " ")).split(" ").filter((word) => word && !/^\d/.test(word) && !FILLER.has(word));
 
+/** "pull up" and "pullup" are the same words, but "row" is not part of "narrow". */
+const joinedWords = (parts: readonly string[], wanted: string) => parts.some((_, from) => {
+  let joined = "";
+  for (const part of parts.slice(from)) { joined += part; if (joined.length >= wanted.length) break; }
+  return joined === wanted;
+});
+
 /** Finished sets of the exercise a goal names, or nothing when the log holds no clear match. */
 function setsNamed(state: TrainingState, words: string[], today: string) {
   if (!words.length) return [];
   if (words.length === 1 && words[0] === "bench") words = ["bench", "press"];
+  // "Press 135" is the standing press; a bench or leg press is always named.
+  if (words.length === 1 && words[0] === "press") words = ["overhead", "press"];
   const wanted = words.join("");
   return state.workouts.filter((workout) => (workout.status === "completed" || workout.status === "active") && workout.date <= today).flatMap((workout) => workout.exercises).flatMap((exercise) => {
     const name = foldedName(canonicalExerciseName(exercise.name, state.exerciseAliases)), parts = name.split(" ");
-    const named = words.every((word) => parts.includes(word)) || name.replaceAll(" ", "").includes(wanted);
+    const named = words.every((word) => parts.includes(word)) || joinedWords(parts, wanted);
     if (!named || parts.some((part) => VARIATIONS.includes(part) && !words.includes(part))) return [];
     return exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup);
   });
@@ -110,10 +121,27 @@ function distanceGoal(text: string, state: TrainingState, today: string): GoalPr
   return { label: `Best: ${clock(best)}`, percent: best <= target ? 100 : percentOf(target / best), done: best <= target };
 }
 
+/** "Lose 10 lb" is an amount to change by, not a weight to reach. */
+const isChange = (text: string) => /\b(?:lose|gain|drop|cut|bulk|slim|down|up)\b/i.test(text) && !/\b(?:to|under|below|over|above|at|around|about)\s+(?:(?:about|around|under|below|over|above)\s+)?\d/i.test(text);
+
+/** How to write a goal such as "Cut 10 lb" so its progress can show. */
+export function goalHint(goal: string, state: TrainingState, today = localDate()): GoalProgress | null {
+  const text = plainNumbers(goal.trim()), weights = [...text.matchAll(WEIGHT)];
+  if (weights.length !== 1 || !isChange(text)) return null;
+  const rest = text.replace(WEIGHT, " ");
+  if (/\d/.test(rest) || wordsOf(rest).some((word) => !BODY_WORDS.has(word))) return null;
+  const amount = Number(weights[0]![1]), unit: Unit = /^k/i.test(weights[0]![2]!) ? "kg" : "lb";
+  const latest = state.bodyweightEntries.filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!latest) return null;
+  const up = /\b(?:gain|bulk|up)\b/i.test(text), now = Math.round(convertWeight(latest.weight, latest.unit, unit)), target = now + (up ? amount : -amount);
+  if (!(amount > 0) || amount > now / 3) return null;
+  return { label: `Write “${up ? "Bulk" : "Cut"} to ${number(target)} ${unit}” to see progress`, percent: null, done: false };
+}
+
 function bodyweightGoal(text: string, target: number, unit: Unit, state: TrainingState, today: string): GoalProgress | null {
   const rest = text.replace(WEIGHT, " ");
   // "Get my bench up to 225 lb" is a lift, so every word left over has to be about body weight.
-  if (/\d/.test(rest) || wordsOf(rest).some((word) => !BODY_WORDS.has(word)) || !/\b(?:weigh|weight|bodyweight|body|bw|cut|bulk|down|slim|gain|lose|drop)\b/i.test(rest) || /\b(?:lose|gain|drop)\b(?!.*\bto\b)/i.test(text)) return null;
+  if (/\d/.test(rest) || wordsOf(rest).some((word) => !BODY_WORDS.has(word)) || !/\b(?:weigh|weight|bodyweight|body|bw|cut|bulk|down|slim|gain|lose|drop)\b/i.test(rest) || isChange(text)) return null;
   const latest = state.bodyweightEntries.filter((entry) => entry.date <= today).sort((a, b) => b.date.localeCompare(a.date))[0];
   if (!latest) return null;
   const now = convertWeight(latest.weight, latest.unit, unit), left = Math.abs(now - target);
@@ -156,6 +184,8 @@ function countGoal(text: string, state: TrainingState, today: string): GoalProgr
   }
   const numbers = text.match(/\d+(?:\.\d+)?/g) ?? [];
   if (numbers.length !== 1 || !/^\d{1,3}$/.test(numbers[0]!) || /\b(?:a|per|each|every)\s+(?:day|week|month|year)\b|\bdaily\b|%/i.test(text)) return null;
+  // "Squat 225" is a weight, even when only bodyweight squats are logged.
+  if (Number(numbers[0]) >= 40 && /\b(?:squat|bench|deadlift|press|row|clean|snatch|curl)\s+\d+\s*$/i.test(text.trim())) return null;
   const target = Number(numbers[0]);
   const words = wordsOf(text.replace(numbers[0]!, " "));
   const counts = setsNamed(state, words, today).flatMap((set) => set.loadType === "bodyweight" || set.weightMode === "added" ? repsOf(set) ?? [] : []);
@@ -166,7 +196,7 @@ function countGoal(text: string, state: TrainingState, today: string): GoalProgr
 
 /** Reads a goal written in plain words and finds how close the log is. Null whenever that would be a guess. */
 export function goalProgress(goal: string, state: TrainingState, today = localDate()): GoalProgress | null {
-  const text = goal.trim().replace(/[–—]/g, "-");
+  const text = plainNumbers(goal.trim().replace(/[–—]/g, "-"));
   if (!text || text.length > 160 || text.includes("\n")) return null;
   const byWeek = weekly(text, state, today);
   if (byWeek) return byWeek;

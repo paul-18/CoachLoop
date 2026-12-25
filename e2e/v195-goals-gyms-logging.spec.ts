@@ -77,7 +77,7 @@ test("v195: something can be just ticked off, and finished exercises close to on
   await page.getByRole("button", { name: /Search or create/ }).click();
   await page.getByRole("tab", { name: "Create" }).click();
   await page.getByLabel("Custom exercise name").fill("Cold plunge");
-  await page.getByLabel("Custom exercise tracking type").selectOption("tick");
+  await page.getByRole("button", { name: "Nothing, just tick it off" }).click();
   await page.getByRole("button", { name: /Save & add/ }).click();
   await page.getByRole("button", { name: "Complete Cold plunge" }).click();
   await expect(page.getByRole("button", { name: "Mark Cold plunge not done" })).toHaveAttribute("aria-pressed", "true");

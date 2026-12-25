@@ -24,7 +24,7 @@ export function strengthProfile(state: TrainingState, unit: Unit, days = 42, tod
       const lift = liftFor(canonicalExerciseName(exercise.name, state.exerciseAliases));
       if (!lift) continue;
       for (const set of exercise.sets) {
-        if (!set.completed || set.warmup) continue;
+        if (!set.completed || set.skipped || set.warmup) continue;
         const reps = parseExactReps(performedReps(set));
         if (reps === null || reps < 1) continue;
         const weight = performedWeight(set);

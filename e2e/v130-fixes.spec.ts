@@ -170,7 +170,7 @@ SET|8|185 lb total|RIR 2
   await page.getByRole("button", { name: /Ask your AI chat/ }).click();
   const coachDialog = page.getByRole("dialog", { name: "Summary for your AI" });
   await coachDialog.getByRole("button", { name: "Next few workouts", exact: true }).click();
-  await coachDialog.getByLabel("How many workouts").selectOption("3");
+  await coachDialog.getByRole("group", { name: "How many workouts" }).getByRole("button", { name: "3", exact: true }).click();
   await coachDialog.locator("details", { hasText: "Preview exact text" }).locator("summary").click();
   await expect(coachDialog.locator("pre")).toContainText("provide exactly 3 separate importable workouts");
   await coachDialog.getByRole("button", { name: "Workout templates", exact: true }).click();

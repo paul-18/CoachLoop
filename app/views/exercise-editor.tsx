@@ -320,7 +320,7 @@ function SetRow({
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} className="border-white/10 bg-[#20231e] text-white">
           <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
-            <span className="block px-1 pb-1.5 text-xs font-bold tracking-wider text-white/50 uppercase">Set type</span>
+            <span className="block px-1 pb-1.5 text-sm font-bold text-white/70">Set type</span>
             <div className="grid grid-cols-4 gap-1">
               <button
                 type="button"
@@ -773,7 +773,7 @@ export function ExerciseEditor({
                         });
                         toast.success(`Changed remaining unit label to ${targetUnit} (kept weight numbers)`);
                       }}
-                      className="w-full min-h-10 border-white/15 bg-black/20 text-xs font-bold text-white hover:bg-white/10"
+                      className="w-full min-h-11 border-white/15 bg-black/20 text-xs font-bold text-white hover:bg-white/10"
                     >
                       Change unit label to {targetUnit} (keep number)
                     </Button>
@@ -1004,7 +1004,7 @@ export function ExerciseEditor({
                       }),
                     });
                   }}
-                  className="min-h-9 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
+                  className="min-h-11 border-white/10 bg-black/20 px-2.5 text-xs font-bold text-[var(--lime)]"
                 >
                   +{step} {activeUnit}
                 </Button>

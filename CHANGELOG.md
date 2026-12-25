@@ -1,5 +1,13 @@
 # Changelog
 
+## v199 — release
+
+- **Swap an exercise** with pictures, search and good swaps for that lift.
+- **Make your own activity** during a workout.
+- **Buttons in place of drop-down lists,** and a fresher look for the older windows.
+- **Sharing** shows one activity in big numbers, includes sets logged as 8-10, and includes your CrossFit score.
+- **Fixed:** goals following the wrong lift, "Cut 10 lb", commas in numbers, more pasted CrossFit, Back restarting a paused interval, a few counts, and gyms lost when merging a backup.
+
 ## v198 — release
 
 - **Best lifts** says "6 weeks" instead of "42 days". Same length of time, easier to read.

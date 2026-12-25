@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { goalProgress } from "../domain/goal-progress";
+import { goalHint, goalProgress } from "../domain/goal-progress";
 import { uid, type TrainingState } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { GoalList, movedGoal } from "./goal-list";
@@ -27,7 +27,7 @@ export function SettingsGoals({ state, setState, today, demoActive, startAdding 
   const archivedEvents = state.scheduleContext.events.filter((entry) => !entry.deletedAt && entry.date < scheduleToday);
   const currentAndUpcomingPhases = state.scheduleContext.phases.filter((phase) => !phase.deletedAt && phase.end >= scheduleToday);
   const archivedPhases = state.scheduleContext.phases.filter((phase) => !phase.deletedAt && phase.end < scheduleToday);
-  const progress = useMemo(() => state.goals.map((goal) => goalProgress(goal, state, today)), [state, today]);
+  const progress = useMemo(() => state.goals.map((goal) => goalProgress(goal, state, today) ?? goalHint(goal, state, today)), [state, today]);
   const updateGoals = (update: (goals: string[]) => string[]) =>
     setState((current) => ({ ...current, goals: update(current.goals), goalsUpdatedAt: new Date().toISOString() }));
   const removeGoal = (goal: string, index: number) => {

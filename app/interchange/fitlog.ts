@@ -1,7 +1,7 @@
 import { parseRepTarget, validRepTarget } from "../domain/rep-target";
 import { canonicalExerciseName } from "../domain/exercise-identity";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { hasCompletedActivityWork, performedDistance, performedDuration, performedReps, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
+import { hasCompletedActivityWork, performedDistance, performedDuration, performedReps, roundsScore, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { z } from "zod";
 import { validateSyncedState } from "../persistence/training-validation";
 import {
@@ -1091,6 +1091,8 @@ const fitlogEffort = (set: TrainingSet, preferActuals: boolean): { copied: strin
   return { copied, left: written.filter((text) => text !== copied) };
 };
 
+const OLD_SCORE = /\s*Score: (?:\d+ (?:rounds?|reps?)(?: \+ )?)+\./g;
+
 /** A completed workout copies only what was done; a plan copies everything not skipped. */
 const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
   if (!hasCompletedActivityWork(activity)) return null;
@@ -1322,7 +1324,11 @@ export function workoutToFitlogV3(workout: WorkoutSession): string {
       }
     }
 
-    if (activity.coachNotes.trim()) lines.push(`NOTES|${cleanFitlogText(activity.coachNotes)}`);
+    // FITLOG has no field for a score, so it travels as a note. A score from an earlier copy is replaced.
+    const score = preferActuals && !activity.segments?.length ? roundsScore(activity) : "";
+    const cue = cleanFitlogText(score ? activity.coachNotes.replace(OLD_SCORE, "") : activity.coachNotes).trim();
+    const notes = [cue, score && `Score: ${score}.`].filter(Boolean).join(" ");
+    if (notes) lines.push(`NOTES|${notes}`);
   }
 
   lines.push("[/FITLOG]");

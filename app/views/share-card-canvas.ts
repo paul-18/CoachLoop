@@ -41,6 +41,17 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLin
   return kept;
 }
 
+/** Keeps "155 lb × 6-8" on one line and breaks between the sets instead. */
+function wrapParts(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const part of text.split(" · ")) {
+    const joined = lines.length ? `${lines.at(-1)} · ${part}` : part;
+    if (lines.length && ctx.measureText(joined).width <= width) lines[lines.length - 1] = joined;
+    else lines.push(...wrap(ctx, part, width, Infinity));
+  }
+  return lines;
+}
+
 function drawBody(ctx: CanvasRenderingContext2D, diagram: BodyDiagram, mapping: Record<string, MuscleGroup>, box: { x: number; y: number; height: number }, primary: Set<MuscleGroup>, secondary: Set<MuscleGroup>) {
   const [, , viewWidth, viewHeight] = diagram.viewBox.split(/\s+/).map(Number);
   const scale = box.height / viewHeight;
@@ -75,7 +86,8 @@ function drawBody(ctx: CanvasRenderingContext2D, diagram: BodyDiagram, mapping: 
   ctx.restore();
 }
 
-const WHOLE_MIN = 1350;
+/** Never flatter than this, so a short workout still looks right in a post. */
+const WHOLE_MIN = 760;
 
 /** The whole workout as one picture. It grows with the workout instead of leaving anything out. */
 export function drawWholeWorkout(canvas: HTMLCanvasElement, whole: WholeWorkout, options: ShareOptions & { summary: string }) {
@@ -87,15 +99,20 @@ export function drawWholeWorkout(canvas: HTMLCanvasElement, whole: WholeWorkout,
   const nameSize = small ? 38 : 44, detailSize = small ? 32 : 36, padding = small ? 24 : 32, indent = 78;
   const font = (weight: number, size: number) => { ctx.font = `${weight} ${size}px ${FONT}`; };
   font(900, 84); const title = wrap(ctx, whole.title, inner, 3);
-  font(600, 38); const summary = wrap(ctx, options.summary, inner, 3);
-  const rows = whole.lines.map((line) => {
+  // One activity shows its numbers big, so the same numbers are not repeated under the title or in a list.
+  const stats = whole.stats;
+  const shown = stats.length ? whole.lines.filter((line, index) => index > 0 || line.name !== whole.title).map((line) => line.name === whole.lines[0]!.name ? { ...line, detail: "" } : line) : whole.lines;
+  font(600, 38); const summary = stats.length ? [] : wrap(ctx, options.summary, inner, 3);
+  const rows = shown.map((line) => {
     font(750, nameSize); const name = wrap(ctx, line.name, inner - indent - (line.pr ? 96 : 0), 2);
-    font(550, detailSize); const detail = line.detail ? wrap(ctx, line.detail, inner - indent, 4) : [];
+    font(550, detailSize); const detail = line.detail ? wrapParts(ctx, line.detail, inner - indent) : [];
     return { line, name, detail, height: padding * 2 + name.length * nameSize * 1.18 + (detail.length ? 8 : 0) + detail.length * detailSize * 1.3 };
   });
   const head = PAD + (options.brand ? 118 : 24) + title.length * 94 + summary.length * 50 + 40;
+  const wide = stats.some((stat) => stat.value.length > 8), tileHeight = 236, gap = 24;
+  const statRows = !stats.length ? 0 : wide ? stats.length : 1, statsHeight = statRows ? statRows * (tileHeight + gap) + 16 : 0;
   const body = rows.reduce((sum, row) => sum + row.height, 0);
-  const height = Math.max(WHOLE_MIN, Math.ceil(head + body + PAD));
+  const height = Math.max(WHOLE_MIN, Math.ceil(head + statsHeight + body + PAD));
   // Setting the size clears the canvas and its font.
   canvas.width = width; canvas.height = height;
   const text = (value: string, x: number, y: number, color: string, align: CanvasTextAlign = "left") => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(value, x, y); };
@@ -112,12 +129,27 @@ export function drawWholeWorkout(canvas: HTMLCanvasElement, whole: WholeWorkout,
   font(900, 84); for (const line of title) { text(line, PAD, y, WHITE); y += 94; }
   y -= 24; font(600, 38); for (const line of summary) { text(line, PAD, y, MUTED); y += 50; }
   y += 10;
+  if (stats.length) {
+    y += 8;
+    const tile = wide ? inner : (inner - gap * (stats.length - 1)) / stats.length;
+    stats.forEach(({ label, value }, index) => {
+      const x = wide ? PAD : PAD + index * (tile + gap), top = wide ? y + index * (tileHeight + gap) : y;
+      ctx.beginPath(); ctx.roundRect(x, top, tile, tileHeight, 36); ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fill();
+      let size = 104;
+      font(900, size);
+      while (size > 40 && ctx.measureText(value).width > tile - 80) { size -= 4; font(900, size); }
+      text(value, x + 40, top + 128, index ? WHITE : accent);
+      font(600, 36); text(label, x + 40, top + 190, MUTED);
+    });
+    y += statsHeight - 8;
+  }
   // A short workout sits in the middle of the space that is left, not squeezed at the top.
   const spare = Math.max(0, height - PAD - y - body), extra = Math.min(36, spare / Math.max(1, rows.length));
+  let number = 0;
   rows.forEach((row, index) => {
-    if (index) { ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fillRect(PAD + indent, y, inner - indent, 2); }
+    if (index && !row.line.part) { ctx.fillStyle = "rgba(255,255,255,.1)"; ctx.fillRect(PAD + indent, y, inner - indent, 2); }
     let at = y + padding + extra / 2 + nameSize * .86;
-    font(850, nameSize); text(String(index + 1), PAD, at, accent);
+    font(850, nameSize); if (!row.line.part) text(String(++number), PAD, at, accent);
     font(750, nameSize); row.name.forEach((line) => { text(line, PAD + indent, at, WHITE); at += nameSize * 1.18; });
     if (row.line.pr) {
       const badge = y + padding + extra / 2 + nameSize * .86;

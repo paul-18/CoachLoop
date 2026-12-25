@@ -326,7 +326,7 @@ export function ImportWorkoutDialog({
               <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">
+                    <p className="text-sm font-bold text-[var(--lime)]">
                       {preview.importWarnings?.length ? "Check before saving" : "Ready to import"}
                     </p>
                     <h3 className="mt-2 text-xl font-black tracking-[-0.035em]">{preview.name}</h3>
@@ -399,7 +399,7 @@ export function ImportWorkoutDialog({
           ) : batchPreview ? (
             <div className="space-y-4">
               <div className="rounded-2xl border border-[var(--lime)]/20 bg-[var(--lime)]/[0.055] p-5">
-                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--lime)]/70">
+                <p className="text-sm font-bold text-[var(--lime)]">
                   {resolvedMode === "template" ? "Save as templates" : "Multi-day schedule"}
                 </p>
                 <h3 className="mt-1 text-xl font-black tracking-[-0.035em]">

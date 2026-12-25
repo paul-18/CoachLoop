@@ -1,12 +1,11 @@
 "use client";
 
-import { Check, Plus, Search, Sparkles, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Check, Plus, Search, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   CUSTOM_CATEGORIES,
   PICKER_CATEGORIES,
@@ -14,6 +13,7 @@ import {
   activityCatalogItem,
   catalogItemKey,
   customEntryToCatalog,
+  findCatalogMatch,
   getCachedExerciseCatalog,
   loadExerciseCatalog,
   normalizeExerciseLookup,
@@ -22,7 +22,7 @@ import {
   type PickerCategory,
 } from "../domain/exercise-catalog";
 import { lastDoneByKey, usuallyNextKeys, workoutKeys } from "../domain/exercise-suggestions";
-import { nameMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
+import { exerciseIdentity, nameMatchesQuery, nameStartsWithQuery } from "../domain/exercise-identity";
 import {
   uid,
   type CustomExerciseEntry,
@@ -33,8 +33,14 @@ import {
 import { ExerciseThumb } from "./exercise-thumb";
 import { AddActivityGrid, MoreActivitiesButton } from "./add-activity";
 import { CROSSFIT_ITEM } from "../domain/exercise-catalog";
-import { ownActivities } from "./own-activity";
+import { OwnActivityForm, ownActivities } from "./own-activity";
+import { swapPreservesLoad } from "../domain/training-workflow";
+import { SwitchRow } from "./settings-parts";
+import { ChoiceChips } from "./choice-chips";
 
+/** Any exercise but the one being swapped; activities are added, not swapped in. */
+const canSwapTo = (item: CatalogExercise, from: string, aliases: TrainingState["exerciseAliases"], ownSlug: string) =>
+  !(ownSlug && item.slug === ownSlug) && !item.activityType && item.category !== "Activity" && exerciseIdentity(item.name, aliases) !== exerciseIdentity(from, aliases);
 
 export function ExerciseThumbPreviewDialog({
   item,
@@ -64,6 +70,9 @@ export function ExerciseThumbPreviewDialog({
   );
 }
 
+/** Set when one exercise is chosen to do instead of another. */
+export type SwapChoice = { name: string; suggestions: readonly string[]; onSwap: (name: string, machineBusy: boolean) => void; returnFocus?: RefObject<HTMLButtonElement | null> };
+
 export function ExerciseActivityPicker({
   open,
   onOpenChange,
@@ -74,6 +83,7 @@ export function ExerciseActivityPicker({
   onAddItems,
   onAddBlankExercise,
   onSaveCustomExercise,
+  swap,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -85,6 +95,7 @@ export function ExerciseActivityPicker({
   onAddItems: (items: CatalogExercise[]) => void;
   onAddBlankExercise: () => void;
   onSaveCustomExercise: (entry: CustomExerciseEntry) => void;
+  swap?: SwapChoice;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,6 +110,7 @@ export function ExerciseActivityPicker({
           onAddItems={onAddItems}
           onAddBlankExercise={onAddBlankExercise}
           onSaveCustomExercise={onSaveCustomExercise}
+          swap={swap}
         />
       ) : null}
     </Dialog>
@@ -114,6 +126,7 @@ function ExerciseActivityPickerContent({
   onAddItems,
   onAddBlankExercise,
   onSaveCustomExercise,
+  swap,
 }: {
   onOpenChange: (open: boolean) => void;
   initialTab: PickerCategory;
@@ -123,7 +136,12 @@ function ExerciseActivityPickerContent({
   onAddItems: (items: CatalogExercise[]) => void;
   onAddBlankExercise: () => void;
   onSaveCustomExercise: (entry: CustomExerciseEntry) => void;
+  swap?: SwapChoice;
 }) {
+  const [picked, setPicked] = useState("");
+  const [gymBusy, setGymBusy] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const swapFrom = swap?.name;
   const [tiles, setTiles] = useState(initialTab === "Activity");
   const [catalog, setCatalog] = useState<CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
   const [loading, setLoading] = useState(() => !getCachedExerciseCatalog());
@@ -143,6 +161,7 @@ function ExerciseActivityPickerContent({
   const listRef = useRef<HTMLDivElement>(null);
   const searchFor = (text: string) => {
     setQuery(text);
+    setPicked("");
     // The best matches are first, so a new search always starts at the top.
     listRef.current?.scrollTo({ top: 0, behavior: "instant" });
   };
@@ -163,12 +182,25 @@ function ExerciseActivityPickerContent({
     [state.customExercises],
   );
 
-  const allItems = useMemo(() => [...customCatalog, ...catalog], [customCatalog, catalog]);
+  const aliases = state.exerciseAliases;
+  const identity = (name: string) => exerciseIdentity(name, aliases);
+  // "Overhead Press" and "Barbell Overhead Press (OHP)" are one lift in the library.
+  const ownSlug = useMemo(() => swapFrom ? findCatalogMatch(swapFrom, catalog, state.customExercises ?? [], aliases)?.slug ?? "" : "", [swapFrom, catalog, state.customExercises, aliases]);
+  const allItems = useMemo(() => {
+    const items = [...customCatalog, ...catalog];
+    return swapFrom ? items.filter((item) => canSwapTo(item, swapFrom, aliases, ownSlug)) : items;
+  }, [customCatalog, catalog, swapFrom, aliases, ownSlug]);
 
-  const recentItems = useMemo(
-    () => recentCatalogItems(state, catalog, 20),
-    [state, catalog],
-  );
+  const recentItems = useMemo(() => {
+    const items = recentCatalogItems(state, catalog, 20);
+    return swapFrom ? items.filter((item) => canSwapTo(item, swapFrom, aliases, ownSlug)) : items;
+  }, [state, catalog, swapFrom, aliases, ownSlug]);
+
+  const suggestionNames = swap?.suggestions.join("|") ?? "";
+  const suggested = useMemo(() => suggestionNames.split("|").filter(Boolean).map((name): CatalogExercise => {
+    const match = findCatalogMatch(name, catalog, state.customExercises ?? [], aliases);
+    return match ? { ...match, name } : { id: `swap-${name}`, slug: "", name, category: "", svg: "", trackingType: "weight_reps", aliases: [] };
+  }), [suggestionNames, catalog, state.customExercises, aliases]);
 
   const filteredItems = useMemo(() => {
     const q = normalizeExerciseLookup(query);
@@ -192,6 +224,11 @@ function ExerciseActivityPickerContent({
   /** The list in named groups: what usually comes next, what you have done, then everything else. */
   const groups = useMemo<{ heading: string; items: CatalogExercise[] }[]>(() => {
     if (normalizeExerciseLookup(query)) return [{ heading: "", items: filteredItems }];
+    if (activeTab === "Recent" && swapFrom) {
+      const offered = new Set(suggested.map((item) => exerciseIdentity(item.name, aliases)));
+      const rest = (recentItems.length ? recentItems : allItems.slice(0, 12)).filter((item) => !offered.has(exerciseIdentity(item.name, aliases)));
+      return [{ heading: "Good swaps", items: suggested }, { heading: recentItems.length ? "Recent" : "Popular", items: rest }].filter((group) => group.items.length);
+    }
     if (activeTab === "Recent") {
       const here = workoutKeys(state, catalog, workout);
       const recent = recentItems.filter((item) => !here.has(catalogItemKey(item)));
@@ -207,7 +244,7 @@ function ExerciseActivityPickerContent({
     const done = filteredItems.filter((item) => lastDone.has(catalogItemKey(item)));
     if (!done.length) return [{ heading: "", items: filteredItems }];
     return [{ heading: "You have done these", items: done }, { heading: "More", items: filteredItems.filter((item) => !done.includes(item)) }].filter((group) => group.items.length);
-  }, [query, activeTab, filteredItems, recentItems, allItems, nextKeys, lastDone, state, catalog, workout]);
+  }, [query, activeTab, filteredItems, recentItems, allItems, nextKeys, lastDone, state, catalog, workout, swapFrom, suggested, aliases]);
 
   const exactMatchExists = useMemo(() => {
     const q = normalizeExerciseLookup(query);
@@ -256,28 +293,30 @@ function ExerciseActivityPickerContent({
     onOpenChange(false);
   };
 
+  const ownForm = <OwnActivityForm entry={null} entries={ownActivities(state.customExercises)} iconStyle={iconStyle} onCancel={() => setCreating(false)} onSave={(entry) => { onSaveCustomExercise(entry); onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} />;
   if (tiles) return (
     <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">
       <DialogHeader className="shrink-0 px-4 pt-4 pb-2 text-left">
-        <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
-        <DialogDescription className="text-white/65">Tap one to add it.</DialogDescription>
+        <DialogTitle className="pr-8 text-xl font-extrabold">{creating ? "New activity" : title}</DialogTitle>
+        <DialogDescription className="text-white/65">{creating ? "It is added to this workout and gets its own button for next time." : "Tap one to add it."}</DialogDescription>
       </DialogHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <AddActivityGrid own={ownActivities(state.customExercises)} onChooseOwn={(entry) => { onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} workouts={state.workouts} iconStyle={iconStyle} onChoose={(type, crossfit) => { onAddItems([crossfit ? CROSSFIT_ITEM : activityCatalogItem(type)]); onOpenChange(false); }} />
+        {creating ? ownForm : <AddActivityGrid onNew={() => setCreating(true)} own={ownActivities(state.customExercises)} onChooseOwn={(entry) => { onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} workouts={state.workouts} iconStyle={iconStyle} onChoose={(type, crossfit) => { onAddItems([crossfit ? CROSSFIT_ITEM : activityCatalogItem(type)]); onOpenChange(false); }} />}
       </div>
-      <MoreActivitiesButton onClick={() => setTiles(false)} />
+      {!creating && <MoreActivitiesButton onClick={() => setTiles(false)} />}
     </DialogContent>
   );
 
   return (
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={swap?.returnFocus ? (event) => { event.preventDefault(); swap.returnFocus?.current?.focus(); } : undefined}
         className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg"
       >
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">
           <DialogTitle className="pr-8 text-xl font-extrabold">{title}</DialogTitle>
           <DialogDescription className="text-white/65">
-            Tap a name to add it, or tap + to pick several.
+            {swap ? `Your remaining sets move over. Sets you finished stay under ${swap.name}.` : "Tap a name to add it, or tap + to pick several."}
           </DialogDescription>
           <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/45" aria-hidden="true" />
@@ -285,8 +324,8 @@ function ExerciseActivityPickerContent({
               ref={searchRef}
               value={query}
               onChange={(event) => searchFor(event.target.value)}
-              placeholder="Search exercises or activities"
-              aria-label="Search exercises and activities"
+              placeholder={swap ? "Search exercises" : "Search exercises or activities"}
+              aria-label={swap ? "Search exercises" : "Search exercises and activities"}
               className="min-h-11 border-white/12 bg-black/30 pr-11 pl-9 text-base text-white placeholder:text-white/45"
             />
             {query && (
@@ -306,7 +345,7 @@ function ExerciseActivityPickerContent({
               role="tablist"
               aria-label="Exercise categories"
             >
-              {PICKER_CATEGORIES.map((category) => {
+              {PICKER_CATEGORIES.filter((category) => !swap || (category !== "Activity" && category !== "+ Custom")).map((category) => {
                 const active = activeTab === category;
                 return (
                   <button
@@ -330,15 +369,15 @@ function ExerciseActivityPickerContent({
         </DialogHeader>
 
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {query.trim() && !exactMatchExists && (
+          {query.trim() && !exactMatchExists && !(swap && identity(query) === identity(swap.name)) && (
             <Button
               type="button"
               variant="outline"
-              onClick={() => openCustomWithQuery(query.trim())}
+              onClick={() => swap ? setPicked(query.trim()) : openCustomWithQuery(query.trim())}
               className="mb-3 min-h-11 w-full justify-start border-[var(--lime)]/40 bg-[var(--lime)]/10 text-[var(--lime)] hover:bg-[var(--lime)]/20"
             >
               <Plus className="size-4 shrink-0" />
-              <span className="truncate">Create &ldquo;{query.trim()}&rdquo; as Custom</span>
+              <span className="truncate">{swap ? "Use" : "Create"} &ldquo;{query.trim()}&rdquo;{swap ? "" : " as Custom"}</span>
             </Button>
           )}
 
@@ -354,36 +393,10 @@ function ExerciseActivityPickerContent({
                   className="soft-field mt-1.5"
                 />
               </label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="field-label block">
-                  Category
-                  <NativeSelect
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
-                    aria-label="Custom exercise category"
-                    className="soft-field mt-1.5"
-                  >
-                    {CUSTOM_CATEGORIES.map((cat) => (
-                      <NativeSelectOption key={cat} value={cat}>{cat}</NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="field-label block">
-                  What do you write down?
-                  <NativeSelect
-                    value={customTracking}
-                    onChange={(e) => setCustomTracking(e.target.value as ExerciseTrackingType | "tick")}
-                    aria-label="Custom exercise tracking type"
-                    className="soft-field mt-1.5"
-                  >
-                    {TRACKING_TYPE_OPTIONS.map((opt) => (
-                      <NativeSelectOption key={opt.value} value={opt.value}>{opt.short}</NativeSelectOption>
-                    ))}
-                    <NativeSelectOption value="tick">Nothing, just tick it off</NativeSelectOption>
-                  </NativeSelect>
-                </label>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+              <ChoiceChips label="Category" value={customCategory} options={CUSTOM_CATEGORIES.map((category) => [category as string, category] as const)} onChange={setCustomCategory} />
+              <ChoiceChips label="What do you write down?" value={customTracking} onChange={setCustomTracking}
+                options={[...TRACKING_TYPE_OPTIONS.map((option) => [option.value as ExerciseTrackingType | "tick", option.short] as const), ["tick", "Nothing, just tick it off"] as const]} />
+              <div className="rounded-2xl bg-[var(--card-fill)] p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <ExerciseThumb name={customName || "Custom"} svg={customSvgSlug || null} size={48} iconStyle={iconStyle} />
@@ -442,9 +455,7 @@ function ExerciseActivityPickerContent({
                 <Sparkles className="size-4" /> Save &amp; add to workout
               </Button>
               {customCatalog.length > 0 && (
-                <div className="pt-2">
-                  <p className="mb-2 text-xs font-bold tracking-wide text-white/55 uppercase">Your custom exercises</p>
-                </div>
+                <h3 className="picker-heading">Your custom exercises</h3>
               )}
             </div>
           ) : null}
@@ -461,34 +472,41 @@ function ExerciseActivityPickerContent({
                   <div className="picker-list">
                     {group.items.map((item) => {
                       const key = catalogItemKey(item);
-                      const isSelected = selectedKeys.includes(key);
+                      const isSelected = swap ? Boolean(picked) && identity(item.name) === identity(picked) : selectedKeys.includes(key);
                       const last = lastDone.get(key);
                       return (
                         <div key={key} className={`picker-row${isSelected ? " is-selected" : ""}`}>
-                          <button type="button" className="picker-row-main" onClick={() => { onAddItems([item]); onOpenChange(false); }}>
+                          <button type="button" className="picker-row-main" aria-label={swap ? item.name : undefined} aria-pressed={swap ? isSelected : undefined} onClick={() => { if (swap) { setPicked(item.name); return; } onAddItems([item]); onOpenChange(false); }}>
                             <ExerciseThumb name={item.name} svg={item.svg} size={64} iconStyle={iconStyle} />
                             <span>
                               <strong>{item.name}</strong>
-                              <small>{last ? `Last: ${last}` : item.category === "Activity" ? "Activity" : lastDone.has(key) ? "Done before" : `${item.category === "Recent" ? "" : `${item.category} · `}Not done yet`}</small>
+                              <small>{last ? `Last: ${last}` : item.category === "Activity" ? "Activity" : lastDone.has(key) ? "Done before" : `${item.category === "Recent" || !item.category ? "" : `${item.category} · `}Not done yet`}</small>
                             </span>
                           </button>
-                          <button type="button" role="checkbox" aria-checked={isSelected} aria-label={`Select ${item.name}`} className="picker-row-check" onClick={() => toggleSelect(item)}>
+                          {swap ? <span aria-hidden="true" className="picker-row-dot">{isSelected && <Check />}</span> : <button type="button" role="checkbox" aria-checked={isSelected} aria-label={`Select ${item.name}`} className="picker-row-check" onClick={() => toggleSelect(item)}>
                             <span>{isSelected ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}</span>
-                          </button>
+                          </button>}
                         </div>
                       );
                     })}
                   </div>
                 </section>
               ))}
-              {activeTab === "Recent" && !query.trim() && (
+              {!swap && activeTab === "Recent" && !query.trim() && (
                 <button type="button" className="start-second" onClick={() => { onAddBlankExercise(); onOpenChange(false); }}><Plus aria-hidden="true" /> Blank exercise</button>
               )}
             </div>
           )}
         </div>
 
-        {selectedItems.length > 0 && (
+        {swap && picked && (
+          <div className="picker-footer swap-footer">
+            <p>{swapPreservesLoad(swap.name, picked) ? "Your planned weights carry over." : "Different equipment, so you enter the weight."}</p>
+            <SwitchRow label="The machine was busy" note={`Keeps ${swap.name} in future plans.`} checked={gymBusy} onChange={setGymBusy} />
+            <Button type="button" aria-label="Swap exercise" onClick={() => swap.onSwap(picked, gymBusy)} className="today-main-button"><ArrowLeftRight aria-hidden="true" /> <span className="truncate">Swap to {picked}</span></Button>
+          </div>
+        )}
+        {!swap && selectedItems.length > 0 && (
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-[#141613] px-4 py-3">
             <Button
               type="button"
