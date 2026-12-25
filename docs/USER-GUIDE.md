@@ -28,7 +28,7 @@ Detailed instructions. For a short overview, see the [README](../README.md).
 
 ### 2. Rank your goals
 
-**Settings → Goals and events.** Add specific goals. Tap a goal to change, move or remove it, or drag its handle to reorder. **Your most important goal goes first.**
+**Settings → Goals and dates.** Add specific goals. Tap a goal to change, move or remove it, or drag its handle to reorder. **Your most important goal goes first.**
 
 Example order: strength → muscle growth → running endurance. Tell your AI to respect the ranking when goals compete for time or recovery.
 
@@ -36,7 +36,7 @@ Need ideas? Expand **Example goals** to try a consistency, strength, or cardio d
 
 On first launch, answer **What are you doing today?** Pick **Lifting** for three ready-made first workouts (or choose your own), **Run, bike or sport** to log time and distance, or **I have a plan** to paste one from a chat or a coach. **See an example log** opens a separate demo; its edits are gone when you leave. **Restore a backup** brings back a saved log, and **Skip for now** opens an empty one.
 
-On **Coach**, tap **Your priorities** to expand your full ranked goals. Keep it collapsed when you want a simpler screen. Profile and goal editors support multiline text with Save and Cancel.
+On **Coach**, **What is in it → See or change** shows your ranked goals and has **Edit goals**.
 
 ### 3. Set workout defaults
 
@@ -46,12 +46,13 @@ Already have a backup? Restore it with **Settings → Backup and restore → Res
 
 ### 4. Start your first AI chat
 
-1. **Coach → Change → All options**
+1. On **Coach**, tap **What is in it → See or change**, then **All options and templates**.
 2. Choose **Start a new chat** (includes your full profile and goals).
-3. Add today's energy, sleep, soreness, restrictions, and upcoming activity. Use **Optional request details** for available time, equipment, and what you want planned.
-4. Tap **Copy full context**.
-5. Paste it into a new conversation in your AI of choice.
-6. Discuss your goals, then ask for your next workout as **one** `[FITLOG:3] ... [/FITLOG]` block, following the instructions in the summary.
+3. Add how you feel today: energy, sleep, soreness, limits and what is coming up.
+4. Copy the summary and paste it into a new conversation in your AI of choice.
+5. Discuss your goals, then ask for your next workout as **one** `[FITLOG:3] ... [/FITLOG]` block, following the instructions in the summary.
+
+After that, **Coach** is enough: choose **My next workout**, **A week of workouts** or **Talk about my results**, then tap **Copy for AI**.
 
 ## The coaching loop
 
@@ -63,13 +64,13 @@ Ask your AI → import the plan → log what you actually do → review → send
 | **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste workout** or **Today → Import workout**, paste it and check the preview before starting or saving. |
 | **3.&nbsp;Train** | Log actual reps, loads, effort, and activity results. Mark work complete as you go. If you change the plan, log what you really did. |
 | **4.&nbsp;Review** | Check **History** and **Progress**. Download a backup regularly. |
-| **5.&nbsp;Continue** | In **Coach → Change → All options**, choose **Continue existing chat**, copy the recent update, and paste it into the *same* conversation. Choose **Start a new chat** whenever the AI needs the full background again. |
+| **5.&nbsp;Continue** | On **Coach**, tap **Copy for AI** and paste it into the *same* conversation. Use **All options and templates → Start a new chat** whenever the AI needs the full background again. |
 
 ### Brief shortcuts
 
 - **Mark sent** records that you shared a summary (it doesn't send anything). Choose the “since your last summary” option to include newer sessions and later corrections.
 - For a shorter update, copy your **last workout**, **today's training**, or **last 2, 7, 14, 30, or 60 days**.
-- **Copy format** shares only the FITLOG instructions.
+- **Copy format** shares only the FITLOG instructions. Find it under **The answer does not work?** on Coach.
 - **Shared Coach draft & toggles**: Your unsent note, date window, same-day `1–10` / `Unspecified` energy, and overrides persist across tabs. Use **What is included** to toggle sections (including opt-in **Waist / measurements** and **Coach cues**, both OFF by default), check **Preview exact text** to inspect the exact clipboard output, and tap **Clear draft** to clear only unsent fields without wiping saved equipment/profile defaults.
 
 ### FITLOG at a glance
@@ -111,6 +112,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
 - **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
+- **Assisted pull-ups and dips**: tap the set number, then **Add help (machine or band)** and type how much it helps you. Help is never counted as weight lifted, and less help is a record. In FITLOG it is `40 lb assisted`.
 - **Rep ladder**: tap `⋯` on an exercise, then **Rep ladder**, and choose where to start, how much to go up by and where to stop.
 - **Copy sets**: an exercise you just added offers **Last time** and **Same as** the exercise above it. Tap one to fill in the sets, then change any of them.
 - **Things you just tick off**: under **Add activity → Search or create your own → Create**, choose **Nothing, just tick it off**.
@@ -120,25 +122,27 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **CrossFit**: choose For time, AMRAP, EMOM or Rounds, write one move on each line or paste the whole workout, then start the clock.
 - **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
 - **Readable intervals**: semicolon-separated run instructions display as stages.
-- **HYROX simulation** *(optional)*: run-and-station timer with division selection.
+- **HYROX simulation** *(optional)*: one big clock, what to do now and what is next. **Session options** at the top holds everything else.
+- **One screen for activities**: distance, time and how hard it was, for planned and unplanned work alike. **More** holds notes and heart rate.
+- **A photo of a workout board**: in **Import workout**, tap **Got a photo of a workout?**, send the copied request and your photo to any AI chat, then paste the answer.
 
 ### Insight
 
 - **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
 - **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
-- **Goal progress**: goals such as "Bench 225 lb for 5", "Run 5 km under 22 minutes" or "Train 4 days a week" show your best so far and a bar (**Settings → Goals and events**).
+- **Goal progress**: goals such as "Bench 225 lb for 5", "Run 5 km under 22 minutes" or "Train 4 days a week" show your best so far and a bar (**Settings → Goals and dates**).
 - **Gyms**: save the places you train and what each one has. Pick one on **Coach** and the summary for your AI uses its equipment.
-- **Tests**: something you repeat the same way, such as a 5 km run. Each test is one line with its latest result and what changed. Tap it for a small chart, every result and **Add a result** (**Settings → Exercises and tests**).
+- **Tests**: something you repeat the same way, such as a 5 km run. Each test is one line with its latest result and what changed. Tap it for a small chart, every result and **Add a result** (**Settings → Goals and dates**).
 - **Travel, sleep or hard work**: tell your AI about a trip, a field exercise or poor sleep under **Today → Log something else**. While it is going on, Today shows it.
 - **Import template** is also under **Log something else**.
 - **Choose your display**: select one of eight accents: Lime, Peach, Sky Blue, Soft Violet, Gym Red, Teal, Amber or Rose in **Settings → Colors and pictures**. Pick which **Last 7 days** cards you want to see; these choices are separate from quick-log activities. In **Progress**, tap the button with the sliders at the top (**Modify Progress**) to hide or show sections such as Best lifts. Hiding a section keeps its saved data.
 - **Read your progress**: **Overview** shows this week, the last 8 weeks and the last 7 days. **Lifts**, **Cardio** and **Body** hold the details, and the calendar button opens your training calendar. On **Body**, faint dots are your weigh-ins and the line is your trend; tap or drag to read a day. **Month summary** puts a month on one page and can share it as a picture.
-- **Personalize Today**: tap **Log something else** for a blank workout, a pasted plan or any activity. **Choose which come first** there, or reorder them in **Settings → What shows on screen**. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
+- **Personalize Today**: tap **Log something else** for a blank workout, a pasted plan or any activity. **Choose which come first** there, or pin and hide them in **Settings → Your buttons**. Hidden ones are still found by search. Select the male or female body picture in **Settings → Colors and pictures**; the choice changes the illustration only.
 - **Find a workout**: **History** groups workouts by week. Use the chips for Lifting, Cardio or Skipped, or the magnifier to search by workout or exercise name.
 - **Share card**: turn a finished workout into a picture from **History**. **Workout** shows everything you did; Story, Square and Overlay (see-through, for a photo) show the highlights of a strength workout. It is drawn on your device in your accent colour.
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the summary for your AI and never counts as a workout, volume or streak day.
-- **Exercise names**: count different spellings as one exercise in **Settings → Exercises and tests → Exercise names**.
-- **Holds**: planks, wall sits and hangs are logged in seconds. Type 45 and it is saved as 45 sec.
+- **Exercise names**: count different spellings as one exercise in **Settings → Muscles and names → Exercise names**.
+- **Holds**: planks, wall sits and hangs are logged in seconds. Tap **Start** for a countdown that saves the time, ticks the set and starts your rest. Or type 45 and it is saved as 45 sec.
 - **Weekly streak**: tap the days count at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
 
 ### Data
@@ -163,20 +167,20 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 
 **Backups**
 
-- In the iPhone Home Screen app the button is **Save full backup**. Choose **Save to Files** in the sheet. Closing the sheet does not count as a backup.
+- Tap **Save a backup**. On an iPhone, choose **Save to Files** in the sheet. Closing the sheet does not count as a backup.
 - To build intervals yourself, tap **Log something else → Run → Intervals**, set the rounds, then **Start run**. If the run already happened, tap **I already ran this**.
 - For intervals, tap **Start run**. Timed parts move on by themselves; tap **Done** after a distance. **Save run** at the end keeps it. You can also log from the list: tap any line to log something different, or **Edit intervals** to change the plan.
 - The app cannot make a sound while your iPhone is locked, but the clock is right when you look again.
 - To share a workout, use the share button above its arrow in History, or **Share this workout** right after finishing.
 - Use **Save** at the top of **Settings** regularly and store that file somewhere you control. On an iPhone, Files or iCloud Drive works. On another phone or a computer, use that device’s files. iCloud Drive is not on every device. The file is structured workout data (JSON) the app can read back.
-- Choose **Verify saved backup** to inspect the JSON saved in Files without restoring or changing your log. It reports compatibility, counts, dates and supported legacy migration notices; it does not confirm latest-export matching. Malformed measurement records are rejected instead of being silently discarded or assigned a different unit.
-- To move to another device, open Coach Loop there and choose **Restore backup**, then review the preview.
-- **Merge** combines records and keeps newer revisions. An older backup may therefore leave newer local goals, profile or measurements unchanged.
-- **Complete restore** makes workouts, goals, coach profile, measurements and settings match the backup. Current-only records are removed, so download a current backup first. A local recovery copy is also saved before the restore.
+- To check a file without changing your log, choose **Restore a backup**, look at the preview and cancel. Damaged records are refused, not silently dropped.
+- To move to another device, open Coach Loop there and choose **Restore a backup**. An empty phone just restores it. A phone with a log asks how to combine the two.
+- **Combine both** joins the two logs and keeps newer changes. An older backup may therefore leave newer local goals, profile or measurements unchanged.
+- **Use only the backup** makes workouts, goals, coach profile, measurements and settings match the backup. Records only on this device are removed, so save a current backup first. A local recovery copy is also saved before the restore.
 - Full JSON backup export and restore use the same **50 MB** limit. Larger-than-10-MB backups are supported, but allow extra time on a phone. If your log exceeds 50 MB, the app refuses to create a file labelled a restorable full backup; keep the log and request a split-backup solution rather than clearing storage.
 - If the saved log cannot open, the error screen offers **individual recovery checkpoint JSON files**, plus a diagnostic bundle containing the saved raw data and all readable checkpoints. Restore an individual checkpoint on a working installation; the diagnostic bundle is not a normal backup. Keep both kinds of file private.
 - Neither restore option creates ongoing sync between devices.
-- Expand **Review exact changes** before restoring to inspect changed results, notes and other sections. Distinct workout IDs are preserved even if they share an old import origin. Contradictory live/deleted records are rejected; keep the original file for recovery. A failed merge preview leaves Cancel and Complete restore available. The app saves the exact reviewed candidate and requires a new review if your log changes meanwhile.
+- Expand **Review exact changes** before restoring to inspect changed results, notes and other sections. Distinct workout IDs are preserved even if they share an old import origin. Contradictory live/deleted records are rejected; keep the original file for recovery. If combining cannot be previewed, you can still cancel or use only the backup. The app saves the exact reviewed candidate and requires a new review if your log changes meanwhile.
 - Local recovery copies live on the same device, so they don't replace an external backup.
 - Clearing browser site data or losing your device can erase locally stored training.
 - Keep private backups **out of this public repository**.
@@ -214,13 +218,13 @@ Open the installed app while online, then check **Settings → About and updates
 <details>
 <summary><b>I lost my data.</b></summary>
 
-If you have a backup file, use **Settings → Backup and restore → Restore a backup**. Choose **Merge** to combine records and keep newer changes, or **Complete restore** to replace workouts, goals, profile, measurements and settings with the backup. Complete restore removes current records absent from that backup; a recovery copy is saved first. If a workout was accidentally deleted, use **Merge** with **Recover deleted records with new IDs** in the restore preview. Ordinary restore preserves deletion protection. Without an external backup, data cleared from browser storage cannot be recovered, so back up regularly.
+If you have a backup file, use **Settings → Backup and restore → Restore a backup**. Choose **Combine both** to keep newer changes from each, or **Use only the backup** to replace workouts, goals, profile, measurements and settings with the backup. That removes current records absent from that backup; a recovery copy is saved first. If a workout was accidentally deleted, use **Combine both** with **Bring back things you deleted** in the restore preview. Ordinary restore preserves deletion protection. Without an external backup, data cleared from browser storage cannot be recovered, so back up regularly.
 </details>
 
 <details>
 <summary><b>A restore did not bring back my old goals or profile.</b></summary>
 
-Merge keeps newer local revisions, including your profile and goals. If you want the entire saved state from a backup, download your current log first, then choose **Complete restore** and review what will be replaced.
+Combine both keeps newer local changes, including your profile and goals. If you want the entire saved state from a backup, download your current log first, then choose **Use only the backup** and review what will be replaced.
 </details>
 
 <details>
@@ -232,5 +236,5 @@ Finish saving and close the other Coach Loop window. Only one window can edit th
 <details>
 <summary><b>The AI forgot my background.</b></summary>
 
-Start a new chat with **Start a new chat → Copy full context**.
+On **Coach**, open **What is in it → See or change → All options and templates** and choose **Start a new chat**.
 </details>

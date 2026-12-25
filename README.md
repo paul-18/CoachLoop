@@ -27,7 +27,7 @@ Free · No account · Works offline · Your log stays on your device
 
 ## What it does
 
-- **Logs strength, cardio, intervals, CrossFit, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, plate maths and rest timers.
+- **Logs strength, cardio, intervals, CrossFit, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, assisted pull-ups, timed holds, plate maths and rest timers.
 - **Works with the AI you already use.** Coach Loop writes a summary from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
 - **Shows your progress.** Best lifts, strength trends, a muscle map, bodyweight, tests, goals and a training calendar.
 - **Fits your week.** Choose a streak goal from 1 to 7 days, save templates, and log field work, travel or poor sleep as context for your coach.
@@ -87,17 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v200**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v201**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Undo works after discarding a workout.** The message used to vanish at once. A workout started from a plan can be brought back too, with its sets.
-- **Run times:** 27:30 is read as a watch shows it, and the time is spelled out so a slip is easy to see.
-- **Typing slips no longer save a different number.** A number that is too big is refused and the old one stays.
-- **Undo** for swapping an exercise, skipping the sets left and adding weight. Adding weight now covers every open set.
-- **Search** understands "db press", "bb row" and small typing mistakes.
-- **Importing** copes with bold text, bullets and "30 min" from an AI chat.
-- **Fixed:** a done set dropping out while you retype its reps, a quick run reopening on the big screen, and sets, finished workouts, goals or settings going wrong when an old backup is combined.
+- **A photo of a workout board** becomes a workout: copy a request, send it with your photo to any AI chat, paste the answer.
+- **Planks, hangs and wall sits** count down and save the time you held.
+- **Assisted pull-ups and dips** are logged as help, never as weight lifted. FITLOG understands `40 lb assisted`.
+- **One small screen for every activity,** and a HYROX screen you can read in the middle of a race.
+- **Coach has one Copy for AI button,** and Cardio shows your pace.
+- **Pin or hide buttons.** Goals, dates and tests are short lists on one page.
+- **A weight typed once** shows in grey in the sets below. A blank workout asks what you do first.
 
-See the [v200 release notes](docs/releases/V200-UPDATE-NOTES.md) for details.
+See the [v201 release notes](docs/releases/V201-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

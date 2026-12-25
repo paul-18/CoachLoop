@@ -1,5 +1,15 @@
 # Changelog
 
+## v201 — release
+
+- **A photo of a workout board** becomes a workout: copy a request, send it with your photo to any AI chat, paste the answer.
+- **Planks, hangs and wall sits** count down and save the time you held.
+- **Assisted pull-ups and dips** are logged as help, never as weight lifted. FITLOG understands `40 lb assisted`.
+- **One small screen for every activity,** and a HYROX screen you can read in the middle of a race.
+- **Coach has one Copy for AI button,** and Cardio shows your pace.
+- **Pin or hide buttons.** Goals, dates and tests are short lists on one page.
+- **A weight typed once** shows in grey in the sets below. A blank workout asks what you do first.
+
 ## v200 — release
 
 - **Undo works after discarding a workout.** The message used to vanish at once. A workout started from a plan can be brought back too, with its sets.
