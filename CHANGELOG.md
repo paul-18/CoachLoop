@@ -1,5 +1,10 @@
 # Changelog
 
+## v209 — release
+
+- **Several workouts, one copy:** when you ask your AI for the next few workouts or for templates, it is now told to put them all in one box, labelled (FITLOG 1), (FITLOG 2) and so on. Copy once, paste once, and Coach Loop finds each one. This works in a new chat and in one you already have.
+- **Asking again:** **Copy message for AI** and the plan and photo requests also ask for one box when there is more than one workout.
+
 ## v208 — release
 
 - **Merging two copies** keeps your later choice for each setting. Making a backup no longer makes a whole page of settings look newer.

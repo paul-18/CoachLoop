@@ -198,10 +198,13 @@ const parseEffortTarget = (value: string) => {
     : { plannedRpe: "", plannedRir: target };
 };
 
+/** Several workouts come back in one box, so one tap on Copy takes them all. The label lines sit outside the tags and import skips them. */
+export const ONE_COPY_BOX = "all together in ONE fenced plain-text code block, so I can copy them with one tap. Never use a separate code block per workout, even if earlier answers in this chat did. Above each workout write its number on its own line: (FITLOG 1), (FITLOG 2) and so on. That number is only a label: the 3 in [FITLOG:3] is the format version and stays 3 in every workout.";
+
 export function fitlogOutputRules(blockCount = 1): string {
   const count = Math.max(1, Math.round(blockCount));
   const blockLine = count > 1
-    ? `Return exactly ${count} complete FITLOG workouts, each inside its own fenced plain-text code block: open with \`\`\`text and close with \`\`\` on separate lines. Put any explanation outside those code blocks.`
+    ? `Return exactly ${count} complete FITLOG workouts, ${ONE_COPY_BOX} Open it once with \`\`\`text before the first workout and close it once with \`\`\` after the last. Put any explanation outside that code block.`
     : "Return exactly one complete FITLOG workout inside one fenced plain-text code block: open with ```text and close with ``` on separate lines. Put any explanation outside that code block.";
   return [
     "OUTPUT FORMAT — mandatory for every workout, including corrections:",
@@ -217,7 +220,7 @@ export function fitlogOutputRules(blockCount = 1): string {
 export function fitlogV3Instructions(blockCount = 1): string {
   const count = Math.max(1, Math.round(blockCount));
   const closingLine = count > 1
-    ? `Only include fields relevant to the requested workouts. Wrap each of the ${count} requested workouts in its own FITLOG block, not all of these examples.`
+    ? `Only include fields relevant to the requested workouts. Give each of the ${count} requested workouts its own [FITLOG:3] and [/FITLOG] tags, all inside the one code block, and leave out these examples.`
     : "Only include fields relevant to the requested workout. Wrap the chosen workout in one FITLOG block, not all of these examples.";
   return `${fitlogOutputRules(count).replaceAll("FITLOG:1", "FITLOG:3")}
 
@@ -292,7 +295,7 @@ ${closingLine}`;
 export const FITLOG_V3_INSTRUCTIONS = fitlogV3Instructions(1);
 
 /** Sent to the same chat after an answer the app could not read. */
-export const FITLOG_FIX_REQUEST = `My workout app could not read your last answer. Write the same workout again, using exactly this format.\n\n${FITLOG_V3_INSTRUCTIONS}`;
+export const FITLOG_FIX_REQUEST = `My workout app could not read your last answer. Write the same workout again, using exactly this format. If it had several workouts, send all of them again, each with its own [FITLOG:3] and [/FITLOG] tags, together in the one code block.\n\n${FITLOG_V3_INSTRUCTIONS}`;
 
 export function fitlogV3Reminder(blockCount = 1): string {
   return `${fitlogOutputRules(blockCount).replaceAll("FITLOG:1", "FITLOG:3")}
@@ -316,7 +319,7 @@ export function fitlogRequest(plan: string, date = localDate()): string {
     ? "Turn the workout below into FITLOG so I can paste it into Coach Loop."
     : "I am sending a photo of a workout. Read it and turn it into FITLOG so I can paste it into Coach Loop."}
 Keep every exercise, set, rep, load and time as written. Do not add anything, and ask me if something is unclear.
-Today is ${date}. If it covers more than one day, give each day its own FITLOG block with its own date.
+Today is ${date}. If it covers more than one day, give each day its own [FITLOG:3] and [/FITLOG] tags and its own date, all together in the one code block.
 ${written ? `\nMY WORKOUT\n${written}\n` : ""}
 ${FITLOG_V3_INSTRUCTIONS}`;
 }

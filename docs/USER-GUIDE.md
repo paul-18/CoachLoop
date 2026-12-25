@@ -61,7 +61,7 @@ Ask your AI → import the plan → log what you actually do → review → send
 | Step | What you do |
 | --- | --- |
 | **1.&nbsp;Ask** | Send your summary to the AI and discuss the next session. |
-| **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste workout** or **Today → Import workout**, paste it and check the preview before starting or saving. |
+| **2.&nbsp;Import** | Copy the AI's **complete** FITLOG block. In **Coach → Paste workout** or **Today → Import workout**, paste it and check the preview before starting or saving. Asked for several workouts or templates? They come in one box: copy it once and paste it once. |
 | **3.&nbsp;Train** | Log actual reps, loads, effort, and activity results. Mark work complete as you go. If you change the plan, log what you really did. |
 | **4.&nbsp;Review** | Check **History** and **Progress**. Download a backup regularly. |
 | **5.&nbsp;Continue** | On **Coach**, tap **Copy for AI** and paste it into the *same* conversation. Use **All options and templates → Start a new chat** whenever the AI needs the full background again. |
@@ -204,7 +204,7 @@ Not automatically. Download a JSON backup on one device and restore it on the ot
 
 - Make sure you copied the **whole** block, from `[FITLOG:3]` to `[/FITLOG]`.
 - Ask for a fenced, copyable **text code block** with one command per actual line; use the code block’s Copy button. Visual word wrapping is not a newline. Write SET reps as `10`, `8-10` or `10/side`.
-- Ask the AI for **one** FITLOG block, with nothing inside it other than the format.
+- For one workout, ask for **one** FITLOG block, with nothing inside it other than the format. Several workouts can share one box: each keeps its own `[FITLOG:3]` and `[/FITLOG]`, and labels such as (FITLOG 2) between them are fine. Up to 14 import at once.
 - Use **Copy message for AI** and paste it into your chat to remind the AI of the rules.
 - Review the preview before saving. Nothing is imported until you confirm.
 </details>

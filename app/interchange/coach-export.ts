@@ -7,7 +7,7 @@ import { normalizedBlockOrder } from "../domain/block-order";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { formatSegmentMeasure, hasSegmentPrescription, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 import { hyroxExport } from "../domain/hyrox";
-import { fitlogV3Instructions, fitlogV3Reminder } from "./fitlog";
+import { fitlogV3Instructions, fitlogV3Reminder, ONE_COPY_BOX } from "./fitlog";
 import { usesLevel } from "../domain/activity-logging";
 import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
@@ -352,20 +352,25 @@ const profileForBlockCount = (
       .replace(/\brecommend\s+(?:one|1)\s+next\s+session\b/i, `recommend the next ${blockCount} sessions`)
       .replace(
         /\breturn\s+(?:exactly\s+)?(?:one|1)\s+(?:importable\s+)?FITLOG\s+block(?:\s+and\s+nothing\s+else)?\.?/i,
-        `return all ${blockCount} requested importable FITLOG blocks (each in its own [FITLOG:3]...[/FITLOG] block) and nothing else.`,
+        `return all ${blockCount} requested importable FITLOG blocks (each with its own [FITLOG:3] and [/FITLOG] tags, all in one code block) and nothing else.`,
       );
   }
   return updated;
 };
 
+/** The short version, for a chat that already has the FITLOG rules. */
+const sameFormatReminder = (count: number): string => count === 1
+  ? "Return one [FITLOG:3]...[/FITLOG] block in a fenced ```text code block (same FITLOG v3 format as earlier in this chat)."
+  : `Return all ${count} [FITLOG:3]...[/FITLOG] blocks (same FITLOG v3 format as earlier in this chat), ${ONE_COPY_BOX}`;
+
 const coachOutputDirective = (options: CoachOptions): string => {
   if (options.planKind === "multi_day") {
     const count = Math.min(5, Math.max(2, Math.round(options.planCount ?? 3)));
-    return `Briefly explain the reasoning, then provide exactly ${count} separate importable workouts (each in its own [FITLOG:3]...[/FITLOG] block with sequential YYYY-MM-DD dates ready for Week / multi-day import) using this format:`;
+    return `Briefly explain the reasoning, then provide exactly ${count} separate importable workouts (each with its own [FITLOG:3] and [/FITLOG] tags and sequential YYYY-MM-DD dates, all in one code block ready for one import) using this format:`;
   }
   if (options.planKind === "templates") {
     const count = Math.min(5, Math.max(1, Math.round(options.planCount ?? 3)));
-    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each in its own [FITLOG:3]...[/FITLOG] block with clean reusable titles ready for Save as template / Split rotation) using this format:`;
+    return `Briefly explain the reasoning, then provide exactly ${count} reusable workout template${count === 1 ? "" : "s"} (each with its own [FITLOG:3] and [/FITLOG] tags and a clean reusable title${count === 1 ? "" : ", all in one code block"}, ready for Save as template / Split rotation) using this format:`;
   }
   return "Briefly explain the reasoning, then provide exactly one importable workout using this format:";
 };
@@ -489,7 +494,7 @@ ${coachRequestText(options)}
 
 ${coachOutputDirective(options)}
 
-${options.includeFitlogRules === false ? `Return all ${count} [FITLOG:3]...[/FITLOG] blocks in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : fitlogV3Instructions(count)}${levelNote(state)}`;
+${options.includeFitlogRules === false ? sameFormatReminder(count) : fitlogV3Instructions(count)}${levelNote(state)}`;
   }
 
   const scheduleSection = sections.futureSchedule
@@ -530,5 +535,5 @@ ${options.emphasis?.trim() ? `ATHLETE NOTE — FOR THIS BRIEF ONLY\n${options.em
 
 ${coachOutputDirective(options)}
 
-${options.includeFitlogRules === false ? `Return ${blockCount === 1 ? "one" : `all ${blockCount}`} [FITLOG:3]...[/FITLOG] block${blockCount === 1 ? "" : "s"} in a fenced \`\`\`text code block (same FITLOG v3 format as earlier in this chat).` : options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}${levelNote(state)}`;
+${options.includeFitlogRules === false ? sameFormatReminder(blockCount) : options.mode === "new" ? fitlogV3Instructions(blockCount) : fitlogV3Reminder(blockCount)}${levelNote(state)}`;
 };

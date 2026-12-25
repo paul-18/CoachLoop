@@ -87,15 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v208**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v209**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Merging two copies** keeps your later choice for each setting. Making a backup no longer makes a whole page of settings look newer.
-- **Damaged backups:** a backup with an unreadable part is refused with a clear message, instead of losing that part quietly.
-- **Copy FITLOG** says when heart rate, climb or pace stay behind. In a plan, a skipped activity is left out and named.
-- **Typed and pasted text:** "30 sec" is 30 seconds, ".5 km" is half a kilometre, rests inside sets land in the right place, and boards such as 21-15-9 are read without "for time".
-- **Small fixes:** very long workouts still make a picture, and erasing an empty log no longer claims a copy was kept.
+- **Several workouts, one copy:** when you ask your AI for the next few workouts or for templates, it is now told to put them all in one box, labelled (FITLOG 1), (FITLOG 2) and so on. Copy once, paste once, and Coach Loop finds each one. This works in a new chat and in one you already have.
+- **Asking again:** **Copy message for AI** and the plan and photo requests also ask for one box when there is more than one workout.
 
-See the [v208 release notes](docs/releases/V208-UPDATE-NOTES.md) for details.
+See the [v209 release notes](docs/releases/V209-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
