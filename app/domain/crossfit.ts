@@ -26,7 +26,7 @@ export function withFormat(wod: Wod, format: WodFormat): Wod {
 }
 
 /** "1,000 m row" is one number; the comma does not part two moves. */
-const joinThousands = (text: string) => text.replace(/(?<![\d.,])([1-9]\d?),(\d{3})(?![\d,])/g, "$1$2");
+export const joinThousands = (text: string) => text.replace(/(?<![\d.,])([1-9]\d?),(\d{3})(?![\d,])/g, "$1$2");
 const cleanMove = (text: string) => joinThousands(text).replace(/[|\r\n]+/g, " ").replace(/^\s*(?:[-–—•*·▪]+|\d{1,2}[.)])\s+/, "").replace(/\s+/g, " ").replace(/[.;,]+$/, "").trim().slice(0, 120);
 
 export function wodHeading(wod: Wod): string {
@@ -71,10 +71,19 @@ const RUN_ON = new RegExp(String.raw`^((?:(?:${MIN}\s*(?:amrap|emom))|(?:amrap|e
 /** "cap 20 min", "time cap: 20", "20 min cap". */
 const CAP = /[\s,;(-]*(?:(?:\btime\s*)?\bcap\b(?:\s+(?:of|at|is))?\s*[:=]?\s*(\d{1,3})(?::\d{2})?(?:\s*-?\s*min(?:ute)?s?\b)?|\b(\d{1,3})\s*-?\s*min(?:ute)?s?\s*(?:time\s*)?cap\b)\)?/i;
 
+/** Boards write one thing many ways: "3 RDS", "AMRAP10", "5RFT", "20:00 cap", "EMOM 12 - 5 V-ups". */
+const plainHeadings = (text: string) => text
+  .replace(/\b(\d{1,3})\s*rds?\b/gi, "$1 rounds")
+  .replace(/\b(amrap|emom)(?=\d)/gi, "$1 ")
+  .replace(/\b(\d{1,3})(?=(?:rft|amrap|emom)\b)/gi, "$1 ")
+  .replace(/(?<![\d:])(\d{1,3}):00(?:\s*min(?:ute)?s?)?(?=\s*(?:(?:time\s*)?cap|amrap|emom)\b)/gi, "$1 min")
+  .replace(/\b(cap|amrap|emom)(\s*[:=]?\s*)(\d{1,3}):00(?![\d:])(?:\s*min(?:ute)?s?\b)?/gi, "$1 $3 min")
+  .replace(/\b((?:amrap|emom)\s+\d{1,3})\s+[-–—]\s+/gi, "$1: ");
+
 /** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
 export function parseWod(source: string): (Wod & { name: string }) | null {
   if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
-  const lines = joinThousands(source).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
+  const lines = plainHeadings(joinThousands(source)).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean);
   const at = lines.findIndex((line) => readHeading(line) !== null);
   if (at < 0 || at > 3) return null;
   // "Helen: 3 rounds for time: …" starts with the name.
@@ -98,7 +107,7 @@ export function parseWod(source: string): (Wod & { name: string }) | null {
     const pieces = part.split(/,\s*(?![^()]*\))|;|\s\+\s/);
     const reps = heading.format === "for_time" ? pieces.find((piece) => SCHEME.test(piece.trim())) : undefined;
     if (reps) scheme ||= reps.replace(/[^\d-]/g, "");
-    moves.push(...pieces.map(cleanMove).filter((move) => /\p{L}{2}/u.test(move)));
+    moves.push(...pieces.map(cleanMove).filter((move) => /\p{L}[\d&]?\p{L}/u.test(move)));
   }
   if (!moves.length || (heading.format === "rounds" && !moves.some((move) => /\d/.test(move)))) return null;
   const name = ownName || (at > 0 ? lines[0]!.replace(/^(?:wod|workout(?: of the day)?|crossfit)\s*[-:]\s*/i, "").replace(/:$/, "").trim().slice(0, 80) : "");

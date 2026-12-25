@@ -18,7 +18,7 @@ import {
   type Unit,
   type WorkoutSession,
 } from "../domain/training-types";
-import { isCrossfit, makeCrossfit, parseWod, wodText } from "../domain/crossfit";
+import { isCrossfit, joinThousands, makeCrossfit, parseWod, wodText } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
 
 /** The words a FITLOG line may start with. */
@@ -688,7 +688,8 @@ const parseFitlogV1 = (
         if (currentExercise.sets.length >= 100) throw new Error("EXERCISE: maximum supported sets is 100.");
         const setType = parseSetType(parts[3] ?? "");
         if (parts.length > 4 || !setType) throw new Error("SET: use reps|load|RPE or RIR|optional WARMUP, DROP or FAILURE. Put instructions on a NOTES line.");
-        const weightText = parts[1] || "";
+        // "1,000 lb" and "42,5 kg" are one number each.
+        const weightText = joinThousands(parts[1] || "").replace(/(\d),(\d{1,2})(?!\d)/, "$1.$2");
         const effort = parts[2] || "";
         const effortTarget = parseEffortTarget(effort);
         const addedBodyweight = /(?:body\s*weight|bw)\s*\+\s*\d/i.test(weightText);

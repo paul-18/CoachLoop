@@ -87,15 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v202**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v203**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **CrossFit:** "1,000 m row" stays 1000 m, and a workout board from your AI is read even when it picks another type.
-- **Side planks** have sets and the hold timer. They used to ask for kilometres.
-- **Changing an old activity** from History no longer adds a button for it.
-- **A CrossFit result saved without a time** can be changed from History.
-- **Small fixes:** clearer counts when you import a week, no empty exercise in Muscles, and no false "changed" note when you combine the same backup.
+- **Pasting a gym board** keeps short names such as T2B, C2B and C&J. They used to disappear.
+- **"20:00 cap", "3 RDS", "AMRAP10" and "5RFT"** are read the way boards write them.
+- **FITLOG loads** can be written as "1,000 lb" or "42,5 kg".
 
-See the [v202 release notes](docs/releases/V202-UPDATE-NOTES.md) for details.
+See the [v203 release notes](docs/releases/V203-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

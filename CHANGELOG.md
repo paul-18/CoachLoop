@@ -1,5 +1,11 @@
 # Changelog
 
+## v203 — release
+
+- **Pasting a gym board** keeps short names such as T2B, C2B and C&J. They used to disappear.
+- **"20:00 cap", "3 RDS", "AMRAP10" and "5RFT"** are read the way boards write them.
+- **FITLOG loads** can be written as "1,000 lb" or "42,5 kg".
+
 ## v202 — release
 
 - **CrossFit:** "1,000 m row" stays 1000 m, and a workout board from your AI is read even when it picks another type.
