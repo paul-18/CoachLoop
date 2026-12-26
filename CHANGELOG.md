@@ -1,5 +1,12 @@
 # Changelog
 
+## v213 — release
+
+- **Finished by mistake?** **Undo and keep training** is on the **Session saved** card. The workout opens again with the same ticks.
+- **Pasting a week** shows how long and how far each run is, warns about numbers that look like a slip, and says which workout is cut off.
+- **Use only the backup** names a workout that is still open before it is removed.
+- **Erasing twice** keeps the fuller recovery copy, and training afterwards no longer removes it.
+
 ## v212 — release
 
 - **Sleds, drags and carries:** **How hard was it?** now shows for about 5 seconds after the last set, with a wheel that empties, then leaves by itself. Tap a word to answer, or the wheel to close it. Missed it? Open the activity again.

@@ -87,12 +87,14 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v212**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v213**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Sleds, drags and carries:** **How hard was it?** now shows for about 5 seconds after the last set, with a wheel that empties, then leaves by itself. Tap a word to answer, or the wheel to close it. Missed it? Open the activity again.
-- **iPhone icon:** green to the edges, without the black border. An app already on your Home Screen usually keeps its old icon.
+- **Finished by mistake?** **Undo and keep training** is on the **Session saved** card. The workout opens again with the same ticks.
+- **Pasting a week** shows how long and how far each run is, warns about numbers that look like a slip, and says which workout is cut off.
+- **Use only the backup** names a workout that is still open before it is removed.
+- **Erasing twice** keeps the fuller recovery copy, and training afterwards no longer removes it.
 
-See the [v212 release notes](docs/releases/V212-UPDATE-NOTES.md) for details.
+See the [v213 release notes](docs/releases/V213-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

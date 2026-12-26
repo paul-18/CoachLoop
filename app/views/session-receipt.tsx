@@ -1,7 +1,7 @@
 "use client";
 
 import { outOfTen } from "../domain/effort-scale";
-import { Check, Share, Trophy, X } from "lucide-react";
+import { Check, Share, Trophy, Undo2, X } from "lucide-react";
 import { hasDoneWork, activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
@@ -55,10 +55,12 @@ export function SessionReceiptCard({
   receipt,
   onDismiss,
   onShare,
+  onUndo,
 }: {
   receipt: SessionReceiptSummary;
   onDismiss: () => void;
   onShare?: () => void;
+  onUndo?: () => void;
 }) {
   const { workout, unit, prCount, prLabels = [], streakWeeks } = receipt;
   const volume = workoutLiftingVolume(workout, unit);
@@ -126,6 +128,7 @@ export function SessionReceiptCard({
         <p className="receipt-records"><Trophy aria-hidden="true" /> {countLabel(prCount, "new personal record")}</p>
       ) : null}
       {onShare && hasDoneWork(workout) && <button type="button" className="start-second" onClick={onShare}><Share aria-hidden="true" /> Share this workout</button>}
+      {onUndo && <button type="button" className="receipt-undo" onClick={onUndo}><Undo2 aria-hidden="true" /> Undo and keep training</button>}
     </section>
   );
 }

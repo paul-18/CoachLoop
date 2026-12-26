@@ -95,7 +95,7 @@ test("Wave 2 (F4, BUG-09, BUG-FITLOG-01/03, BUG-CSV-01): FITLOG linear scan, [FI
   // F4: 440 KB unclosed tags must not hang
   const spam = "[FITLOG:3]\nWORKOUT|A|2026-12-21\n".repeat(15000);
   const t0 = performance.now();
-  assert.throws(() => parseFitlogBatch(spam, "lb"), /Incomplete FITLOG block/);
+  assert.throws(() => parseFitlogBatch(spam, "lb"), /Workout 1 \(A\) is cut off: missing closing \[\/FITLOG\] line/);
   assert.ok(performance.now() - t0 < 250, "extractFitlogBlocks must run in linear time");
 
   // BUG-09: [FITLOG:1] in prose before [FITLOG:3]

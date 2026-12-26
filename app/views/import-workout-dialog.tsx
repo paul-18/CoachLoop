@@ -20,6 +20,7 @@ import { validMeasurementDate } from "../domain/training-workflow";
 import { formatLoad, formatMeasure } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { previewSegmentRows } from "../domain/activity-segments";
+import { activityPlanLine } from "../domain/plan-lines";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
 import { localDate, type TrainingState, type WorkoutSession } from "../domain/training-types";
@@ -128,7 +129,17 @@ export function ImportWorkoutDialog({
       return;
     }
     let blockCount = 0;
-    try { blockCount = extractFitlogBlocks(deferredText).length; } catch { blockCount = 0; }
+    try { blockCount = extractFitlogBlocks(deferredText).length; } catch (cause) {
+      // With several workouts, only this error can say which one is cut off.
+      if ((deferredText.match(/\[FITLOG:\d\]/gi)?.length ?? 0) > 1) {
+        setPreview(null);
+        setBatchPreview(null);
+        setBatchSkipped([]);
+        setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
+        return;
+      }
+      blockCount = 0;
+    }
     if (destination === "template" || blockCount > 1) {
       try {
         const parsed = parseFitlogBatchWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases);
@@ -465,6 +476,10 @@ export function ImportWorkoutDialog({
                           {[item.exercises.length ? `${countLabel(item.exercises.length, "exercise")} · ${countLabel(setsCount, "set")}` : "", item.cardio.length ? countLabel(item.cardio.length, "activity", "activities") : ""].filter(Boolean).join(" · ")}
                           {dup ? " · Already imported before" : ""}
                         </p>
+                        {item.cardio.map((activity) => {
+                          const line = activityPlanLine(activity);
+                          return <p key={activity.id} className="mt-1 text-sm text-white/80">{activity.name}{line ? ` · ${line}` : ""}</p>;
+                        })}
                       </div>
                       {batchPreview.length > 1 && (
                         <Button

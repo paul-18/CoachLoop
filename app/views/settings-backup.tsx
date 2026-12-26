@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { isEmptyLog, sessionsChangedSinceBackup } from "../domain/backup-reminder";
 import { localDate, type TrainingState } from "../domain/training-types";
+import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { exportTrainingCsv } from "../interchange/training-csv";
 import { backupChanges, LARGE_BACKUP_BYTES, MAX_BACKUP_BYTES, parseBackupReview, parseBackupReviewLarge, serializeBackup, type RestoreMode } from "../persistence/backup-tools";
 import { reviewRestore, sharedProvenance, type ReviewedRestore } from "../persistence/backup-review";
@@ -119,6 +120,11 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
       changes: backupChanges(canonicalState, restorePreview),
     };
   }, [canonicalState, restorePreview]);
+  const openWorkout = selectedActiveWorkout(canonicalState);
+  const openInBackup = openWorkout ? restorePreview?.workouts.find((workout) => workout.id === openWorkout.id) : undefined;
+  const openWorkoutNote = !openWorkout || !restorePreview || restoreMode !== "replace" || openInBackup?.updatedAt === openWorkout.updatedAt ? ""
+    : openInBackup ? `“${openWorkout.name}” is still open. It goes back to how it is in this backup.`
+    : `“${openWorkout.name}” is still open and is not in this backup, so it will be removed. To keep it, choose Combine both.`;
   return <>
       <Dialog open={Boolean(restoreCandidate)} onOpenChange={(open) => { if (!open && !restoring) setRestoreCandidate(null); }}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#171916] text-white"><DialogHeader><DialogTitle>{emptyLog ? "Restore this backup?" : "Review backup restore"}</DialogTitle><DialogDescription className="text-white/55">{emptyLog ? "Everything in it comes back on this device." : "Choose how to restore. A recovery copy of the current log is saved before applying either option."}</DialogDescription></DialogHeader>
         {restoreNotices.map(notice => <p key={notice} className="text-sm text-amber-100">{notice}</p>)}
@@ -126,6 +132,7 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
         {emptyLog ? <p className="text-base">{countOf(restorePreview?.workouts.length ?? 0, "workout")}, {countOf(restorePreview?.goals.length ?? 0, "goal")}, {countOf(restorePreview?.bodyweightEntries.length ?? 0, "bodyweight entry", "bodyweight entries")}.</p> : <>
         <ChoiceChips label="Restore method" value={restoreMode} disabled={restoring} options={[["merge", "Combine both"], ["replace", "Use only the backup"]]} onChange={(mode) => { setRestoreMode(mode); setRecover(false); }} />
         <p className="text-sm text-white/65">{restoreMode === "replace" ? "Replaces the current workouts, goals, coach profile, measurements and settings with exactly what is in the backup. Current records absent from the backup are removed." : "Combines both logs. Newer local goals, profile and measurements can win over older backup values."}</p>
+        {openWorkoutNote && <p role="alert" className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-100">{openWorkoutNote}</p>}
         <p className="text-sm text-white/65">Adds {countOf(restoreAdditions, "workout")}; removes {restoreRemovals}; changes {countOf(changes?.changed ?? 0, "existing workout")}. Other changed sections: {changes?.sections.map((key) => SECTION_NAMES[key] ?? key).join(", ") || "none"}.</p>
         <p className="text-sm text-white/65">After restore: {countOf(restorePreview?.goals.length ?? 0, "goal")}, {countOf(restorePreview?.bodyweightEntries.length ?? 0, "bodyweight entry", "bodyweight entries")}; coach profile {restorePreview?.coachProfile?.trim() ? "included" : "empty"}.</p>
         </>}

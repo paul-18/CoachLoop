@@ -340,7 +340,8 @@ const writeSnapshotOnce = async (state: TrainingState, reason: string, expectedE
           const resetCopies = existing.filter((item) => item.reason === "before-reset");
           const routine = existing.filter((item) => item.reason !== "before-restore" && item.reason !== "before-evidence-migration" && item.reason !== "before-reset");
           const dropCheckpoints = reason === "before-restore" || reason === "before-evidence-migration" ? checkpoints.slice(1) : checkpoints.slice(2);
-          const dropReset = reason === "before-reset" ? resetCopies : resetCopies.slice(1);
+          // Erasing chose which of these to keep (three at most); an ordinary copy must not undo that.
+          const dropReset = reason === "before-reset" ? resetCopies : [];
           const dropRoutine = reason !== "before-restore" && reason !== "before-evidence-migration" && reason !== "before-reset" ? routine.slice(4) : routine.slice(5);
           for (const item of [...dropCheckpoints, ...dropReset, ...dropRoutine]) { store.delete(item.id); metadata.delete(item.id); }
           if (isRoutineSnapshot(info)) routineSnapshotsPresent = true;
@@ -409,19 +410,15 @@ const hasOwnNameLinks = (aliases: Record<string, string>) => {
   return [...new Set([...Object.keys(aliases), ...Object.keys(builtIn)])].some((key) => aliases[key] !== builtIn[key]);
 };
 
-const hasLoggedData = (state: TrainingState) =>
-  // The untouched sample plan is not history.
-  state.workouts.some((workout) => !(workout.starterSeed && workout.status === "planned"))
-  || state.bodyweightEntries.length > 0
-  || (state.waistEntries?.length ?? 0) > 0
-  || (state.benchmarks?.length ?? 0) > 0
-  || (state.customExercises?.length ?? 0) > 0
-  || (state.trainingContext?.length ?? 0) > 0
-  || (state.settings.gyms?.length ?? 0) > 0
-  || state.goals.some((goal) => goal.trim())
-  || Boolean(state.coachProfile.trim())
-  || hasOwnNameLinks(state.exerciseAliases)
-  || state.scheduleContext.events.length + state.scheduleContext.phases.length > 0;
+/** What a log holds, counted. The untouched sample plan is not history. */
+const logSize = (state: TrainingState) => {
+  const workouts = state.workouts.filter((workout) => !(workout.starterSeed && workout.status === "planned")).length;
+  const other = [state.bodyweightEntries, state.waistEntries, state.benchmarks, state.customExercises, state.trainingContext, state.settings.gyms, state.scheduleContext.events, state.scheduleContext.phases]
+    .reduce((sum, items) => sum + (items?.length ?? 0), 0)
+    + state.goals.filter((goal) => goal.trim()).length + Number(Boolean(state.coachProfile.trim())) + Number(hasOwnNameLinks(state.exerciseAliases));
+  return { workouts, total: workouts + other };
+};
+const hasLoggedData = (state: TrainingState) => logSize(state).total > 0;
 
 /** Resolves true when the erased log was kept as a recovery copy, false when there was nothing in it to keep. */
 export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, checkpoint?: TrainingState): Promise<boolean> => {
@@ -472,13 +469,16 @@ export const resetTrainingData = (nextState: TrainingState, meta?: SyncMeta, che
             }
           };
         } else {
-          // Erasing a nearly empty log must not cost the copy that holds the real history: keep the fullest earlier one too.
+          // Erasing a nearly empty log must not cost the copy that holds the real history: keep the earlier one with the most workouts and the one with the most of everything, when they hold more than this one.
           const earlier = snapshotStore.getAll();
           earlier.onsuccess = () => {
-            const fullest = (earlier.result as TrainingSnapshot[])
-              .filter((item) => item.reason === "before-reset" && item.id !== info?.id && (item.state?.workouts?.length ?? 0) > (retained?.workouts.length ?? 0))
-              .sort((a, b) => b.state.workouts.length - a.state.workouts.length)[0];
-            for (const item of earlier.result as TrainingSnapshot[]) if (item.id !== fullest?.id && item.id !== info?.id) {
+            const now = retained ? logSize(retained) : { workouts: 0, total: 0 };
+            const fuller = (earlier.result as TrainingSnapshot[])
+              .filter((item) => item.reason === "before-reset" && item.id !== info?.id && item.state)
+              .map((item) => ({ id: item.id, ...logSize(item.state) }))
+              .filter((size) => size.workouts > now.workouts || size.total > now.total);
+            const keep = new Set([info?.id, ...(["workouts", "total"] as const).map((by) => [...fuller].sort((a, b) => b[by] - a[by])[0]?.id)]);
+            for (const item of earlier.result as TrainingSnapshot[]) if (!keep.has(item.id)) {
               snapshotStore.delete(item.id);
               metaStore.delete(item.id);
             }

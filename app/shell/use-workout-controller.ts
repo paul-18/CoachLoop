@@ -3,10 +3,10 @@ import { toast } from "sonner";
 import { isUntouchedActivity, quickActivityId } from "../domain/workout-transitions";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { reschedulePlannedWorkout } from "../domain/plan-review";
-import { selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, reopenReturnedPlanState, skipPlannedWorkoutState } from "../domain/workout-transitions";
+import { canUndoFinish, rememberFinish, undoFinishState, type FinishUndo, selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, reopenReturnedPlanState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
-import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type CustomExerciseEntry, type WorkoutSession } from "../domain/training-types";
+import { localDate, makeBlankWorkout, makeCardio, makeWorkout, type CardioEntry, type CoachOptions, type CustomExerciseEntry, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { buildWorkoutItemFromCatalog, customEntryToCatalog } from "../domain/exercise-catalog";
 import { runWasStarted } from "../views/interval-run";
 import { DEFAULT_WOD, makeCrossfit } from "../domain/crossfit";
@@ -56,6 +56,7 @@ export function useWorkoutController(
   };
   const [lastImportId, setLastImportId] = useState<string | null>(null);
   const [lastSessionReceipt, setLastSessionReceipt] = useState<SessionReceiptSummary | null>(null);
+  const [finishUndo, setFinishUndo] = useState<FinishUndo | null>(null);
   const finishingRef = useRef(false);
   const startingRef = useRef(false);
   const [skipWorkoutId, setSkipWorkoutId] = useState<string | null>(null);
@@ -411,7 +412,9 @@ export function useWorkoutController(
     finishingRef.current = true;
     try {
       const now = new Date().toISOString();
+      let before: TrainingState = liveStateRef.current;
       const next = await commitState((current) => {
+        before = current;
         if (allSkipped) return finishSkippedWorkoutState(current, finishingWorkout, now);
         const finishedState = finishWorkoutState(current, finishingWorkout);
         const nextSettings = advanceSplitRotation(finishedState.settings, finishingWorkout.templateId, now);
@@ -419,6 +422,8 @@ export function useWorkoutController(
           ? { ...finishedState, settings: nextSettings, settingsUpdatedAt: now }
           : finishedState;
       });
+      const undo = rememberFinish(before, next, finishingWorkout.id);
+      setFinishUndo(undo);
       saveRecoveryCopy(next, "workout-complete");
       if (!demoActiveRef.current && !allSkipped && !finishingWorkout.completedAt) {
         const saved = next.workouts.find((w) => w.id === finishingWorkout.id) ?? finishingWorkout;
@@ -433,9 +438,30 @@ export function useWorkoutController(
       }
       // The "Session saved" summary says it for a finished workout; a pop-up would only cover it.
       if (allSkipped || finishingWorkout.completedAt || demoActiveRef.current) {
-        toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved");
+        const toastId = toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved", undo ? { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); void undoFinish(undo); } } } : undefined);
       }
       return true;
+    } finally {
+      finishingRef.current = false;
+    }
+  };
+
+  const undoFinish = async (undo: FinishUndo) => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+    let reopened = false;
+    try {
+      await commitState((current) => {
+        reopened = canUndoFinish(current, undo);
+        return undoFinishState(current, undo);
+      });
+      setFinishUndo(null);
+      if (!reopened) { toast.info("This workout changed since — Undo is no longer available"); return; }
+      setLastSessionReceipt(null);
+      navigateTab("today");
+      openActiveWorkout();
+    } catch (error) {
+      saveFailure(error);
     } finally {
       finishingRef.current = false;
     }
@@ -692,5 +718,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, startFirstWorkout, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, finishUndo, undoFinish, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, startFirstWorkout, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

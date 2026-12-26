@@ -1,7 +1,7 @@
 import { isCrossfit, wodOf } from "./crossfit";
 import { hasGenuineTraining, isWorkoutFullySkipped } from "./completion";
 import { hyroxSegmentElapsed } from "./hyrox";
-import { localDate, timestampMs, type TrainingState, type WorkoutSession } from "./training-types";
+import { localDate, timestampMs, type AppSettings, type TrainingState, type WorkoutSession } from "./training-types";
 
 /** Restored logs can contain more than one unfinished session. Never orphan one. */
 export function selectedActiveWorkout(state: TrainingState): WorkoutSession | null {
@@ -97,6 +97,39 @@ export function finishSkippedWorkoutState(state: TrainingState, workout: Workout
     workouts: state.workouts.map(w => w.id === skipped.id ? skipped : w),
   };
   return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
+}
+
+/** What a finish changed, so it can be taken back. */
+export interface FinishUndo { before: WorkoutSession; after: WorkoutSession; settingsBefore: AppSettings; settingsAfter: AppSettings }
+
+export function rememberFinish(before: TrainingState, after: TrainingState, id: string): FinishUndo | null {
+  const was = before.workouts.find(w => w.id === id && w.status === "active"), is = after.workouts.find(w => w.id === id);
+  return was && is && is.status !== "active" ? { before: was, after: is, settingsBefore: before.settings, settingsAfter: after.settings } : null;
+}
+
+/** Only while nobody has edited or deleted the finished workout, and no other workout is open. */
+export function canUndoFinish(state: TrainingState, undo: FinishUndo): boolean {
+  return !selectedActiveWorkout(state) && state.workouts.some(w => w.id === undo.after.id && w.status === undo.after.status && w.updatedAt === undo.after.updatedAt);
+}
+
+/** Opens the workout again as it was. Settings changed since the finish stay. */
+export function undoFinishState(state: TrainingState, undo: FinishUndo, now = new Date().toISOString()): TrainingState {
+  if (!canUndoFinish(state, undo)) return state;
+  // A HYROX clock stays paused: the time since the finish was not raced.
+  const reopened: WorkoutSession = { ...undo.before, ...(undo.after.hyrox ? { hyrox: undo.after.hyrox } : {}), updatedAt: now };
+  const { settingsBefore, settingsAfter } = undo;
+  const note = settingsBefore.firstWorkoutNote !== settingsAfter.firstWorkoutNote && state.settings.firstWorkoutNote === settingsAfter.firstWorkoutNote;
+  const split = settingsBefore.splitRotation && settingsAfter.splitRotation
+    && settingsBefore.splitRotation.updatedAt !== settingsAfter.splitRotation.updatedAt && state.settings.splitRotation?.updatedAt === settingsAfter.splitRotation.updatedAt;
+  return {
+    ...state,
+    workouts: state.workouts.map(w => w.id === reopened.id ? reopened : w),
+    activeWorkoutId: reopened.id,
+    ...(note || split ? {
+      settings: { ...state.settings, ...(note ? { firstWorkoutNote: settingsBefore.firstWorkoutNote } : {}), ...(split ? { splitRotation: { ...settingsBefore.splitRotation!, updatedAt: now } } : {}) },
+      settingsUpdatedAt: now,
+    } : {}),
+  };
 }
 
 /** Undo of "Returned to planned workouts". Only a plan nobody has started, skipped or deleted since comes back. When another workout is open by now, this one stays in the plan with its sets, so there is never a second open workout. */

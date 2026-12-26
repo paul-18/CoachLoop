@@ -151,6 +151,9 @@ const parseMobilityMove = (value: string) => {
   };
 };
 
+/** "1.000 lb": a thousand to some people, one to the reader. */
+const dottedThousands = /^\D*[1-9]\d{0,2}\.\d{3}(?!\d)/;
+
 const parseRestSeconds = (value: string) => {
   const text = value.trim();
   if (!text) return null;
@@ -484,6 +487,13 @@ export const extractFitlogBlocks = (source: string): string[] => {
     pos = end + "[/fitlog]".length;
   }
   if (openingTags.length > 0 && blocks.length !== openingTags.length) {
+    if (openingTags.length > 1) {
+      const cut = openingTags.findIndex((tag, index) => !/\[\/FITLOG\]/i.test(cleaned.slice(tag.index, openingTags[index + 1]?.index)));
+      if (cut >= 0) {
+        const name = /^\s*WORKOUT\|([^|\r\n]+)/im.exec(cleaned.slice(openingTags[cut]!.index, openingTags[cut + 1]?.index))?.[1]?.trim();
+        throw new Error(`Workout ${cut + 1}${name ? ` (${name})` : ""} is cut off: missing closing [/FITLOG] line.`);
+      }
+    }
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Check that every block finishes with [/FITLOG].");
   }
   return blocks;
@@ -596,6 +606,7 @@ export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb"
 
 /** One-line fix for the most common AI mistakes, shown under an import error. Returns null when the error already says what to do. */
 export const suggestFitlogFix = (message: string): string | null => {
+  if (/^Workout \d+.* is cut off:/.test(message)) return "Ask your AI to send all the workouts again, or add [/FITLOG] on its own line where that workout ends.";
   if (/missing closing \[\/FITLOG\]/i.test(message)) return "Add [/FITLOG] on its own last line — the reply may have been cut off.";
   if (/EFFORT lines cannot be combined with MODE\|segments/i.test(message)) return "Remove MODE|segments when using EFFORT lines, or switch to MODE|summary.";
   if (/MODE must follow a CARDIO or MOBILITY line/i.test(message)) return "Place MODE|summary or MODE|segments directly under a CARDIO or MOBILITY block.";
@@ -752,6 +763,9 @@ const parseFitlogV1 = (
                 : /weighted (dip|pull|chin)/i.test(currentExercise.name)
                   ? "added"
                   : "total";
+        const setLabel = `Line ${line.number} · ${currentExercise.name}, set ${currentExercise.sets.length + 1}`;
+        if (loadMatch && dottedThousands.test(weightText)) warnings.push(`${setLabel}: ${weightText.trim()} is read as ${numericWeight} ${unit}. For a thousand or more, write it without the dot.`);
+        if (numericWeight && loadMeaning && weightMode !== "assisted" && isAssistedName(currentExercise.name)) warnings.push(`${setLabel}: ${weightText.trim()} is read as weight you lift. If the machine helps you with it, write ${numericWeight} ${unit} assisted.`);
         if (loadMatch && !loadMeaning && !addedBodyweight && !lessBodyweight && !warnedLoadSemantics.has(currentExercise.id)) {
           warnedLoadSemantics.add(currentExercise.id);
           warnings.push(`Line ${line.number} · ${currentExercise.name}, set ${currentExercise.sets.length + 1}: loads without total/each/added/assisted (such as ${weightText}) are treated as ${weightMode === "per_hand" ? "per hand" : weightMode === "added" ? "added load" : weightMode === "assisted" ? "help (assisted)" : "total load"}. Make the meaning explicit if this is wrong.`);
@@ -772,6 +786,7 @@ const parseFitlogV1 = (
         if (seconds === null || !Number.isFinite(seconds)) throw new Error("REST: enter a finite rest target, such as 60, 2 min or 1:30; omit the line if unspecified.");
         if (seconds > 86400) throw new Error("REST: maximum supported rest is 86400 seconds (24 hours).");
         if (blockRest.has(block.id) && blockRest.get(block.id) !== seconds) throw new Error("REST: conflicting values in one block. This format stores one rest target per exercise/activity, not per set or effort. Use one REST line; explain any exceptions in NOTES.");
+        if (!blockRest.has(block.id) && seconds > 0 && seconds < 10 && /^\d+(?:\.\d+)?$/.test(value.trim())) warnings.push(`Line ${line.number} · ${block.name}: rest is read as ${seconds} seconds. For minutes, write ${seconds} min.`);
         blockRest.set(block.id, seconds);
         if (currentExercise) currentExercise.restSec = seconds;
         else currentCardio!.effortRestSec = seconds;

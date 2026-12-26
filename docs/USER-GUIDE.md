@@ -118,6 +118,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Things you just tick off**: under **Add activity → Search or create your own → Create**, choose **Nothing, just tick it off**.
 - **Plate visualizer**: barbell exercises calculate plate breakdown per side (e.g. `45 × 3 lb per side`). Exercises matching **Leg Press** calculate plate loading directly from total weight loaded with zero collar weight (e.g. `45 × 7 lb`, `45 × 6 + 25 lb`, or `45 × 14 lb (45 × 7 per side)`).
 - **Swap an exercise**: tap the two arrows on an exercise. Pick a good swap or search for any other. Finished sets stay under the first exercise. **Undo** takes the swap back.
+- **Finished by mistake**: tap **Undo and keep training** on the **Session saved** card. It goes away once you close the card, change that workout or open another one.
 - **Your own activities**: under **Log something else**, or **Add activity** during a workout, tap **New**, type a name and choose what to write down. It gets a picture and its own button. Change or remove it under **Choose which come first**.
 - **CrossFit**: choose For time, AMRAP, EMOM or Rounds, write one move on each line or paste the whole workout, then start the clock.
 - **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
@@ -176,7 +177,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - To check a file without changing your log, choose **Restore a backup**, look at the preview and cancel. Damaged records are refused, not silently dropped.
 - To move to another device, open Coach Loop there and choose **Restore a backup**. An empty phone just restores it. A phone with a log asks how to combine the two.
 - **Combine both** joins the two logs and keeps newer changes. An older backup may therefore leave newer local goals, profile or measurements unchanged.
-- **Use only the backup** makes workouts, goals, coach profile, measurements and settings match the backup. Records only on this device are removed, so save a current backup first. A local recovery copy is also saved before the restore.
+- **Use only the backup** makes workouts, goals, coach profile, measurements and settings match the backup. Records only on this device are removed, so save a current backup first. A workout that is still open is named before it is removed. A local recovery copy is also saved before the restore.
 - Full JSON backup export and restore use the same **50 MB** limit. Larger-than-10-MB backups are supported, but allow extra time on a phone. If your log exceeds 50 MB, the app refuses to create a file labelled a restorable full backup; keep the log and request a split-backup solution rather than clearing storage.
 - If the saved log cannot open, the error screen offers **individual recovery checkpoint JSON files**, plus a diagnostic bundle containing the saved raw data and all readable checkpoints. Restore an individual checkpoint on a working installation; the diagnostic bundle is not a normal backup. Keep both kinds of file private.
 - Neither restore option creates ongoing sync between devices.
