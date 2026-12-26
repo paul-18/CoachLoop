@@ -6,7 +6,7 @@ import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus
 import { ExerciseThumb } from "./exercise-thumb";
 import { CrossfitCard } from "./crossfit-card";
 import { ActivityNumbers } from "./activity-numbers";
-import { EffortChips, ExactEffortInput } from "./effort-chips";
+import { EffortChips, ExactEffortInput, PassingEffortQuestion } from "./effort-chips";
 import { readDecimalEntry } from "../domain/decimal-entry";
 import { outOfTen } from "../domain/effort-scale";
 import { isCrossfit } from "../domain/crossfit";
@@ -1329,7 +1329,7 @@ export function CardioEditor({
   /** Earlier workouts, for what the same CrossFit workout went like last time. */
   history?: readonly WorkoutSession[];
   initiallyOpen?: boolean;
-  /** Keep asking how hard it was after the last set, while the workout is still going. */
+  /** Ask for a moment how hard it was, right after the last set. */
   askEffort?: boolean;
   openOverride?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -1354,9 +1354,7 @@ export function CardioEditor({
   const [open, setOpen] = useState(initiallyOpen);
   const isOpen = openOverride !== undefined ? openOverride : open;
   const setCardOpen = (nextOpen: boolean) => { setOpen(nextOpen); onOpenChange?.(nextOpen); };
-  // Answering keeps the question on screen, so a wrong tap can be changed.
-  const [askedEffort, setAskedEffort] = useState(false);
-  const effortQuestion = useRef<HTMLDivElement>(null);
+  const [askingEffort, setAskingEffort] = useState(false);
   const [intervalsOpen, setIntervalsOpen] = useState(false);
   const [wodResult, setWodResult] = useState(() => activity.actualDurationMin !== null);
   // A run is followed interval by interval, so its totals come after the list. Decided once: moving them mid-edit would close the open details.
@@ -1450,8 +1448,8 @@ export function CardioEditor({
     const facts = [effortsNow || activityEffortSummary(activity), !activity.segments?.length && roundsText(activity) || null, performedDuration(activity) !== null ? minutesText(performedDuration(activity)!) : null, showDistance && performedDistance(activity) !== null ? `${formatMeasure(distanceValue(performedDistance(activity)!)!)} ${distanceUnit}` : null, activity.speedKmh != null ? `${formatMeasure(activity.speedKmh)} km/h` : null, activity.effort ? `Effort ${outOfTen(activity.effort)}` : null].filter(Boolean).join(" · ");
     const warning = unusualActivityWarning(activity);
     return <>
-      <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
-      {style === "efforts" && askEffort && (askedEffort || !activity.effort) && <div ref={effortQuestion}><EffortChips className="effort-after-sets" effort={activity.effort} onEffort={(effort) => { setAskedEffort(true); update({ effort }, true); }} /></div>}
+      <button type="button" className={`completed-block${style === "efforts" ? " is-efforts" : ""}`} onClick={() => { setAskingEffort(false); setShowCompleted(true); }} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
+      {askingEffort && <PassingEffortQuestion effort={activity.effort} onEffort={(effort) => update({ effort }, true)} onClose={() => setAskingEffort(false)} />}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </>;
   }
@@ -1470,11 +1468,7 @@ export function CardioEditor({
     if (target.completed) return;
     if (allDone) {
       setShowCompleted(false);
-      // Folding the sets makes the page shorter, which can leave the question above the screen.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const box = effortQuestion.current?.getBoundingClientRect();
-        if (box && (box.top < 90 || box.bottom > window.innerHeight)) effortQuestion.current?.scrollIntoView({ block: "center", behavior: "instant" });
-      }));
+      if (askEffort && !activityRef.current.effort) setAskingEffort(true);
     }
     else if ((activityRef.current.effortRestSec ?? 0) > 0) onCompleteEffort(activityRef.current.effortRestSec!, id);
   };

@@ -1,5 +1,10 @@
 # Changelog
 
+## v212 — release
+
+- **Sleds, drags and carries:** **How hard was it?** now shows for about 5 seconds after the last set, with a wheel that empties, then leaves by itself. Tap a word to answer, or the wheel to close it. Missed it? Open the activity again.
+- **iPhone icon:** green to the edges, without the black border. An app already on your Home Screen usually keeps its old icon.
+
 ## v211 — release
 
 - **Scrolling a workout:** putting a finger on a set number and sliding no longer opens its menu. Tap it to open. The **⋯** menus work the same way.

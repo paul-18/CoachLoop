@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { EFFORT_SCALE, effortStep, exactEffort } from "../domain/effort-scale";
@@ -28,4 +29,50 @@ export function EffortChips({ effort, onEffort, className = "mt-5" }: { effort: 
     </div>
     {step && <p>{effort.trim()} out of 10</p>}
   </fieldset>;
+}
+
+const ASK_MS = 5000, ANSWERED_MS = 1500, FOLD_MS = 220, RING = 2 * Math.PI * 17;
+
+/** Asks once, then leaves by itself while the wheel empties. Time only counts while the app is on screen and nothing in the question is held or reached by keyboard. */
+export function PassingEffortQuestion({ effort, onEffort, onClose }: { effort: string; onEffort: (effort: string) => void; onClose: () => void }) {
+  const [time, setTime] = useState({ left: ASK_MS, total: ASK_MS });
+  const box = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  const leaving = time.left <= 0;
+  useEffect(() => {
+    // Folding the sets makes the page shorter, which can leave the question off the screen.
+    const frame = requestAnimationFrame(() => {
+      const place = box.current?.getBoundingClientRect();
+      if (place && (place.top < 90 || place.bottom > window.innerHeight)) box.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    if (leaving) {
+      const timer = setTimeout(() => close.current(), FOLD_MS);
+      return () => clearTimeout(timer);
+    }
+    const release = () => { held.current = false; };
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now(), passed = Math.min(now - last, 250);
+      last = now;
+      if (document.visibilityState !== "visible" || held.current || box.current?.querySelector(":focus-visible")) return;
+      setTime((before) => ({ ...before, left: before.left - passed }));
+    }, 50);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => { clearInterval(timer); window.removeEventListener("pointerup", release); window.removeEventListener("pointercancel", release); };
+  }, [leaving]);
+  return <div ref={box} className={`effort-passing${leaving ? " is-leaving" : ""}`} inert={leaving} onPointerDown={() => { held.current = true; }}>
+    <div>
+      <EffortChips className="effort-after-sets" effort={effort} onEffort={(next) => { onEffort(next); setTime(next ? { left: ANSWERED_MS, total: ANSWERED_MS } : { left: ASK_MS, total: ASK_MS }); }} />
+      <button type="button" className="effort-passing-close" aria-label="Close this question" onClick={() => setTime((before) => ({ ...before, left: 0 }))}>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" /><circle cx="20" cy="20" r="17" strokeDasharray={RING} strokeDashoffset={RING * (1 - Math.max(0, time.left) / time.total)} /></svg>
+        <X aria-hidden="true" />
+      </button>
+    </div>
+  </div>;
 }

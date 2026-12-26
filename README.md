@@ -87,13 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v211**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v212**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Scrolling a workout:** putting a finger on a set number and sliding no longer opens its menu. Tap it to open. The **⋯** menus work the same way.
-- **Sleds, drags and carries** ask **How hard was it?** once, after the last set. The sets fold away and the question stays until you answer. **More details** is below the sets.
-- **Shorter version number:** the app says 2.5. The full number is in **Settings → About and updates**, and a waiting update just says **New update**.
+- **Sleds, drags and carries:** **How hard was it?** now shows for about 5 seconds after the last set, with a wheel that empties, then leaves by itself. Tap a word to answer, or the wheel to close it. Missed it? Open the activity again.
+- **iPhone icon:** green to the edges, without the black border. An app already on your Home Screen usually keeps its old icon.
 
-See the [v211 release notes](docs/releases/V211-UPDATE-NOTES.md) for details.
+See the [v212 release notes](docs/releases/V212-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

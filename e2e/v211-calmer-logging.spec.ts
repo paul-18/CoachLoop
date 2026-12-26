@@ -69,7 +69,7 @@ test("v211: a mouse and the keyboard open the menu as before", async ({ page }) 
   await expect(page.getByRole("menu")).toBeVisible();
 });
 
-test("v211: a sled asks how hard it was once, after the last set, and keeps the question open", async ({ page }) => {
+test("v211: a sled asks how hard it was once, after the last set", async ({ page }) => {
   await start(page, 3);
   const table = (await page.locator(".effort-table").boundingBox())!;
   const details = (await page.locator(".activity-card", { has: page.locator(".effort-table") }).getByText("More details").boundingBox())!;
@@ -85,7 +85,6 @@ test("v211: a sled asks how hard it was once, after the last set, and keeps the 
   await expect(question(page)).toBeInViewport();
   await question(page).getByRole("button", { name: "Hard", exact: true }).click();
   await expect(row).toContainText("Effort");
-  await expect(question(page)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   // Reopened, the sets come first and the answer last.
   await row.click();
