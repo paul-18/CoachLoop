@@ -46,8 +46,8 @@ You can also skip the AI and start a blank workout.
 
 ### Install on iPhone
 
-1. Open the app in **Safari** and tap **Share**.
-2. Choose **Add to Home Screen**, then **Add**.
+1. Open the app in **Safari** and tap **Share**. If you do not see it, tap **•••** first.
+2. Scroll down, choose **Add to Home Screen**, then **Add**.
 3. Open it once from the new icon while online. **Settings → About and updates** shows when it is ready to use offline.
 
 ## Back up your log
@@ -87,12 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v214**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v215**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Set numbers open a menu:** the set you are on now has a small arrow beside its number, so it is easier to see.
-- **One tip, once:** the first workout after this update says **Tap a set number for warm-up, skip or a note.** Close it with the X, or tap a set number, and it does not come back.
+- **What's new:** **Settings → About and updates** says in one short line each what the last three updates did, with a link to all updates on GitHub.
+- **Using it in Safari?** On an iPhone or iPad, Today shows how to add Coach Loop to your Home Screen. The X closes it for good, and you can keep using the browser.
 
-See the [v214 release notes](docs/releases/V214-UPDATE-NOTES.md) for details.
+See the [v215 release notes](docs/releases/V215-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

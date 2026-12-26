@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { APP_RELEASE, APP_VERSION } from "../app/app-release";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
 
 async function start(page: Page, sets = 3) {
@@ -109,5 +110,5 @@ test("v211: the long version number is only in About", async ({ page }) => {
   await expect(page.locator("#panel-settings")).not.toContainText(/\d+\.\d+\.\d+/);
   await page.locator("#settings-about").click();
   await expect(page.getByRole("heading", { name: /^Coach Loop \d+\.\d+$/ })).toBeVisible();
-  await expect(page.getByText(/^Version \d+\.\d+\.\d+ · build \d+/)).toBeVisible();
+  await expect(page.getByText(`Version ${APP_VERSION} · build ${APP_RELEASE.slice(1)}`)).toBeVisible();
 });

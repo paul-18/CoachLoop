@@ -12,6 +12,7 @@ import type { SettingsSection } from "../shell/use-shell-navigation";
 import { useLocalDay } from "../pwa/use-local-day";
 import { AliasManager } from "./alias-manager";
 import { MuscleMappingSettings } from "./muscle-mapping-settings";
+import { isEmptyLog } from "../domain/backup-reminder";
 import { SettingsAboutApp, type AppUpdateProps } from "./settings-about-app";
 import { SettingsAboutYou } from "./settings-about-you";
 import { backupAge, SettingsBackup, useBackupExport } from "./settings-backup";
@@ -110,7 +111,7 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
       {page === "colors" && <SettingsColors state={state} setState={setState} />}
       {page === "visible" && <SettingsVisible state={state} setState={setState} onModifyProgress={() => onModifyProgress?.()} />}
       {page === "backup" && <SettingsBackup state={state} canonicalState={canonicalState} setState={setState} demoActive={demoActive} localSaveStatus={localSaveStatus} onRestoreBackup={onRestoreBackup} onReset={onReset} />}
-      {page === "about" && <SettingsAboutApp {...update} release={release} demoActive={demoActive} />}
+      {page === "about" && <SettingsAboutApp {...update} release={release} demoActive={demoActive} hasLog={!isEmptyLog(canonicalState)} />}
     </div>
   );
 }

@@ -18,6 +18,8 @@ import { ViewErrorBoundary } from "./view-error-boundary";
 import { WorkoutScreen } from "./workout-screen";
 import { withPinToggled } from "../domain/quick-log-order";
 import { canUndoFinish } from "../domain/workout-transitions";
+import { isEmptyLog } from "../domain/backup-reminder";
+import { InstallCard } from "../views/install-card";
 import { useBackgroundRest } from "./use-background-rest";
 import { useSteadyKeyboard } from "./use-steady-keyboard";
 import type { ShellModel } from "./use-shell-model";
@@ -235,6 +237,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
           {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onDismiss={() => setLastImportId(null)} onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
 
 
+          {view === "today" && !demoActive && !sampleOpen && !workoutOpen && !displayedState.activeWorkoutId && <InstallCard hasLog={!isEmptyLog(displayedState)} onBackup={() => openSettingsSection("backup")} />}
           {!sampleOpen && !workoutOpen && !displayedState.activeWorkoutId && <FirstSteps state={displayedState} view={view} onBlank={() => applyProjectedUpdate(blankStartState)} onRestore={() => openSettingsSection("backup")} onDemo={startDemo} onImport={() => openImport("single")} onStartWorkout={startFirstWorkout} onOwnWorkout={() => startBlank()} onActivity={quickCardio} onOwn={(entry) => quickCardio("other", false, entry)} onSaveOwn={saveCustomExercise} onHyrox={() => setHyroxOpen(true)} />}
           
           {!workoutOpen && (activeChoices.length > 1 || (activeChoices.length > 0 && !displayedState.activeWorkoutId)) && <div role="status" className="m-3 rounded-xl border border-amber-300/25 p-3 text-sm"><p className="font-bold">Choose the workout to resume</p><div className="mt-2 flex flex-wrap gap-2">{activeChoices.map((choice) => <Button key={choice.id} size="sm" variant="outline" onClick={() => { resumeWorkout(choice.id); }}>{choice.name} · {choice.date}</Button>)}</div></div>}

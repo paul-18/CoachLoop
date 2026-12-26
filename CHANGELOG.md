@@ -1,5 +1,10 @@
 # Changelog
 
+## v215 — release
+
+- **What's new:** **Settings → About and updates** says in one short line each what the last three updates did, with a link to all updates on GitHub.
+- **Using it in Safari?** On an iPhone or iPad, Today shows how to add Coach Loop to your Home Screen. The X closes it for good, and you can keep using the browser.
+
 ## v214 — release
 
 - **Set numbers open a menu:** the set you are on now has a small arrow beside its number, so it is easier to see.
