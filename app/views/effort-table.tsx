@@ -39,7 +39,7 @@ export function EffortTable({ efforts, unit, onChange, onToggle, onAdd, onRemove
       return <div key={effort.id}>
         <div data-v152="set-card" className={`set-row compact-set-row ${effort.completed ? "is-complete" : ""} ${index === next ? "is-next" : ""}`}>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" className="set-number" aria-label={`Options for set ${index + 1}`}>{index + 1}</Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" className="set-number" aria-label={`Options for set ${index + 1}`}><span className="set-number-top">{index + 1}</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={8} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">
               {!leveled && <DropdownMenuItem className="min-h-11" onSelect={() => setLevelShown(true)}><Plus /> Add level (Tank sled)</DropdownMenuItem>}
               {levelShown && !usesLevel(efforts) && <DropdownMenuItem className="min-h-11" onSelect={() => setLevelShown(false)}><X /> Hide level</DropdownMenuItem>}

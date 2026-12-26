@@ -87,14 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v213**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v214**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Finished by mistake?** **Undo and keep training** is on the **Session saved** card. The workout opens again with the same ticks.
-- **Pasting a week** shows how long and how far each run is, warns about numbers that look like a slip, and says which workout is cut off.
-- **Use only the backup** names a workout that is still open before it is removed.
-- **Erasing twice** keeps the fuller recovery copy, and training afterwards no longer removes it.
+- **Set numbers open a menu:** the set you are on now has a small arrow beside its number, so it is easier to see.
+- **One tip, once:** the first workout after this update says **Tap a set number for warm-up, skip or a note.** Close it with the X, or tap a set number, and it does not come back.
 
-See the [v213 release notes](docs/releases/V213-UPDATE-NOTES.md) for details.
+See the [v214 release notes](docs/releases/V214-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -32,6 +32,7 @@ import { dropSetFollows, exerciseProgressCopy, setDisplayNumbers, shouldAutoStar
 import { type ExerciseMemory } from "../domain/exercise-memory";
 import { ExerciseMemoryCard } from "./exercise-memory-card";
 import { CoachCue } from "./workout-badges";
+import { closeSetNumberTip, SetNumberTip } from "./set-number-tip";
 
 export const cardProgress = (text: string) => text.replace(/\bworking\b/g, "sets").replace(/\bwarm-up done\b/g, "warm-up");
 export function compactSetSummary(sets: TrainingSet[]) {
@@ -334,7 +335,7 @@ function SetRow({
     <>
     {/* [V152-2: SET-CARD-GRID] */}
     <div data-v152="set-card" data-set-id={set.id} className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => { if (open) closeSetNumberTip(); }}>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} onCloseAutoFocus={(event) => { if (!boxAfterMenu.current) return; boxAfterMenu.current = false; event.preventDefault(); document.getElementById(`weight-${set.id}`)?.focus(); }} className="border-white/10 bg-[#20231e] text-white">
           <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
@@ -462,6 +463,7 @@ function SetRow({
 
 export function ExerciseEditor({
   nextSetId,
+  tipFor,
   exercise,
   previous,
   recentHistory,
@@ -503,6 +505,8 @@ export function ExerciseEditor({
 }: {
   exercise: ExerciseBlock;
   nextSetId?: string;
+  /** The live workout, for the one-time tip about set numbers. */
+  tipFor?: string;
   previous: string | null;
   recentHistory: ExerciseMemory;
   defaultUnit: Unit;
@@ -987,6 +991,7 @@ export function ExerciseEditor({
           </div>
         ))}
         {guessing && <p className="set-hint">Grey numbers come from the set above. Tick to use them, or type your own.</p>}
+        {tipFor && exercise.sets.some((set) => set.id === nextSetId) && <SetNumberTip workoutId={tipFor} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Button

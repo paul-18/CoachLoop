@@ -111,6 +111,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 ### Training
 
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
+- **Set menu**: tap a set number for warm-up, failure or drop sets, skip, or a note. The set you are on has a small arrow beside its number.
 - **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
 - **Assisted pull-ups and dips**: tap the set number, then **Add help (machine or band)** and type how much it helps you. Help is never counted as weight lifted, and less help is a record. In FITLOG it is `40 lb assisted`.
 - **Rep ladder**: tap `⋯` on an exercise, then **Rep ladder**, and choose where to start, how much to go up by and where to stop.

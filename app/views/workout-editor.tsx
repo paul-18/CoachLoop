@@ -694,6 +694,7 @@ export function WorkoutEditor({
                   key={block.exercise.id}
                   exercise={block.exercise}
                   nextSetId={nextSet?.id}
+                  tipFor={demoMode || workout.completedAt ? undefined : workout.id}
                   previous={previousFor(block.exercise.name)}
                   copyChoices={setsToCopy(state, workout, block.exercise)}
                   recentHistory={recentHistoryFor(block.exercise.name)}

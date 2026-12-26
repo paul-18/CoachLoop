@@ -1,5 +1,10 @@
 # Changelog
 
+## v214 — release
+
+- **Set numbers open a menu:** the set you are on now has a small arrow beside its number, so it is easier to see.
+- **One tip, once:** the first workout after this update says **Tap a set number for warm-up, skip or a note.** Close it with the X, or tap a set number, and it does not come back.
+
 ## v213 — release
 
 - **Finished by mistake?** **Undo and keep training** is on the **Session saved** card. The workout opens again with the same ticks.
