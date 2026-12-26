@@ -14,6 +14,7 @@ import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, timestampMs } from "../domain/training-types";
 import { localDateDaysEarlier } from "../domain/training-insights";
 import type {
+  ActivityEffort,
   CoachOptions,
   TrainingSet,
   TrainingState,
@@ -47,6 +48,25 @@ const plannedSetLine = (set: TrainingSet) => {
   return `${load} × ${set.plannedReps || "reps not set"}${effort}${set.warmup ? " (warm-up)" : ""}${plannedTags(set)}`;
 };
 
+/** What was typed in a set that was never ticked off. */
+const typedSetText = (set: TrainingSet) => {
+  if (set.skipped || (!set.actualReps.trim() && set.actualWeight === null)) return "";
+  const load = set.actualWeight !== null || set.loadType === "bodyweight" ? formatLoad(set.loadType, set.actualWeight, set.unit, set.weightMode) : "";
+  return `; typed but not ticked: ${[load, set.actualReps.trim() || "reps not typed"].filter(Boolean).join(" × ")}`;
+};
+const effortMeasures = (effort: ActivityEffort, unit: string, which: "actual" | "planned") => {
+  const [distance, load, level, seconds] = which === "actual"
+    ? [effort.actualDistanceM, effort.actualLoad, effort.actualLevel, effort.actualDurationSec]
+    : [effort.plannedDistanceM, effort.plannedLoad, effort.plannedLevel, effort.plannedDurationSec];
+  return [distance !== null ? `${distance} m` : "", load !== null ? `${load} ${unit}` : "", level != null ? `level ${level}` : "", seconds !== null ? `${seconds} sec` : ""].filter(Boolean).join(" · ");
+};
+const typedEffortText = (effort: ActivityEffort, unit: string) => {
+  const typed = effortMeasures(effort, unit, "actual");
+  return typed ? `; typed but not ticked: ${typed}` : "";
+};
+const totalsText = (minutes: number | null, kilometres: number | null) =>
+  [minutes !== null ? `${formatMeasure(minutes)} min` : "", kilometres !== null ? `${formatMeasure(kilometres)} km` : ""].filter(Boolean).join(" · ");
+
 const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean, includeNotes: boolean, planWord: "planned" | "target") => {
   const numbers = setDisplayNumbers(sets);
   const entries = sets.map((set, index) => {
@@ -54,7 +74,7 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
     if (plannedWorkout) {
       text = `planned ${plannedSetLine(set)}`;
     } else if (!set.completed) {
-      text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (${planWord} ${plannedSetLine(set)})`;
+      text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (${planWord} ${plannedSetLine(set)})${typedSetText(set)}`;
     } else {
       const performedBase = formatPerformedSet(set);
       const setModifiers = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
@@ -92,6 +112,7 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
 
 export const workoutToText = (workout: WorkoutSession, includePlanned = true, { includeNotes = true, includeCoachCues = false }: { includeNotes?: boolean; includeCoachCues?: boolean } = {}) => {
   const lines = [`${workout.date} — ${workout.name}`];
+  const planWord = hadPlan(workout) ? "planned" : "target";
   if (includeCoachCues && workout.coachNotes?.trim()) lines.push(`Session coach cue: ${workout.coachNotes.trim()}`);
   if (workout.status === "completed" && !hasTrainingEvidence(workout)) lines.push("Saved session · no completed working training evidence recorded (excluded from training-day counts).");
   if (workout.hyrox) return [
@@ -99,7 +120,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
     ...hyroxExport(workout, true),
     ...workout.exercises.flatMap((exercise) => [
       `\n${exercise.name}:`,
-      ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, hadPlan(workout) ? "planned" : "target"),
+      ...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, planWord),
       ...(includeNotes && exercise.notes ? [`  Your notes: ${exercise.notes}`] : []),
     ]),
     ...(workout.sessionRpe ? [`Session effort: ${outOfTen(workout.sessionRpe)}`] : []),
@@ -120,7 +141,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
           : ` (substituted for ${exercise.substitutedFor})`
         : "";
       lines.push(`\n${supersetLabel ? `[${supersetLabel}] ` : ""}${exercise.name}${subSuffix}:`);
-      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, hadPlan(workout) ? "planned" : "target"));
+      lines.push(...compactSetLines(exercise.sets, includePlanned, workout.status === "planned", includeNotes, planWord));
       if (includeCoachCues && exercise.coachNotes.trim()) lines.push(`  Coach cue: ${exercise.coachNotes.trim()}`);
       if (includeNotes && exercise.notes) lines.push(`  Your notes: ${exercise.notes}`);
       return;
@@ -134,6 +155,11 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       return;
     }
     const activityDone = hasCompletedActivityWork(activity);
+    const effortUnit = activity.effortLoadUnit ?? "lb";
+    const plannedTotals = totalsText(activity.plannedDurationMin, activity.plannedDistanceKm);
+    // Only a planned number that was not met counts; also writing down a distance nobody planned does not.
+    const missed = (planned: number | null, done: number | null) => Boolean(planned) && (done === null || formatMeasure(done) !== formatMeasure(planned!));
+    const missedPlan = missed(activity.plannedDurationMin, performedDuration(activity)) || missed(activity.plannedDistanceKm, performedDistance(activity));
     if (activity.segments?.length) {
       if (activityDone && activity.completedAsPlanned && hasSegmentPrescription(activity)) lines.push("- Completed as prescribed");
       lines.push(`- Segments: ${segmentCountLabel(activity.segments)}`);
@@ -184,6 +210,9 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
           ? [segment.plannedDurationSec != null ? `${formatMeasure(segment.plannedDurationSec / 60)} min as prescribed` : "", segment.kind !== "rest" && segment.plannedDistanceM != null ? `${formatMeasure(segment.plannedDistanceM / 1000)} km as prescribed` : ""]
           : segment.status === "modified" ? [segment.actualDurationSec != null ? `${formatMeasure(segment.actualDurationSec / 60)} min measured` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${formatMeasure(segment.actualDistanceM / 1000)} km measured` : ""]
             : [];
+        const typed = segment.status === "unknown" && workout.status !== "planned"
+          ? [segment.actualDurationSec != null ? `${formatMeasure(segment.actualDurationSec / 60)} min` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${formatMeasure(segment.actualDistanceM / 1000)} km` : ""].filter(Boolean).join(" · ") : "";
+        if (typed) values.push(`typed but not ticked: ${typed}`);
         return `- ${segment.label?.trim() ? `${segment.label.trim()} · ` : ""}${segment.kind.toUpperCase()} · ${segment.status.toUpperCase()}${values.filter(Boolean).length ? ` · ${values.filter(Boolean).join(" · ")}` : ""}`;
       };
       const segmentGroups = new Map<string, NonNullable<typeof activity.segments>>();
@@ -214,20 +243,18 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
         if (includeNotes && activity.notes) lines.push(`- Notes: ${activity.notes}`);
       }
     }
-    if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualLevel != null ? `level ${effort.actualLevel}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "done" : "not completed").join("; ")}`);
+    if (activity.completed && activity.efforts?.some((effort) => effort.completed)) lines.push(`- Efforts: ${activity.efforts.map((effort) => effort.completed ? effortMeasures(effort, effortUnit, "actual") || "done" : `not completed${typedEffortText(effort, effortUnit)}`).join("; ")}`);
     if (workout.status !== "planned" && !activity.completed && !activity.segments?.length && activity.efforts?.length) {
-      lines.push(...activity.efforts.map((effort, index) => `- Effort ${index + 1}: ${effort.completed ? [effort.actualDistanceM !== null ? `${effort.actualDistanceM} m` : "", effort.actualLoad !== null ? `${effort.actualLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.actualLevel != null ? `level ${effort.actualLevel}` : "", effort.actualDurationSec !== null ? `${effort.actualDurationSec} sec` : ""].filter(Boolean).join(" · ") || "completed; measures unrecorded" : "NOT COMPLETED"}`));
+      lines.push(...activity.efforts.map((effort, index) => `- Effort ${index + 1}: ${effort.completed ? effortMeasures(effort, effortUnit, "actual") || "completed; measures unrecorded" : `NOT COMPLETED${typedEffortText(effort, effortUnit)}`}`));
     }
     if (!activityDone) {
-      const planned = [
-        activity.plannedDurationMin !== null ? `${formatMeasure(activity.plannedDurationMin)} min` : "",
-        activity.plannedDistanceKm !== null ? `${formatMeasure(activity.plannedDistanceKm)} km` : "",
-        activity.intensity,
-      ].filter(Boolean).join(" · ");
-      lines.push(`- ${workout.status === "planned" ? "PLANNED" : "NOT COMPLETED"}${planned ? `: ${planned}` : ""}`);
+      const planned = [plannedTotals, activity.intensity].filter(Boolean).join(" · ");
+      const typed = workout.status === "planned" ? "" : totalsText(activity.actualDurationMin, activity.actualDistanceKm);
+      if (typed) lines.push(`- PARTLY DONE, not marked complete: ${typed}${activity.effort ? ` · effort ${outOfTen(activity.effort)}` : ""}${planned ? `; ${planWord} ${planned}` : ""}`);
+      else lines.push(`- ${workout.status === "planned" ? "PLANNED" : "NOT COMPLETED"}${planned ? `: ${planned}` : ""}`);
       if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
       if (activity.mobilityMoves?.length) lines.push(`- Movements: ${activity.mobilityMoves.map((move) => `${move.name}${move.prescription ? ` ${move.prescription}` : ""}`).join("; ")}`);
-      if (activity.efforts?.length) lines.push(`- Prescribed efforts: ${activity.efforts.map((effort) => [effort.plannedDistanceM !== null ? `${effort.plannedDistanceM} m` : "", effort.plannedLoad !== null ? `${effort.plannedLoad} ${activity.effortLoadUnit ?? "lb"}` : "", effort.plannedLevel != null ? `level ${effort.plannedLevel}` : "", effort.plannedDurationSec !== null ? `${effort.plannedDurationSec} sec` : ""].filter(Boolean).join(" · ")).join("; ")}`);
+      if (activity.efforts?.length) lines.push(`- Prescribed efforts: ${activity.efforts.map((effort) => effortMeasures(effort, effortUnit, "planned")).join("; ")}`);
     } else if (!activity.segments?.length) {
       const duration = performedDuration(activity);
       const distance = performedDistance(activity);
@@ -248,6 +275,7 @@ export const workoutToText = (workout: WorkoutSession, includePlanned = true, { 
       if (activity.effort) lines.push(`- Effort: ${outOfTen(activity.effort)}`);
       if (includeNotes && activity.notes) lines.push(`- Your notes: ${activity.notes}`);
     }
+    if (includePlanned && workout.status !== "planned" && activityDone && missedPlan) lines.push(`- ${planWord === "planned" ? "Planned" : "Target"}: ${plannedTotals}`);
     if (includeCoachCues && activity.coachNotes.trim()) lines.push(`- Coach cue: ${activity.coachNotes.trim()}`);
   });
   if (workout.sessionRpe) lines.push(`\nSession effort: ${outOfTen(workout.sessionRpe)}`);

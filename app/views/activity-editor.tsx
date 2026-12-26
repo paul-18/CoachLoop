@@ -30,7 +30,7 @@ import { unusualActivityWarning } from "../domain/activity-plausibility";
 import { RunPlan } from "./run-plan";
 import { IntervalRun, IntervalSetup, PlanBar, runWasStarted } from "./interval-run";
 import { playRestChime, unlockRestAudio } from "../pwa/rest-chime";
-import { addGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentBlock, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, preserveUneditedDualMetrics, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
+import { addGroupIteration, completeActivity, completeSegmentGroup, completeSegmentGroupIteration, duplicateSegmentOrGroup, formatMmSs, moveSegmentBlock, moveUngroupedSegmentAcrossBlocks, parseMmSs, parsePlanTextToSegments, preserveUneditedDualMetric, preserveUneditedDualMetrics, removeLastUncompletedGroupIteration, resolveUnknownSegments, segmentCountLabel, segmentCounts, segmentGroupProgress, segmentHasTypedActual, segmentLabelError, segmentPhase, segmentPlanText, segmentUnits, summarizeSegmentsToPlanLine, totalsWhenDone, updateGroupUncompletedPattern, type SegmentUnit } from "../domain/activity-segments";
 import { CoachCue } from "./workout-badges";
 
 type SegmentSummarySnapshot = {
@@ -1476,6 +1476,9 @@ export function CardioEditor({
       save([...current.slice(0, index), removed, ...current.slice(index)]);
     } } });
   };
+  // The button says exactly what it will save.
+  const whenDone = totalsWhenDone(activity);
+  const savedTotals = activity.segments?.length ? "" : [whenDone.actualDurationMin !== null ? minutesText(whenDone.actualDurationMin) : "", showDistance && whenDone.actualDistanceKm !== null ? `${formatMeasure(distanceValue(whenDone.actualDistanceKm)!)} ${distanceUnit}` : ""].filter(Boolean).join(" ");
   const hasIntervalsVisible = style !== "efforts" && (Boolean(activity.segments?.length) || intervalsOpen || hasParseablePlan);
   const totals = (
         <div className="activity-basics-row">
@@ -1808,7 +1811,7 @@ export function CardioEditor({
           }}
           className={isActivityComplete ? "border-[var(--lime)]/25 bg-[var(--lime)]/8 text-[var(--lime)]" : "border-white/10 bg-white/[0.025] text-white"}
         >
-          <Check />{isActivityComplete ? " Activity complete" : <> Mark activity complete<span className="sr-only">: {activity.name}</span>{!activity.segments?.length && (activity.plannedDurationMin !== null || (showDistance && activity.plannedDistanceKm !== null)) ? <span className="done-meta">{`${activity.plannedDurationMin !== null ? ` ${formatMeasure(activity.plannedDurationMin)} min` : ""}${showDistance && activity.plannedDistanceKm !== null ? ` ${formatMeasure(distanceValue(activity.plannedDistanceKm)!)} ${distanceUnit}` : ""}`}</span> : null}</>}
+          <Check />{isActivityComplete ? " Activity complete" : <> Mark activity complete<span className="sr-only">: {activity.name}</span>{savedTotals ? <span className="done-meta"> {savedTotals}</span> : null}</>}
         </Button>}
       </CardContent>
     </Card>

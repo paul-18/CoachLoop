@@ -1215,13 +1215,16 @@ const performedForFitlog = (activity: CardioEntry): CardioEntry | null => {
   const partial = (segments?.length ?? 0) < (activity.segments?.length ?? 0)
     || (efforts?.length ?? 0) < (activity.efforts?.length ?? 0)
     || !activity.completed;
+  const duration = performedDuration(activity), distance = performedDistance(activity);
+  // The plan stands in only for an activity done as planned; next to a real number it would read as a result.
+  const planStands = !partial && duration === null && distance === null;
   return {
     ...activity,
     ...(segments ? { segments } : {}),
     ...(efforts ? { efforts } : {}),
-    actualDurationMin: performedDuration(activity) ?? (partial ? null : activity.plannedDurationMin),
-    actualDistanceKm: performedDistance(activity) ?? (partial ? null : activity.plannedDistanceKm),
-    ...(partial ? { plannedDurationMin: null, plannedDistanceKm: null } : {}),
+    actualDurationMin: planStands ? activity.plannedDurationMin : duration,
+    actualDistanceKm: planStands ? activity.plannedDistanceKm : distance,
+    ...(planStands ? {} : { plannedDurationMin: null, plannedDistanceKm: null }),
   };
 };
 

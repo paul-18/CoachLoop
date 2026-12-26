@@ -87,12 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v209**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v210**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Several workouts, one copy:** when you ask your AI for the next few workouts or for templates, it is now told to put them all in one box, labelled (FITLOG 1), (FITLOG 2) and so on. Copy once, paste once, and Coach Loop finds each one. This works in a new chat and in one you already have.
-- **Asking again:** **Copy message for AI** and the plan and photo requests also ask for one box when there is more than one workout.
+- **Only what you did is saved:** type just the time for a planned run and the planned distance is no longer saved as if you did it, or the other way round. The same goes for intervals you changed or skipped, for **Finish workout**, and for **Copy as FITLOG**. Type nothing and it still counts as done as planned.
+- **The button tells the truth:** **Mark activity complete** shows the numbers it is about to save.
+- **Your AI hears about unfinished work:** a time, distance or set you typed but never ticked off is now in the summary, marked as not ticked. A finished activity that went differently also shows the plan.
 
-See the [v209 release notes](docs/releases/V209-UPDATE-NOTES.md) for details.
+See the [v210 release notes](docs/releases/V210-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

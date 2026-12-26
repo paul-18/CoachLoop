@@ -1,7 +1,7 @@
 import { isRecordedRepResult, parseRepTarget } from "./rep-target";
 import { localDate, type ActivityEffort, type CardioEntry, type ExerciseBlock, type TrainingSet, type WorkoutSession } from "./training-types";
 import { normalizedBlockOrder } from "./block-order";
-import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure } from "./activity-segments";
+import { preserveUneditedDualMetric, segmentCounts, segmentHasTypedActual, segmentMeasure, totalsWhenDone } from "./activity-segments";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export const hasCompletedActivityWork = (activity: CardioEntry) => !activity.skipped && (activity.segments?.length
   ? activity.segments.some((s) => s.kind !== "rest" && (s.status === "completed" || s.status === "modified"))
@@ -119,13 +119,6 @@ export function roundedMeasure(value: number | null, maxDecimals = 2): number | 
   if (value === null || !Number.isFinite(value)) return value;
   return Number(value.toFixed(maxDecimals));
 }
-
-/** Accept each displayed prescription independently when completing a partly edited activity. */
-export const completedActivityValues = (activity: CardioEntry) => ({
-  completedAsPlanned: activity.actualDurationMin === null && activity.actualDistanceKm === null,
-  actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
-  actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
-});
 
 export const parseExactReps = (value: string) => {
   const trimmed = value.trim();
@@ -703,7 +696,7 @@ export function shouldPromptForUnconfirmedActuals(workout: WorkoutSession, ackno
   return key.length > 0 && key !== acknowledgedKey;
 }
 
-/** Mark the listed activities complete and apply missing planned summary targets when resolved. */
+/** Mark the listed activities complete and use the planned totals only when no total was typed. */
 export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readonly string[], now = new Date().toISOString()): WorkoutSession {
   const chosen = new Set(ids);
   return {
@@ -713,18 +706,12 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
       if (activity.segments?.length) {
         const segments = activity.segments.map(segment => segment.status === "unknown" && segmentHasTypedActual(segment) ? preserveUneditedDualMetric({ ...segment, status: "modified" as const, updatedAt: now }) : segment);
         const completed = segments.every(segment => segment.status !== "unknown");
-        const segmentsHaveDurationTarget = segments.some(segment => segment.plannedDurationSec != null);
-        const segmentsHaveDistanceTarget = segments.some(segment => segment.plannedDistanceM != null);
         return {
           ...activity,
           segments,
           completed,
           completedAsPlanned: false,
           updatedAt: now,
-          ...(completed ? {
-            actualDurationMin: activity.actualDurationMin ?? (!segmentsHaveDurationTarget ? activity.plannedDurationMin : null),
-            actualDistanceKm: activity.actualDistanceKm ?? (!segmentsHaveDistanceTarget ? activity.plannedDistanceKm : null),
-          } : {}),
         };
       }
       if (activity.efforts?.length) {
@@ -743,8 +730,7 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
         ...activity,
         completed: true,
         completedAsPlanned: false,
-        actualDurationMin: activity.actualDurationMin ?? activity.plannedDurationMin,
-        actualDistanceKm: activity.actualDistanceKm ?? activity.plannedDistanceKm,
+        ...totalsWhenDone(activity),
         updatedAt: now,
       };
     }),

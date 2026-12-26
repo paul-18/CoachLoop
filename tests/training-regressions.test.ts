@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { currentCoachCheckIn, defaultState, makeWorkout, makeSet, makeCardio, localDate, type CoachOptions } from "../app/domain/training-types";
-import { canonicalExerciseName, completedSetValues, completedActivityValues, performedReps, performedWeight, performedDuration, estimatedOneRepMax, formatPerformedSet, strengthRecords, workoutLiftingVolume } from "../app/domain/training-metrics";
+import { completeActivity } from "../app/domain/activity-segments";
+import { canonicalExerciseName, completedSetValues, performedReps, performedWeight, performedDuration, estimatedOneRepMax, formatPerformedSet, strengthRecords, workoutLiftingVolume } from "../app/domain/training-metrics";
 import { buildExerciseTrends, dateInWindow, localDateDaysEarlier } from "../app/domain/training-insights";
 import { mergeRestoredState, mergeTrainingStates } from "../app/persistence/cloud-sync";
 import { parseFitlog } from "../app/interchange/fitlog";
@@ -103,10 +104,10 @@ test("completing gray prescriptions commits reps/load, including effort-only edi
   }
 });
 
-test("partly edited activities accept each untouched gray metric independently", () => {
+test("a partly edited activity keeps only the number that was typed", () => {
   const activity = { ...makeCardio("bike"), plannedDurationMin: 8, plannedDistanceKm: 3, actualDistanceKm: 4, effort: "6" };
-  const completed = { ...activity, ...completedActivityValues(activity), completed: true };
-  assert.equal(performedDuration(completed), 8);
+  const completed = completeActivity(activity);
+  assert.equal(performedDuration(completed), null);
   assert.equal(completed.actualDistanceKm, 4);
 });
 
@@ -401,7 +402,7 @@ test("completed-only history excludes notes/skips and reads materialized activit
   workout.status = "completed"; workout.notes = "PRIVATE NOTE";
   workout.exercises = [];
   const plannedRun = { ...makeCardio("run"), plannedDurationMin: 30, plannedDistanceKm: 5 };
-  workout.cardio = [{ ...plannedRun, ...completedActivityValues(plannedRun), completed: true }];
+  workout.cardio = [completeActivity(plannedRun)];
   state.workouts = [workout, { ...workout, id: "skip", name: "SKIPPED NAME", status: "skipped" }];
   const exported = exportCompletedHistory(state);
   assert.match(exported, /5 km.*30 min/);

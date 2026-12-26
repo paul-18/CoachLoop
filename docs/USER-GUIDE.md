@@ -123,7 +123,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Activities and mobility**: running, rucking, swimming, cycling, rowing, walking, hiking, circuits, FORCE, soccer, grappling, yoga, water polo, and more. Mobility plans can go movement by movement. Moves show as a list; tap **Edit moves** to change them.
 - **Readable intervals**: semicolon-separated run instructions display as stages.
 - **HYROX simulation** *(optional)*: one big clock, what to do now and what is next. **Session options** at the top holds everything else.
-- **One screen for activities**: distance, time and how hard it was, for planned and unplanned work alike. **More** holds notes and heart rate.
+- **One screen for activities**: distance, time and how hard it was, for planned and unplanned work alike. **More** holds notes and heart rate. If you type only the time or only the distance, the other stays blank. Type nothing and tap **Mark activity complete** to save it as planned.
 - **A photo of a workout board**: in **Import workout**, tap **Got a photo of a workout?**, send the copied request and your photo to any AI chat, then paste the answer.
 
 ### Insight

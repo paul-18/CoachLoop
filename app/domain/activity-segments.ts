@@ -233,6 +233,15 @@ export function canCompleteAsPrescribed(activity: CardioEntry) {
     && !activity.segments?.some(segment => segment.status === "modified" || segment.status === "skipped" || segment.actualDurationSec != null || segment.actualDistanceM != null);
 }
 
+/** The totals an activity is saved with. Typing one number means it did not go as planned, so the other stays blank; with nothing typed it was done as planned. */
+export function totalsWhenDone(activity: CardioEntry, usePlan = true): Pick<CardioEntry, "actualDurationMin" | "actualDistanceKm"> {
+  const typed = activity.actualDurationMin !== null || activity.actualDistanceKm !== null;
+  return {
+    actualDurationMin: typed || !usePlan ? activity.actualDurationMin : activity.plannedDurationMin,
+    actualDistanceKm: typed || !usePlan ? activity.actualDistanceKm : activity.plannedDistanceKm,
+  };
+}
+
 /** Confirm the activity, resolving untouched parts while preserving deliberate edits and skips. */
 export function completeActivity(activity: CardioEntry, now = new Date().toISOString()): CardioEntry {
   const hasSegments = Boolean(activity.segments?.length);
@@ -246,17 +255,13 @@ export function completeActivity(activity: CardioEntry, now = new Date().toISOSt
     && hasSegmentPrescription(activity)
     && activity.actualDurationMin === null && activity.actualDistanceKm === null
     && (!segments?.length || segments.every(segment => segment.status === "completed"));
-  const segmentsHaveDurationTarget = Boolean(segments?.some(segment => segment.plannedDurationSec != null));
-  const segmentsHaveDistanceTarget = Boolean(segments?.some(segment => segment.plannedDistanceM != null));
-  // Measured intervals already say how long it took; the plan must not be copied over them.
-  const copyPlannedDuration = !hasSegments || allAsPrescribed || (!segmentsHaveDurationTarget && !segments?.some(segment => segment.actualDurationSec != null));
-  const copyPlannedDistance = !hasSegments || allAsPrescribed || (!segmentsHaveDistanceTarget && !segments?.some(segment => segment.actualDistanceM != null));
+  // Intervals that were changed, skipped or measured say what happened; the planned total must not be saved next to them.
+  const usePlannedTotals = !hasSegments || allAsPrescribed;
   return {
     ...next,
     completed: hasRealCompletedSegment,
     completedAsPlanned: allAsPrescribed,
-    actualDurationMin: activity.actualDurationMin ?? (copyPlannedDuration ? activity.plannedDurationMin : null),
-    actualDistanceKm: activity.actualDistanceKm ?? (copyPlannedDistance ? activity.plannedDistanceKm : null),
+    ...totalsWhenDone(activity, usePlannedTotals),
     updatedAt: now,
   };
 }

@@ -6,7 +6,7 @@ import { BodyCoverageMap } from "../app/views/body-coverage-map";
 import { AddActivityGrid } from "../app/views/add-activity";
 import { defaultState, localDate, makeCardio, makeWorkout, DEFAULT_QUICK_LOG_ACTIVITIES } from "../app/domain/training-types";
 import { parseFitlog } from "../app/interchange/fitlog";
-import { completedActivityValues } from "../app/domain/completion";
+import { completeActivity } from "../app/domain/activity-segments";
 import { activityLoggingStyle } from "../app/domain/activity-logging";
 import { activityBreakdownForLastDays, coverageForLastDays } from "../app/domain/training-coverage";
 import { activityRows, activityTotals } from "../app/domain/training-workflow";
@@ -19,7 +19,7 @@ test("water polo imports as a sport routine and completed minutes stay separate 
   assert.equal(activityLoggingStyle(workout.cardio[0]), "routine");
   assert.equal(workout.cardio[0].actualDurationMin, null);
   workout.cardio[0].actualDurationMin = 30;
-  workout.cardio.forEach(activity => Object.assign(activity, completedActivityValues(activity), { completed: true }));
+  workout.cardio = workout.cardio.map(activity => completeActivity(activity));
   workout.status = "completed";
   const state = { ...defaultState(), workouts: [workout] };
   const totals = activityBreakdownForLastDays(state, "lb");
