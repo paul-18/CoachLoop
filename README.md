@@ -87,12 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v215**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v216**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Smaller arrow beside the set number:** it is now tiny and sits a little further from the number, so the number and a target such as **@8-9** are easier to read. Tapping the number opens the same menu.
 - **What's new:** **Settings → About and updates** says in one short line each what the last three updates did, with a link to all updates on GitHub.
 - **Using it in Safari?** On an iPhone or iPad, Today shows how to add Coach Loop to your Home Screen. The X closes it for good, and you can keep using the browser.
 
-See the [v215 release notes](docs/releases/V215-UPDATE-NOTES.md) for details.
+See the [v216 release notes](docs/releases/V216-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

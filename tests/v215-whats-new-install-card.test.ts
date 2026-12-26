@@ -7,9 +7,12 @@ import { APP_RELEASE, APP_VERSION, RELEASES_URL, WHATS_NEW } from "../app/app-re
 import { inIphoneBrowser, InstallCard, InstallSteps } from "../app/views/install-card";
 import { SettingsAboutApp } from "../app/views/settings-about-app";
 
-test("v215: What's new lists this release first, then the two before it, each in one short line", () => {
-  const build = Number(APP_RELEASE.slice(1));
-  assert.deepEqual(WHATS_NEW.map((item) => item.build), [build, build - 1, build - 2].map((number) => `v${number}`), "every release adds its own line and drops the oldest");
+test("v215: What's new lists this version first, then the two before it, each in one short line", () => {
+  const builds = WHATS_NEW.map((item) => Number(item.build.slice(1)));
+  assert.equal(WHATS_NEW.length, 3);
+  assert.equal(WHATS_NEW[0]!.build, APP_RELEASE, "every release updates the list");
+  assert.deepEqual(builds, [...builds].sort((a, b) => b - a), "newest first");
+  assert.equal(new Set(WHATS_NEW.map((item) => item.version)).size, 3, "a release that keeps its version number shares that line");
   assert.equal(WHATS_NEW[0]!.version, APP_VERSION);
   for (const { build: name, version, text } of WHATS_NEW) {
     assert.ok(text.length <= 90, `${name} is one short line`);

@@ -2699,7 +2699,7 @@ body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][dat
 .set-hint { color:rgba(255,255,255,.66); font-size:.88rem; line-height:1.45; }
 /* The set you are on: a small arrow beside its number, because the number opens a menu. */
 .set-row.is-next .set-number-top { position:relative; }
-.set-row.is-next .set-number-top::after { content:""; position:absolute; top:calc(50% - 4px); left:calc(100% + 2px); width:5px; height:5px; border:solid rgba(255,255,255,.6); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+.set-row.is-next .set-number-top::after { content:""; position:absolute; top:calc(50% - 2px); left:min(100% + 8px, 50% + 20.5px); width:3px; height:3px; border:solid rgba(255,255,255,.6); border-width:0 1px 1px 0; transform:rotate(45deg); }
 .set-number-tip { display:flex; align-items:center; justify-content:space-between; gap:4px; } .set-number-tip button { display:grid; width:44px; height:44px; flex:none; margin-right:-4px; place-items:center; color:rgba(255,255,255,.6); } .set-number-tip svg { width:17px; height:17px; }
 @media (max-width:350px) {
   .exercise-control-line { flex-wrap:wrap; }

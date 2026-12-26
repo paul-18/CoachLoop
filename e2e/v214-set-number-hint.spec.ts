@@ -7,6 +7,13 @@ const TIP = "Tap a set number for warm-up, skip or a note.";
 const tip = (page: Page) => page.getByText(TIP);
 const number = (page: Page, index: number) => page.locator("[data-set-id] .set-number").nth(index);
 const arrows = (page: Page) => page.locator(".set-number-top").evaluateAll((items) => items.map((item) => getComputedStyle(item, "::after").content !== "none"));
+/** Where the number ends, and where the arrow drawn beside it starts and ends. */
+const arrowEdges = (page: Page, index: number) => number(page, index).locator(".set-number-top").evaluate((item) => {
+  const text = document.createRange(), arrow = getComputedStyle(item, "::after"), size = parseFloat(arrow.width);
+  text.selectNodeContents(item);
+  const middle = item.getBoundingClientRect().right - parseFloat(arrow.right) - size / 2, half = size * Math.SQRT2 / 2;
+  return { label: text.getBoundingClientRect().right, left: middle - half, right: middle + half };
+});
 const noOverflow = async (page: Page) => {
   const own = page.viewportSize()!;
   for (const size of [{ width: 390, height: 844 }, { width: 874, height: 402 }, { width: 1280, height: 800 }, own]) {
@@ -45,6 +52,9 @@ test("v214: only the set you are on has the arrow, and it moves on with you", as
   await page.locator(".set-check").first().click();
   await expect.poll(() => arrows(page)).toEqual([false, true, false]);
   await expect(number(page, 1)).toContainText("@8-9");
+  const { label, left } = await arrowEdges(page, 1);
+  expect(left - label, "a little away from the number").toBeGreaterThan(5);
+  expect(left - label, "but still beside it").toBeLessThan(10);
   await shot(page, "second");
   await noOverflow(page);
   await number(page, 1).click();
@@ -54,9 +64,10 @@ test("v214: only the set you are on has the arrow, and it moves on with you", as
 test("v214: the arrow stays inside its column with a long label", async ({ page }) => {
   await open(page, "long", [{ failure: true, dropSet: true, notes: "Slow" }, {}]);
   await expect(number(page, 0)).toContainText("DF1•");
-  const edge = await number(page, 0).locator(".set-number-top").evaluate((item) => item.getBoundingClientRect().right + 2 + 7);
+  const { label, left, right } = await arrowEdges(page, 0);
   const box = (await page.locator("[data-set-id] .set-input input").first().boundingBox())!;
-  expect(edge).toBeLessThanOrEqual(box.x);
+  expect(left, "clear of the label").toBeGreaterThanOrEqual(label);
+  expect(right, "clear of the box").toBeLessThanOrEqual(box.x);
   await shot(page, "long");
 });
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## v216 — release
+
+- **Smaller arrow beside the set number:** it is now tiny and sits a little further from the number, so the number and a target such as **@8-9** are easier to read. Tapping the number opens the same menu.
+
 ## v215 — release
 
 - **What's new:** **Settings → About and updates** says in one short line each what the last three updates did, with a link to all updates on GitHub.
