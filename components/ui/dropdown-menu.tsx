@@ -6,10 +6,25 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+const DropdownMenuToggle = React.createContext<() => void>(() => {})
+
 function DropdownMenu({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+  const [ownOpen, setOwnOpen] = React.useState(defaultOpen)
+  const open = openProp ?? ownOpen
+  const change = (next: boolean) => {
+    setOwnOpen(next)
+    onOpenChange?.(next)
+  }
+  return (
+    <DropdownMenuToggle.Provider value={() => change(!open)}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={change} {...props} />
+    </DropdownMenuToggle.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -20,12 +35,29 @@ function DropdownMenuPortal({
   )
 }
 
+/** A finger opens the menu when it lifts, as a tap. The library opens it on touch-down, so scrolling with a finger on the button opened it too. */
 function DropdownMenuTrigger({
+  onPointerDown,
+  onClick,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const toggle = React.useContext(DropdownMenuToggle)
+  const touched = React.useRef(false)
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        touched.current = event.pointerType === "touch" || event.pointerType === "pen"
+        // Marked as handled for the library only. Calling preventDefault() would make Safari drop the tap itself.
+        if (touched.current) event.defaultPrevented = true
+      }}
+      onClick={(event) => {
+        onClick?.(event)
+        // The browser sends no click after a scroll.
+        if (touched.current && !event.defaultPrevented) toggle()
+        touched.current = false
+      }}
       {...props}
     />
   )

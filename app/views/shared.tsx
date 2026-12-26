@@ -1,5 +1,5 @@
 "use client";
-import { APP_VERSION } from "../app-release";
+import { APP_VERSION_SHORT } from "../app-release";
 
 import { Activity, BarChart3, Bot, Dumbbell, History, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -304,7 +304,7 @@ export function AppMark({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="app-mark-copy min-w-0">
           <p className="text-[1.05rem] font-black tracking-[-0.04em] text-white">Coach Loop</p>
-          <p className="text-xs font-medium text-white/60">Local training log · Version {APP_VERSION}</p>
+          <p className="text-xs font-medium text-white/60">Local training log · Version {APP_VERSION_SHORT}</p>
         </div>
       )}
     </div>

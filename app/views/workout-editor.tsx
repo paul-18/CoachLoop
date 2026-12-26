@@ -785,6 +785,7 @@ export function WorkoutEditor({
               })()}
               isQuickLog={quickLogActivityId === block.activity.id}
               initiallyOpen={quickLogActivityId === block.activity.id}
+              askEffort={!isEditingHistory}
               openOverride={openActivityIds.includes(block.activity.id)}
               onOpenChange={(open) => setOpenActivityIds((ids) => open ? (ids.includes(block.activity.id) ? ids : [...ids, block.activity.id]) : ids.filter((id) => id !== block.activity.id))}
               onCollapseOthers={workout.exercises.length + workout.cardio.length > 1 ? () => collapseOthers(block.activity.id) : undefined}

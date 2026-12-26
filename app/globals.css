@@ -80,7 +80,6 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .today-date { font-size: 1.2rem !important; font-weight: 800 !important; letter-spacing: -.035em !important; line-height: 1.2 !important; }
 .today-version-update { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; border: 1px solid rgba(var(--theme-accent-rgb),.32); border-radius: 999px; background: rgba(var(--theme-accent-rgb),.09); padding: 3px 8px; color: var(--lime); font-size: .72rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 .today-version-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 6px var(--lime); }
-.today-version-tag { opacity: .88; font-size: .66rem; font-weight: 850; letter-spacing: .02em; }
 .data-pill.sync-exception { display: inline-flex; border-color: rgba(255,184,77,.25); color: #ffc981; }
 .today-logged { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; color: rgba(255,255,255,.6); font-size: .84rem; font-weight: 750; }
 .today-logged svg { width: 16px; }
@@ -2279,6 +2278,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 
 /* Sleds, drags and carries share the lifting table. */
 .effort-table { display:grid; gap:4px; min-width:0; }
+.effort-after-sets { margin:14px 4px 20px; }
 .effort-table[data-boxes="3"] .set-table-heading, .effort-table[data-boxes="3"] .compact-set-row { grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px; }
 .effort-table[data-boxes="4"] .set-table-heading, .effort-table[data-boxes="4"] .compact-set-row { grid-template-columns:36px repeat(4,minmax(0,1fr)) 44px; gap:3px; }
 .effort-table[data-boxes="4"] .set-input input { padding-inline:2px; }

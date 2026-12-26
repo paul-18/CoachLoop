@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, DatabaseBackup, Dumbbell, Info, LayoutGrid, ListChecks, Palette, ShieldCheck, Target, UserRound, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { APP_VERSION } from "../app-release";
+import { APP_VERSION_SHORT } from "../app-release";
 import { COLOR_THEMES } from "../domain/display-preferences";
 import { exerciseMappingEntries } from "../domain/training-coverage";
 import type { TrainingState } from "../domain/training-types";
@@ -126,7 +126,7 @@ function SettingsList({ state, today, demoActive, updateReady, onSave, onOpen, c
     defaults: `${settings.defaultUnit} · ${restText(settings.defaultRestSec)}`,
     exercises: unknown ? `${unknown} to pick` : undefined,
     colors: COLOR_THEMES.find((theme) => theme.id === (settings.colorTheme ?? "lime"))?.label,
-    about: updateReady ? "Update ready" : APP_VERSION,
+    about: updateReady ? "Update ready" : APP_VERSION_SHORT,
   };
   const row = (page: SettingsPage) => <SettingsRow key={page} id={`settings-${page}`} icon={PAGES[page][1]} label={PAGES[page][0]} value={values[page]} accent={page === "about" && updateReady} onOpen={() => onOpen(page)} />;
   return (

@@ -98,7 +98,7 @@ This is a format example, not a personalized prescription. Change its date, load
 
 Use one `REST` line per exercise or repeated-effort activity. It applies to the whole block; different rest times between individual sets are not stored separately. Put exceptions in `NOTES`. Conflicting repeated rest values are rejected rather than silently replaced.
 
-Sled pushes, drags and carries use one `EFFORT|metres|weight|seconds` line per set. For a wheeled sled with levels, such as a Tank M4, add the level at the end: `EFFORT|16 m|38 lb||level 3`. In a workout, tap a set number and choose **Add level (Tank sled)**; the box is hidden until you do.
+Sled pushes, drags and carries use one `EFFORT|metres|weight|seconds` line per set. For a wheeled sled with levels, such as a Tank M4, add the level at the end: `EFFORT|16 m|38 lb||level 3`. In a workout, tap a set number and choose **Add level (Tank sled)**; the box is hidden until you do. After the last set, the app asks once how hard it was.
 
 The SET reps column accepts numbers or ranges, such as `10` or `8-10`. For unilateral work, add `/side`: `SET|10/side|10 lb total|RPE 7`. Volume counts both sides, so `10/side` is 20 reps. If the target is `10/side` and you log `9`, that also means 9 per side. Per-hand loads (`40 lb each`) already count both hands and are not doubled again.
 

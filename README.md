@@ -87,13 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v210**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v211**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Only what you did is saved:** type just the time for a planned run and the planned distance is no longer saved as if you did it, or the other way round. The same goes for intervals you changed or skipped, for **Finish workout**, and for **Copy as FITLOG**. Type nothing and it still counts as done as planned.
-- **The button tells the truth:** **Mark activity complete** shows the numbers it is about to save.
-- **Your AI hears about unfinished work:** a time, distance or set you typed but never ticked off is now in the summary, marked as not ticked. A finished activity that went differently also shows the plan.
+- **Scrolling a workout:** putting a finger on a set number and sliding no longer opens its menu. Tap it to open. The **⋯** menus work the same way.
+- **Sleds, drags and carries** ask **How hard was it?** once, after the last set. The sets fold away and the question stays until you answer. **More details** is below the sets.
+- **Shorter version number:** the app says 2.5. The full number is in **Settings → About and updates**, and a waiting update just says **New update**.
 
-See the [v210 release notes](docs/releases/V210-UPDATE-NOTES.md) for details.
+See the [v211 release notes](docs/releases/V211-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v211 — release
+
+- **Scrolling a workout:** putting a finger on a set number and sliding no longer opens its menu. Tap it to open. The **⋯** menus work the same way.
+- **Sleds, drags and carries** ask **How hard was it?** once, after the last set. The sets fold away and the question stays until you answer. **More details** is below the sets.
+- **Shorter version number:** the app says 2.5. The full number is in **Settings → About and updates**, and a waiting update just says **New update**.
+
 ## v210 — release
 
 - **Only what you did is saved:** type just the time for a planned run and the planned distance is no longer saved as if you did it, or the other way round. The same goes for intervals you changed or skipped, for **Finish workout**, and for **Copy as FITLOG**. Type nothing and it still counts as done as planned.

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { defaultState } from "../app/domain/training-types";
 import { TodayView } from "../app/views/today-view";
 
-test("Wave 3: TodayView update badge uses Installed wording", () => {
+test("Wave 3: TodayView update badge says New update, without a number", () => {
 
   const html = renderToStaticMarkup(
     createElement(TodayView, {
@@ -31,7 +31,8 @@ test("Wave 3: TodayView update badge uses Installed wording", () => {
     }),
   );
 
-  assert.match(html, /aria-label="Installed app version 2\.5\.5 — update available"/);
+  assert.match(html, /aria-label="New update — open Settings"/);
+  assert.doesNotMatch(html, />\d+\.\d+\.\d+</, "no long version number on Today");
   assert.doesNotMatch(html, /Published app version/);
 });
 

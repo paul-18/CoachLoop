@@ -7,7 +7,6 @@ import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
 import { PlanList } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { APP_VERSION } from "../app-release";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
@@ -343,12 +342,10 @@ export function TodayView({
               type="button"
               onClick={onOpenUpdate}
               className="today-version-update"
-              aria-label={`Installed app version ${APP_VERSION} — update available`}
-              title="New update available — open Settings"
+              aria-label="New update — open Settings"
             >
               <span className="today-version-dot" aria-hidden="true" />
-              <span>{APP_VERSION}</span>
-              <span className="today-version-tag">Update</span>
+              <span>New update</span>
             </button>
           ) : null}
           {(syncStatus === "offline" || syncStatus === "error") && <span className="data-pill sync-exception"><CloudOff />{syncCopy[syncStatus]}</span>}

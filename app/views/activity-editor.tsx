@@ -1303,6 +1303,7 @@ export function CardioEditor({
   isNext,
   isQuickLog: _isQuickLog = false,
   initiallyOpen = false,
+  askEffort = false,
   openOverride,
   onOpenChange,
   onCollapseOthers,
@@ -1328,6 +1329,8 @@ export function CardioEditor({
   /** Earlier workouts, for what the same CrossFit workout went like last time. */
   history?: readonly WorkoutSession[];
   initiallyOpen?: boolean;
+  /** Keep asking how hard it was after the last set, while the workout is still going. */
+  askEffort?: boolean;
   openOverride?: boolean;
   onOpenChange?: (open: boolean) => void;
   onCollapseOthers?: () => void;
@@ -1351,6 +1354,9 @@ export function CardioEditor({
   const [open, setOpen] = useState(initiallyOpen);
   const isOpen = openOverride !== undefined ? openOverride : open;
   const setCardOpen = (nextOpen: boolean) => { setOpen(nextOpen); onOpenChange?.(nextOpen); };
+  // Answering keeps the question on screen, so a wrong tap can be changed.
+  const [askedEffort, setAskedEffort] = useState(false);
+  const effortQuestion = useRef<HTMLDivElement>(null);
   const [intervalsOpen, setIntervalsOpen] = useState(false);
   const [wodResult, setWodResult] = useState(() => activity.actualDurationMin !== null);
   // A run is followed interval by interval, so its totals come after the list. Decided once: moving them mid-edit would close the open details.
@@ -1445,6 +1451,7 @@ export function CardioEditor({
     const warning = unusualActivityWarning(activity);
     return <>
       <button type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Edit completed ${activity.name}`}><span className="completed-block-icon"><Check /></span><span className="completed-block-copy"><strong>{activity.name}</strong><small>Complete{facts ? ` · ${facts}` : ""}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>
+      {style === "efforts" && askEffort && (askedEffort || !activity.effort) && <div ref={effortQuestion}><EffortChips className="effort-after-sets" effort={activity.effort} onEffort={(effort) => { setAskedEffort(true); update({ effort }, true); }} /></div>}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </>;
   }
@@ -1461,7 +1468,14 @@ export function CardioEditor({
     const allDone = next.every((item) => item.completed);
     update({ efforts: next, completed: allDone, ...(!target.completed ? { skipped: false } : {}), completedAsPlanned: false }, true);
     if (target.completed) return;
-    if (allDone) setShowCompleted(false);
+    if (allDone) {
+      setShowCompleted(false);
+      // Folding the sets makes the page shorter, which can leave the question above the screen.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const box = effortQuestion.current?.getBoundingClientRect();
+        if (box && (box.top < 90 || box.bottom > window.innerHeight)) effortQuestion.current?.scrollIntoView({ block: "center", behavior: "instant" });
+      }));
+    }
     else if ((activityRef.current.effortRestSec ?? 0) > 0) onCompleteEffort(activityRef.current.effortRestSec!, id);
   };
   const removeEffort = (id: string) => {
@@ -1483,7 +1497,7 @@ export function CardioEditor({
   const totals = (
         <div className="activity-basics-row">
         {style !== "efforts" && <ActivityNumbers activity={activity} unit={activity.ruckLoadUnit} showDistance={showDistance} metres={distanceUnit === "m"} total={Boolean(activity.segments?.length)} onPatch={(changes) => update(changes, true)} />}
-        {(activity.actualDurationMin !== null || activity.actualDistanceKm !== null || effortsDone > 0 || isActivityComplete) && <EffortChips className="mt-1" effort={activity.effort} onEffort={(effort) => update({ effort }, true)} />}
+        {(style === "efforts" ? isActivityComplete || Boolean(activity.effort) : activity.actualDurationMin !== null || activity.actualDistanceKm !== null || isActivityComplete) && <EffortChips className="mt-1" effort={activity.effort} onEffort={(effort) => update({ effort }, true)} />}
         <details className="activity-details"><summary>{activity.activityType === "mobility" ? "Activity options" : "More details"}{activity.intensity ? ` · ${activity.intensity}` : ""}</summary>
           <div className="activity-option-grid"><label className="field-label">Exact effort (1–10)<ExactEffortInput effort={activity.effort} placeholder="—" onEffort={(effort) => update({ effort }, true)} /></label>
             <ActivityTypePicker value={activity.activityType} onChange={(nextType) => {
@@ -1633,7 +1647,7 @@ export function CardioEditor({
             })}
           </div>
         )}
-        {!totalsLast && !crossfit && totals}
+        {!totalsLast && !crossfit && style !== "efforts" && totals}
         {unusualActivityWarning(activity) && <p role="status" className="activity-warning">{unusualActivityWarning(activity)}</p>}
         {(Boolean(activity.segments?.length) || (hasIntervalsVisible && canAddIntervals)) ? (() => {
           const handleStepperChange = (segments: ActivitySegment[], opts?: SegmentStepperUpdateOpts) => {
@@ -1698,6 +1712,8 @@ export function CardioEditor({
             update({ efforts: [...current, { ...makeActivityEffort(), ...copied }], completed: false, completedAsPlanned: false }, true);
           }}
           onRemove={removeEffort} />}
+        {/* One answer for all the sets together, so it comes after them. */}
+        {style === "efforts" && !totalsLast && !crossfit && totals}
         {style === "routine" && activity.activityType !== "mobility" && <>
           {!crossfit && ROUND_TYPES.has(activity.activityType) && !hasIntervalsVisible && <div className="routine-rounds-bar space-y-1">
             <div className="routine-rounds">
