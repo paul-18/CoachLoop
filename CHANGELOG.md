@@ -1,5 +1,11 @@
 # Changelog
 
+## v219 — release
+
+- **CrossFit clock:** the time is bigger and in the middle of the screen. Sideways, it sits on the left with the moves beside it, and stays in view while a long list scrolls.
+- **Share card:** the switches for total volume, muscle map, top lift and the date are now under **More options**, which says how many are hidden.
+- **Example log:** six weeks instead of two, with goals at different stages, tests, body weight and a weekly streak.
+
 ## v218 — release
 
 - **New female figure:** a clearer drawing in **Settings → Colors and pictures → Body picture**, also on the share card.

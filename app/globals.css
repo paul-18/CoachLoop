@@ -2537,6 +2537,29 @@ body:has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="t
 .wod-moves span { width:20px; flex:none; color:rgba(255,255,255,.55); font-size:.9rem; font-variant-numeric:tabular-nums; }
 .wod-rounds { font-size:1.2rem; color:rgba(255,255,255,.75); } .wod-rounds strong { color:#fff; font-size:2.4rem; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .wod-head-space { width:44px; flex:none; }
+/* The clock is what you look for from across the room, so it sits large in the middle. Auto margins, not centering: a long list then still starts at its top. */
+.interval-run-body.wod-clock { gap:34px; }
+.wod-clock > :first-child { margin-top:auto; }
+.wod-clock > :last-child { margin-bottom:auto; }
+.wod-clock > .interval-run-now, .wod-clock > .wod-rounds { text-align:center; }
+.wod-clock .interval-run-number:not(.is-long) { font-size:clamp(5rem,29vw,7.4rem); }
+@media (orientation:landscape) and (max-height:500px) {
+  .interval-run-body.wod-clock:not(.is-result) { align-content:safe center; gap:10px 28px; padding-block:4px; padding-inline:max(62px,env(safe-area-inset-left,0px)) max(62px,env(safe-area-inset-right,0px)); }
+  .wod-clock > :first-child, .wod-clock > :last-child { margin-block:0; }
+  .interval-run-body.wod-clock:not(.is-result) > * { grid-column:2; }
+  /* Halfway down (it is about 148px tall), also beside a long list that scrolls. */
+  .interval-run-body.wod-clock:not(.is-result) > .interval-run-now { grid-column:1; grid-row:1 / span 2; align-self:start; position:sticky; top:max(0px,calc(50% - 74px)); }
+  .wod-clock .wod-moves li { min-height:44px; padding:6px 0; }
+  .wod-clock .wod-rounds { line-height:1.1; }
+  .interval-run-body.wod-clock:not(.is-result) > .interval-run-now:only-child { grid-column:1 / -1; }
+  .wod-clock .interval-run-number:not(.is-long) { font-size:7rem; }
+}
+.share-more { border-block:1px solid rgba(255,255,255,.08); }
+.share-more > summary { display:flex; align-items:center; gap:10px; min-height:52px; cursor:pointer; list-style:none; font-weight:600; }
+.share-more > summary::-webkit-details-marker { display:none; }
+.share-more > summary small { margin-left:auto; color:rgba(255,255,255,.6); font-size:.9rem; font-weight:400; }
+.share-more > summary svg { width:18px; height:18px; color:rgba(255,255,255,.6); }
+.share-more[open] > summary svg { rotate:180deg; }
 .wod-foot { width:100%; } .wod-finish { display:block; min-height:46px; margin:0 auto; padding:0 20px; color:rgba(255,255,255,.8); font-size:1rem; font-weight:700; }
 .wod-setup .choice-chips { gap:6px; } .wod-setup .choice-chips button { flex:1 1 auto; padding:0 11px; font-size:.95rem; }
 .quick-review-card button.min-h-12, .recipe > .min-h-12, .wod-setup > .min-h-12 { font-weight:800; font-size:1.05rem; }

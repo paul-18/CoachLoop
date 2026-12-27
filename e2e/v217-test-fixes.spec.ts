@@ -125,7 +125,8 @@ test("v217: Modify Progress keeps still while you switch things off", async ({ p
   await load(page, { workouts: [workout("Leg day", [set({ completed: true, actualReps: "5", actualWeight: 100 })], [], done())] }, () => expect(page.getByRole("tab", { name: "Progress", exact: true })).toBeVisible({ timeout: 3000 }));
   await tab(page, "Progress");
   await page.getByRole("button", { name: "Modify Progress" }).click();
-  const switches = page.locator("fieldset").filter({ hasText: "Progress sections" }).getByRole("switch");
+  const switches = page.locator("fieldset").filter({ hasText: "Progress sections" }).getByRole("checkbox");
+  expect(await switches.count()).toBeGreaterThan(5);
   for (let index = 0; index < await switches.count(); index += 1) {
     const one = switches.nth(index);
     await one.scrollIntoViewIfNeeded();

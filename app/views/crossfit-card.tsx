@@ -150,6 +150,7 @@ function WodClock({ activity, wod, soundEnabled, onRounds, onFinish, onClose }: 
     put(paused ? resumeClock(clockRef.current, at) : pauseClock(clockRef.current, at));
   };
 
+  const shown = lead ? String(lead) : clockText(state.label.startsWith("left") ? Math.ceil(state.shown) : state.shown);
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent showCloseButton={false} className="interval-run" onOpenAutoFocus={(event) => event.preventDefault()}>
       <header className="interval-run-head">
@@ -158,9 +159,9 @@ function WodClock({ activity, wod, soundEnabled, onRounds, onFinish, onClose }: 
         <span className="wod-head-space" aria-hidden="true" />
       </header>
       <DialogDescription className="sr-only">Follow the clock, count rounds, then finish.</DialogDescription>
-      <div className="interval-run-body">
+      <div className="interval-run-body wod-clock">
         <div className="interval-run-now">
-          <p className="interval-run-number" role="timer">{lead ? lead : clockText(state.label.startsWith("left") ? Math.ceil(state.shown) : state.shown)}</p>
+          <p className={`interval-run-number${shown.length > 5 ? " is-long" : ""}`} role="timer">{shown}</p>
           <p className="interval-run-sub" role="status">{lead ? "Get ready" : state.over ? "Time is up" : paused ? "Paused" : state.label}</p>
         </div>
         {counts && <p className="wod-rounds"><strong>{rounds}</strong> {target ? `of ${target} rounds` : rounds === 1 ? "round" : "rounds"}</p>}

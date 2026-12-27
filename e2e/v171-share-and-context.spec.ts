@@ -43,6 +43,9 @@ for (const body of ["male", "female"] as const) test(`v171: share card draws eve
   // The first preview must appear on its own, before any option is touched.
   await expect.poll(async () => (await pixel(540, 700))[3]).toBeGreaterThan(250);
   await expect(dialog.getByRole("button", { name: "Share", exact: true })).toBeEnabled();
+  // Since v219 the switches are under More options.
+  await expect(dialog.locator("summary")).toContainText("1 hidden");
+  await dialog.locator("summary").click();
   await expect(dialog.getByRole("checkbox", { name: "Session RPE" })).not.toBeChecked();
   for (const [name, width, height] of [["Story", 1080, 1920], ["Square", 1080, 1080], ["Overlay", 1080, 1920]] as const) {
     await dialog.getByRole("button", { name, exact: true }).click();

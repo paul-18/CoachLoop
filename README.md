@@ -87,13 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v218**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v219**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **New female figure:** a clearer drawing in **Settings → Colors and pictures → Body picture**, also on the share card.
-- **Forearms** are on the muscle map. Wrist curls, hangs and carries count fully; rows, pull-ups, deadlifts and hammer curls count half.
-- **Muscle color:** the muscles now follow your app color. Prefer the old gold, or another color? Pick it in **Settings → Colors and pictures**; the rest of the app stays as it is.
+- **CrossFit clock:** the time is bigger and in the middle of the screen. Sideways, it sits on the left with the moves beside it, and stays in view while a long list scrolls.
+- **Share card:** the switches for total volume, muscle map, top lift and the date are now under **More options**, which says how many are hidden.
+- **Example log:** six weeks instead of two, with goals at different stages, tests, body weight and a weekly streak.
 
-See the [v218 release notes](docs/releases/V218-UPDATE-NOTES.md) for details.
+See the [v219 release notes](docs/releases/V219-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

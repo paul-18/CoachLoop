@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Share } from "lucide-react";
+import { ChevronDown, Download, Share } from "lucide-react";
 import { toast } from "sonner";
 import { savesWithShareSheet } from "./shared";
 
@@ -78,12 +78,17 @@ function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null 
     ["rpe", "Session RPE", Boolean(data?.rpe)],
     ["brand", "Date and Coach Loop", true],
   ];
+  const shownToggles = toggles.filter(([, , available]) => available);
+  const hidden = shownToggles.filter(([key]) => !options[key]).length;
   return (
     <>
         <DialogHeader className="text-left"><DialogTitle>Share card</DialogTitle><DialogDescription className="text-white/65">Made on this device from what you logged. Nothing is sent until you share it.</DialogDescription></DialogHeader>
         <canvas ref={canvasRef} role="img" aria-label={`Share card preview for ${whole.title}`} className={`share-card-preview${options.format === "overlay" ? " is-overlay" : ""}`} />
         {data && <div role="group" aria-label="Card format" className="share-formats">{FORMATS.map(([value, label]) => <button key={value} type="button" aria-pressed={options.format === value} onClick={() => change({ format: value })} className="context-chip justify-center">{label}</button>)}</div>}
-        <div className="switch-list">{toggles.filter(([, , available]) => available).map(([key, label]) => <SwitchRow key={key} label={label} checked={options[key]} onChange={(on) => change({ [key]: on })} />)}</div>
+        <details className="share-more" onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}>
+          <summary><span>More options</span><small>{hidden ? `${hidden} hidden` : "All shown"}</small><ChevronDown aria-hidden="true" /></summary>
+          <div className="switch-list">{shownToggles.map(([key, label]) => <SwitchRow key={key} label={label} checked={options[key]} onChange={(on) => change({ [key]: on })} />)}</div>
+        </details>
         <DialogFooter className="flex-row gap-2">
           {!savesWithShareSheet() && <Button type="button" variant="outline" disabled={!file} onClick={download} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] text-white"><Download /> Save image</Button>}
           <Button type="button" disabled={!file} onClick={() => void share()} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Share /> {savesWithShareSheet() ? "Share or save image" : "Share"}</Button>

@@ -19,15 +19,19 @@ function daysBefore(today: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-test("demo history is a fresh two-week log relative to the date it is opened", () => {
+test("demo history is a fresh six-week log relative to the date it is opened", () => {
   const today = "2026-10-11";
   const first = validatedState(buildDemoState(today));
   const second = validatedState(buildDemoState(today));
   const completed = first.workouts.filter((w) => w.status === "completed");
   const dates = completed.map(workout => workout.date).sort();
-  assert.ok(dates.every(date => date >= daysBefore(today, 13) && date <= today));
+  assert.ok(dates.every(date => date >= daysBefore(today, 42) && date <= today));
   assert.ok(dates.some(date => date <= daysBefore(today, 7)));
-  assert.ok(dates.length < 14);
+  // Every seven days hold at least three sessions and never one a day.
+  for (let from = 7; from <= 42; from += 1) {
+    const week = dates.filter(date => date >= daysBefore(today, from) && date <= daysBefore(today, from - 6)).length;
+    assert.ok(week >= 3 && week <= 6, `${from} days ago: ${week}`);
+  }
   assert.ok(new Set(dates).size === dates.length);
   assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /easy/i.test(activity.name)))));
   assert.ok(completed.some(workout => workout.cardio.some(activity => activity.activityType === "run" && activity.completed && (activity.intervals || /tempo|interval|fast/i.test(`${activity.name} ${activity.intervals}`)))));
@@ -64,7 +68,7 @@ test("demo strength names are recognized and coverage is uneven", () => {
   }
   const fortnight = coverageForLastDays(state, 14, today);
   assert.ok(fortnight.some(item => item.days >= 2));
-  assert.ok(fortnight.some(item => item.days === 1 && item.effectiveSets > 0));
+  assert.ok(coverage.some(item => item.days === 1 && item.effectiveSets > 0));
   const loads = fortnight.map(item => item.effectiveSets).filter(value => value > 0);
   assert.ok(Math.max(...loads) > Math.min(...loads));
   const bench = buildExerciseTrends(state, today).find(series => series.name.toLowerCase() === "barbell bench press");

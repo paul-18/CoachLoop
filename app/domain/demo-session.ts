@@ -31,13 +31,19 @@ function workingSet(
   });
 }
 
+/** A session on that day, from half past five, taking as long as it would. */
+function finishedOn(workout: WorkoutSession, date: string, minutes: number): WorkoutSession {
+  const start = new Date(`${date}T17:30:00`), end = new Date(start.getTime() + minutes * 60_000).toISOString();
+  return Object.assign(workout, { date, status: "completed" as const, startedAt: start.toISOString(), completedAt: end, updatedAt: end });
+}
+
 function strengthSession(
   unit: Unit,
   name: string,
   date: string,
-  now: string,
   exercises: Array<{ name: string; sets: TrainingSet[]; supersetId?: string; substitutedFor?: string; substitutionReason?: "gym_busy" | "plan_change"; coachNotes?: string }>,
   extraCardio: CardioEntry[] = [],
+  sessionRpe = "8",
 ): WorkoutSession {
   const blocks: ExerciseBlock[] = exercises.map((item) => {
     const exercise = makeExercise(unit, 120, item.name);
@@ -48,13 +54,9 @@ function strengthSession(
     if (item.coachNotes) exercise.coachNotes = item.coachNotes;
     return exercise;
   });
-  const workout = makeWorkout(unit, 120, name);
-  workout.date = date;
-  workout.status = "completed";
-  workout.startedAt = now;
-  workout.completedAt = now;
-  workout.updatedAt = now;
-  workout.sessionRpe = "8";
+  const sets = blocks.reduce((sum, exercise) => sum + exercise.sets.length, 0);
+  const workout = finishedOn(makeWorkout(unit, 120, name), date, sets * 3 + 8 + extraCardio.reduce((sum, activity) => sum + (activity.actualDurationMin ?? 0), 0));
+  workout.sessionRpe = sessionRpe;
   workout.exercises = blocks;
   workout.cardio = extraCardio;
   workout.blockOrder = [
@@ -64,14 +66,9 @@ function strengthSession(
   return workout;
 }
 
-function activitySession(name: string, date: string, now: string, activities: CardioEntry | CardioEntry[]): WorkoutSession {
+function activitySession(name: string, date: string, activities: CardioEntry | CardioEntry[]): WorkoutSession {
   const cardio = Array.isArray(activities) ? activities : [activities];
-  const workout = makeWorkout("lb", 0, name);
-  workout.date = date;
-  workout.status = "completed";
-  workout.startedAt = now;
-  workout.completedAt = now;
-  workout.updatedAt = now;
+  const workout = finishedOn(makeWorkout("lb", 0, name), date, cardio.reduce((sum, activity) => sum + (activity.actualDurationMin ?? 10), 0) + 5);
   workout.exercises = [];
   workout.cardio = cardio;
   workout.blockOrder = cardio.map((activity) => ({ type: "activity" as const, id: activity.id }));
@@ -97,14 +94,14 @@ function run(name: string, distanceKm: number, durationMin: number, intensity: s
   return activity;
 }
 
-/** Rich showcase sample log relative to the day demo is opened. Kept strictly in memory. */
+/** Six weeks of a believable log, relative to the day the demo is opened: about five sessions a week, one easier week, one skipped day,
+ * and slow, steady progress. Kept strictly in memory. */
 export function buildDemoState(today = localDate()): TrainingState {
   const now = new Date().toISOString();
   const state = defaultState();
-  const easyDistance = 5.4;
-  const easyMinutes = 34;
 
-  state.goals = ["Bench press 205 lb", "Run a 5k under 27 minutes", "Clean 10k prep block"];
+  const cityGym = uid("gym");
+  state.goals = ["Bench press 225 lb", "10 pull-ups in a row", "Run a 5K under 25 minutes", "Run 10 km without stopping"];
   state.goalsUpdatedAt = now;
   state.coachProfile = "Demo profile for a hybrid lifter who also runs, rucks, and trains circuits. This is not your profile.";
   state.coachProfileUpdatedAt = now;
@@ -115,6 +112,13 @@ export function buildDemoState(today = localDate()): TrainingState {
     weeklyCards: ["strength", "run", "ruck", "circuit"],
     progressSections: ["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"],
     coachingPromptDismissed: true,
+    // Three days a week, so the streak holds through the easier week.
+    streakGoals: [{ from: dateBefore(today, 70), days: 3 }],
+    gyms: [
+      { id: cityGym, name: "City gym", equipment: "Barbells, racks, cables, dumbbells to 100 lb, sled, rower", updatedAt: now },
+      { id: uid("gym"), name: "Home", equipment: "Dumbbells to 50 lb, bench, pull-up bar", updatedAt: now },
+    ],
+    activeGymId: cityGym,
   };
   state.settingsUpdatedAt = now;
 
@@ -148,8 +152,8 @@ export function buildDemoState(today = localDate()): TrainingState {
   ]);
   const tmplLower = makeTemplate("Lower & Hinge", [
     { name: "Back Squat", reps: "5", weight: 205 },
-    { name: "Deadlift", reps: "5", weight: 275 },
-    { name: "Standing Calves", reps: "12", weight: 100 },
+    { name: "Deadlift", reps: "5", weight: 265 },
+    { name: "Standing Calf Raise", reps: "12", weight: 100 },
   ]);
   state.settings.splitRotation = {
     templateIds: [tmplPush.id, tmplPull.id, tmplLower.id],
@@ -204,10 +208,10 @@ export function buildDemoState(today = localDate()): TrainingState {
     { type: "activity", id: upcomingCarry.id },
   ];
 
-  // Completed & Skipped Workouts over the last 14 days
-  const push = (date: string, bench: number, press: number, extra: CardioEntry[] = []) => {
-    const pushSuperset = uid("superset");
-    return strengthSession("lb", extra.length ? "Upper push + Ruck" : "Upper push", date, now, [
+  // Completed and skipped workouts of the last six weeks. Each number is the heaviest set of that day.
+  const push = (daysAgo: number, topBench: number, topPress: number, extra: CardioEntry[] = []) => {
+    const pushSuperset = uid("superset"), bench = topBench - 10, press = topPress - 5;
+    return strengthSession("lb", extra.length ? "Upper push + Ruck" : "Upper push", dateBefore(today, daysAgo), [
       {
         name: "Barbell Bench Press",
         sets: [
@@ -223,40 +227,45 @@ export function buildDemoState(today = localDate()): TrainingState {
     ], extra);
   };
 
-  // Busy-gym swapped row in Upper pull (day 2)
-  const pull = strengthSession("lb", "Upper pull", dateBefore(today, 2), now, [
-    { name: "Pull-Up", sets: [workingSet("lb", "6", null, "bodyweight"), workingSet("lb", "5", null, "bodyweight"), workingSet("lb", "5", null, "bodyweight"), workingSet("lb", "4", null, "bodyweight")] },
+  const pull = (daysAgo: number, pullUps: number[], row: number, curl: number, gymBusy = false) => strengthSession("lb", "Upper pull", dateBefore(today, daysAgo), [
+    { name: "Pull-Up", sets: pullUps.map((reps) => workingSet("lb", String(reps), null, "bodyweight")) },
+    // The barbell was taken that day, so the row was swapped.
+    ...(gymBusy ? [{ name: "Barbell Row", sets: [1, 2].map(() => makeSet("lb", { plannedReps: "8", plannedWeight: row, loadType: "weighted", skipped: true })) }] : []),
     {
-      name: "Barbell Row",
-      sets: [
-        makeSet("lb", { plannedReps: "8", plannedWeight: 135, loadType: "weighted", skipped: true }),
-        makeSet("lb", { plannedReps: "8", plannedWeight: 135, loadType: "weighted", skipped: true }),
-      ],
-    },
-    {
-      name: "Chest-Supported Row",
-      substitutedFor: "Barbell Row",
-      substitutionReason: "gym_busy",
-      sets: [workingSet("lb", "8", 135), workingSet("lb", "8", 145), workingSet("lb", "8", 145)],
+      name: gymBusy ? "Chest-Supported Row" : "Barbell Row",
+      ...(gymBusy ? { substitutedFor: "Barbell Row", substitutionReason: "gym_busy" as const } : {}),
+      sets: [workingSet("lb", "8", row - 10), workingSet("lb", "8", row), workingSet("lb", "8", row)],
     },
     { name: "Rear Delt Fly", sets: [workingSet("lb", "15", 15, "weighted", { weightMode: "per_hand" }), workingSet("lb", "12", 20, "weighted", { weightMode: "per_hand" }), workingSet("lb", "12", 20, "weighted", { weightMode: "per_hand" })] },
-    { name: "Barbell Curl", sets: [workingSet("lb", "10", 55), workingSet("lb", "8", 65), workingSet("lb", "8", 65)] },
-  ]);
+    { name: "Barbell Curl", sets: [workingSet("lb", "10", curl - 10), workingSet("lb", "8", curl), workingSet("lb", "8", curl)] },
+  ], [], "7.5");
 
-  const lower = (date: string, squat: number, deadlift: number) => strengthSession("lb", "Lower body", date, now, [
+  const lower = (daysAgo: number, topSquat: number, topDeadlift: number, squat = topSquat - 10, deadlift = topDeadlift - 20) => strengthSession("lb", "Lower body", dateBefore(today, daysAgo), [
     { name: "Back Squat", sets: [workingSet("lb", "8", squat - 50, "weighted", { warmup: true }), workingSet("lb", "6", squat), workingSet("lb", "5", squat + 10), workingSet("lb", "5", squat + 10)] },
     { name: "Deadlift", sets: [workingSet("lb", "5", deadlift - 20), workingSet("lb", "5", deadlift), workingSet("lb", "3", deadlift + 20, "weighted", { rpe: "8.5" })] },
     { name: "Romanian Deadlift", sets: [workingSet("lb", "8", squat - 40), workingSet("lb", "8", squat - 30), workingSet("lb", "6", squat - 20)] },
-    { name: "Standing Calves", sets: [workingSet("lb", "12", 80), workingSet("lb", "10", 100)] },
+    { name: "Standing Calf Raise", sets: [workingSet("lb", "12", 80), workingSet("lb", "10", 100)] },
     { name: "Plank", sets: [workingSet("lb", "45 sec", null, "bodyweight"), workingSet("lb", "45 sec", null, "bodyweight")] },
-  ]);
+  ], [], "8.5");
 
-  const tempoRun = run("Tempo interval run", 4.8, 24, "Moderate", "7", "4 x (2 min run / 1 min walk)");
-  tempoRun.coachNotes = "Keep recovery jogs easy so the 2 min reps stay crisp.";
-  const parsedTempo = parsePlanTextToSegments("4 x (2 min run / 1 min walk)");
+  const tempoRun = run("Tempo interval run", 4.2, 24, "Moderate", "7", "6 x (3 min run / 1 min walk)");
+  tempoRun.coachNotes = "Keep recovery jogs easy so the 3 min reps stay crisp.";
+  const parsedTempo = parsePlanTextToSegments("6 x (3 min run / 1 min walk)");
   if (parsedTempo) {
     tempoRun.segments = parsedTempo.map((segment) => ({ ...segment, status: "completed" as const }));
   }
+
+  // The easier week.
+  const easyRide = makeCardio("bike", "Easy ride");
+  Object.assign(easyRide, { completed: true, actualDurationMin: 45, plannedDurationMin: 45, actualDistanceKm: 17.5, plannedDistanceKm: 18, intensity: "Easy", effort: "3" });
+  const yoga = makeCardio("yoga", "Slow flow");
+  Object.assign(yoga, { completed: true, actualDurationMin: 35, plannedDurationMin: 30, effort: "2" });
+  const easierDay = strengthSession("lb", "Full body, easier week", dateBefore(today, 25), [
+    { name: "Goblet Squat", sets: [workingSet("lb", "10", 50), workingSet("lb", "10", 50)] },
+    { name: "Dumbbell Bench Press", sets: [workingSet("lb", "10", 45, "weighted", { weightMode: "per_hand" }), workingSet("lb", "10", 45, "weighted", { weightMode: "per_hand" })] },
+    { name: "Lat Pulldown", sets: [workingSet("lb", "12", 100), workingSet("lb", "12", 100)] },
+    { name: "Plank", sets: [workingSet("lb", "45 sec", null, "bodyweight")] },
+  ], [], "5");
 
   const ruck = makeCardio("ruck", "Loaded walk");
   ruck.completed = true;
@@ -298,13 +307,8 @@ export function buildDemoState(today = localDate()): TrainingState {
     { id: uid("effort"), plannedDistanceM: 20, actualDistanceM: 20, plannedLoad: 110, actualLoad: 110, plannedDurationSec: 13, actualDurationSec: 13, completed: true },
   ];
 
-  // Completed HYROX session (day 9)
+  // Completed HYROX session, three weeks ago
   const hyroxSession = makeHyroxWorkout("men_open", undefined, "Main track");
-  hyroxSession.date = dateBefore(today, 9);
-  hyroxSession.status = "completed";
-  hyroxSession.startedAt = now;
-  hyroxSession.completedAt = now;
-  hyroxSession.updatedAt = now;
   hyroxSession.hyrox = {
     ...hyroxSession.hyrox!,
     started: true,
@@ -324,13 +328,14 @@ export function buildDemoState(today = localDate()): TrainingState {
       updatedAt: now,
     };
   });
+  finishedOn(hyroxSession, dateBefore(today, 21), hyroxSession.cardio.reduce((sum, activity) => sum + (activity.actualDurationMin ?? 0), 0));
 
   // Skipped conditioning day (day 7)
   const skippedWorkout = makeWorkout("lb", 0, "Mid-week conditioning");
   skippedWorkout.date = dateBefore(today, 7);
   skippedWorkout.status = "skipped";
   skippedWorkout.skippedAt = now;
-  skippedWorkout.skipReason = "Travel day — rested before squat block";
+  skippedWorkout.skipReason = "Schedule changed: travel day";
   skippedWorkout.updatedAt = now;
   const skippedRun = makeCardio("run", "Fartlek run");
   skippedRun.plannedDurationMin = 30;
@@ -338,69 +343,61 @@ export function buildDemoState(today = localDate()): TrainingState {
   skippedWorkout.cardio = [skippedRun];
   skippedWorkout.blockOrder = [{ type: "activity", id: skippedRun.id }];
 
-  const earlyBench = strengthSession("lb", "Bench", dateBefore(today, 11), now, [
-    { name: "Barbell Bench Press", sets: [workingSet("lb", "5", 125), workingSet("lb", "5", 135), workingSet("lb", "5", 145)] },
-  ]);
-  const laterBench = strengthSession("lb", "Bench", dateBefore(today, 3), now, [
-    { name: "Barbell Bench Press", sets: [workingSet("lb", "5", 155), workingSet("lb", "5", 175), workingSet("lb", "5", 185, "weighted", { rpe: "9" })] },
-  ]);
-
   state.workouts = [
     todayPlan,
     upcomingPlan,
     tmplPush,
     tmplPull,
     tmplLower,
-    activitySession("Tempo interval run", dateBefore(today, 1), now, tempoRun),
-    pull,
-    laterBench,
-    lower(dateBefore(today, 4), 185, 255),
-    activitySession("Easy run + Circuit", dateBefore(today, 5), now, [run("Easy run", easyDistance, easyMinutes, "Easy", "4"), circuit]),
-    push(dateBefore(today, 6), 155, 75, [ruck]),
+    // This week
+    activitySession("Tempo interval run", dateBefore(today, 1), tempoRun),
+    pull(2, [7, 6, 5, 4], 145, 65, true),
+    lower(4, 205, 275),
+    activitySession("Easy run + Circuit", dateBefore(today, 5), [run("Easy run", 5.4, 34, "Easy", "4"), circuit]),
+    push(6, 180, 90, [ruck]),
     skippedWorkout,
-    activitySession("Recovery & Sled", dateBefore(today, 8), now, [mobility, sled]),
+    activitySession("Recovery & Sled", dateBefore(today, 8), [mobility, sled]),
+    pull(9, [6, 5, 5, 4], 140, 60),
+    lower(11, 200, 270),
+    push(12, 175, 85),
+    activitySession("Long run", dateBefore(today, 13), run("Long run", 10.4, 67, "Easy", "6")),
+    activitySession("5K time trial", dateBefore(today, 15), run("5K time trial", 5, 25.7, "Hard", "9")),
+    push(16, 170, 85),
+    lower(17, 195, 265),
+    pull(18, [6, 5, 4, 4], 135, 60),
     hyroxSession,
-    lower(dateBefore(today, 10), 175, 225),
-    earlyBench,
-    push(dateBefore(today, 12), 115, 65),
-    activitySession("Long run", dateBefore(today, 13), now, run("Long run", 10.4, 67, "Easy", "6")),
+    // The easier week
+    activitySession("Easy ride", dateBefore(today, 23), easyRide),
+    easierDay,
+    activitySession("Slow flow", dateBefore(today, 27), yoga),
+    // How it began
+    activitySession("Easy run", dateBefore(today, 29), run("Easy run", 5, 32, "Easy", "4")),
+    pull(30, [5, 5, 4, 3], 130, 55),
+    lower(32, 190, 260),
+    push(33, 165, 80),
+    activitySession("Long run", dateBefore(today, 34), run("Long run", 8.2, 54, "Easy", "6")),
+    activitySession("5K time trial", dateBefore(today, 36), run("5K time trial", 5, 26.5, "Hard", "9")),
+    pull(37, [5, 4, 4, 3], 125, 55),
+    lower(39, 185, 255),
+    push(40, 160, 80),
+    activitySession("Easy run", dateBefore(today, 41), run("Easy run", 4.6, 30, "Easy", "4")),
   ];
 
-  state.bodyweightEntries = [
-    { id: uid("bodyweight"), date: dateBefore(today, 2), weight: 181, unit: "lb", updatedAt: now },
-    { id: uid("bodyweight"), date: dateBefore(today, 5), weight: 181.6, unit: "lb", updatedAt: now },
-    { id: uid("bodyweight"), date: dateBefore(today, 9), weight: 182, unit: "lb", updatedAt: now },
-    { id: uid("bodyweight"), date: dateBefore(today, 12), weight: 183, unit: "lb", updatedAt: now },
-  ];
-  state.waistEntries = [
-    { id: uid("waist"), date: dateBefore(today, 3), cm: 83.2, updatedAt: now },
-    { id: uid("waist"), date: dateBefore(today, 10), cm: 84, updatedAt: now },
-  ];
+  state.bodyweightEntries = [[1, 181], [6, 181.4], [13, 182], [20, 182.6], [27, 183.4], [34, 183.6], [41, 184.2]].map(([daysAgo, weight]) =>
+    ({ id: uid("bodyweight"), date: dateBefore(today, daysAgo!), weight: weight!, unit: "lb" as const, updatedAt: now }));
+  state.waistEntries = [[3, 83.2], [17, 84], [31, 84.8]].map(([daysAgo, cm]) => ({ id: uid("waist"), date: dateBefore(today, daysAgo!), cm: cm!, updatedAt: now }));
+  const testOf = (name: string, protocol: string, retestDays: number, results: Array<[number, string]>) => ({
+    // Oldest first, as the app writes them.
+    id: uid("benchmark"), name, protocol, result: results.at(-1)![1], testedOn: dateBefore(today, results.at(-1)![0]), retestDays, updatedAt: now,
+    attempts: results.map(([daysAgo, result]) => ({ id: uid("attempt"), date: dateBefore(today, daysAgo), result, protocol, updatedAt: now })),
+  });
   state.benchmarks = [
-    {
-      id: uid("benchmark"),
-      name: "5K Run",
-      protocol: "Flat road time trial",
-      result: "25:42",
-      testedOn: dateBefore(today, 12),
-      attempts: [{ id: uid("attempt"), date: dateBefore(today, 12), result: "25:42", protocol: "Flat road time trial", updatedAt: now }],
-      retestDays: 42,
-      updatedAt: now,
-    },
-    {
-      id: uid("benchmark"),
-      name: "Weighted Pull-up",
-      protocol: "Full dead hang · +35 lb",
-      result: "5 reps",
-      testedOn: dateBefore(today, 6),
-      attempts: [{ id: uid("attempt"), date: dateBefore(today, 6), result: "5 reps", protocol: "Full dead hang · +35 lb", updatedAt: now }],
-      retestDays: 28,
-      updatedAt: now,
-    },
+    testOf("5K Run", "Flat road time trial", 42, [[36, "26:30"], [15, "25:42"]]),
+    testOf("Push-ups", "One set, no rest", 28, [[36, "32 reps"], [8, "38 reps"]]),
   ];
   state.scheduleContext = {
-    events: [{ id: uid("event"), date: dateOffset(today, 10), label: "Spring 10K Tune-up", updatedAt: now }],
-    phases: [{ id: uid("phase"), start: dateBefore(today, 14), end: dateOffset(today, 14), label: "Base Strength + Engine Block", updatedAt: now }],
+    events: [{ id: uid("event"), date: dateOffset(today, 24), label: "10K race", updatedAt: now }],
+    phases: [{ id: uid("phase"), start: dateBefore(today, 21), end: dateOffset(today, 24), label: "Strength + 10K build", updatedAt: now }],
   };
   return state;
 }
