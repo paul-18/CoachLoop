@@ -52,15 +52,15 @@ test("v181: a copied workout names every effort and tiny load it could not carry
   assert.match(workoutToFitlogV3(workout), /SET\|8\|50 lb total\|RIR 1/);
 });
 
-test("v181: the muscle map knows cleans, rear-delt machines and hip abduction, and stays quiet about forearms", () => {
+test("v181: the muscle map knows cleans, rear-delt machines and hip abduction, and stays quiet about inner thighs", () => {
   const primary = (name: string) => targetForCoverage(name)?.primary ?? null;
   assert.deepEqual(primary("Reverse Pec Deck"), ["Rear delts"]);
   assert.deepEqual(primary("Pec Deck / Chest Fly Machine"), ["Chest"]);
   for (const name of ["Power Clean", "Clean and Jerk", "Dumbbell Snatch"]) assert.deepEqual(primary(name), ["Hamstrings", "Glutes"], name);
   for (const name of ["Hip Abductor Machine", "Side-Lying Hip Abduction"]) assert.deepEqual(primary(name), ["Glutes"], name);
   assert.deepEqual(primary("Reverse Curl"), ["Biceps"]);
-  for (const name of ["Seated Dumbbell Wrist Curl", "Dead Hang", "Hip Adductor Machine"]) assert.equal(primary(name), null, name);
-  const state = { ...defaultState(), workouts: [done([{}], "Wrist Curl"), done([{ actualReps: "30 sec" }], "Dead Hang"), done([{}], "Zottman Thing")] };
+  assert.equal(primary("Hip Adductor Machine"), null);
+  const state = { ...defaultState(), workouts: [done([{}], "Hip Adductor Machine"), done([{ actualReps: "30 sec" }], "Dead Hang"), done([{}], "Zottman Thing")] };
   assert.deepEqual(unmappedExerciseNamesLastDays(state, 7, "2026-12-01"), ["Zottman Thing"]);
 });
 

@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { AppSettings } from "../domain/training-types";
-import { COLOR_THEMES, DEFAULT_PROGRESS_SECTIONS, DEFAULT_WEEKLY_CARDS, PROGRESS_SECTION_OPTIONS, WEEKLY_CARD_OPTIONS, liftsOrder, toggleChoice } from "../domain/display-preferences";
+import { COLOR_THEMES, MUSCLE_COLORS, DEFAULT_PROGRESS_SECTIONS, DEFAULT_WEEKLY_CARDS, PROGRESS_SECTION_OPTIONS, WEEKLY_CARD_OPTIONS, liftsOrder, toggleChoice } from "../domain/display-preferences";
+import { coverageLevels } from "./coverage-scale";
 import { movedItem, useDragRows } from "./drag-rows";
 import { SwitchRow, type UpdateSettings } from "./settings-parts";
 export type { UpdateSettings } from "./settings-parts";
@@ -8,6 +10,15 @@ type Choices = { settings: AppSettings; onUpdate: UpdateSettings };
 
 export function AccentColors({ settings, onUpdate }: Choices) {
   return <fieldset><legend className="font-bold">App accent color</legend><p className="mt-1 text-sm text-white/60">Keep the dark background and choose your accent.</p><div className="theme-options">{COLOR_THEMES.map(theme => <button type="button" key={theme.id} aria-pressed={(settings.colorTheme ?? "lime") === theme.id} onClick={() => onUpdate(current => ({ ...current, colorTheme: theme.id }))}><i style={{ background: theme.color }} /><span>{theme.label}</span><span aria-hidden="true">{(settings.colorTheme ?? "lime") === theme.id ? "✓" : ""}</span></button>)}</div><Button variant="ghost" className="mt-2" onClick={() => onUpdate(current => ({ ...current, colorTheme: "lime" }))}>Restore default accent</Button></fieldset>;
+}
+
+/** Each choice shows its own four steps, from a few sets to many. The children are the preview above them. */
+export function MuscleColors({ settings, onUpdate, children }: Choices & { children?: ReactNode }) {
+  const chosen = settings.muscleColor ?? "theme";
+  return <fieldset><legend className="font-bold">Muscle color</legend><p className="mt-1 text-sm text-white/60">For the muscles on the body picture. The rest of the app keeps its accent.</p>{children}<div className="theme-options">{MUSCLE_COLORS.map((id) => {
+    const steps = coverageLevels({ muscleColor: id, colorTheme: settings.colorTheme }).slice(1);
+    return <button type="button" key={id} aria-pressed={chosen === id} onClick={() => onUpdate((current) => ({ ...current, muscleColor: id }))}><i className="muscle-steps">{steps.map((step) => <b key={step.label} style={{ background: step.color }} />)}</i><span>{id === "theme" ? "App color" : id === "gold" ? "Gold" : COLOR_THEMES.find((theme) => theme.id === id)?.label}</span><span aria-hidden="true">{chosen === id ? "✓" : ""}</span></button>;
+  })}</div></fieldset>;
 }
 
 export function WeeklyCardChoices({ settings, onUpdate }: Choices) {

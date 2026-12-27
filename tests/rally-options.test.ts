@@ -68,12 +68,11 @@ test("chosen activities come first in saved order and hiding a shortcut keeps hi
   assert.equal(JSON.stringify(state.workouts), before);
 });
 
-test("both body visuals keep every interactive muscle region, with corrected heads only on the female visual", () => {
+test("both body visuals reach every muscle, with a drawn head only on the female visual", () => {
   const coverage = coverageForLastDays(defaultState());
   const draw = (bodyDiagram: "male" | "female") => renderToStaticMarkup(createElement(BodyCoverageMap, { coverage, selected: "Chest", onSelect() {}, bodyDiagram }));
   const male = draw("male"), female = draw("female");
-  assert.equal((male.match(/role="button"/g) ?? []).length, (female.match(/role="button"/g) ?? []).length);
-  assert.match(male, /Show Chest coverage/); assert.match(female, /Show Chest coverage/);
+  for (const { muscle } of coverage) for (const html of [male, female]) assert.ok(html.includes(`Show ${muscle} coverage`), muscle);
   assert.equal((female.match(/class="anatomy-head"/g) ?? []).length, 2);
   assert.doesNotMatch(male, /class="anatomy-head"/);
   assert.equal((female.match(/class="anatomy-face"/g) ?? []).length, 1);

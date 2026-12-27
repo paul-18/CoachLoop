@@ -1,4 +1,4 @@
-import type { ColorTheme, WeeklyCard, ProgressSection, LiftsSection } from "./display-preferences";
+import type { ColorTheme, MuscleColor, WeeklyCard, ProgressSection, LiftsSection } from "./display-preferences";
 import type { HyroxSession } from "./hyrox";
 export type Unit = "lb" | "kg";
 export type LoadType = "weighted" | "bodyweight" | "unrecorded";
@@ -217,7 +217,7 @@ export interface BodyweightEntry {
 
 export type CoverageMuscle =
   | "Chest" | "Lats" | "Upper back" | "Front delts" | "Side delts" | "Rear delts"
-  | "Biceps" | "Triceps" | "Abs" | "Quads" | "Hamstrings" | "Glutes" | "Calves";
+  | "Biceps" | "Triceps" | "Forearms" | "Abs" | "Quads" | "Hamstrings" | "Glutes" | "Calves";
 
 export interface ExerciseMuscleTarget {
   primary: CoverageMuscle[];
@@ -257,6 +257,8 @@ export interface AppSettings {
   /** The order of the cards on the Lifts page. Missing means the usual order. */
   liftsOrder?: LiftsSection[];
   bodyDiagram?: "male" | "female";
+  /** Colors of the muscles on the body picture. Missing or "theme" follows the app accent. */
+  muscleColor?: MuscleColor;
   exerciseIconStyle?: "light" | "dark";
   quickLogActivities?: QuickLogButton[];
   /** Buttons taken out of the list. Set as soon as someone pins or hides one. */

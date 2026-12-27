@@ -8,7 +8,7 @@ export type MuscleGroup = CoverageMuscle;
 
 export type MuscleCoverage = { muscle: MuscleGroup; effectiveSets: number; days: number };
 
-export const MUSCLE_GROUPS: MuscleGroup[] = ["Chest", "Lats", "Upper back", "Front delts", "Side delts", "Rear delts", "Biceps", "Triceps", "Abs", "Quads", "Hamstrings", "Glutes", "Calves"];
+export const MUSCLE_GROUPS: MuscleGroup[] = ["Chest", "Lats", "Upper back", "Front delts", "Side delts", "Rear delts", "Biceps", "Triceps", "Forearms", "Abs", "Quads", "Hamstrings", "Glutes", "Calves"];
 const groups = MUSCLE_GROUPS;
 
 const exerciseKey = identityExerciseKey;
@@ -29,8 +29,8 @@ export const normalizeExerciseMuscleOverrides = (value: unknown): Record<string,
 const ownOverride = (overrides: Record<string, ExerciseMuscleTarget>, key: string): ExerciseMuscleTarget | undefined =>
   Object.hasOwn(overrides, key) ? overrides[key] : undefined;
 
-/** Forearms, grip and inner thighs have no place on the body map, so these are neither counted nor asked about. */
-const NO_TRACKED_MUSCLE = /\bwrist curls?\b|\bdead hangs?\b|\bhip adduct(?:ions?|ors?)\b|\badductor machines?\b/;
+/** Inner thighs have no place on the body map, so these are neither counted nor asked about. */
+const NO_TRACKED_MUSCLE = /\bhip adduct(?:ions?|ors?)\b|\badductor machines?\b/;
 
 export const targetForCoverage = (exerciseName: string, overrides: Record<string, ExerciseMuscleTarget> = {}): ExerciseMuscleTarget | null => {
   const legacyKey = exerciseName.trim().toLocaleLowerCase().replace(/\s+/g, " ");
@@ -39,15 +39,16 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
   if (/\breverse pec deck\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (NO_TRACKED_MUSCLE.test(name)) return null;
+  if (/\bwrist (?:curls?|extensions?)\b|\bdead hangs?\b/.test(name)) return { primary: ["Forearms"] };
   // Done on a leg press, it is still a calf exercise.
   if (/\b(?:calf|calves) (?:raises?|press(?:es)?)\b/.test(name)) return { primary: ["Calves"] };
   if (/\b(?:cleans?|snatch(?:es)?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Quads", "Upper back"] };
   if (/\b(?:hip )?abduct(?:ions?|ors?)\b|\bhip circles?\b/.test(name)) return { primary: ["Glutes"] };
   if (/\b(?:bench press|push ?ups?|chest press|chest fly(?:es|s)?|pec deck)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
   if (/\b(?:weighted )?dips?\b/.test(name)) return { primary: ["Chest", "Triceps"], secondary: ["Front delts"] };
-  if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:downs?)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back"] };
+  if (/\b(?:pull ?ups?|chin ?ups?|lat pull(?:downs?)?)\b/.test(name)) return { primary: ["Lats"], secondary: ["Biceps", "Upper back", "Forearms"] };
   if (/\brear delt rows?\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
-  if (/\b(?:rows?|face pulls?)\b/.test(name)) return { primary: ["Upper back"], secondary: [/\bface pulls?\b/.test(name) ? "Rear delts" : "Lats", "Biceps"] };
+  if (/\b(?:rows?|face pulls?)\b/.test(name)) return { primary: ["Upper back"], secondary: /\bface pulls?\b/.test(name) ? ["Rear delts", "Biceps"] : ["Lats", "Biceps", "Forearms"] };
   if (/\blateral raises?\b/.test(name)) return { primary: ["Side delts"] };
   if (/\b(?:rear delts?|reverse fly(?:es|s)?)\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (/\b(?:incline|decline) (?:\w+ ){0,2}press\b|\b(?:cable|dumbbell|machine) (?:fly(?:es|s)?|flies|crossovers?)\b/.test(name)) return { primary: ["Chest"], secondary: ["Triceps", "Front delts"] };
@@ -57,14 +58,16 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   if (/\barnold press\b/.test(name)) return { primary: ["Front delts"], secondary: ["Triceps", "Side delts"] };
   if (/\b(?:shoulder press|overhead press|military press)\b/.test(name)) return { primary: ["Front delts"], secondary: ["Triceps", "Side delts"] };
   if (/\b(?:leg curls?|hamstring curls?|nordic curls?)\b/.test(name)) return { primary: ["Hamstrings"] };
+  if (/\b(?:hammer|reverse) (?:\w+ ){0,2}curls?\b/.test(name)) return { primary: ["Biceps"], secondary: ["Forearms"] };
   if (/\bcurls?\b/.test(name)) return { primary: ["Biceps"] };
   if (/\b(?:triceps?|skull crushers?|rope push(?:downs?)?|pushdowns?)\b/.test(name)) return { primary: ["Triceps"] };
   if (/\b(?:squats?|wall sits?|leg press|split squats?|lunges?|step ups?)\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes"] };
-  if (/\b(?:deadlifts?|romanian|rdls?|good mornings?|back extensions?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
+  if (/\b(?:deadlifts?|romanian|rdls?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back", "Forearms"] };
+  if (/\b(?:good mornings?|back extensions?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Upper back"] };
   if (/\bleg extensions?\b/.test(name)) return { primary: ["Quads"] };
   if (/\b(?:hip thrusts?|glute bridges?|kettlebell swings?)\b/.test(name)) return { primary: ["Glutes"], secondary: ["Hamstrings"] };
-  if (/\bsuitcase (?:carry|carries|walks?)\b/.test(name)) return { primary: ["Abs"], secondary: ["Upper back"] };
-  if (/\b(?:carry|carries)\b|\bfarmer['’]?s? walks?\b/.test(name)) return { primary: ["Upper back"], secondary: ["Abs"] };
+  if (/\bsuitcase (?:carry|carries|walks?)\b/.test(name)) return { primary: ["Abs", "Forearms"], secondary: ["Upper back"] };
+  if (/\b(?:carry|carries)\b|\bfarmer['’]?s? walks?\b/.test(name)) return { primary: ["Upper back", "Forearms"], secondary: ["Abs"] };
   if (/\bsleds?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Calves"] };
   if (/\bwall balls?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Front delts"] };
   if (/\bbox jumps?\b/.test(name)) return { primary: ["Quads"], secondary: ["Glutes", "Calves"] };

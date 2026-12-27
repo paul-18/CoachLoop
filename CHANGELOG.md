@@ -1,5 +1,11 @@
 # Changelog
 
+## v218 — release
+
+- **New female figure:** a clearer drawing in **Settings → Colors and pictures → Body picture**, also on the share card.
+- **Forearms** are on the muscle map. Wrist curls, hangs and carries count fully; rows, pull-ups, deadlifts and hammer curls count half.
+- **Muscle color:** the muscles now follow your app color. Prefer the old gold, or another color? Pick it in **Settings → Colors and pictures**; the rest of the app stays as it is.
+
 ## v217 — release
 
 - **Undo** stays for five seconds, everywhere.

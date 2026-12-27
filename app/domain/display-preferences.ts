@@ -9,6 +9,9 @@ export const COLOR_THEMES = [
   { id: "rose", label: "Rose", color: "#ff8eac", rgb: "255,142,172" },
 ] as const;
 export type ColorTheme = (typeof COLOR_THEMES)[number]["id"];
+/** The muscles follow the accent unless you pick another color. Gold is what everyone had before v218. */
+export const MUSCLE_COLORS = ["theme", "gold", ...COLOR_THEMES.map((theme) => theme.id)] as ["theme", "gold", ...ColorTheme[]];
+export type MuscleColor = (typeof MUSCLE_COLORS)[number];
 export const WEEKLY_CARD_OPTIONS = [
   { id: "strength", label: "Strength" }, { id: "run", label: "Runs" },
   { id: "ruck", label: "Rucks" }, { id: "water_polo", label: "Water polo" },

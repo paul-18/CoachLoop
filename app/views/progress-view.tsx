@@ -23,7 +23,7 @@ import { CardioWeeksCard, OverviewRows, WeekCard, type OverviewRow } from "./pro
 import { readDecimalEntry } from "../domain/decimal-entry";
 import { ActivityHistory, WaistTracking } from "./training-review";
 
-import { coverageColor, COVERAGE_LEVELS } from "./coverage-scale";
+import { coverageColor, coverageLevels } from "./coverage-scale";
 import { MuscleMappingDialog } from "./muscle-mapping-settings";
 const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
 import { convertWeight } from "../domain/training-metrics";
@@ -61,13 +61,14 @@ function StrengthCoverageCard({
   const coverage = useMemo(() => coverageForLastDays(state, 7, today), [state, today]);
   const [selected, setSelected] = useState<MuscleGroup | null>(null);
   const [mappingExercise, setMappingExercise] = useState<string | null>(null);
+  const levels = coverageLevels(state.settings);
   const active = selected ? coverage.find((entry) => entry.muscle === selected) : undefined;
   const sources = useMemo(() => selected ? coverageSources(state, selected, 7, today) : [], [state, selected, today]);
   const fewest = fewestMuscles(coverage).map((name) => `${name.toLowerCase()} ${coverage.find((entry) => entry.muscle === name)!.effectiveSets}`);
   const unmappedExercises = unmappedExerciseNamesLastDays(state, 7, today);
   return <section id="progress-muscles" className="progress-panel coverage-panel progress-jump">
-    <div className="coverage-heading"><h2>Muscles, last 7 days</h2><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; bronze through pale gold means more completed set credit"><span>Less</span><div className="coverage-swatches">{COVERAGE_LEVELS.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} hard sets`} />)}</div><span>More</span></div></div>
-    <div className="coverage-illustration"><Suspense fallback={<div className="w-full" role="status" aria-label="Loading muscle map"><div className="coverage-body-map-skeleton" /></div>}><BodyCoverageMap bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
+    <div className="coverage-heading"><h2>Muscles, last 7 days</h2><div className="coverage-scale" role="group" aria-label="Coverage: charcoal is none; a brighter color means more completed set credit"><span>Less</span><div className="coverage-swatches">{levels.map(level => <i key={level.label} style={{ background: level.color }} title={`${level.label} hard sets`} />)}</div><span>More</span></div></div>
+    <div className="coverage-illustration"><Suspense fallback={<div className="w-full" role="status" aria-label="Loading muscle map"><div className="coverage-body-map-skeleton" /></div>}><BodyCoverageMap levels={levels} bodyDiagram={state.settings.bodyDiagram ?? "male"} coverage={coverage} selected={selected} onSelect={setSelected} /></Suspense></div>
     {active ? (
       <>
         <div className="coverage-detail">
@@ -111,7 +112,7 @@ function StrengthCoverageCard({
       <div className="coverage-list">
         {coverage.map((entry) => (
           <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}>
-            <i style={{ background: coverageColor(entry) }} />
+            <i style={{ background: coverageColor(entry, levels) }} />
             <span>{entry.muscle}</span>
             <em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em>
           </button>

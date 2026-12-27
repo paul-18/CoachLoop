@@ -87,15 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v217**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v218**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Undo** stays for five seconds, everywhere.
-- **While you train:** tapping beside an open menu no longer presses what is underneath, typing in a set no longer ends your rest, and Today shows the numbers you typed for the next set.
-- **History and Progress:** sets done before a swap are counted, short sleds show seconds and metres, and skipped workouts show the words you tapped.
-- **Sideways:** small windows stay above the keyboard, and turning the phone keeps what you typed.
-- **Sharing a card** sends only the picture, without a grey file beside it.
+- **New female figure:** a clearer drawing in **Settings → Colors and pictures → Body picture**, also on the share card.
+- **Forearms** are on the muscle map. Wrist curls, hangs and carries count fully; rows, pull-ups, deadlifts and hammer curls count half.
+- **Muscle color:** the muscles now follow your app color. Prefer the old gold, or another color? Pick it in **Settings → Colors and pictures**; the rest of the app stays as it is.
 
-See the [v217 release notes](docs/releases/V217-UPDATE-NOTES.md) for details.
+See the [v218 release notes](docs/releases/V218-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

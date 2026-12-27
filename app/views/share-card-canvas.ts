@@ -1,5 +1,3 @@
-import type { BodyDiagram } from "@musclemap/assets";
-
 import type { ShareCardData } from "../domain/share-card";
 import type { WholeWorkout } from "./share-lines";
 import type { MuscleGroup } from "../domain/training-coverage";
@@ -52,37 +50,36 @@ function wrapParts(ctx: CanvasRenderingContext2D, text: string, width: number): 
   return lines;
 }
 
-function drawBody(ctx: CanvasRenderingContext2D, diagram: BodyDiagram, mapping: Record<string, MuscleGroup>, box: { x: number; y: number; height: number }, primary: Set<MuscleGroup>, secondary: Set<MuscleGroup>) {
-  const [, , viewWidth, viewHeight] = diagram.viewBox.split(/\s+/).map(Number);
+function drawBody(ctx: CanvasRenderingContext2D, { diagram, mapping }: ReturnType<typeof bodyDiagrams>["front"], box: { x: number; y: number; height: number }, primary: Set<MuscleGroup>, secondary: Set<MuscleGroup>) {
+  const [viewLeft, viewTop, viewWidth, viewHeight] = diagram.viewBox.split(/\s+/).map(Number);
   const scale = box.height / viewHeight;
-  const female = diagram.id.startsWith("female");
   ctx.save();
   ctx.shadowColor = "transparent";
   ctx.translate(box.x, box.y);
   ctx.scale(scale, scale);
-  const paint = (path: { d: string; side?: string }, fill: string, stroke?: string) => {
+  ctx.translate(-viewLeft, -viewTop);
+  const paint = (path: { d: string; side?: string }, fill: string | null, stroke?: string) => {
     for (const mirrored of path.side === "LEFT" ? [false, true] : [false]) {
       ctx.save();
       if (mirrored) { ctx.translate(diagram.centerX * 2, 0); ctx.scale(-1, 1); }
       const shape = new Path2D(path.d);
-      ctx.fillStyle = fill;
-      ctx.fill(shape);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(shape); }
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(shape); }
       ctx.restore();
     }
   };
   ctx.save();
-  if (female) { ctx.beginPath(); ctx.rect(0, 290, viewWidth, viewHeight - 290); ctx.clip(); }
+  if (diagram.neckY !== undefined) { ctx.beginPath(); ctx.rect(viewLeft, diagram.neckY, viewWidth, viewHeight); ctx.clip(); }
   diagram.outline.forEach((path) => paint(path, "#2b312f", "#6f7974"));
+  ctx.restore();
+  const head = () => diagram.head?.forEach((path) => paint(path, path.part === "hair" ? "#151918" : path.part === "edge" || path.part === "strand" ? null : "#2b312f", path.part === "neck" ? undefined : "#6f7974"));
+  // From behind, the upper back covers the neck; from the front, the hair falls over it.
+  if (diagram.id.endsWith("back")) head();
   diagram.muscles.forEach((path) => {
     const muscle = mapping[path.group];
     paint(path, muscle && primary.has(muscle) ? CORAL : muscle && secondary.has(muscle) ? SOFT_CORAL : "#454c49");
   });
-  ctx.restore();
-  if (female) {
-    paint({ d: "M483 244 L483 278 Q480 294 457 302 L429 312 Q470 321 512 318 Q554 321 595 312 L567 302 Q544 294 541 278 L541 244 Z" }, "#2b312f");
-    paint({ d: "M512 106 C472 106 449 133 449 175 L452 215 Q458 244 482 263 Q499 276 512 276 Q525 276 542 263 Q566 244 572 215 L575 175 C575 133 552 106 512 106 Z" }, "#2b312f", "#6f7974");
-  }
+  if (!diagram.id.endsWith("back")) head();
   ctx.restore();
 }
 
@@ -257,8 +254,8 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
   const left = area.x + (area.width - bodyWidth * 1.6) / 2;
   const bodyTop = area.y + Math.max(0, (area.height - legend - bodyHeight) / 2);
   const primary = new Set(data.primary), secondary = new Set(data.secondary);
-  drawBody(ctx, front.diagram, front.mapping, { x: left, y: bodyTop, height: bodyHeight }, primary, secondary);
-  drawBody(ctx, back.diagram, back.mapping, { x: left + bodyWidth * .6, y: bodyTop, height: bodyHeight }, primary, secondary);
+  drawBody(ctx, front, { x: left, y: bodyTop, height: bodyHeight }, primary, secondary);
+  drawBody(ctx, back, { x: left + bodyWidth * .6, y: bodyTop, height: bodyHeight }, primary, secondary);
 
   font(600, sideMap ? 26 : 30);
   const items: Array<[string, string]> = [...(primary.size ? [["Primary", CORAL] as [string, string]] : []), ...(secondary.size ? [["Secondary", SOFT_CORAL] as [string, string]] : [])];

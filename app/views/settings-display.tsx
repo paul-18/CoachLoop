@@ -1,20 +1,31 @@
 "use client";
+import { lazy, Suspense } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ACTIVITY_BUTTONS, hiddenButtons, pinnedButtons, withHidden, withPinned } from "../domain/quick-log-order";
+import { MUSCLE_GROUPS } from "../domain/training-coverage";
 import type { QuickLogButton, TrainingState } from "../domain/training-types";
 import { buttonPicture } from "./add-activity";
-import { AccentColors } from "./display-preferences";
+import { coverageLevels } from "./coverage-scale";
+import { AccentColors, MuscleColors } from "./display-preferences";
 import { movedItem, useDragRows } from "./drag-rows";
 import { ExerciseThumb } from "./exercise-thumb";
 import { ListPicker } from "./list-picker";
 import { SettingsGroup, SettingsRow, settingsUpdater, type SetTrainingState } from "./settings-parts";
+
+const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
+/** Made-up sets, so the preview shows every step of the color. */
+const SAMPLE_SETS = [5, 8, 8, 5, 8, 5, 8, 2, 2, 2, 11, 8, 11, 2];
+const SAMPLE = MUSCLE_GROUPS.map((muscle, index) => ({ muscle, effectiveSets: SAMPLE_SETS[index] ?? 0, days: 1 }));
 
 export function SettingsColors({ state, setState }: { state: TrainingState; setState: SetTrainingState }) {
   const updateSettings = settingsUpdater(setState);
   return (
       <section className="settings-panel display-preferences space-y-6">
         <AccentColors settings={state.settings} onUpdate={updateSettings} />
+        <MuscleColors settings={state.settings} onUpdate={updateSettings}>
+          <div className="coverage-illustration mt-3" aria-hidden="true" data-muscle-preview><Suspense fallback={<div className="coverage-body-map-skeleton" />}><BodyCoverageMap coverage={SAMPLE} levels={coverageLevels(state.settings)} bodyDiagram={state.settings.bodyDiagram ?? "male"} /></Suspense></div>
+        </MuscleColors>
         <div className="field-label block"><span>Body picture</span><div className="import-mode-tabs mt-2" role="group" aria-label="Strength coverage visual">{(["male", "female"] as const).map((sex) => <button key={sex} type="button" aria-pressed={(state.settings.bodyDiagram ?? "male") === sex} className={(state.settings.bodyDiagram ?? "male") === sex ? "active" : ""} onClick={() => updateSettings(settings => ({ ...settings, bodyDiagram: sex }))}>{sex === "male" ? "Male" : "Female"}</button>)}</div><small className="mt-2 block text-white/55">Changes the diagram only. Your logged sets, coverage calculations, profile, and goals stay the same.</small></div>
         <div className="field-label block"><span>Exercise pictures</span><div className="import-mode-tabs mt-2" role="group" aria-label="Exercise icons">{(["light", "dark"] as const).map((style) => <button key={style} type="button" aria-pressed={(state.settings.exerciseIconStyle ?? "light") === style} className={(state.settings.exerciseIconStyle ?? "light") === style ? "active" : ""} onClick={() => updateSettings(settings => ({ ...settings, exerciseIconStyle: style }))}>{style === "light" ? "Light" : "Dark"}</button>)}</div><small className="mt-2 block text-white/55">Light shows crisp black lines on a soft light tile. Dark shows white lines on a dark tile.</small></div>
       </section>

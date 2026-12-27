@@ -36,7 +36,8 @@ export function liftSummary(series: TrendSeries, today: string, unit: Unit, days
 /** The least trained muscles in the window. Empty when nothing was lifted: then every muscle would be "least". */
 export function fewestMuscles(coverage: readonly MuscleCoverage[], amount = 3): string[] {
   if (!coverage.some((entry) => entry.effectiveSets > 0)) return [];
-  const sorted = [...coverage].sort((a, b) => a.effectiveSets - b.effectiveSets);
+  // Forearms work along with every pull, so nobody needs a nudge about them.
+  const sorted = coverage.filter((entry) => entry.muscle !== "Forearms").sort((a, b) => a.effectiveSets - b.effectiveSets);
   const top = sorted[Math.min(amount, sorted.length) - 1]!.effectiveSets;
   const most = sorted.at(-1)!.effectiveSets;
   return top >= most ? [] : sorted.slice(0, amount).map((entry) => entry.muscle);

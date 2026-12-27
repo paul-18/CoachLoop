@@ -1,6 +1,6 @@
 import { stampSettings } from "./settings-merge";
 import { z } from "zod";
-import { COLOR_THEMES, type ColorTheme } from "../domain/display-preferences";
+import { COLOR_THEMES, MUSCLE_COLORS, type ColorTheme } from "../domain/display-preferences";
 import type { TrainingState, WorkoutSession } from "../domain/training-types";
 
 import { safeConflictPath } from "./conflict-path";
@@ -160,6 +160,7 @@ export const storedStateBoundary = z.object({
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
     liftsOrder: z.array(z.enum(["trends", "balance", "coverage", "benchmarks"])).refine(values => new Set(values).size === values.length).optional(),
     bodyDiagram: z.enum(["male", "female"]).optional(),
+    muscleColor: z.enum(MUSCLE_COLORS).optional(),
     exerciseIconStyle: z.enum(["light", "dark"]).optional(),
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility", "crossfit"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     hiddenActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility", "crossfit"])).refine(values => new Set(values).size === values.length, "Hidden choices must be unique").optional(),
