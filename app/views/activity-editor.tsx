@@ -1,6 +1,7 @@
 "use client";
 /** One run, circuit, sport or mobility block inside a workout, with its interval and round controls. */
 
+import { UNDO_MS } from "../domain/undo-time";
 import { EffortTable } from "./effort-table";
 import { Check, ChevronDown, ChevronUp, Minus, MoreHorizontal, Pause, Play, Plus, Trash2, X } from "lucide-react";
 import { ExerciseThumb } from "./exercise-thumb";
@@ -172,10 +173,10 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     if (completes) {
       const wasComplete = activityRefStatus.current && previous.length > 0 && previous.every(segment => segment.status !== "unknown");
       update(next, { completed: true });
-      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
+      const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
     } else {
       update(next);
-      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); restoreStatuses(previous); } } });
+      const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); restoreStatuses(previous); } } });
     }
   };
   const segmentDisplayText = (segment: ActivitySegment) => {
@@ -217,7 +218,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     const addedId = uid("segment");
     update([...previous, { id: addedId, kind: "other", plannedDurationSec: null, actualDurationSec: null, plannedDistanceM: null, actualDistanceM: null, status: "unknown" }]);
     const toastId = toast(`${isCircuit ? "Station" : "Set"} added`, {
-      action: {
+      duration: UNDO_MS, action: {
         label: "Undo",
         onClick: () => {
           toast.dismiss(toastId);
@@ -241,7 +242,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
       const next = addGroupIteration(previous, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
       update(next);
-      toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary) } });
+      toast(`${unitWord} added`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary) } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
   };
   const addAnotherRound = () => {
@@ -254,7 +255,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
       const next = addGroupIteration(previous, groupId);
       const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
       update(next);
-      const toastId = toast("Round added", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
+      const toastId = toast("Round added", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Round could not be added"); }
   };
   const updateOne = (id: string, change: Partial<ActivitySegment>, opts?: SegmentStepperUpdateOpts) => {
@@ -292,7 +293,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
     const builtUnits = segmentUnits(parsedPlanSegments).length;
     update(parsedPlanSegments);
     const toastId = toast(`Built ${builtUnits} ${builtUnits === 1 ? unitWord.toLowerCase() : unitWordPlural} from plan`, {
-      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
+      duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
     });
   };
   const expandedPart = (segment: ActivitySegment, index: number, word: string) => {
@@ -358,7 +359,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
               const prevIds = new Set(previous.map((item) => item.id));
               const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
               update(next);
-              const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
+              const toastId = toast("Interval duplicated", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
             }}>Duplicate</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx <= 0} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1)); }}>Move up</Button>
             <Button type="button" variant="ghost" size="sm" disabled={blockIdx < 0 || blockIdx >= blockIds.length - 1} onClick={() => { update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, 1)); }}>Move down</Button>
@@ -376,7 +377,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const prevSummary = activitySummaryRef.current;
           update(next, autoComplete ? { completed: true } : undefined);
           if (expandedId === segment.id) setExpandedId(null);
-          const toastId = toast(`${word} ${index + 1} removed`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
+          const toastId = toast(`${word} ${index + 1} removed`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const currentSegments = segmentsRef.current; const restored = [...currentSegments]; restored.splice(Math.min(at, currentSegments.length), 0, removed); update(restored, { completed: wasCompleted, restoreSummary: prevSummary }); } } });
         }}><Trash2 /></Button>
       )}
     </div>
@@ -434,7 +435,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const removedSegs = previous.filter(seg => !res.segments.some(nextSeg => nextSeg.id === seg.id));
           const autoComplete = res.segments.length > 0 && res.segments.every(item => item.status !== "unknown") && res.segments.some(item => item.status === "completed" || item.status === "modified");
           update(res.segments, autoComplete ? { completed: true } : undefined);
-          const toastId = toast(`Trailing ${unitWord.toLowerCase()} removed`, { action: { label: "Undo", onClick: () => {
+          const toastId = toast(`Trailing ${unitWord.toLowerCase()} removed`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
             toast.dismiss(toastId);
             const current = segmentsRef.current;
             const toRestore = removedSegs.filter(seg => !current.some(existing => existing.id === seg.id));
@@ -454,7 +455,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
             const next = addGroupIteration(previous, groupId);
             const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
             update(next);
-            const toastId = toast(`${unitWord} added`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
+            const toastId = toast(`${unitWord} added`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); undoGroupAddition(addedIds, wasCompleteBeforeAdd, prevSummary); } } });
           } catch (error) { toast.error(error instanceof Error ? error.message : "Repeat could not be added"); }
         }} className="h-8 w-8 border-white/15 bg-black/25 text-white"><Plus className="size-3.5" /></Button>
         {blockOrder.length > 1 && (
@@ -472,7 +473,7 @@ function GroupedActivityStepper({ activity, onChange, soundEnabled = true }: { a
           const prevIds = new Set(previous.map((item) => item.id));
           const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
           update(next);
-          const toastId = toast("Copied as loose intervals", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
+          const toastId = toast("Copied as loose intervals", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
         }}>Copy loose</Button>}
         <Button type="button" variant="outline" disabled={!count.unknown} onClick={() => { const previous = segmentsRef.current; const next = preserveUneditedDualMetrics(completeSegmentGroup(previous, groupId)); finishDone(previous, next, `Done: rest of these ${unitWordPlural}`); }}>Done: rest of these {unitWordPlural}</Button>
         <Button type="button" variant="outline" onClick={() => repeatGroup(groupId)}>Repeat this {unitWord.toLowerCase()}</Button>
@@ -689,10 +690,10 @@ function ActivityStepper({
     if (allResolved && hasDone && (!activityCompletedRef.current || hadUnknown)) {
       const wasComplete = activityCompletedRef.current && !hadUnknown;
       update(next, { completed: true });
-      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
+      const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous), { completed: wasComplete, restoreSummary: prevSummary }); } } });
     } else {
       update(next);
-      const toastId = toast(message, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous)); } } });
+      const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(restoredFrom(previous)); } } });
     }
   };
 
@@ -768,7 +769,7 @@ function ActivityStepper({
     setQuickTime("");
     setQuickDistM("");
     const toastId = toast("Interval added", {
-      action: {
+      duration: UNDO_MS, action: {
         label: "Undo",
         onClick: () => {
           toast.dismiss(toastId);
@@ -785,7 +786,7 @@ function ActivityStepper({
     const addedIds = new Set(parsedPlanSegments.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
     update(parsedPlanSegments);
     const toastId = toast(`Built ${parsedPlanSegments.length} intervals from plan`, {
-      action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
+      duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update(segmentsRef.current.filter((item) => !addedIds.has(item.id))); } },
     });
   };
 
@@ -799,7 +800,7 @@ function ActivityStepper({
         const next = addGroupIteration(previous, groupId);
         const addedIds = new Set(next.filter(item => !previous.some(prev => prev.id === item.id)).map(item => item.id));
         update(next);
-        const toastId = toast("Round added", { action: { label: "Undo", onClick: () => {
+        const toastId = toast("Round added", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
           toast.dismiss(toastId);
           const current = segmentsRef.current.filter(item => !addedIds.has(item.id));
           const canRestoreComplete = wasCompleted && wasAllResolved && current.length > 0 && current.every(item => item.status !== "unknown");
@@ -818,7 +819,7 @@ function ActivityStepper({
     const removedSegs = previous.filter(seg => !res.segments.some(nextSeg => nextSeg.id === seg.id));
     const autoComplete = res.segments.length > 0 && res.segments.every(item => item.status !== "unknown") && res.segments.some(item => item.status === "completed" || item.status === "modified");
     update(res.segments, autoComplete ? { completed: true } : undefined);
-    const toastId = toast("Trailing round removed", { action: { label: "Undo", onClick: () => {
+    const toastId = toast("Trailing round removed", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       const current = segmentsRef.current;
       const lastGroupIdx = current.map((s, idx) => s.groupId === groupId ? idx : -1).filter(i => i >= 0).at(-1);
@@ -981,7 +982,7 @@ function ActivityStepper({
                         const prevIds = new Set(previous.map((item) => item.id));
                         const addedIds = new Set(next.filter((item) => !prevIds.has(item.id)).map((item) => item.id));
                         update(next);
-                        const toastId = toast("Interval duplicated", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
+                        const toastId = toast("Interval duplicated", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); const filtered = segmentsRef.current.filter((item) => !addedIds.has(item.id)); update(filtered, { completed: wasCompleted && filtered.length > 0 && filtered.every(item => item.status !== "unknown"), restoreSummary: prevSummary }); } } });
                       }}>Duplicate interval</DropdownMenuItem>
                       <DropdownMenuItem className="min-h-11" disabled={blockIdx <= 0} onSelect={() => {
                         update(moveUngroupedSegmentAcrossBlocks(segmentsRef.current, segment.id, -1));
@@ -1004,7 +1005,7 @@ function ActivityStepper({
                   update(next, autoComplete ? { completed: true } : undefined);
                   if (expandedId === segment.id) setExpandedId(null);
                   const toastId = toast(`Interval ${index + 1} removed`, {
-                    action: {
+                    duration: UNDO_MS, action: {
                       label: "Undo",
                       onClick: () => {
                         toast.dismiss(toastId);
@@ -1321,9 +1322,12 @@ export function CardioEditor({
   demoMode = false,
   catalogSvg,
   catalogSubtitle,
+  timeOnly = false,
   iconStyle = "light",
   onPreviewThumb,
 }: {
+  /** An activity of your own set to "Time". */
+  timeOnly?: boolean;
   isNext: boolean;
   isQuickLog?: boolean;
   /** Earlier workouts, for what the same CrossFit workout went like last time. */
@@ -1367,7 +1371,9 @@ export function CardioEditor({
     ? `${effortLines(efforts.map((effort) => ({ ...effort, completed: false })), activity.effortLoadUnit ?? "lb").join(" + ")}${activity.completed ? "" : effortsDone ? ` · ${effortsDone} of ${efforts.length} done` : ""}` : "";
   const distanceUnit = activity.activityType === "swim" || activity.activityType === "row" || (activity.activityType === "other" && (style === "efforts" || Boolean(activity.segments?.length))) ? "m" : "km";
   const distanceValue = (value: number | null) => value === null ? null : displayedDistance(value, distanceUnit);
-  const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling", "water_polo"].includes(activity.activityType);
+  const showDistance = (style === "single" || Boolean(activity.segments?.length)) && !["mobility", "circuit", "force", "yoga", "soccer", "grappling", "water_polo"].includes(activity.activityType)
+    // An activity of your own that is only timed does not ask how far, unless a distance is already there.
+    && !(timeOnly && !activity.segments?.length && activity.actualDistanceKm === null && activity.plannedDistanceKm === null);
   const showPerformanceDetails = ["run", "ruck", "hike", "walk", "bike", "swim", "row"].includes(activity.activityType);
   const activityRef = useRef(activity);
   const justDone = useRef({ id: "", at: 0 });
@@ -1477,7 +1483,7 @@ export function CardioEditor({
     if (!removed) return;
     const save = (efforts: typeof before) => update({ efforts, completed: efforts.length > 0 && efforts.every((item) => item.completed) }, true);
     save(before.filter((item) => item.id !== id));
-    const toastId = toast(`Set ${index + 1} removed`, { action: { label: "Undo", onClick: () => {
+    const toastId = toast(`Set ${index + 1} removed`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       const current = activityRef.current.efforts ?? [];
       if (current.some((item) => item.id === id)) return;
@@ -1508,7 +1514,7 @@ export function CardioEditor({
               const signature = activitySignature(after);
               const toastId = toast("Activity type changed", {
                 description: cleared.length ? `Removed ${cleared.join(", ")} that do not fit the new type.` : undefined,
-                duration: 8000,
+                duration: UNDO_MS,
                 action: { label: "Undo", onClick: () => {
                   toast.dismiss(toastId);
                   if (activitySignature(activityRef.current) !== signature) { toast.info("This activity changed since — Undo is no longer available"); return; }
@@ -1713,7 +1719,7 @@ export function CardioEditor({
             <div className="routine-rounds">
               <Button type="button" variant="outline" size="icon" className="rounds-step" aria-label="Remove one round" disabled={(activity.roundsDone ?? 0) === 0} onClick={() => update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true)}><Minus /><span className="sr-only">Undo round</span></Button>
               <span className="routine-rounds-count">{activity.roundsDone ?? 0} {(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} done</span>
-              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true); } } }); }}><Plus /><span className="sr-only">Done round</span></Button>
+              <Button type="button" variant="outline" size="icon" className="rounds-step rounds-add" aria-label="Done round" onClick={() => { const before = activityRef.current.roundsDone ?? 0; update({ roundsDone: before + 1 }, true); const toastId = toast((before + 1) === 1 ? "1 round done" : `${before + 1} rounds done`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); update({ roundsDone: Math.max(0, (activityRef.current.roundsDone ?? 0) - 1) }, true); } } }); }}><Plus /><span className="sr-only">Done round</span></Button>
             </div>
             <span className="routine-rounds-helper sr-only">{activity.completed ? "Complete" : `${activity.roundsDone ?? 0} ${(activity.roundsDone ?? 0) === 1 ? "round" : "rounds"} logged · Tap Mark activity complete when finished`}</span>
           </div>}
@@ -1771,7 +1777,7 @@ export function CardioEditor({
                         update({ mobilityMoves: prevMoves.filter((m) => m.id !== move.id) });
                         if (removedMove) {
                           const toastId = toast(`Move ${index + 1} removed`, {
-                            action: {
+                            duration: UNDO_MS, action: {
                               label: "Undo",
                               onClick: () => {
                                 toast.dismiss(toastId);

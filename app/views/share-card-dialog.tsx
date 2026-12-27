@@ -65,8 +65,9 @@ function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null 
   };
   const share = async () => {
     if (!file) return;
+    // Only the picture: with a title, Copy in the share sheet pasted the name instead.
     if (!navigator.share || !navigator.canShare?.({ files: [file] })) { download(); return; }
-    try { await navigator.share({ files: [file], title: whole.title }); }
+    try { await navigator.share({ files: [file] }); }
     catch (error) { if (!(error instanceof Error && error.name === "AbortError")) toast.error(savesWithShareSheet() ? "Sharing did not open. Try again." : "Sharing did not open. Use Save image instead."); }
   };
   const wholeFormat = options.format === "workout" || !data;

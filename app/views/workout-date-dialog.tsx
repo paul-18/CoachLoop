@@ -12,7 +12,7 @@ function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: 
   const [date, setDate] = useState(workout.date);
   const today = useLocalDay();
   return (
-    <DialogContent onCloseAutoFocus={event => { if (returnFocus?.current) { event.preventDefault(); returnFocus.current.focus(); } }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
+    <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={event => { if (returnFocus?.current) { event.preventDefault(); returnFocus.current.focus({ preventScroll: true }); } }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
       <DialogHeader>
         <DialogTitle>Change workout date</DialogTitle>
         <DialogDescription className="text-white/70">Choose the day you trained. History, the calendar and weekly totals use this date.</DialogDescription>

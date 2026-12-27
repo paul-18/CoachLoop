@@ -8,18 +8,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { SKIP_REASONS as REASONS } from "../domain/skip-reasons";
 import { type WorkoutSession } from "../domain/training-types";
 import { ChoiceChips } from "./choice-chips";
 
-/** The first part is what is saved, so older logs and summaries keep matching. */
-const REASONS = [
-  ["Time / work / study", "No time"],
-  ["Recovery / fatigue", "Tired"],
-  ["Soreness / pain", "Sore or in pain"],
-  ["Schedule changed", "Plans changed"],
-  ["Weather / access", "Weather or gym closed"],
-  ["Other", "Other"],
-] as const;
 type Reason = (typeof REASONS)[number][0];
 
 export function SkipWorkoutDialog({

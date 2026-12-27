@@ -3,10 +3,12 @@
 import * as React from "react"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+import { createPortal } from "react-dom"
 
 import { cn } from "@/lib/utils"
 
 const DropdownMenuToggle = React.createContext<() => void>(() => {})
+const DropdownMenuOpen = React.createContext(false)
 
 function DropdownMenu({
   open: openProp,
@@ -22,7 +24,9 @@ function DropdownMenu({
   }
   return (
     <DropdownMenuToggle.Provider value={() => change(!open)}>
-      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={change} {...props} />
+      <DropdownMenuOpen.Provider value={open}>
+        <DropdownMenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={change} {...props} />
+      </DropdownMenuOpen.Provider>
     </DropdownMenuToggle.Provider>
   )
 }
@@ -63,12 +67,40 @@ function DropdownMenuTrigger({
   )
 }
 
+/** An invisible sheet behind an open menu. A tap beside the menu lands on it, so it closes the menu and presses nothing underneath.
+ * It stays until that tap is over: iPhones send the click only after the menu has gone. */
+function DropdownMenuShield() {
+  const open = React.useContext(DropdownMenuOpen)
+  const [held, setHeld] = React.useState(false)
+  React.useEffect(() => {
+    if (!held || open) return
+    const timer = window.setTimeout(() => setHeld(false), 400)
+    return () => window.clearTimeout(timer)
+  }, [held, open])
+  if (!open && !held) return null
+  return createPortal(
+    <div
+      data-slot="dropdown-menu-shield"
+      aria-hidden="true"
+      className="pointer-events-auto fixed inset-0 z-50"
+      onPointerDown={() => setHeld(true)}
+      onClick={(event) => {
+        event.stopPropagation()
+        setHeld(false)
+      }}
+    />,
+    document.body
+  )
+}
+
 function DropdownMenuContent({
   className,
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
+    <>
+    <DropdownMenuShield />
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
@@ -80,6 +112,7 @@ function DropdownMenuContent({
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
+    </>
   )
 }
 

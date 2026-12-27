@@ -97,6 +97,16 @@ export function formatMeasure(value: number, maxDecimals = 2): string {
   return String(Number(value.toFixed(maxDecimals)));
 }
 
+/** A short sled push is 25 seconds, not "0 min". Whole totals stay in minutes. */
+export function totalTimeText(minutes: number, decimals = 0): string {
+  return minutes > 0 && minutes < 1 ? `${Math.max(1, Math.round(minutes * 60))} sec` : `${Number(minutes.toFixed(decimals)).toLocaleString()} min`;
+}
+
+/** Sleds, swims and rows are measured in metres, and very short distances read better that way too: 40 m, not 0.04 km. */
+export function distanceText(kilometres: number, metres = false): string {
+  return metres || (kilometres > 0 && kilometres < 0.1) ? `${Math.round(kilometres * 1000).toLocaleString()} m` : `${Number(kilometres.toFixed(2)).toLocaleString()} km`;
+}
+
 /** Whole and half minutes read best as minutes; anything measured to the second reads best as a clock: 40 min, 7.5 min, 19:37, 1:04:10. */
 export function minutesText(minutes: number): string {
   const seconds = Math.round(minutes * 60);
@@ -400,6 +410,13 @@ export function setDisplayNumbers<T extends { warmup?: boolean }>(sets: readonly
     working += 1;
     return { short: String(working), label: `Set ${working}` };
   });
+}
+
+/** The set to do next: the first open one after the last finished set. A warm-up you left behind only comes back when nothing else is open. */
+export function nextOpenSet<T extends Pick<TrainingSet, "completed" | "skipped">>(sets: readonly T[]): T | undefined {
+  const isOpen = (set: T) => !set.completed && !set.skipped;
+  const last = sets.reduce((at, set, index) => isOpen(set) ? at : index, -1);
+  return sets.slice(last + 1).find(isOpen) ?? sets.find(isOpen);
 }
 
 /** The next unfinished set or activity at or after this block. Earlier open work is left behind. */

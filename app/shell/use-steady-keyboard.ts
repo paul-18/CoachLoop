@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { keyboardHeight } from "../pwa/keyboard-height";
 
 const TYPED = "input:not([type]), input[type=text], input[type=number], input[type=search], input[type=tel], input[type=url], textarea";
 const TAP_SLOP = 10;
@@ -94,10 +95,10 @@ export function useSteadyKeyboard() {
       blurTimer = setTimeout(() => { if (!typing()?.closest(".workout-main")) settle(); }, 60);
     };
     const onResize = () => {
-      const height = window.innerHeight - viewport.height;
+      const height = keyboardHeight(window, viewport);
       const field = typing();
-      if (viewport.scale !== 1 || height < 120 || !field) return;
-      keyboard = Math.round(height);
+      if (height < 120 || !field) return;
+      keyboard = height;
       if (field.closest(POP_UP)) {
         clearTimeout(popUpTimer);
         popUpTimer = setTimeout(() => { if (typing() === field) field.scrollIntoView({ block: "nearest", behavior: "instant" }); }, POP_UP_SLIDE_MS);

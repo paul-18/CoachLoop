@@ -87,13 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v216**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v217**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Smaller arrow beside the set number:** it is now tiny and sits a little further from the number, so the number and a target such as **@8-9** are easier to read. Tapping the number opens the same menu.
-- **What's new:** **Settings → About and updates** says in one short line each what the last three updates did, with a link to all updates on GitHub.
-- **Using it in Safari?** On an iPhone or iPad, Today shows how to add Coach Loop to your Home Screen. The X closes it for good, and you can keep using the browser.
+- **Undo** stays for five seconds, everywhere.
+- **While you train:** tapping beside an open menu no longer presses what is underneath, typing in a set no longer ends your rest, and Today shows the numbers you typed for the next set.
+- **History and Progress:** sets done before a swap are counted, short sleds show seconds and metres, and skipped workouts show the words you tapped.
+- **Sideways:** small windows stay above the keyboard, and turning the phone keeps what you typed.
+- **Sharing a card** sends only the picture, without a grey file beside it.
 
-See the [v216 release notes](docs/releases/V216-UPDATE-NOTES.md) for details.
+See the [v217 release notes](docs/releases/V217-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

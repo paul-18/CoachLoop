@@ -1,4 +1,5 @@
 "use client";
+import { UNDO_MS } from "../domain/undo-time";
 import { useState } from "react";
 import { CalendarClock, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,7 +42,7 @@ export function TrainingContext({ entries, today, open, onOpenChange, onSave }: 
     const now = new Date().toISOString();
     onSave({ ...entry, deletedAt: now, updatedAt: now });
     if (draft.id === entry.id) setDraft(blank());
-    const toastId = toast("Context removed", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); onSave({ ...entry, updatedAt: new Date().toISOString() }); } } });
+    const toastId = toast("Context removed", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); onSave({ ...entry, updatedAt: new Date().toISOString() }); } } });
   };
 
   return (

@@ -1,4 +1,5 @@
 "use client";
+import { UNDO_MS } from "../domain/undo-time";
 import { useRef, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +29,7 @@ export function GymPicker({ settings, onChange }: { settings: AppSettings; /** R
     const index = gyms.findIndex((item) => item.id === gym.id), wasActive = active?.id === gym.id;
     setEditing(null);
     onChange((current) => { const next = removeGym(current, gym.id); return wasActive ? use(next, null) : next; });
-    const toastId = toast(`${gym.name} removed`, { action: { label: "Undo", onClick: () => {
+    const toastId = toast(`${gym.name} removed`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       onChange((current) => {
         if (current.gyms?.some((item) => item.id === gym.id)) return current;

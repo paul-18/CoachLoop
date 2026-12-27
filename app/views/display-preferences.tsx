@@ -33,7 +33,8 @@ export function LiftsOrder({ settings, onUpdate }: Choices) {
     <ol ref={list} className="goal-list mt-2">{order.map((id, index) => <li key={id} data-lifts-section={id} {...row(index)}><span className="pin-row"><strong>{name(id)}</strong></span>{handle(index, name(id))}</li>)}</ol></fieldset>;
 }
 
-/** Used by Modify Progress; Settings shows the same choices on its own pages. */
+/** The order list grows and shrinks with the switches, so it sits below them: above, every tap would move the row under your finger.
+ * Used by Modify Progress; Settings shows the same choices on its own pages. */
 export function DisplayPreferences(props: Choices) {
-  return <div className="display-preferences space-y-6"><LiftsOrder {...props} /><ProgressSectionChoices {...props} /><WeeklyCardChoices {...props} /></div>;
+  return <div className="display-preferences space-y-6"><ProgressSectionChoices {...props} /><LiftsOrder {...props} /><WeeklyCardChoices {...props} /></div>;
 }

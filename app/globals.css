@@ -272,7 +272,8 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .workout-header { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; gap: 12px; min-height: 72px; border-bottom: 1px solid rgba(255,255,255,.065); background: rgba(16,18,15,.95); padding: max(12px,var(--app-safe-top)) 14px 12px; backdrop-filter: blur(22px); }
 .workout-shell.in-demo, .hyrox-workout.in-demo { --app-safe-top: 0px; }
 .workout-shell.in-demo .workout-header, .hyrox-workout.in-demo .hyrox-header { top: var(--banner-height, 0px); }
-.workout-header-title { min-width: 0; overflow: hidden; }
+/* Clip, not only hidden: a hidden box can still be scrolled by focus, which cut the title off. */
+.workout-header-title { min-width: 0; overflow: hidden; overflow: clip; }
 .workout-header-title h1, .workout-header-title p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workout-header-actions { flex-shrink: 0; }
 .workout-main { padding-top: calc(var(--workout-content-offset) + var(--live-rest-height) + 16px); padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); min-width: 0; }
@@ -572,6 +573,7 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   padding: 12px;
   box-shadow: 0 12px 30px rgba(0,0,0,.8);
 }
+.rest-only-popover { scroll-margin-block: calc(var(--workout-content-offset, 72px) + var(--live-rest-height, 0px) + 12px) calc(24px + env(safe-area-inset-bottom, 0px)); }
 .exercise-card .previous-result { margin-top: 1px; }
 .activity-title-input,
 .activity-card input[aria-label="Activity name"] { background-color: transparent !important; border-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; padding-left: 0 !important; }
@@ -2708,3 +2710,7 @@ body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][dat
 .hold-timer { display:grid; scroll-margin:84px 0 16px; justify-items:center; gap:6px; margin:8px 0; padding:16px; border-radius:18px; background:rgba(255,255,255,.055); text-align:center; } .hold-timer.is-holding { background:rgba(var(--theme-accent-rgb),.13); } .hold-timer > strong { font-size:1.1rem; } .hold-clock { font-size:4.6rem; font-weight:850; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; } .hold-bar { width:100%; height:8px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.12); } .hold-bar i { display:block; height:100%; background:var(--lime); transform-origin:left; } .hold-timer > div { display:flex; width:100%; gap:8px; margin-top:6px; } .hold-timer button { flex:1; min-height:50px; border-radius:14px; font-size:1rem; font-weight:750; } .hold-timer button[data-variant="outline"] { border-color:transparent; background:rgba(255,255,255,.08); color:#fff; }
 .coach-format-disclosure > p { color:rgba(255,255,255,.72); font-size:.95rem; line-height:1.5; margin-bottom:12px; }
 .display-preferences .goal-list .pin-row { padding-left:14px; }
+/* Sideways there is only a strip above the keyboard: the pop-up fills it and scrolls inside. */
+@media (max-height:500px) and (orientation:landscape) {
+  html[data-keyboard] :is([data-slot="dialog-content"]:not(.interval-run), [data-slot="alert-dialog-content"]) { top:8px !important; bottom:auto !important; --tw-translate-y:0 !important; min-height:0; max-height:calc(100dvh - var(--kb-inset, 0px) - 16px) !important; }
+}

@@ -332,7 +332,7 @@ export function EmptyPanel({
 }) {
   return (
     <div className="empty-panel">
-      <span className="grid size-12 place-items-center rounded-2xl border border-white/8 bg-white/[0.035] text-[var(--lime)]">
+      <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/8 bg-white/[0.035] text-[var(--lime)]">
         <Icon className="size-5" />
       </span>
       <div>

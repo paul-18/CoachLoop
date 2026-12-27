@@ -1,4 +1,4 @@
-import { isWorkoutFullySkipped, swappedOriginalExerciseMap } from "./completion";
+import { isWorkoutFullySkipped, nonSubstitutedWorkoutSets } from "./completion";
 import { hadPlan, planDifferences } from "./plan-review";
 import { timestampMs, type WorkoutSession } from "./training-types";
 
@@ -39,12 +39,10 @@ export function workoutComplianceSummary(
     return { badge: null, detail: null, sessionOrdinal };
   }
 
-  const swappedOriginals = swappedOriginalExerciseMap(workout);
-  const workingSets = workout.exercises
-    .filter((ex) => !swappedOriginals.has(ex.id))
-    .flatMap((ex) => ex.sets.filter((s) => !s.warmup));
+  // The same sets as the bar at the top of the workout: sets done before a swap count, sets the swap replaced do not.
+  const workingSets = nonSubstitutedWorkoutSets(workout).filter((s) => !s.warmup);
   const doneSets = workingSets.filter((s) => s.completed && !s.skipped).length;
-  const skippedSets = workingSets.filter((s) => s.skipped).length;
+  const skippedSets = workingSets.filter((s) => s.skipped && !s.completed).length;
   const totalSets = workingSets.length;
 
   const doneActivities = workout.cardio.filter((c) => c.completed && !c.skipped).length;

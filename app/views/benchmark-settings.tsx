@@ -1,5 +1,6 @@
 "use client";
 
+import { UNDO_MS } from "../domain/undo-time";
 import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -54,7 +55,7 @@ function BenchmarkRow({ item, note, onSave, demoActiveRef }: { item: PinnedBench
     const now = new Date().toISOString();
     onSave((current) => ({ ...current, deletedAt: now, updatedAt: now }));
     setEditing(false);
-    const toastId = toast(`Removed “${item.name}”`, { action: { label: "Undo", onClick: () => {
+    const toastId = toast(`Removed “${item.name}”`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       if (demoActiveRef.current !== wasDemo) return;
       onSave((current) => ({ ...current, deletedAt: undefined, updatedAt: new Date().toISOString() }));
@@ -71,7 +72,7 @@ function BenchmarkRow({ item, note, onSave, demoActiveRef }: { item: PinnedBench
     const latest = [...nextAttempts].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt))[0];
     onSave((current) => ({ ...current, result: latest?.result ?? "", testedOn: latest?.date ?? null, attempts: nextAttempts, deletedAttemptIds: nextDeletedIds, updatedAt: now }));
     const toastId = toast("Attempt removed", removedAttempt ? {
-      action: {
+      duration: UNDO_MS, action: {
         label: "Undo",
         onClick: () => {
           toast.dismiss(toastId);
@@ -99,7 +100,7 @@ function BenchmarkRow({ item, note, onSave, demoActiveRef }: { item: PinnedBench
     setEditing(true);
   };
   return <TestCard item={item} note={note} action={(attempt) => <Button type="button" size="icon" variant="ghost" aria-label={`Remove ${item.name} attempt ${attempt.date}`} onClick={() => removeAttempt(attempt.id)} className="min-h-11 min-w-11 text-white/55 hover:text-red-300"><X className="size-4" /></Button>}>
-    {!editing && <Button type="button" className="start-second" onClick={openEditor}><Plus /> Add a result</Button>}
+    {!editing && <button type="button" className="start-second" onClick={openEditor}><Plus aria-hidden="true" /> Add a result</button>}
     {editing && <div className="benchmark-edit">
       <label className="field-label">New result<Input value={result} onChange={(event) => setResult(event.target.value)} placeholder="24:30 or 10 strict reps" /></label>
       <label className="field-label">Tested on<Input type="date" max={today} value={testedOn} onChange={(event) => setTestedOn(event.target.value)} /></label>

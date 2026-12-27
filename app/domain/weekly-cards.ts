@@ -1,5 +1,5 @@
 import { localDate, type TrainingState, type WorkoutSession } from "./training-types";
-import { hasCompletedActivityWork } from "./completion";
+import { distanceText, hasCompletedActivityWork, totalTimeText } from "./completion";
 import { dateInWindow, localDateDaysEarlier } from "./training-insights";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
@@ -28,7 +28,7 @@ export function weeklyCards(state: TrainingState) {
       const sessions = hyroxWorkouts.length;
       const minutes = hyroxWorkouts.reduce((sum, workout) => sum + hyroxTotal(workout.hyrox) / 60000, 0);
       const dates = [...new Set(hyroxWorkouts.map(workout => workout.date))];
-      return { id, title, value: `${sessions}`, detail: `${sessions} session${sessions === 1 ? "" : "s"}${minutes > 0 ? ` · ${Math.round(minutes)} min` : ""}`, dates, empty: sessions === 0 };
+      return { id, title, value: `${sessions}`, detail: `${sessions} session${sessions === 1 ? "" : "s"}${minutes > 0 ? ` · ${totalTimeText(minutes)}` : ""}`, dates, empty: sessions === 0 };
     }
     const rows = activityRows(state, id, windowStart, today);
     const totals = activityTotals(rows);
@@ -46,17 +46,17 @@ export function weeklyCards(state: TrainingState) {
     const value = flagDistance && distanceTypes.includes(id) && !partDistance
       ? "Not fully recorded"
       : distanceTypes.includes(id)
-        ? (distance > 0 ? `${Number(distance.toFixed(2))} km` : minutes > 0 ? `${Math.round(minutes)} min` : "—")
+        ? (distance > 0 ? `${Number(distance.toFixed(2))} km` : minutes > 0 ? totalTimeText(minutes) : "—")
         : id === "circuit" || id === "force"
           ? `${sessions}`
           : flagMinutes
             ? "Not fully recorded"
             : minutes > 0
-              ? `${Math.round(minutes)} min`
+              ? totalTimeText(minutes)
               : "—";
     const load = id === "ruck" && breakdown.rucks.loadDistance ? ` · ${Math.round(breakdown.rucks.loadDistance)} ${state.settings.defaultUnit}·km` : "";
-    const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : (distanceTypes.includes(id) || id === "circuit" || id === "force") && !noRecordedDistance ? (minutes > 0 ? ` · ${Math.round(minutes)} min` : "") : "";
-    const distText = partDistance ? " · some distance missing" : flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${Number(distance.toFixed(2))} km` : "";
+    const duration = flagMinutes || (id === "circuit" && sessions > 0 && minutes === 0) ? (id === "run" ? " · running time not fully recorded" : " · time not recorded") : (distanceTypes.includes(id) || id === "circuit" || id === "force") && !noRecordedDistance ? (minutes > 0 ? ` · ${totalTimeText(minutes)}` : "") : "";
+    const distText = partDistance ? " · some distance missing" : flagDistance ? (id === "force" ? " · distance not fully recorded" : "") : (id === "force" && distance > 0) ? ` · ${distanceText(distance, true)}` : "";
     const detail = `${sessions} session${sessions === 1 ? "" : "s"}${duration}${distText}${load}`;
     return { id, title, value, detail, dates, empty: sessions === 0 };
   });

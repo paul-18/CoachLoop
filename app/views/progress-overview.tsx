@@ -4,11 +4,14 @@ import { useMemo, useState } from "react";
 
 import { cardioWeeks, weekHeadline } from "../domain/progress-overview";
 import { weekWindows, weeklyProgressSummary, weeklySessions } from "../domain/weekly-summary";
-import { performedActivityMeasure } from "../domain/completion";
+import { distanceText, performedActivityMeasure, totalTimeText } from "../domain/completion";
+import { ownIconFor } from "../domain/activity-icons";
+import { foldedName } from "../domain/exercise-identity";
 import { activityTypeSvg } from "../domain/exercise-catalog";
 import { activityRows } from "../domain/training-workflow";
 import { METRE_TYPES, paceLine } from "./activity-numbers";
 import { ExerciseThumb } from "./exercise-thumb";
+import { ownActivities, ownPicture } from "./own-activity";
 import { formatDate } from "./shared";
 import type { CardioEntry, TrainingState } from "../domain/training-types";
 
@@ -89,8 +92,11 @@ export function CardioWeeksCard({ state, today, onOpenWorkout }: { state: Traini
     const { minutes, distanceKm } = performedActivityMeasure(activity);
     return { workout, activity, minutes, distanceKm, pace: activity.segments?.length ? "" : paceLine({ activityType: type, actualDurationMin: minutes, actualDistanceKm: distanceKm }) };
   }) : [], [state, today, type]);
+  const own = ownActivities(state.customExercises);
+  // An activity of your own keeps the picture you picked for it.
+  const pictureOf = (activity: CardioEntry) => { const entry = own.find((item) => foldedName(item.name) === foldedName(activity.name)); return entry ? ownPicture(entry) : activity.activityType === "other" ? ownIconFor(activity.name) : activityTypeSvg(activity.activityType); };
   if (!active) return <section className="progress-panel"><h2 className="font-bold">No cardio in the last 8 weeks</h2><p className="mt-1 text-sm text-white/65">Finished runs, rides, rucks and circuits show up here.</p></section>;
-  const unit = (value: number) => active.measure === "sessions" ? `${value.toLocaleString()} session${value === 1 ? "" : "s"}` : `${value.toLocaleString()} ${active.measure}`;
+  const unit = (value: number) => active.measure === "sessions" ? `${value.toLocaleString()} session${value === 1 ? "" : "s"}` : active.measure === "min" ? value > 0 && value < 1 ? totalTimeText(value) : `${Math.round(value).toLocaleString()} min` : `${value.toLocaleString()} ${active.measure}`;
   const now = active.values.at(-1)!;
   const best = Math.max(...active.values);
   const paces = cardioPaces(rows.filter((row) => row.pace && row.workout.date >= weekWindows(today, 8)[0]!.start), active.type);
@@ -108,10 +114,10 @@ export function CardioWeeksCard({ state, today, onOpenWorkout }: { state: Traini
       {active.incomplete && <p className="week-card-note">Some sessions have no {active.measure === "min" ? "time" : "distance"}, so the real total is higher.</p>}
     </section>
     <section aria-label={`Last ${LABELS[active.type].toLowerCase()}`}>
-      <h2 className="overview-label">Last {LABELS[active.type].toLowerCase()}</h2>
+      <h2 className="overview-label">Last {active.type === "other" ? "other activities" : LABELS[active.type].toLowerCase()}</h2>
       <div className="overview-rows cardio-last">{rows.slice(0, shown).map(({ workout, activity, minutes, distanceKm, pace }) => {
-        const main = [distanceKm ? METRE_TYPES.has(active.type) ? `${Math.round(distanceKm * 1000).toLocaleString()} m` : `${Number(distanceKm.toFixed(2))} km` : "", minutes ? clockText(minutes) : ""].filter(Boolean).join(" · ") || activity.name;
-        const body = <><ExerciseThumb name={activity.name} svg={activityTypeSvg(active.type)} size={48} iconStyle={state.settings.exerciseIconStyle ?? "light"} /><span className="overview-copy"><strong>{main}</strong><small>{[formatDate(workout.date), pace.replace(/^(?:Pace|Speed) /, "") || (main === activity.name ? "" : activity.name)].filter(Boolean).join(" · ")}</small></span></>;
+        const main = [distanceKm ? distanceText(distanceKm, METRE_TYPES.has(active.type) || active.type === "force") : "", minutes ? clockText(minutes) : ""].filter(Boolean).join(" · ") || activity.name;
+        const body = <><ExerciseThumb name={activity.name} svg={pictureOf(activity)} size={48} iconStyle={state.settings.exerciseIconStyle ?? "light"} /><span className="overview-copy"><strong>{main}</strong><small>{[formatDate(workout.date), pace.replace(/^(?:Pace|Speed) /, "") || (main === activity.name ? "" : activity.name)].filter(Boolean).join(" · ")}</small></span></>;
         return onOpenWorkout ? <button key={activity.id} type="button" onClick={() => onOpenWorkout(workout.id)}>{body}<ChevronRight aria-hidden="true" /></button> : <div key={activity.id}>{body}</div>;
       })}</div>
       {rows.length > shown && <button type="button" className="start-second mt-3" onClick={() => setShown(shown + 20)}>Show more</button>}

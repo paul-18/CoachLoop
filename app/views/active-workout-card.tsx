@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Play } from "lucide-react";
-import { nextOpenBlock } from "../domain/completion";
+import { nextOpenBlock, nextOpenSet, setDisplayNumbers } from "../domain/completion";
 import { setTargetText } from "../domain/plan-lines";
 import type { WorkoutSession } from "../domain/training-types";
 import { readRestDeadline } from "../pwa/rest-notice";
-import { setDisplayNumbers } from "../domain/completion";
 
 /** Counts down a rest that is still running. Reads the clock, so it is right again after the phone was locked. */
 function RestLeft({ workoutId }: { workoutId: string }) {
@@ -29,8 +28,8 @@ export function ActiveWorkoutCard({ workout, progress, leftRunning, demo, onResu
 }) {
   const block = nextOpenBlock(workout);
   const sets = block?.type === "exercise" ? block.exercise.sets : [];
-  const at = sets.findIndex((set) => !set.completed && !set.skipped);
-  const set = sets[at];
+  const set = nextOpenSet(sets);
+  const at = set ? sets.indexOf(set) : -1;
   const working = sets.filter((item) => !item.warmup).length;
   const setLabel = set ? set.warmup ? "Warm-up" : `${setDisplayNumbers(sets)[at]?.label ?? `Set ${at + 1}`} of ${working}` : "";
   const name = block?.type === "exercise" ? block.exercise.name : block?.activity.name;
@@ -41,7 +40,7 @@ export function ActiveWorkoutCard({ workout, progress, leftRunning, demo, onResu
       <span className="today-hero-meta">{[leftRunning, progress && progress.total > 0 ? `${progress.done}/${progress.total} done` : "", name ? "" : "All logged items complete"].filter(Boolean).join(" · ")}</span>
       {name && <span className="active-next">
         <span className="active-next-line"><span>Next</span><b>{name}</b></span>
-        {set && <span className="active-next-line"><span>{setLabel}</span><b>{setTargetText(set)}</b></span>}
+        {set && <span className="active-next-line"><span>{setLabel}</span><b>{setTargetText(set, true)}</b></span>}
         {!demo && !leftRunning && <RestLeft workoutId={workout.id} />}
       </span>}
       {progress && progress.total > 0 && <span className="active-progress-track" aria-hidden="true"><span className="active-progress-fill" style={{ width: `${progress.percent}%` }} /></span>}

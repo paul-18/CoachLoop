@@ -2,10 +2,11 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
+import { UNDO_MS } from "../domain/undo-time";
 import { ActiveWorkoutCard } from "./active-workout-card";
 import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
-import { PlanList } from "./plan-pictures";
+import { PlanList, planMeta } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
@@ -77,14 +78,14 @@ function SplitRotationDialog({
             Order your saved templates into a repeating split. Finishing a split workout automatically lines up the next day on Today.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {selectedIds.length > 0 ? (
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               {selectedIds.map((id, index) => {
                 const tpl = templateById.get(id);
                 if (!tpl) return null;
                 return (
-                  <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                  <div key={id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-white">Day {index + 1} · {tpl.name}</p>
                     </div>
@@ -111,9 +112,9 @@ function SplitRotationDialog({
                     size="sm"
                     variant="outline"
                     onClick={() => setSelectedIds((ids) => [...ids, tpl.id])}
-                    className="min-h-11 border-white/10 bg-white/[0.025] text-white hover:bg-white/8"
+                    className="min-h-11 max-w-full border-white/10 bg-white/[0.025] text-white hover:bg-white/8"
                   >
-                    <Plus className="size-3.5" /> {tpl.name}
+                    <Plus className="size-3.5" /> <span className="truncate">{tpl.name}</span>
                   </Button>
                 ))}
               </div>
@@ -129,7 +130,7 @@ function SplitRotationDialog({
               onSave([], null);
               onOpenChange(false);
               if (prevIds.length > 0) {
-                const toastId = toast("Split rotation cleared", { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); if (demoActiveRef.current !== wasDemo) return; onSave(prevIds, prevLast); } } });
+                const toastId = toast("Split rotation cleared", { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); if (demoActiveRef.current !== wasDemo) return; onSave(prevIds, prevLast); } } });
               }
             }} className="text-[var(--destructive-text)] hover:bg-destructive/10">
               Clear rotation
@@ -440,7 +441,7 @@ export function TodayView({
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-base font-black tracking-[-0.03em] text-white sm:text-lg">{nextSplit.template.name}</h2>
               <p className="mt-0.5 text-xs text-white/60">
-                {countLabel(nextSplit.template.exercises.length + nextSplit.template.cardio.length, "exercise")} · {countLabel(nextSplit.template.exercises.reduce((sum, item) => sum + item.sets.length, 0), "set")}
+                {planMeta(nextSplit.template)}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">

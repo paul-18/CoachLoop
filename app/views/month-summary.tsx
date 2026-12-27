@@ -88,7 +88,7 @@ function MonthSummaryBody({ state, today }: { state: TrainingState; today: strin
   const share = async () => {
     if (!file) return;
     if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: monthName(data.month) }); }
+      try { await navigator.share({ files: [file] }); }
       catch (error) { if (!(error instanceof Error && error.name === "AbortError")) toast.error("Sharing did not open. Try again."); }
       return;
     }

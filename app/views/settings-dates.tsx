@@ -1,4 +1,5 @@
 "use client";
+import { UNDO_MS } from "../domain/undo-time";
 import { useEffect, useRef, useState } from "react";
 import { CalendarRange, ChevronDown, ChevronRight, Flag, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,7 +35,7 @@ export function SettingsDates({ state, setState, today, demoActive }: { state: T
     const wasDemo = demoActiveRef.current;
     setRemoved(row, true);
     setDraft(null);
-    const toastId = toast(`Removed "${row.label}"`, { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); if (demoActiveRef.current === wasDemo) setRemoved(row, false); } } });
+    const toastId = toast(`Removed "${row.label}"`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); if (demoActiveRef.current === wasDemo) setRemoved(row, false); } } });
   };
   const save = () => {
     if (!draft) return;

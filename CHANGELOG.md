@@ -1,5 +1,13 @@
 # Changelog
 
+## v217 — release
+
+- **Undo** stays for five seconds, everywhere.
+- **While you train:** tapping beside an open menu no longer presses what is underneath, typing in a set no longer ends your rest, and Today shows the numbers you typed for the next set.
+- **History and Progress:** sets done before a swap are counted, short sleds show seconds and metres, and skipped workouts show the words you tapped.
+- **Sideways:** small windows stay above the keyboard, and turning the phone keeps what you typed.
+- **Sharing a card** sends only the picture, without a grey file beside it.
+
 ## v216 — release
 
 - **Smaller arrow beside the set number:** it is now tiny and sits a little further from the number, so the number and a target such as **@8-9** are easier to read. Tapping the number opens the same menu.

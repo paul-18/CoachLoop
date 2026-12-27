@@ -1,4 +1,5 @@
 "use client";
+import { UNDO_MS } from "../domain/undo-time";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ export function SettingsGoals({ state, setState, today, demoActive, startAdding 
     setState((current) => ({ ...current, goals: update(current.goals), goalsUpdatedAt: new Date().toISOString() }));
   const removeGoal = (goal: string, index: number) => {
     updateGoals((goals) => goals.filter((item, position) => position !== index || item !== goal));
-    const toastId = toast("Goal removed", { action: { label: "Undo", onClick: () => {
+    const toastId = toast("Goal removed", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       updateGoals((goals) => goals.includes(goal) || goals.length >= 200 ? goals : [...goals.slice(0, index), goal, ...goals.slice(index)]);
     } } });

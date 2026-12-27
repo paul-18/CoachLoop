@@ -1,3 +1,4 @@
+import { UNDO_MS } from "../domain/undo-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isUntouchedActivity, quickActivityId } from "../domain/workout-transitions";
@@ -317,7 +318,7 @@ export function useWorkoutController(
       const original = beforeSkip.workouts.find((workout) => workout.id === id)!;
       const wasDemo = demoActiveRef.current;
       const epoch = persistence.logEpochRef?.current ?? 0;
-      const toastId = toast.success("Workout marked skipped", { duration: 5000, action: { label: "Undo", onClick: () => {
+      const toastId = toast.success("Workout marked skipped", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
         toast.dismiss(toastId);
         if (demoActiveRef.current !== wasDemo || (persistence.logEpochRef?.current ?? 0) !== epoch) {
           toast.info("Log changed — Undo is no longer available");
@@ -438,7 +439,7 @@ export function useWorkoutController(
       }
       // The "Session saved" summary says it for a finished workout; a pop-up would only cover it.
       if (allSkipped || finishingWorkout.completedAt || demoActiveRef.current) {
-        const toastId = toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved", undo ? { action: { label: "Undo", onClick: () => { toast.dismiss(toastId); void undoFinish(undo); } } } : undefined);
+        const toastId = toast.success(allSkipped ? "Workout marked skipped" : finishingWorkout.completedAt ? "History edit saved" : "Workout saved", undo ? { duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); void undoFinish(undo); } } } : undefined);
       }
       return true;
     } finally {
@@ -489,7 +490,7 @@ export function useWorkoutController(
         const epoch = persistence.logEpochRef?.current ?? 0;
         const { restoredPlan } = outcome;
         const toastId = toast(restoredPlan ? "Returned to planned workouts" : "Workout discarded", {
-          action: {
+          duration: UNDO_MS, action: {
             label: "Undo",
             onClick: () => {
               toast.dismiss(toastId);
@@ -642,7 +643,7 @@ export function useWorkoutController(
         const wasDemo = demoActiveRef.current;
         const epoch = persistence.logEpochRef?.current ?? 0;
         const toastId = toast(`Deleted “${deleted.name}”`, {
-          action: {
+          duration: UNDO_MS, action: {
             label: "Undo",
             onClick: () => {
               toast.dismiss(toastId);

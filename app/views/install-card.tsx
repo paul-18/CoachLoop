@@ -15,8 +15,8 @@ export function InstallSteps({ hasLog, onBackup }: { hasLog: boolean; onBackup?:
     {hasLog && <p>The new app starts empty. Save a backup here first, then restore it there.</p>}
     {hasLog && onBackup && <button type="button" className="start-second" onClick={onBackup}>Save a backup first</button>}
     <ol>
-      <li>Tap <Share aria-hidden="true" /> <strong>Share</strong> in Safari. Not there? Tap <strong>•••</strong> first.</li>
-      <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+      <li>In Safari, tap <Share aria-hidden="true" /> <strong>Share</strong>. Not there? Open the menu beside the address (three lines or <strong>•••</strong>) and tap <strong>Share</strong>.</li>
+      <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>. Not there? Scroll down, or tap <strong>View More</strong>.</li>
       <li>Open Coach Loop from its new icon.</li>
     </ol>
     {!hasLog && <p>The new app keeps its own log, so it is best to do this before your first workout.</p>}

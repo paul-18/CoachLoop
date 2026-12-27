@@ -1,3 +1,4 @@
+import { UNDO_MS } from "../domain/undo-time";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
@@ -60,7 +61,7 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
       deletedBodyweightIds: [...new Set([...(current.deletedBodyweightIds ?? []), entry.id])],
     }));
     const toastId = toast("Bodyweight entry removed", {
-      action: {
+      duration: UNDO_MS, action: {
         label: "Undo",
         onClick: () => {
           toast.dismiss(toastId);

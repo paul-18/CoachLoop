@@ -1,5 +1,6 @@
 "use client";
 
+import { skipReasonText } from "../domain/skip-reasons";
 import { outOfTen } from "../domain/effort-scale";
 import { canonicalExerciseName, nameMatchesQuery } from "../domain/exercise-identity";
 import { Calendar, ChevronDown, ChevronUp, Copy, Download, Files, History, MoreHorizontal, Redo2, Search, Share, SquarePen, Trash2, X } from "lucide-react";
@@ -48,6 +49,9 @@ import { WorkoutVolume } from "./workout-badges";
 
 const historyUiKey = "coach-loop-history-view";
 type HistoryFilter = "all" | "lifting" | "cardio" | "skipped";
+/** Skipped days are named apart, never counted as training. */
+const weekCount = ({ done, skipped }: { done: number; skipped: number }) => [done > 0 ? countLabel(done, "workout") : "", skipped > 0 ? `${skipped} skipped` : ""].filter(Boolean).join(" · ");
+const NONE_IN_FILTER: Record<Exclude<HistoryFilter, "all">, string> = { lifting: "No lifting yet", cardio: "No cardio yet", skipped: "Nothing skipped" };
 const FILTERS: [HistoryFilter, string][] = [["all", "All"], ["lifting", "Lifting"], ["cardio", "Cardio"], ["skipped", "Skipped"]];
 
 /** "This week", "Last week" or the Monday it started on. */
@@ -255,6 +259,7 @@ export function HistoryView({
   }, [state.workouts, exportOpen]);
   const [shareWorkout, setShareWorkout] = useState<WorkoutSession | null>(null);
   const trimmedSearch = search.trim();
+  const hasAnyHistory = state.workouts.some((workout) => workout.status === "completed" || workout.status === "skipped");
   const workouts = useMemo(() => [...state.workouts]
     .filter((workout) => workout.status === "completed" || workout.status === "skipped")
     .filter((workout) => {
@@ -268,7 +273,7 @@ export function HistoryView({
     .filter((workout) => {
       if (!trimmedSearch) return true;
       // Linked names are searchable too, so an old spelling is found by its new name.
-      const names = [workout.name, workout.skipReason, ...workout.exercises.flatMap((exercise) => [exercise.name, canonicalExerciseName(exercise.name, state.exerciseAliases)]), ...workout.cardio.map((item) => item.name)];
+      const names = [workout.name, workout.skipReason, skipReasonText(workout.skipReason), ...workout.exercises.flatMap((exercise) => [exercise.name, canonicalExerciseName(exercise.name, state.exerciseAliases)]), ...workout.cardio.map((item) => item.name)];
       return names.some((name) => nameMatchesQuery(name, trimmedSearch));
     })
     .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt ?? b.skippedAt ?? "").localeCompare(a.completedAt ?? a.skippedAt ?? "")), [state.workouts, state.exerciseAliases, trimmedSearch, statusFilter]);
@@ -330,8 +335,12 @@ export function HistoryView({
   }, [workouts, page]);
   // A week split over two pages still says its whole count.
   const weekTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const workout of workouts) { const monday = mondayOf(workout.date); totals.set(monday, (totals.get(monday) ?? 0) + 1); }
+    const totals = new Map<string, { done: number; skipped: number }>();
+    for (const workout of workouts) {
+      const monday = mondayOf(workout.date), week = totals.get(monday) ?? { done: 0, skipped: 0 };
+      if (workout.status === "skipped" || isWorkoutFullySkipped(workout)) week.skipped += 1; else week.done += 1;
+      totals.set(monday, week);
+    }
     return totals;
   }, [workouts]);
   const pageControls = workouts.length > pageSize ? <nav aria-label="History pages" className="flex flex-wrap items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => turnPage(page - 1)}>Previous 50</Button><p role="status" aria-live="polite" className="text-sm text-white/65">Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, workouts.length)} of {workouts.length}</p><Button variant="outline" disabled={(page + 1) * pageSize >= workouts.length} onClick={() => turnPage(page + 1)}>Next 50</Button></nav> : null;
@@ -362,7 +371,7 @@ export function HistoryView({
       {workouts.length ? (
         <div className="history-weeks">
           {weeks.map((week) => <section key={week.monday} aria-label={weekHeading(week.monday, today)}>
-          <h2 className="today-heading">{weekHeading(week.monday, today)} · {countLabel(weekTotals.get(week.monday) ?? week.items.length, "workout")}</h2>
+          <h2 className="today-heading">{weekHeading(week.monday, today)} · {weekCount(weekTotals.get(week.monday) ?? { done: week.items.length, skipped: 0 })}</h2>
           <div className="history-week">
           {week.items.map((workout) => {
             const isOpen = expanded === workout.id;
@@ -378,7 +387,7 @@ export function HistoryView({
                   <div className="min-w-0 flex-1">
                     <span className="sr-only">{formatDate(workout.date)}. </span>
                     <p className="history-title">{displayTitle}{hasPr && <> <span className="history-pr">PR</span></>}</p>
-                    <p className="history-line">{workout.status === "skipped" || isWorkoutFullySkipped(workout) ? (workout.skipReason ? `Skipped · ${workout.skipReason}` : /skipped/i.test(summarizeWorkout(workout)) ? summarizeWorkout(workout) : "Skipped") : historyLine(workout)}</p>
+                    <p className="history-line">{workout.status === "skipped" || isWorkoutFullySkipped(workout) ? (workout.skipReason ? `Skipped · ${skipReasonText(workout.skipReason)}` : /skipped/i.test(summarizeWorkout(workout)) ? summarizeWorkout(workout) : "Skipped") : historyLine(workout)}</p>
                   </div>
                   {isOpen ? <ChevronUp className="size-4 text-white/60" /> : <ChevronDown className="size-4 text-white/60" />}
                 </button>
@@ -411,7 +420,7 @@ export function HistoryView({
                     {workout.status === "skipped" ? (
                       <div className="rounded-xl border border-amber-300/10 bg-amber-300/[0.035] p-4 text-sm leading-6 text-white/58">
                         <strong className="text-amber-200/80">Reason recorded</strong>
-                        <p className="mt-1">{workout.skipReason || "No reason recorded."}</p>
+                        <p className="mt-1">{skipReasonText(workout.skipReason) || "No reason recorded."}</p>
                       </div>
                     ) : <HistoryWorkoutDetails workout={workout} unit={state.settings.defaultUnit} state={state} />}
                   </div>
@@ -423,7 +432,8 @@ export function HistoryView({
           </section>)}
         </div>
       ) : (
-        <EmptyPanel icon={History} title={trimmedSearch ? "No matching sessions" : "Your history starts here"} text={trimmedSearch ? "Try a different exercise or workout name." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
+        <><EmptyPanel icon={History} title={trimmedSearch ? "No matching sessions" : statusFilter !== "all" && hasAnyHistory ? NONE_IN_FILTER[statusFilter] : "Your history starts here"} text={trimmedSearch ? "Try a different exercise or workout name." : statusFilter !== "all" && hasAnyHistory ? "Your other workouts are under All." : "Complete a workout and it will become available for search, review, editing, and copying into your AI chat."} />
+        {statusFilter !== "all" && hasAnyHistory && <button type="button" className="start-second" onClick={() => { setStatusFilter("all"); setPage(0); }}>Show all workouts</button>}</>
       )}
       {dateEditWorkout && onUpdateWorkout && (
         <WorkoutDateDialog

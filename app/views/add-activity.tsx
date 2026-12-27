@@ -1,3 +1,4 @@
+import { UNDO_MS } from "../domain/undo-time";
 import { useState, type ReactNode } from "react";
 import { Check, Pencil, Plus, Timer } from "lucide-react";
 import { toast } from "sonner";
@@ -70,7 +71,7 @@ export function AddActivityDialog({ custom, onChooseOwn, onSaveOwn, open, onOpen
     const now = new Date().toISOString();
     onSaveOwn?.({ ...entry, updatedAt: now, deletedAt: now });
     setForm(null);
-    const toastId = toast(`${entry.name} removed`, { description: "Workouts you logged stay.", action: { label: "Undo", onClick: () => { toast.dismiss(toastId); onSaveOwn?.({ ...entry, updatedAt: new Date().toISOString() }); } } });
+    const toastId = toast(`${entry.name} removed`, { description: "Workouts you logged stay.", duration: UNDO_MS, action: { label: "Undo", onClick: () => { toast.dismiss(toastId); onSaveOwn?.({ ...entry, updatedAt: new Date().toISOString() }); } } });
   };
   return <Dialog open={open} onOpenChange={close}>
     <DialogContent className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">

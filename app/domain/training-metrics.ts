@@ -2,10 +2,13 @@ import { localDate, type TrainingSet, type TrainingState, type WorkoutSession, t
 
 export { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
-export { performedDuration, performedDistance, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, minutesText, roundedMeasure, displayedDistance } from "./completion";
+export { performedDuration, performedDistance, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, minutesText, roundedMeasure, displayedDistance, totalTimeText, distanceText } from "./completion";
 import { parseExactReps, performedReps, performedWeight, repEvidence } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
   mode === "per_hand" ? "each" : mode === "added" ? "added" : mode === "assisted" ? "assisted" : "total";
+
+/** A converted weight keeps its exact value in the log and is shown with two decimals at most. */
+const weightText = (weight: number) => Number(weight.toFixed(2));
 
 export const formatLoad = (
   loadType: TrainingSet["loadType"],
@@ -13,11 +16,11 @@ export const formatLoad = (
   unit: Unit,
   mode: WeightMode,
 ) => {
-  if (mode === "assisted" && loadType !== "unrecorded") return weight === null ? "Assisted" : weight > 0 ? `${weight} ${unit} assisted` : "Bodyweight";
-  if (loadType === "bodyweight") return mode === "added" && weight !== null && weight > 0 ? `Bodyweight + ${weight} ${unit}` : "Bodyweight";
+  if (mode === "assisted" && loadType !== "unrecorded") return weight === null ? "Assisted" : weight > 0 ? `${weightText(weight)} ${unit} assisted` : "Bodyweight";
+  if (loadType === "bodyweight") return mode === "added" && weight !== null && weight > 0 ? `Bodyweight + ${weightText(weight)} ${unit}` : "Bodyweight";
   if (loadType === "unrecorded" || weight === null) return "Load not recorded";
   const suffix = mode === "per_hand" ? " each" : mode === "added" ? " added" : " total";
-  return `${weight} ${unit}${suffix}`;
+  return `${weightText(weight)} ${unit}${suffix}`;
 };
 
 /** What was done, nothing else: the words for comparing old results. */
@@ -47,6 +50,13 @@ export const roundConvertedWeight = (weight: number, from: Unit, to: Unit): numb
   const nearestQuarter = Math.round(raw * 4) / 4;
   if (Math.abs(raw - nearestQuarter) <= 0.005) return nearestQuarter;
   return Number(raw.toFixed(4));
+};
+
+/** For sets still to do: one decimal is all a gym can load, and a round trip gives the same number back (225 lb, 102.1 kg, 225 lb). */
+export const gymWeight = (weight: number, from: Unit, to: Unit): number => {
+  if (from === to) return weight;
+  const raw = convertWeight(weight, from, to), quarter = Math.round(raw * 4) / 4;
+  return Math.abs(raw - quarter) <= 0.115 && to === "lb" ? quarter : Math.abs(raw - quarter) <= 0.03 ? quarter : Number(raw.toFixed(1));
 };
 
 /**

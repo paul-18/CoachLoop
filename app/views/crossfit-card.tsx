@@ -86,7 +86,7 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
     <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => { if (soundEnabled) unlockRestAudio(); setClockOpen(true); }}><Play /> {started ? "Back to the clock" : "Start clock"}</Button>
     <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={already}>I already did this</Button>
     {clockOpen && <WodClock activity={activity} wod={wod} soundEnabled={soundEnabled} onRounds={(roundsDone) => onPatch({ roundsDone })} onClose={() => setClockOpen(false)}
-      onFinish={(ms, done) => { setClockOpen(false); onPatch({ actualDurationMin: wod.format === "amrap" || wod.format === "emom" ? Number((Math.min(ms, DAY_MS) / 60_000).toFixed(1)) : toMinutes(Math.min(ms, DAY_MS)), ...(done ? { roundsDone: done } : {}) }); onShowResult(true); }} />}
+      onFinish={(ms, done) => { setClockOpen(false); onPatch({ actualDurationMin: toMinutes(Math.min(ms, DAY_MS)), ...(done ? { roundsDone: done } : {}) }); onShowResult(true); }} />}
   </div>;
 }
 

@@ -15,9 +15,11 @@ const noOverflow = async (page: Page) => {
 
 /** One finished workout and one open one, with one of its two sets done. */
 async function withOpenWorkout(page: Page) {
-  const now = new Date().toISOString(), seeded = makeSeedWorkout("Leg day", 2, "Barbell Back Squat"), set = seeded.exercises[0]!.sets[0]!;
+  // The day on this phone: in the evening the UTC date is already tomorrow.
+  const clock = new Date(), today = new Date(clock.getTime() - clock.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const now = clock.toISOString(), seeded = makeSeedWorkout("Leg day", 2, "Barbell Back Squat"), set = seeded.exercises[0]!.sets[0]!;
   const open = {
-    ...seeded, status: "active", completedAt: null, startedAt: now, updatedAt: now, date: now.slice(0, 10),
+    ...seeded, status: "active", completedAt: null, startedAt: now, updatedAt: now, date: today,
     exercises: [{ ...seeded.exercises[0]!, sets: [set, { ...set, id: "second", completed: false, actualReps: "", actualWeight: null }] }],
   };
   await page.goto("/");

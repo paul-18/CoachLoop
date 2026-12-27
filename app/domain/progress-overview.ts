@@ -1,4 +1,4 @@
-import { hasDoneWork, performedActivityMeasure } from "./completion";
+import { hasDoneWork, performedActivityMeasure, totalTimeText } from "./completion";
 import { exerciseIdentity } from "./exercise-identity";
 import { workoutLiftingVolume } from "./training-metrics";
 import { activityRows, activityTotals } from "./training-workflow";
@@ -62,9 +62,9 @@ export function cardioWeeks(state: TrainingState, today: string, weeks = 8): Car
       const inside = rows.filter((row) => row.workout.date >= start && row.workout.date <= end);
       return { ...activityTotals(inside), sessions: new Set(inside.map((row) => row.workout.id)).size };
     });
-    const hasDistance = DISTANCE_TYPES.has(type) && totals.some((week) => week.distance > 0);
-    const measure = hasDistance ? (type === "swim" || type === "row" ? "m" as const : "km" as const) : totals.some((week) => week.minutes > 0) ? "min" as const : "sessions" as const;
-    const values = totals.map((week) => measure === "km" ? Number(week.distance.toFixed(2)) : measure === "m" ? Math.round(week.distance * 1000) : measure === "min" ? Math.round(week.minutes) : week.sessions);
+    const hasDistance = (DISTANCE_TYPES.has(type) || type === "force") && totals.some((week) => week.distance > 0);
+    const measure = hasDistance ? (type === "swim" || type === "row" || type === "force" ? "m" as const : "km" as const) : totals.some((week) => week.minutes > 0) ? "min" as const : "sessions" as const;
+    const values = totals.map((week) => measure === "km" ? Number(week.distance.toFixed(2)) : measure === "m" ? Math.round(week.distance * 1000) : measure === "min" ? (week.minutes < 1 ? Number(week.minutes.toFixed(2)) : Math.round(week.minutes)) : week.sessions);
     return { type, measure, values, incomplete: measure === "min" ? missesTime(rows) : measure !== "sessions" && missesDistance(rows), used: rows.length };
   }).sort((a, b) => Number(LAST.has(a.type)) - Number(LAST.has(b.type)) || b.used - a.used || a.type.localeCompare(b.type)).map(({ type, measure, values, incomplete }) => ({ type, measure, values, incomplete }));
 }
@@ -118,7 +118,7 @@ export function monthSummary(state: TrainingState, month: string, today: string)
     offset: (new Date(year, number - 1, 1).getDay() + 6) % 7,
     stats: [
       ...(volume > 0 ? [{ value: `${Math.round(volume).toLocaleString()} ${unit}`, label: "lifted" }] : []),
-      ...(run.distance > 0 ? [{ value: `${Number(run.distance.toFixed(1))} km`, label: missesDistance(runs) ? "run, some missing" : "run" }] : minutes > 0 ? [{ value: `${Math.round(minutes)} min`, label: "cardio" }] : []),
+      ...(run.distance > 0 ? [{ value: `${Number(run.distance.toFixed(1))} km`, label: missesDistance(runs) ? "run, some missing" : "run" }] : minutes > 0 ? [{ value: totalTimeText(minutes), label: "cardio" }] : []),
       ...(sets > 0 ? [{ value: String(sets), label: sets === 1 ? "working set" : "working sets" }] : []),
       ...(bests.size > 0 ? [{ value: String(bests.size), label: bests.size === 1 ? "lift with a new best" : "lifts with a new best" }] : []),
     ],

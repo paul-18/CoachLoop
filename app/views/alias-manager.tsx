@@ -1,3 +1,4 @@
+import { UNDO_MS } from "../domain/undo-time";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
@@ -55,7 +56,7 @@ export function AliasManager({ state, setState }: { state: TrainingState; setSta
     const after = change(before);
     setState((current) => ({ ...current, exerciseAliases: change(current.exerciseAliases), exerciseAliasesUpdatedAt: new Date().toISOString() }));
     const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]);
-    const toastId = toast(message, { duration: 6000, action: { label: "Undo", onClick: () => {
+    const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       setState((current) => {
         // Only take back what this action wrote; anything edited since stays.

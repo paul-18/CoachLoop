@@ -1,6 +1,7 @@
 "use client";
 /** One lifting exercise inside a workout: its set rows, plates, effort and notes. */
 
+import { UNDO_MS } from "../domain/undo-time";
 import { SetEffort } from "./set-effort";
 import { ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
@@ -15,7 +16,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Textarea } from "@/components/ui/textarea";
 import { isUnnamedExercise, matchedPreviousSetValues } from "../domain/training-workflow";
 import { type SetPersonalRecord } from "../domain/personal-records";
-import { completedSetValues, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
+import { completedSetValues, gymWeight, roundConvertedWeight, formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
 import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit, type WeightMode } from "../domain/training-types";
 import { withCopiedSets, type SetsToCopy } from "../domain/copy-sets";
 import { withLadder } from "../domain/rep-ladder";
@@ -591,7 +592,7 @@ export function ExerciseEditor({
     latestExercise.current = next;
     onChange(next);
     const toastId = toast("Set removed", {
-      action: { label: "Undo", onClick: () => {
+      duration: UNDO_MS, action: { label: "Undo", onClick: () => {
         toast.dismiss(toastId);
         const latest = latestExercise.current;
         if (latest.sets.some((item) => item.id === removed.id)) return;
@@ -674,7 +675,7 @@ export function ExerciseEditor({
       onChange(latestExercise.current);
     };
     mark(true, before, now);
-    const toastId = toast(`${left.size} ${left.size === 1 ? "set" : "sets"} of ${before.name.trim() || "this exercise"} skipped`, { action: { label: "Undo", onClick: () => {
+    const toastId = toast(`${left.size} ${left.size === 1 ? "set" : "sets"} of ${before.name.trim() || "this exercise"} skipped`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       mark(false, latestExercise.current, new Date().toISOString());
     } } });
@@ -686,7 +687,7 @@ export function ExerciseEditor({
     latestExercise.current = next;
     onChange(next);
     const added = new Set(next.sets.map((set) => set.id).filter((id) => !before.sets.some((set) => set.id === id)));
-    const toastId = toast(message, { action: { label: "Undo", onClick: () => {
+    const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       const latest = latestExercise.current;
       // Sets already done stay; only untouched ones go, and the old sets come back.
@@ -722,7 +723,7 @@ export function ExerciseEditor({
                 <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
               </button>
             )}
-          <details ref={setupRef} className="exercise-setup"><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
+          <details ref={setupRef} className="exercise-setup" onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
             <div className="col-span-2 flex flex-wrap items-center gap-1.5">
               {[30, 60, 90, 120, 180].map((sec) => (
                 <button
@@ -792,7 +793,7 @@ export function ExerciseEditor({
                           updatedAt,
                           sets: exercise.sets.map((set) => {
                             if (set.completed || set.skipped) return set;
-                            const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit);
+                            const convert = (weight: number | null) => weight === null ? null : gymWeight(weight, set.unit, unit);
                             return { ...set, unit, plannedWeight: convert(set.plannedWeight), actualWeight: convert(set.actualWeight), updatedAt };
                           }),
                         });
@@ -1004,7 +1005,8 @@ export function ExerciseEditor({
                   ...current,
                   sets: [...current.sets, makeSet(last?.unit ?? defaultUnit, last ? {
                     plannedReps: last.plannedReps,
-                    plannedWeight: last.plannedWeight,
+                    // What you just used beats the old plan.
+                    plannedWeight: last.actualWeight ?? last.plannedWeight,
                     loadType: last.loadType,
                     weightMode: last.weightMode,
                   } : { plannedReps: "" })],
@@ -1050,7 +1052,7 @@ export function ExerciseEditor({
                     };
                     latestExercise.current = next;
                     onChange(next);
-                    const toastId = toast(`${step} ${activeUnit} added to ${ids.size} ${ids.size === 1 ? "set" : "sets"}`, { action: { label: "Undo", onClick: () => {
+                    const toastId = toast(`${step} ${activeUnit} added to ${ids.size} ${ids.size === 1 ? "set" : "sets"}`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
                       toast.dismiss(toastId);
                       const latest = latestExercise.current, now = new Date().toISOString();
                       // A set done or changed since keeps what it says.

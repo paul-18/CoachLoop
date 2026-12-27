@@ -1,5 +1,8 @@
 "use client";
 
+import { UNDO_MS } from "../domain/undo-time";
+import { foldedName } from "../domain/exercise-identity";
+import { ownActivities } from "./own-activity";
 import { Activity, ArrowLeft, Check, ChevronDown, Dumbbell, MoreHorizontal, Sun, Trash2, Volume2, VolumeX } from "lucide-react";
 import { ExerciseActivityPicker, ExerciseThumbPreviewDialog } from "./exercise-picker";
 import { isUntouchedWorkout, setsToCopy, withCopiedSets } from "../domain/copy-sets";
@@ -22,7 +25,7 @@ import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { EffortChips, ExactEffortInput } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { hadPlan, planDifferences } from "../domain/plan-review";
 import { useWakeLock } from "../pwa/use-wake-lock";
@@ -449,8 +452,10 @@ export function WorkoutEditor({
       toast(`“${newName}” is already in this workout — the sets stay separate.`);
     }
     if (restFrom?.blockId === exercise.id) {
+      // "Start rest" also works before the set is ticked, so only un-ticking or removing the set ends the rest.
       const activeSet = exercise.sets.find((s) => s.id === restFrom.setId);
-      if (!activeSet || !activeSet.completed) {
+      const wasTicked = prevExercise?.sets.some((s) => s.id === restFrom.setId && s.completed);
+      if (!activeSet || (wasTicked && !activeSet.completed)) {
         setRestUntil(null);
         setRestFrom(null);
       }
@@ -481,7 +486,9 @@ export function WorkoutEditor({
     latestWorkout.current = next;
     onUpdate(next);
     if (restFrom?.blockId === activity.id) {
-      if (!isNowComplete && (!activity.efforts || !activity.efforts.some(e => e.id === restFrom.setId && e.completed))) {
+      const isTicked = (item?: CardioEntry) => Boolean(item?.efforts?.some((effort) => effort.id === restFrom.setId && effort.completed));
+      const isThere = Boolean(activity.efforts?.some((effort) => effort.id === restFrom.setId));
+      if (!isNowComplete && (!isThere || (isTicked(prevActivity) && !isTicked(activity)))) {
         setRestUntil(null);
         setRestFrom(null);
       }
@@ -520,7 +527,7 @@ export function WorkoutEditor({
     const blockIndex = normalizedBlockOrder(currentWorkout).findIndex((block) => block.id === id);
     commitUpdate({ ...currentWorkout, deletedExerciseIds: [...(currentWorkout.deletedExerciseIds ?? []), id], exercises: currentWorkout.exercises.filter((item) => item.id !== id), blockOrder: currentWorkout.blockOrder.filter((block) => block.id !== id) });
     const toastId = toast(`${removed.name} removed`, {
-      action: {
+      duration: UNDO_MS, action: {
         label: "Undo",
         onClick: () => {
           toast.dismiss(toastId);
@@ -544,7 +551,7 @@ export function WorkoutEditor({
     commitUpdate(next);
     warnDuplicateName(next, name);
     if (next.exercises.length === before.exercises.length) return;
-    const toastId = toast.success(`Swapped to ${name.trim()}${opts?.reason === "gym_busy" ? " for today" : ""}`, { action: { label: "Undo", onClick: () => {
+    const toastId = toast.success(`Swapped to ${name.trim()}${opts?.reason === "gym_busy" ? " for today" : ""}`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       const undone = undoSubstitution(latestWorkout.current, before, next);
       if (undone) commitUpdate(undone);
@@ -553,7 +560,7 @@ export function WorkoutEditor({
   };
 
   const nextBlock = nextOpenBlock(workout);
-  const nextSet = nextBlock?.type === "exercise" ? nextBlock.exercise.sets.find((set) => !set.completed && !set.skipped) : undefined;
+  const nextSet = nextBlock?.type === "exercise" ? nextOpenSet(nextBlock.exercise.sets) : undefined;
   const restTarget = restFrom ? nextRestTarget(workout, restFrom.blockId, restFrom.setId) : undefined;
   const restLabelFor = (exerciseName: string, sets: TrainingSet[], setId: string) => {
     const numbers = setDisplayNumbers(sets);
@@ -746,7 +753,7 @@ export function WorkoutEditor({
             const removed = current.cardio.find((item) => item.id === block.activity.id) ?? block.activity;
             const index = normalizedBlockOrder(current).findIndex((item) => item.id === removed.id);
             commitUpdate({ ...current, deletedActivityIds: [...(current.deletedActivityIds ?? []), removed.id], cardio: current.cardio.filter((item) => item.id !== removed.id), blockOrder: current.blockOrder.filter((item) => item.id !== removed.id) });
-            const toastId = toast(`${removed.name} removed`, { action: { label: "Undo", onClick: () => {
+            const toastId = toast(`${removed.name} removed`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
               toast.dismiss(toastId);
               const latest = latestWorkout.current;
               if (latest.cardio.some((item) => item.id === removed.id)) return;
@@ -780,6 +787,7 @@ export function WorkoutEditor({
                 const match = findCatalogMatch(block.activity.name, catalog, state.customExercises, state.exerciseAliases);
                 return {
                   catalogSvg: match?.svg || activityTypeSvg(block.activity.activityType),
+                  timeOnly: block.activity.activityType === "other" && match?.trackingType === "time" && ownActivities(state.customExercises).some((entry) => foldedName(entry.name) === foldedName(match.name)),
                   catalogSubtitle: match ? `${match.category} · ${trackingShortLabel(match.trackingType)}` : "Activity",
                   onPreviewThumb: setThumbPreview,
                 };

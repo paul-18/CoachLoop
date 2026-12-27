@@ -11,8 +11,9 @@ const loadText = (set: TrainingSet) => {
   if (set.loadType === "unrecorded" || set.plannedWeight === null) return "";
   return `${set.weightMode === "added" ? "+" : ""}${set.plannedWeight} ${set.unit}${set.weightMode === "per_hand" ? " each" : ""}`;
 };
-/** What the next set asks for: "185 lb × 5". Empty when the plan does not say. */
-export const setTargetText = (set: TrainingSet) => {
+/** What the next set asks for: "185 lb × 5". Empty when the plan does not say. With `typed`, numbers already filled in win over the plan. */
+export const setTargetText = (plan: TrainingSet, typed = false) => {
+  const set = typed ? { ...plan, plannedWeight: plan.actualWeight ?? plan.plannedWeight, plannedReps: plan.actualReps.trim() || plan.plannedReps } : plan;
   const reps = set.plannedReps.trim(), load = loadText(set);
   return load && reps ? `${load} × ${reps}` : load || (reps ? `${reps} ${/^\d+(?:[-–]\d+)?$/.test(reps) ? "reps" : ""}`.trim() : "");
 };
