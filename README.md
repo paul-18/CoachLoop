@@ -87,15 +87,18 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v223**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v224**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Today:** the "Remove starter plan" card goes away once you have trained and no starter workout is left.
+- **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
+- **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 - **A fuller Today:** between workouts, **Do one again** starts one of your last two with one tap, and **Last week** shows what you did until you train this week. After training, Today shows the muscles you worked and what has had a rest.
 - **A calmer Today:** with a plan for today, the log button is right below it, a long list of plans shows two and **Show more**, and templates stay closed.
 - **Says why:** next to **+5 lb** you read "You got every rep last time", and a record says what it is for, such as "Heaviest Back Squat".
 - **Progress:** sets per muscle with a weekly target you can change, and a map of all training days in the year under the calendar.
 - **How to:** tap the picture of an exercise for two or three short tips.
 
-See the [v223 release notes](docs/releases/V223-UPDATE-NOTES.md) for details.
+See the [v224 release notes](docs/releases/V224-UPDATE-NOTES.md) and the [v223 notes](docs/releases/V223-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

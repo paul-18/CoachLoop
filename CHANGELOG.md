@@ -1,5 +1,11 @@
 # Changelog
 
+## v224 — release
+
+- **Today:** the "Remove starter plan" card goes away once you have trained and no starter workout is left.
+- **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
+- **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
+
 ## v223 — release
 
 - **A fuller Today:** between workouts, **Do one again** starts one of your last two with one tap, and **Last week** shows what you did until you train this week. After training, Today shows the muscles you worked and what has had a rest.

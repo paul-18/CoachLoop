@@ -8,7 +8,8 @@ import { countLabel } from "./shared";
 export function YearMap({ workouts, today, onPickMonth }: { workouts: readonly WorkoutSession[]; today: string; onPickMonth: (month: Date) => void }) {
   const dates = useMemo(() => new Set(workouts.filter((workout) => workout.status === "completed" && !workout.isTemplate && workout.date <= today && hasDoneWork(workout)).map((workout) => workout.date)), [workouts, today]);
   const thisYear = Number(today.slice(0, 4));
-  const [year, setYear] = useState(thisYear);
+  // On January 1 the new year is still empty, so start with the last one that has training.
+  const [year, setYear] = useState(() => dates.size ? Math.max(...[...dates].map((date) => Number(date.slice(0, 4)))) : thisYear);
   const first = useMemo(() => [...dates].reduce((least, date) => Math.min(least, Number(date.slice(0, 4))), thisYear), [dates, thisYear]);
   if (!dates.size) return null;
   const total = [...dates].filter((date) => date.startsWith(`${year}-`)).length;

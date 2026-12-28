@@ -78,6 +78,8 @@ export function undoBlankStart(state: TrainingState): TrainingState {
 export function starterRemovable(state: TrainingState) {
   if (state.settings.welcomeChoice !== "starter") return false;
   const seeds = state.workouts.filter(workout => workout.starterSeed);
+  // With no starter workout left, real training means there is nothing to start over from.
+  if (!seeds.length && state.workouts.some(workout => workout.status === "completed")) return false;
   return seeds.every(seedIsClean);
 }
 
