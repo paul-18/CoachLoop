@@ -27,6 +27,36 @@ export const USUAL_CHOICES: Record<MuscleGroup, readonly Known[]> = {
   Calves: [lift("Standing Calf Raise", "standing-calf-raise", "12"), lift("Seated Calf Raise", "seated-calf-raise", "12")],
 };
 
+/** Other names of the exercises above, as in the exercise list, so one exercise is never offered twice. */
+const OTHER_NAMES: Record<string, readonly string[]> = {
+  "Pull-Up": ["Weighted Pull-Up"],
+  "Seated Cable Row": ["Cable Row"],
+  "Barbell Bent-Over Row": ["Barbell Row"],
+  "Dumbbell Shoulder Press": ["Seated Dumbbell Shoulder Press", "Overhead Shoulder Press"],
+  "Dumbbell Front Raise": ["Front Raise"],
+  "Dumbbell Lateral Raise": ["Lateral Raise"],
+  "Rear Delt Fly Machine": ["Rear Delt Fly"],
+  "Dumbbell Biceps Curl": ["Bicep Curl"],
+  "Dumbbell Hammer Curl": ["Hammer Curl"],
+  "Cable Triceps Pushdown": ["Triceps Pushdown", "Rope Pushdown", "Cable Triceps Pressdown", "Cable Tricep Pulldown"],
+  "Overhead Cable Triceps Extension": ["Overhead Triceps Extension"],
+  "Skull Crusher": ["Lying Triceps Extension"],
+  "Seated Dumbbell Wrist Curl": ["Wrist Curl"],
+  "Seated Dumbbell Reverse Wrist Curl": ["Reverse Wrist Curl"],
+  "Hanging Leg Raise": ["Leg Raise"],
+  "Barbell Back Squat": ["Back Squat"],
+  "Leg Press Machine": ["Leg Press"],
+  "Leg Extension Machine": ["Leg Extension"],
+  "Barbell Romanian Deadlift": ["Romanian Deadlift", "RDL"],
+  "Seated Hamstring Curl": ["Seated Leg Curl", "Hamstring Curl"],
+  "Barbell Hip Thrust": ["Hip Thrust"],
+  "Dumbbell Glute Bridge": ["Glute Bridge"],
+  "Hip Abductor Machine": ["Hip Abductor"],
+  "Standing Calf Raise": ["Calf Raise"],
+};
+const SAME = new Map(Object.entries(OTHER_NAMES).flatMap(([name, others]) => others.map((other) => [exerciseIdentity(other), exerciseIdentity(name)] as const)));
+const keyOf = (name: string, state: TrainingState) => { const key = exerciseIdentity(name, state.exerciseAliases); return SAME.get(key) ?? key; };
+
 const RECENT_DAYS = 90, MOST_SETS = 5;
 interface Option { key: string; exercise: ExerciseBlock; muscles: readonly MuscleGroup[]; score: number }
 
@@ -36,7 +66,7 @@ function yourExercises(state: TrainingState, today: string): Option[] {
   const found = new Map<string, Option>();
   for (const workout of state.workouts.filter((item) => item.status === "completed" && !item.isTemplate && item.date <= today && hasDoneWork(item)).sort(newestFirst)) {
     for (const exercise of workout.exercises) {
-      const sets = exercise.sets.filter(isRecordedWorkingSet), key = exerciseIdentity(exercise.name, state.exerciseAliases);
+      const sets = exercise.sets.filter(isRecordedWorkingSet), key = keyOf(exercise.name, state);
       if (!key || !sets.length) continue;
       const held = found.get(key), score = workout.date >= from ? 1 : 0.1;
       if (held) { held.score += score; continue; }
@@ -55,7 +85,7 @@ function chooseExercises(state: TrainingState, picked: readonly MuscleGroup[], t
   const { defaultUnit, defaultRestSec } = state.settings;
   const usual = (muscle: MuscleGroup): Option[] => USUAL_CHOICES[muscle].flatMap((item) => {
     const built = buildWorkoutItemFromCatalog({ id: item.slug, slug: item.slug, name: item.name, category: "", svg: "", trackingType: item.tracking ?? "weight_reps", aliases: [] }, defaultUnit, defaultRestSec);
-    return built.kind === "exercise" ? [{ key: exerciseIdentity(item.name, state.exerciseAliases), muscles: [muscle], score: 0, exercise: { ...built.exercise, sets: built.exercise.sets.map((set) => ({ ...set, plannedReps: item.reps })) } }] : [];
+    return built.kind === "exercise" ? [{ key: keyOf(item.name, state), muscles: [muscle], score: 0, exercise: { ...built.exercise, sets: built.exercise.sets.map((set) => ({ ...set, plannedReps: item.reps })) } }] : [];
   });
   // One round at a time, so every muscle has its first exercise before any has its second.
   for (let round = 1; round <= perMuscle(picked.length); round += 1) for (const muscle of picked) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## v227 — release
+
+- **Pick muscles** no longer offers the same exercise twice under two names, such as "Back Squat" and "Barbell Back Squat". You get the name you used last, with your last weights.
+
 ## v226 — release
 
 - **Quick taps on the body picture all count.** Tapping two muscles quickly used to lose the first one, in **Pick muscles** and on the muscle map in **Progress**.
