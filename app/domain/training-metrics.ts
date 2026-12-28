@@ -56,7 +56,9 @@ export const roundConvertedWeight = (weight: number, from: Unit, to: Unit): numb
 export const gymWeight = (weight: number, from: Unit, to: Unit): number => {
   if (from === to) return weight;
   const raw = convertWeight(weight, from, to), quarter = Math.round(raw * 4) / 4;
-  return Math.abs(raw - quarter) <= 0.115 && to === "lb" ? quarter : Math.abs(raw - quarter) <= 0.03 ? quarter : Number(raw.toFixed(1));
+  // A tidy number is only worth it when going back still gives the weight that was there: 30 kg is 66.1 lb, not 66.25.
+  const comesBack = Math.abs(convertWeight(quarter, to, from) - weight) <= 0.05;
+  return comesBack && Math.abs(raw - quarter) <= (to === "lb" ? 0.115 : 0.03) ? quarter : Number(raw.toFixed(1));
 };
 
 /**

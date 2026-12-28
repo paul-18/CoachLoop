@@ -59,6 +59,14 @@ export function useOfflineStatus() {
     let observedWorker: ServiceWorker | null = null;
     let lastCheck = 0;
     let offlineCheckId = 0;
+    let retries = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    /** The first download can break off on a weak connection. Try again by itself: after 10 s, then less and less often. */
+    const retryLater = () => {
+      clearTimeout(retryTimer);
+      if (disposed || retries >= 6) return;
+      retryTimer = setTimeout(() => { retries += 1; if (navigator.onLine === false) retryLater(); else void register(); }, 10_000 * 2 ** retries);
+    };
     const checkOfflineReady = async (current: ServiceWorkerRegistration) => {
       let worker = navigator.serviceWorker.controller ?? current.active;
       if (!worker) {
@@ -85,8 +93,8 @@ export function useOfflineStatus() {
       setUpdateReady(pending);
       const id = ++offlineCheckId;
       void checkOfflineReady(registration).then(result => {
-        if (!disposed && id === offlineCheckId) { setOfflineReady(result.ready ? "ready" : "failed"); setRelease(result.release); }
-      }).catch(() => { if (!disposed && id === offlineCheckId) setOfflineReady("failed"); });
+        if (!disposed && id === offlineCheckId) { setOfflineReady(result.ready ? "ready" : "failed"); setRelease(result.release); if (!result.ready) retryLater(); }
+      }).catch(() => { if (!disposed && id === offlineCheckId) { setOfflineReady("failed"); retryLater(); } });
       return pending;
     };
     refreshRef.current = refresh;
@@ -118,7 +126,7 @@ export function useOfflineStatus() {
         onUpdate();
         if (document.visibilityState === "visible") foreground();
         else refresh();
-      } catch { if (!disposed) setOfflineReady("failed"); }
+      } catch { if (!disposed) { setOfflineReady("failed"); retryLater(); } }
     };
     let rafId = 0;
     const scheduleRegister = () => {
@@ -133,7 +141,7 @@ export function useOfflineStatus() {
     return () => {
       coordinator.current?.dispose(); coordinator.current = null;
       refreshRef.current = null;
-      disposed = true; if (rafId && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(rafId); window.removeEventListener("load", scheduleRegister); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground);
+      disposed = true; clearTimeout(retryTimer); if (rafId && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(rafId); window.removeEventListener("load", scheduleRegister); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground);
       navigator.serviceWorker.removeEventListener("controllerchange", refresh); registration?.removeEventListener("updatefound", onUpdate); observedWorker?.removeEventListener("statechange", onState);
     };
   }, []);

@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { uid, type TrainingState, type WorkoutSession } from "../domain/training-types";
+import { type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { mergeRestoredState } from "./cloud-sync";
 import { validateSyncedState } from "./training-validation";
 import { prepareLoadedState } from "./migrations";
@@ -161,20 +161,28 @@ function compareReleaseTuples(a: number[], b: number[]): number {
   }
   return 0;
 }
+/** The same name every time, so bringing the same thing back twice gives one copy. Deleted again since, it gets the next name. */
+const recoveredId = (id: string, gone: ReadonlySet<string>) => {
+  const source = id.replace(/^recovered-\d+-/, "").slice(0, 480);
+  let count = 1;
+  while (gone.has(`recovered-${count}-${source}`)) count += 1;
+  return `recovered-${count}-${source}`;
+};
 /** Deliberate recovery uses new IDs so existing tombstones still protect stale merges. */
 export function recoverDeleted(current: TrainingState, backup: TrainingState): TrainingState {
   const copy = structuredClone(backup);
   const workoutIdMap = new Map<string, string>();
+  const goneWorkouts = new Set(current.deletedWorkoutIds);
   for (const workout of copy.workouts) {
     const local = current.workouts.find(w => w.id === workout.id);
     if (current.deletedWorkoutIds.includes(workout.id)) {
-      const nextId = uid("recovered");
+      const nextId = recoveredId(workout.id, goneWorkouts);
       workoutIdMap.set(workout.id, nextId);
       workout.id = nextId;
       delete workout.originKey;
     }
     if (local) {
-      const replace = (id: string, deleted: string[] = []) => deleted.includes(id) ? uid("recovered") : id;
+      const replace = (id: string, deleted: string[] = []) => deleted.includes(id) ? recoveredId(id, new Set(deleted)) : id;
       const exerciseIdMap = new Map<string, string>();
       workout.exercises.forEach(e => {
         const old = e.id; e.id = replace(old, local.deletedExerciseIds);
@@ -212,10 +220,19 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
     }
   }
   const now = new Date().toISOString();
+  /** Brought back before: the copy that is there now stays as it is, with anything changed since. */
+  const bringBack = <T extends { id: string }>(entry: T, here: readonly T[] | undefined, gone: ReadonlySet<string>): T => {
+    const id = recoveredId(entry.id, gone);
+    return here?.find((item) => item.id === id) ?? { ...entry, id, updatedAt: now };
+  };
+  const goneGyms = new Set((current.settings.deletedGyms ?? []).map((gym) => gym.id));
+  if (copy.settings.gyms?.some((gym) => goneGyms.has(gym.id))) copy.settings.gyms = copy.settings.gyms.map((gym) => goneGyms.has(gym.id) ? { ...gym, updatedAt: now } : gym);
   if (copy.bodyweightEntries && current.deletedBodyweightIds?.length) {
     const deletedBw = new Set(current.deletedBodyweightIds);
-    copy.bodyweightEntries = copy.bodyweightEntries.map(bw =>
-      deletedBw.has(bw.id) ? { ...bw, id: uid("recovered"), updatedAt: now } : bw,
+    // A day that has a weight now was put right on purpose: the wrong one must not come back over it.
+    const kept = new Set(current.bodyweightEntries.map(bw => bw.date));
+    copy.bodyweightEntries = copy.bodyweightEntries.filter(bw => !deletedBw.has(bw.id) || !kept.has(bw.date)).map(bw =>
+      deletedBw.has(bw.id) ? { ...bw, id: recoveredId(bw.id, deletedBw), updatedAt: now } : bw,
     );
   }
   if (copy.benchmarks && current.benchmarks) {
@@ -224,7 +241,7 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
       const localBenchmark = current.benchmarks?.find(entry => entry.id === b.id);
       const localDeletedAttempts = new Set(localBenchmark?.deletedAttemptIds ?? []);
       const attempts = localDeletedAttempts.size > 0 && b.attempts
-        ? b.attempts.map(attempt => localDeletedAttempts.has(attempt.id) ? { ...attempt, id: uid("recovered"), updatedAt: now } : attempt)
+        ? b.attempts.map(attempt => localDeletedAttempts.has(attempt.id) ? bringBack(attempt, localBenchmark?.attempts, localDeletedAttempts) : attempt)
         : b.attempts;
       const deletedAttemptIds = b.deletedAttemptIds?.filter(id => !localDeletedAttempts.has(id));
       const next = {
@@ -233,29 +250,30 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
         ...(deletedAttemptIds?.length ? { deletedAttemptIds } : { deletedAttemptIds: undefined }),
       };
       return (!next.deletedAt && localDeleted.has(next.id))
-        ? { ...next, id: uid("recovered"), updatedAt: now }
+        ? bringBack(next, current.benchmarks, localDeleted)
         : next;
     });
   }
   if (copy.trainingContext && current.trainingContext) {
     const localDeleted = new Set(current.trainingContext.filter(e => e.deletedAt).map(e => e.id));
-    copy.trainingContext = copy.trainingContext.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+    copy.trainingContext = copy.trainingContext.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.trainingContext, localDeleted) : e);
   }
   if (copy.customExercises && current.customExercises) {
     const localDeleted = new Set(current.customExercises.filter(e => e.deletedAt).map(e => e.id));
-    copy.customExercises = copy.customExercises.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+    copy.customExercises = copy.customExercises.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.customExercises, localDeleted) : e);
   }
   if (copy.waistEntries && current.waistEntries) {
     const localDeleted = new Set(current.waistEntries.filter(w => w.deletedAt).map(w => w.id));
-    copy.waistEntries = copy.waistEntries.map(w => (!w.deletedAt && localDeleted.has(w.id)) ? { ...w, id: uid("recovered"), updatedAt: now } : w);
+    const kept = new Set(current.waistEntries.filter(w => !w.deletedAt).map(w => w.date));
+    copy.waistEntries = copy.waistEntries.filter(w => w.deletedAt || !localDeleted.has(w.id) || !kept.has(w.date)).map(w => (!w.deletedAt && localDeleted.has(w.id)) ? bringBack(w, current.waistEntries, localDeleted) : w);
   }
   if (copy.scheduleContext?.events && current.scheduleContext?.events) {
     const localDeleted = new Set(current.scheduleContext.events.filter(e => e.deletedAt).map(e => e.id));
-    copy.scheduleContext.events = copy.scheduleContext.events.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? { ...e, id: uid("recovered"), updatedAt: now } : e);
+    copy.scheduleContext.events = copy.scheduleContext.events.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.scheduleContext.events, localDeleted) : e);
   }
   if (copy.scheduleContext?.phases && current.scheduleContext?.phases) {
     const localDeleted = new Set(current.scheduleContext.phases.filter(p => p.deletedAt).map(p => p.id));
-    copy.scheduleContext.phases = copy.scheduleContext.phases.map(p => (!p.deletedAt && localDeleted.has(p.id)) ? { ...p, id: uid("recovered"), updatedAt: now } : p);
+    copy.scheduleContext.phases = copy.scheduleContext.phases.map(p => (!p.deletedAt && localDeleted.has(p.id)) ? bringBack(p, current.scheduleContext.phases, localDeleted) : p);
   }
   for (const [key, override] of Object.entries(copy.exerciseMuscleOverrides ?? {})) {
     if (!override.deletedAt && current.exerciseMuscleOverrides?.[key]?.deletedAt) {
@@ -275,20 +293,26 @@ const cleanDeleted = (w: WorkoutSession): WorkoutSession => ({
   })),
 });
 
+/** The order the fields happen to be stored in means nothing, and neither does an empty one. */
+const inOrder = (value: unknown): unknown => Array.isArray(value) ? value.map(inOrder)
+  : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => [key, inOrder(item)])) : value;
+
 /** A list that was never used and an empty one are the same to the athlete. */
 const sectionText = (value: unknown, anyOrder = false) => {
-  const text = JSON.stringify(anyOrder && Array.isArray(value) ? [...value as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id)) : value) ?? "";
+  const text = JSON.stringify(inOrder(anyOrder && Array.isArray(value) ? [...value as { id: string }[]].sort((a, b) => a.id.localeCompare(b.id)) : value)) ?? "";
   return text === "[]" || text === "{}" ? "" : text;
 };
 
 export function backupChanges(current: TrainingState, merged: TrainingState) {
-  const currentById = new Map(current.workouts.map(w => [w.id, w]));
+  // Merging also tidies old entries. Put through the same tidying, this log shows only what the backup really changes.
+  const tidy = mergeRestoredState(current, current);
+  const currentById = new Map(tidy.workouts.map(w => [w.id, w]));
   return {
-    changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(cleanDeleted(prior)) !== JSON.stringify(cleanDeleted(w)); }).length,
+    changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(inOrder(cleanDeleted(prior))) !== JSON.stringify(inOrder(cleanDeleted(w))); }).length,
     sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "customExercises"] as const).filter(key => {
       // Merging may put measurements in another order, which changes nothing.
-      const anyOrder = key === "bodyweightEntries" || key === "waistEntries";
-      return sectionText(current[key], anyOrder) !== sectionText(merged[key], anyOrder);
+      const anyOrder = key === "bodyweightEntries" || key === "waistEntries" || key === "benchmarks" || key === "customExercises" || key === "trainingContext";
+      return sectionText(tidy[key], anyOrder) !== sectionText(merged[key], anyOrder);
     }),
   };
 }

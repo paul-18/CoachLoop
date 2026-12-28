@@ -337,7 +337,7 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
         : "other";
   let durationSec: number | null = null;
   let distanceM: number | null = null;
-  const targetText = s.replace(/\b\d{1,2}:\d{2}\s*\/\s*(?:km|mi|mile|100m|500m|m)\b/gi, "");
+  const targetText = s.replace(/\b\d{1,2}:\d{2}(?:\s*(?:-|–|to)\s*\d{1,2}:\d{2})?\s*(?:\/|per\s)\s*(?:km|mi|mile|100m|500m|m)\b/gi, "");
   const mmssMatch = /\b(\d{1,2}:\d{2})\b/.exec(targetText);
   const minMatch = /\b(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/i.exec(targetText);
   const secMatch = /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(targetText);
@@ -393,11 +393,23 @@ function parseSets(clause: string): { count: number; pattern: ActivitySegment[] 
   return { count, pattern };
 }
 
+/** "400 m, 800 m, 400 m with 90 s rest" rests after every part but the last. */
+function parseLadder(text: string): ActivitySegment[] | null {
+  const match = /^([^()\n;x×]+?,[^()\n;x×]+?)\s+with\s+([^,;()\n]+)$/i.exec(text);
+  const rest = match ? parseSingleStep(match[2]!) : null;
+  if (!match || rest?.kind !== "rest") return null;
+  const steps = match[1]!.split(",").map((step) => /^\s*\d+(?:\.\d+)?\s*(?:km|m|met(?:er|re)s?|min(?:ute)?s?|s|secs?|seconds?)\s*$/i.test(step) ? parseSingleStep(step) : null);
+  if (steps.length < 3 || steps.some((step) => !step)) return null;
+  return steps.flatMap((step, index) => index < steps.length - 1 ? [step!, { ...rest, id: uid("segment") }] : [step!]);
+}
+
 /** Interval redesign §3.1: Parse plain plan strings ("4 × (3 min run / 1 min walk)") into structured interval segments. Returns null when unparseable or single summary. */
 export function parsePlanTextToSegments(planText: string): ActivitySegment[] | null {
   const clean = bracketPairs(plainNumbers(planText).replace(/\r/g, "\n").replace(/\bw\/\s*/gi, "with ").replace(/\s+(?:and\s+)?then\s+(?![^(]*\))/gi, ", ").trim());
   if (!clean) return null;
   if (/\b(?:amrap|emom|for\s+time)\b/i.test(clean)) return null;
+  const ladder = parseLadder(clean);
+  if (ladder) return ladder;
   const segments: ActivitySegment[] = [];
   let hasRepeatBlock = false;
   const clauses = clean

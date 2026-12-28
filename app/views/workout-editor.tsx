@@ -583,7 +583,10 @@ export function WorkoutEditor({
     return detail ? `${base} · ${detail}` : base;
   };
   const fallbackTarget = nextBlock ? (nextBlock.type === "exercise" && nextSet ? restLabelFor(nextBlock.exercise.name, nextBlock.exercise.sets, nextSet.id) : nextBlock.type === "activity" ? nextBlock.activity.name : "") : "";
-  const nextLabel = !restUntil ? "" : restFrom
+  // "Start rest" before the first set: the set you are resting for is that very one.
+  const restingFor = restFrom ? workout.exercises.find((item) => item.id === restFrom.blockId) : undefined;
+  const stillOpen = restingFor?.sets.some((set) => set.id === restFrom?.setId && !set.completed && !set.skipped);
+  const nextLabel = !restUntil ? "" : restFrom?.setId && restingFor && !restingFor.supersetId && stillOpen ? restLabelFor(restingFor.name, restingFor.sets, restFrom.setId) : restFrom
     ? !restTarget ? fallbackTarget : restTarget.type === "activity" ? restTarget.activity.name : restLabelFor(restTarget.exercise.name, restTarget.exercise.sets, restTarget.set.id)
     : fallbackTarget;
 
@@ -719,8 +722,9 @@ export function WorkoutEditor({
                   {...moveFor(block.exercise.id)}
                   onSubstitute={(anchor) => { substitutionAnchor.current = anchor; setSubstitutionId(block.exercise.id); }}
                   onChange={(nextExercise) => { dirtyRef.current = true; updateExercise(nextExercise); }}
+                  canRest={!isEditingHistory}
                   onNameBlur={() => warnDuplicateName(latestWorkout.current, block.exercise.name)}
-                  onCompleteSet={(setId, seconds) => { if (seconds <= 0) { setRestUntil(null); return; } if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
+                  onCompleteSet={(setId, seconds) => { if (isEditingHistory) return; if (seconds <= 0) { setRestUntil(null); return; } if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.exercise.id, setId }); }}
                   onRemove={() => removeExercise(block.exercise.id)}
                   personalRecords={personalRecords}
                   soundEnabled={soundEnabled}
@@ -800,7 +804,7 @@ export function WorkoutEditor({
               onCollapseOthers={workout.exercises.length + workout.cardio.length > 1 ? () => collapseOthers(block.activity.id) : undefined}
               isNext={nextBlock?.type === "activity" && nextBlock.activity.id === block.activity.id}
               onChange={(nextCardio) => { dirtyRef.current = true; updateCardio(nextCardio); }}
-              onCompleteEffort={(seconds, setId) => { if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
+              onCompleteEffort={(seconds, setId) => { if (isEditingHistory) return; if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
               onLater={() => { commitUpdate(moveBlockLater(latestWorkout.current, block.activity.id)); toast.success("Moved to the end of this workout"); }}
               {...moveFor(block.activity.id)}
               onRemove={removeActivity}

@@ -59,7 +59,7 @@ details[open] > summary.justify-between:not(:has(> svg)) > :first-child::before 
 .rail-brand { min-height: 46px; flex: 0 0 auto; }
 .rail-nav { height: auto; margin-top: 42px; flex: 0 0 auto; }
 .desktop-rail .rail-nav { height: auto !important; }
-.app-mark-copy p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-mark-copy p { overflow-wrap: anywhere; }
 .rail-tab { width: 100%; min-height: 44px; height: 46px; flex: 0 0 auto; justify-content: flex-start; gap: 12px; border-radius: 13px; padding: 0 14px; color: rgba(255,255,255,.56); font-size: .92rem; font-weight: 750; }
 .rail-tab:hover { color: rgba(255,255,255,.8); background: rgba(255,255,255,.035); }
 .rail-tab[data-state="active"], .rail-tab[data-active="true"] { background: rgba(var(--theme-accent-rgb),.09); color: var(--lime); box-shadow: inset 0 0 0 1px rgba(var(--theme-accent-rgb),.08); }
@@ -1007,6 +1007,10 @@ html[data-coach-theme] { --primary:var(--lime); --ring:var(--lime); --chart-1:va
     min-height: 48px;
     padding-block: 4px;
   }
+}
+/* Sideways there is no room for the bars, the keyboard and the box you type in. The rest keeps counting. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-keyboard-open="true"] :is(.rest-timer, .workout-header) { visibility: hidden; }
 }
 html[data-app-standalone="true"] body::before {
   content:""; position:fixed; inset:0 0 auto; height:var(--app-safe-top);

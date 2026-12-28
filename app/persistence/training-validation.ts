@@ -100,7 +100,7 @@ const workoutSchema = z.object({
   notes: noteText, coachNotes: z.string().max(10000).optional(), sessionRpe: shortText,
   source: z.enum(["manual", "fitlog", "repeat", "history"]),
   importWarnings: z.array(noteText).max(200).optional(), importFingerprint: shortText.optional(),
-  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), originBlockIds: stringArray.optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
+  originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), originBlockIds: stringArray.optional(), originPlan: z.object({ exercises: z.array(exerciseSchema).max(200), cardio: z.array(activitySchema).max(200), blockOrder: z.array(z.object({ type: z.enum(["exercise", "activity"]), id: identifier })).max(400) }).optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
 const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText, equipment: shortText.optional(), timeAvailable: shortText.optional() });
 const conflictSchema = z.object({

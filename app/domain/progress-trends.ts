@@ -19,7 +19,8 @@ export function bodyweightChange(points: readonly BodyweightTrendPoint[]): { del
 }
 
 /** Whole-number scale marks around the values. Never tighter than 4 units, so a tiny change does not look dramatic. */
-export function weightTicks(values: readonly number[]): number[] {
+export function weightTicks(numbers: readonly number[]): number[] {
+  const values = numbers.filter(Number.isFinite);
   if (!values.length) return [];
   let low = Math.floor(Math.min(...values)), high = Math.ceil(Math.max(...values));
   if (high - low < 4) { low = Math.max(0, Math.floor((low + high) / 2) - 2); high = low + 4; }

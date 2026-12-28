@@ -211,7 +211,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardData, op
     font(700, 42); text(wrap(ctx, top.name, inner - 72 - resultWidth - 30, 1)[0], PAD + 36, bottom + 122, WHITE);
     bottom -= 24;
   }
-  const stats: Array<[string, string]> = [["Working sets", String(data.sets)], ["Exercises", String(data.exercises)], ...(options.rpe && data.rpe ? [["Session RPE", data.rpe] as [string, string]] : [])];
+  const stats: Array<[string, string]> = [[data.sets === 1 ? "Working set" : "Working sets", String(data.sets)], [data.exercises === 1 ? "Exercise" : "Exercises", String(data.exercises)], ...(options.rpe && data.rpe ? [["Session RPE", data.rpe] as [string, string]] : [])];
   const tile = (inner - 24 * (stats.length - 1)) / stats.length;
   bottom -= 168;
   stats.forEach(([label, value], index) => {

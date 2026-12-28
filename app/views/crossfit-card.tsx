@@ -34,8 +34,11 @@ export function CrossfitCard({ activity, history, soundEnabled, showResult, onSh
   const last = lastSameWod(activity, history);
 
   const save = (next: Wod, name?: string) => {
+    const lengthOf = (one: Wod) => one.format === "amrap" || one.format === "emom" ? one.minutes : null;
+    // Minutes that came from the old length follow the new one. A time you typed yourself stays.
+    const followed = activity.actualDurationMin !== null && !activity.completed && activity.actualDurationMin === lengthOf(wod) && lengthOf(next) !== lengthOf(wod);
     setWod(next);
-    onPatch({ intervals: wodText(next), plannedDurationMin: next.format === "amrap" || next.format === "emom" ? next.minutes : null }, name);
+    onPatch({ intervals: wodText(next), plannedDurationMin: lengthOf(next), ...(followed ? { actualDurationMin: lengthOf(next) } : {}) }, name);
   };
   const readPaste = (value: string) => {
     const read = parseWod(value);

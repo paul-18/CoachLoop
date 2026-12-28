@@ -64,7 +64,9 @@ function timeIn(text: string, assumeMinutes: boolean): number | null {
 }
 /** Minutes per kilometre nobody goes under, so "sub 4 marathon" and "half marathon in 1:45" are hours. */
 const FASTEST: Partial<Record<CardioEntry["activityType"], number>> = { run: 2, row: 1.5, swim: 4, bike: 0.6, ruck: 3, walk: 3, hike: 3 };
-function raceTime(text: string, km: number, type: CardioEntry["activityType"]): number | null {
+function raceTime(written: string, km: number, type: CardioEntry["activityType"]): number | null {
+  // "From 24:00 to 22:00": the first time is where you are, not where you want to be.
+  const text = written.replace(/\bfrom\s+(?:about\s+)?\d[\d:.]*\s*(?:min(?:ute)?s?|h(?:ou)?rs?|s(?:ec(?:ond)?s?)?)?\s*(?:down\s+)?to\b/i, " ");
   const seconds = timeIn(text, true);
   if (seconds === null || km < 3 || seconds >= km * 60 * (FASTEST[type] ?? 0)) return seconds;
   return /\d:\d{2}:\d{2}|\d\s*-?\s*(?:h|hr|hrs|hours?|min|mins|minutes?|s|secs?|seconds?)\b/i.test(text) ? seconds : seconds * 60;
@@ -108,10 +110,14 @@ function weekly(text: string, state: TrainingState, today: string): GoalProgress
   return { label: `This week: ${days} of ${target}`, percent: Math.min(100, Math.round((days / target) * 100)), done: days >= target };
 }
 
+/** Farther than this in kilometres is not one session for most people. */
+const ONE_GO: Partial<Record<CardioEntry["activityType"], number>> = { run: 50, walk: 50, hike: 50, ruck: 50, row: 45, swim: 10, bike: 200 };
 function distanceGoal(text: string, state: TrainingState, today: string): GoalProgress | null {
   const type = MOVES.find(([pattern]) => pattern.test(text))?.[1];
   const km = distanceIn(text);
   if (!type || km === null || km <= 0 || /\b(?:a|per|each|every)\s+(?:day|week|month|year)\b/i.test(text)) return null;
+  // "Run 100 km this month" adds up many runs, so the longest one says nothing about it.
+  if (km > (ONE_GO[type] ?? Infinity) && /\b(?:this|in a|in one|within a|next|before|by|until|in)\s+(?:the\s+)?(?:end\s+of\s+)?(?:the\s+|this\s+)?(?:day|week|month|year|spring|summer|autumn|fall|winter|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|20\d\d)/i.test(text)) return null;
   const target = raceTime(text.replace(DISTANCE, " "), km, type);
   const done = state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today)
     .flatMap((workout) => workout.cardio).filter((activity) => activity.activityType === type && hasCompletedActivityWork(activity));

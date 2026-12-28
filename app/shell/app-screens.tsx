@@ -1,3 +1,4 @@
+import { keyboardHeight } from "../pwa/keyboard-height";
 import { toast } from "sonner";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -134,7 +135,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
     const hasFocusedField = () => Boolean(document.activeElement?.matches("input, textarea, select, [contenteditable='true']"));
     const syncKeyboardState = () => {
       const vv = window.visualViewport;
-      const keyboardUp = Boolean(hasFocusedField() && vv && window.innerHeight > 0 && vv.height < window.innerHeight * 0.76);
+      const keyboardUp = Boolean(hasFocusedField() && vv && window.innerHeight > 0 && (vv.height < window.innerHeight * 0.76 || (window.innerHeight <= 500 && keyboardHeight(window, vv) >= 120)));
       if (keyboardUp) document.documentElement.dataset.keyboardOpen = "true";
       else delete document.documentElement.dataset.keyboardOpen;
     };

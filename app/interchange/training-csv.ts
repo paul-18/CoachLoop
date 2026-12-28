@@ -14,7 +14,8 @@ export function trainingCsvRows(state: TrainingState): string[][] {
     if (w.status === "skipped") { row({ date: w.date, workout: w.name, record_status: "skipped", notes: w.notes, skip_reason: w.skipReason, coach_cues: w.coachNotes ?? "" }); }
     else if (w.status !== "completed") continue;
     const hyroxDivision = w.hyrox ? HYROX_DIVISIONS[w.hyrox.division] : "";
-    if (w.hyrox) {
+    // A skipped race was not done; its own "skipped" row above says so.
+    if (w.hyrox && w.status === "completed") {
       const totalMs = hyroxTotal(w.hyrox);
       const hyroxMeta = [
         hyroxDivision,

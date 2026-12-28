@@ -1,5 +1,13 @@
 # Changelog
 
+## v220 — release
+
+- **While you train:** typing with the phone sideways no longer hides behind the bars, **Return to planned** gives the whole plan back, and a double tap on **Undo** takes off one round, not two.
+- **Weights:** kg weights stay exactly what you typed, and bodyweight on Progress follows your unit.
+- **Pasted plans:** lifts are never dropped from a mixed plan, and times such as **AMRAP 7:30**, pairs such as **A1 and A2** and commas such as **82,5 kg** are read correctly.
+- **Backups:** bringing back deleted things twice no longer makes copies, and removed gyms come back too.
+- **Offline:** if the first download breaks off, the app tries again by itself.
+
 ## v219 — release
 
 - **CrossFit clock:** the time is bigger and in the middle of the screen. Sideways, it sits on the left with the moves beside it, and stays in view while a long list scrolls.

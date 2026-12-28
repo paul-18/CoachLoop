@@ -112,12 +112,21 @@ export function substituteExercise(
   const rootName = original.substitutedFor ?? original.name;
   const rootId = original.substitutedForId ?? original.id;
   const revertsToRoot = trimmedName.toLocaleLowerCase() === rootName.trim().toLocaleLowerCase();
+  // Swapped back: the sets left behind under the first exercise still know the weight that was planned.
+  const left = revertsToRoot ? workout.exercises.find((e) => e.id === rootId)?.sets.filter((s) => !s.completed) ?? [] : [];
   const replacement = {
     ...makeExercise(unit, original.restSec, trimmedName),
     ...(revertsToRoot ? {} : { substitutedFor: rootName, substitutedForId: rootId }),
     ...(options?.reason && !revertsToRoot ? { substitutionReason: options.reason } : {}),
     ...(original.supersetId ? { supersetId: original.supersetId } : {}),
-    sets: remaining.map((s) => {
+    sets: remaining.map((s, index) => {
+      const first = left[index - remaining.length + left.length];
+      if (first && !sameEquipment) {
+        return makeSet(first.unit ?? unit, {
+          plannedReps: first.plannedReps, plannedWeight: first.plannedWeight, actualReps: s.actualReps, actualWeight: first.actualWeight,
+          loadType: first.loadType, weightMode: first.weightMode, plannedRpe: first.plannedRpe, plannedRir: first.plannedRir, warmup: first.warmup, ...setTags(first),
+        });
+      }
       if (sameEquipment) {
         return makeSet(s.unit ?? unit, {
           plannedReps: s.plannedReps,

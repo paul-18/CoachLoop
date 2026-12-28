@@ -167,6 +167,14 @@ function ExerciseActivityPickerContent({
 
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [openedFrom] = useState(() => document.activeElement instanceof HTMLElement && document.activeElement.matches("button") ? document.activeElement : null);
+  /** With a keyboard you carry on from the button you opened this with, not from the top of the page. */
+  const returnFocus = (event: Event) => {
+    const from = swap?.returnFocus?.current ?? openedFrom;
+    if (!from?.isConnected) return;
+    event.preventDefault();
+    from.focus({ preventScroll: true });
+  };
   const searchFor = (text: string) => {
     setQuery(text);
     setPicked("");
@@ -302,7 +310,7 @@ function ExerciseActivityPickerContent({
 
   const ownForm = <OwnActivityForm entry={null} entries={ownActivities(state.customExercises)} iconStyle={iconStyle} onCancel={() => setCreating(false)} onSave={(entry) => { onSaveCustomExercise(entry); onAddItems([customEntryToCatalog(entry)]); onOpenChange(false); }} />;
   if (tiles) return (
-    <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">
+    <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={returnFocus} className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg">
       <DialogHeader className="shrink-0 px-4 pt-4 pb-2 text-left">
         <DialogTitle className="pr-8 text-xl font-extrabold">{creating ? "New activity" : title}</DialogTitle>
         <DialogDescription className="text-white/65">{creating ? "It is added to this workout and gets its own button for next time." : "Tap one to add it."}</DialogDescription>
@@ -317,7 +325,7 @@ function ExerciseActivityPickerContent({
   return (
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={swap?.returnFocus ? (event) => { event.preventDefault(); swap.returnFocus?.current?.focus(); } : undefined}
+        onCloseAutoFocus={returnFocus}
         className="picker-sheet flex flex-col gap-0 overflow-hidden border-white/10 bg-[#171916] p-0 text-white sm:max-w-lg"
       >
         <DialogHeader className="shrink-0 border-b border-white/8 px-4 pt-4 pb-3">

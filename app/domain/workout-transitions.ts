@@ -34,6 +34,7 @@ export function startWorkoutState(state: TrainingState, workout: WorkoutSession,
       startedFromPlan: true,
       originPlannedDate: workout.originPlannedDate ?? workout.date,
       originBlockIds: [...workout.exercises.map(e => e.id), ...workout.cardio.map(a => a.id)],
+      originPlan: { exercises: workout.exercises, cardio: workout.cardio, blockOrder: workout.blockOrder },
     } : {}),
   };
   return { ...state, workouts: existing ? state.workouts.map(w => w.id === active.id ? active : w) : [active, ...state.workouts], activeWorkoutId: active.id };
@@ -54,7 +55,7 @@ export function finishWorkoutState(state: TrainingState, workout: WorkoutSession
         },
       }
     : workout;
-  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, originPlannedDate: undefined, updatedAt: now };
+  const completed: WorkoutSession = { ...frozenWorkout, status: "completed", completedAt: frozenWorkout.completedAt ?? now, skippedAt: null, skipReason: "", originBlockIds: undefined, originPlan: undefined, originPlannedDate: undefined, updatedAt: now };
   const alreadyNoted = state.settings.firstWorkoutNote === "dismissed" || state.settings.firstWorkoutNote === "show";
   const firstReal = !alreadyNoted && hasGenuineTraining(completed) && !state.workouts.some(existing => existing.id !== completed.id && existing.status === "completed" && hasGenuineTraining(existing));
   const next = {
@@ -87,7 +88,7 @@ export function finishSkippedWorkoutState(state: TrainingState, workout: Workout
     status: "skipped",
     skippedAt: frozenWorkout.skippedAt ?? now,
     completedAt: null,
-    originBlockIds: undefined,
+    originBlockIds: undefined, originPlan: undefined,
     startedFromPlan: undefined,
     originPlannedDate: undefined,
     updatedAt: now,
@@ -139,7 +140,7 @@ export function reopenReturnedPlanState(state: TrainingState, snapshot: WorkoutS
   return {
     ...state,
     workouts: state.workouts.map(w => w.id !== snapshot.id ? w : open
-      ? { ...snapshot, date: w.date, status: "planned" as const, startedAt: null, completedAt: null, startedFromPlan: undefined, originPlannedDate: undefined, originBlockIds: undefined, updatedAt: now }
+      ? { ...snapshot, date: w.date, status: "planned" as const, startedAt: null, completedAt: null, startedFromPlan: undefined, originPlannedDate: undefined, originBlockIds: undefined, originPlan: undefined, updatedAt: now }
       : { ...snapshot, updatedAt: now }),
     activeWorkoutId: open ? state.activeWorkoutId : snapshot.id,
   };
@@ -161,13 +162,35 @@ export function discardWorkoutState(state: TrainingState, id: string): TrainingS
   return { ...next, activeWorkoutId: selectedActiveWorkout(next)?.id ?? null };
 }
 
+/** Puts items back at the place they had, after the nearest one before them that is still there. */
+function putBack<T extends { id: string }>(now: readonly T[], plan: readonly T[]): T[] {
+  const list = [...now];
+  plan.forEach((item, index) => {
+    if (list.some((other) => other.id === item.id)) return;
+    const before = plan.slice(0, index).reverse().find((other) => list.some((entry) => entry.id === other.id));
+    list.splice(before ? list.findIndex((entry) => entry.id === before.id) + 1 : 0, 0, item);
+  });
+  return list;
+}
+/** A plan that goes back to the queue is the whole plan: exercises, sets and activities taken out during the workout return. */
+function withRemovedParts(workout: WorkoutSession): WorkoutSession {
+  const plan = workout.originPlan;
+  if (!plan) return workout;
+  const exercises = putBack(workout.exercises, plan.exercises).map((exercise) => {
+    const planned = plan.exercises.find((item) => item.id === exercise.id);
+    return planned ? { ...exercise, sets: putBack(exercise.sets, planned.sets), deletedSetIds: undefined } : exercise;
+  });
+  return { ...workout, exercises, cardio: putBack(workout.cardio, plan.cardio), blockOrder: putBack(workout.blockOrder, plan.blockOrder), deletedExerciseIds: undefined, deletedActivityIds: undefined };
+}
+
 /** F-1: Discarding an active session started from a planned workout returns the clean plan to the planned queue instead of deleting it. */
 export function discardOrRestoreWorkoutState(state: TrainingState, id: string, now = new Date().toISOString()): { state: TrainingState; restoredPlan: boolean } {
-  const target = state.workouts.find(w => w.id === id && w.status === "active");
+  let target = state.workouts.find(w => w.id === id && w.status === "active");
   if (!target) throw new Error("Only an unfinished workout can be discarded");
   if (!target.startedFromPlan) {
     return { state: discardWorkoutState(state, id), restoredPlan: false };
   }
+  target = withRemovedParts(target);
   const originIds = target.originBlockIds?.length ? new Set(target.originBlockIds) : null;
   const normalizeName = (value: string) => value.trim().toLocaleLowerCase();
   const findOriginal = (rep: (typeof target.exercises)[number]) =>
@@ -234,7 +257,7 @@ export function discardOrRestoreWorkoutState(state: TrainingState, id: string, n
     skipReason: "",
     startedFromPlan: undefined,
     originPlannedDate: undefined,
-    originBlockIds: undefined,
+    originBlockIds: undefined, originPlan: undefined,
     updatedAt: now,
     blockOrder: target.blockOrder.filter(block =>
       !(block.type === "exercise" && dropExerciseIds.has(block.id))

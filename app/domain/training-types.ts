@@ -203,6 +203,8 @@ export interface WorkoutSession {
   originPlannedDate?: string;
   /** Block IDs present when a planned workout was started, so Discard can prune ad-hoc additions (F-3). */
   originBlockIds?: string[];
+  /** The plan as it was when it was started, so what was taken out during the workout comes back with "Return to planned". */
+  originPlan?: Pick<WorkoutSession, "exercises" | "cardio" | "blockOrder">;
   updatedAt?: string;
 }
 

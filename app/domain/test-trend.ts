@@ -9,6 +9,11 @@ export function testValue(result: string): TestValue | null {
   const text = result.trim().replace(/(?<![\d.,])([1-9]\d{0,2}),(\d{3})(?![\d,])/g, "$1$2").replace(/(\d),(\d{1,2})(?![\d,])/g, "$1.$2");
   const clock = /^(?:(\d+):)?(\d{1,3}):(\d{2}(?:\.\d+)?)\b/.exec(text);
   if (clock) return Number(clock[3]) < 60 ? { value: Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]), time: true, unit: "s" } : null;
+  // "22 min 30 sec", "1h 45m" and "1 hour 45" are one time.
+  const hours = /^(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)(?:\s*(\d{1,2})\s*(?:m|mins?|minutes?)?)?(?:\s*(\d{1,2})\s*(?:s|secs?|seconds?))?(?![a-z\d])/i.exec(text);
+  if (hours) return { value: Number(hours[1]) * 3600 + Number(hours[2] ?? 0) * 60 + Number(hours[3] ?? 0), time: true, unit: "s" };
+  const both = /^(\d+)\s*(?:m|mins?|minutes?)\s*(?:and\s*)?(\d{1,2}(?:\.\d+)?)\s*(?:s|secs?|seconds?)(?![a-z\d])/i.exec(text);
+  if (both) return { value: Number(both[1]) * 60 + Number(both[2]), time: true, unit: "s" };
   const plain = /^(\d+(?:\.\d+)?)\s*([a-z%]*)/i.exec(text);
   // "3 x 5" and "10/12" hold two numbers, so no single one can be compared.
   if (!plain || /^\d+(?:\.\d+)?\s*(?:[x×/]|[-–]\s*\d)/i.test(text)) return null;

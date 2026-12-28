@@ -72,7 +72,16 @@ const RUN_ON = new RegExp(String.raw`^((?:(?:${MIN}\s*(?:amrap|emom))|(?:amrap|e
 const CAP = /[\s,;(-]*(?:(?:\btime\s*)?\bcap\b(?:\s+(?:of|at|is))?\s*[:=]?\s*(\d{1,3})(?::\d{2})?(?:\s*-?\s*min(?:ute)?s?\b)?|\b(\d{1,3})\s*-?\s*min(?:ute)?s?\s*(?:time\s*)?cap\b)\)?/i;
 
 /** Boards write one thing many ways: "3 RDS", "AMRAP10", "5RFT", "20:00 cap", "EMOM 12 - 5 V-ups". */
+const minutesOf = (minutes: number) => String(Number(minutes.toFixed(1)));
 const plainHeadings = (text: string) => text
+  .replace(/\b(emom)\s*[x×]\s*(?=\d)/gi, "$1 ")
+  // Lengths that are not whole minutes: "AMRAP 7:30", "90 sec AMRAP", "AMRAP 1 hour".
+  .replace(/\b(amrap|emom)(\s*[:=]?\s*)(\d{1,2}):([0-5]\d)(?!\d|:\d)/gi, (all, word: string, _gap, min: string, sec: string) => sec === "00" ? all : `${word} ${minutesOf(Number(min) + Number(sec) / 60)} min`)
+  .replace(/(?<![\d:])(\d{1,2}):([0-5]\d)(?=\s*(?:amrap|emom)\b)/gi, (all, min: string, sec: string) => sec === "00" ? all : `${minutesOf(Number(min) + Number(sec) / 60)} min`)
+  .replace(/\b(amrap)(\s*[:=]?\s*)(\d{2,3})\s*-?\s*(?:secs?|seconds?|s)\b/gi, (_all, word: string, _gap, sec: string) => `${word} ${minutesOf(Number(sec) / 60)} min`)
+  .replace(/\b(\d{2,3})\s*-?\s*(?:secs?|seconds?|s)(?=\s*amrap\b)/gi, (_all, sec: string) => `${minutesOf(Number(sec) / 60)} min`)
+  .replace(/\b(amrap|emom)(\s*[:=]?\s*)(\d(?:\.\d)?)\s*-?\s*(?:h|hrs?|hours?)\b/gi, (_all, word: string, _gap, hours: string) => `${word} ${Number(hours) * 60} min`)
+  .replace(/\b(\d(?:\.\d)?)\s*-?\s*(?:h|hrs?|hours?)(?=\s*(?:amrap|emom)\b)/gi, (_all, hours: string) => `${Number(hours) * 60} min`)
   .replace(/\b(\d{1,3})\s*rds?\b/gi, "$1 rounds")
   .replace(/\b(amrap|emom)(?=\d)/gi, "$1 ")
   .replace(/\b(\d{1,3})(?=(?:rft|amrap|emom)\b)/gi, "$1 ")
@@ -92,12 +101,15 @@ const withForTime = (lines: string[]) => {
   return lines.map((line, index) => index === at ? `${match[1]} for time: ${match[2]}` : line);
 };
 
+/** "Back squat 5 x 5": sets and reps. Read as part of a timed workout it would be lost, so such a plan is not guessed. */
+const isLift = (line: string) => /\b\d{1,2}\s*[x×]\s*\d{1,3}\b/i.test(line);
+
 /** Turns "20 min AMRAP: 5 pull-ups, 10 push-ups", on one line or many, into a format and its moves. Null when it is something else. */
 export function parseWod(source: string): (Wod & { name: string }) | null {
   if (source.length > 3000 || /\[FITLOG|\bCARDIO\||\bEXERCISE\|/i.test(source)) return null;
   const lines = withForTime(plainHeadings(joinThousands(source)).replace(/\r/g, "\n").replace(/(\d),(\d)(?=\s*-?\s*(?:min|km|kg|mi(?:les?)?\b|m\b|lbs?\b|pood))/gi, "$1.$2").split("\n").map((line) => line.replace(/[*_#`]+/g, "").replace(/^["“”]+|["“”]+$/g, "").trim()).filter(Boolean));
   const at = lines.findIndex((line) => readHeading(line) !== null);
-  if (at < 0 || at > 3) return null;
+  if (at < 0 || at > 3 || lines.slice(0, at).some(isLift)) return null;
   // "Helen: 3 rounds for time: …" starts with the name.
   const named = at === 0 ? /^([^:\d]{2,40}):\s*(.+)$/.exec(lines[0]!) : null;
   const ownName = named && !readHeading(named[1]!) && readHeading(named[2]!) ? named[1]!.trim() : "";

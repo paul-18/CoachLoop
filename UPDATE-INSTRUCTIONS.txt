@@ -8,8 +8,9 @@ This is the reusable procedure. Each package also provides release-specific
 steps naming its expected baseline, ZIP, changed files and required deletions.
 Find the latest package steps through docs/README.md. Older recipes are historical.
 
-1. Save a private JSON backup in Files; verify it in Settings. Keep it outside
-   GitHub until device QC passes.
+1. Save a private JSON backup in Files. To check it, choose Settings -> Backup
+   and restore -> Restore a backup, look at the preview and cancel. Keep it
+   outside GitHub until device QC passes.
 
 2. Open your existing Codespace at /workspaces/CoachLoop. Run ONE command at a
    time, wait for the prompt, and stop on errors:
@@ -47,8 +48,8 @@ git status --short
    commit and wait for green. Read any failing step; do not bypass checks.
 
 7. Installed app online: finish workouts, close editors, wait for Saved.
-   Settings -> Check updates -> Restart to update. Close other app windows if
-   requested. Confirm release/build and follow the release's iPhone checklist.
+   Settings -> About and updates -> Check updates -> Restart to update. Close
+   other app windows if requested. Confirm release/build and follow the release's iPhone checklist.
    Closing all windows is a fallback. Never clear site data or uninstall for
    a normal update. Phone QC is additional to the automated release gate.
 

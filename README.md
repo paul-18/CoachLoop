@@ -87,13 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v219**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v220**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **CrossFit clock:** the time is bigger and in the middle of the screen. Sideways, it sits on the left with the moves beside it, and stays in view while a long list scrolls.
-- **Share card:** the switches for total volume, muscle map, top lift and the date are now under **More options**, which says how many are hidden.
-- **Example log:** six weeks instead of two, with goals at different stages, tests, body weight and a weekly streak.
+- **While you train:** typing with the phone sideways no longer hides behind the bars, **Return to planned** gives the whole plan back, and a double tap on **Undo** takes off one round, not two.
+- **Weights:** kg weights stay exactly what you typed, and bodyweight on Progress follows your unit.
+- **Pasted plans:** lifts are never dropped from a mixed plan, and times such as **AMRAP 7:30**, pairs such as **A1 and A2** and commas such as **82,5 kg** are read correctly.
+- **Backups:** bringing back deleted things twice no longer makes copies, and removed gyms come back too.
+- **Offline:** if the first download breaks off, the app tries again by itself.
 
-See the [v219 release notes](docs/releases/V219-UPDATE-NOTES.md) for details.
+See the [v220 release notes](docs/releases/V220-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

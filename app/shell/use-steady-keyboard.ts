@@ -22,7 +22,7 @@ export function useSteadyKeyboard() {
     if (!viewport) return;
     let lift = 0;
     let lifted: HTMLElement | null = null;
-    let keyboard = FIRST_GUESS;
+    let keyboard = Math.min(FIRST_GUESS, Math.round(window.innerHeight * 0.56));
     let startX = 0;
     let startY = 0;
     let wasBelowTop = window.scrollY > 0;
@@ -55,7 +55,10 @@ export function useSteadyKeyboard() {
       const rect = field.getBoundingClientRect();
       const top = rect.top - shown - lift;
       const height = Math.min(rect.height, TALL_FIELD);
-      const ceiling = Math.max(0, ...[...document.querySelectorAll(".workout-header, .rest-timer")].map((bar) => bar.getBoundingClientRect().bottom)) + 8;
+      // Sideways the bars step aside while you type (globals.css), so they take no room.
+      const sideways = window.innerWidth > window.innerHeight && window.innerHeight <= 500;
+      const bars = sideways ? [] : [...document.querySelectorAll(".workout-header, .rest-timer")];
+      const ceiling = Math.max(0, ...bars.map((bar) => bar.getBoundingClientRect().bottom)) + 8;
       const floor = window.innerHeight - keyboard;
       if (top >= ceiling && top + height <= floor - 16) return;
       const wanted = Math.max(ceiling, (floor - height) / 2);

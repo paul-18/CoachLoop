@@ -495,6 +495,7 @@ export function ExerciseEditor({
   onLinkSuperset,
   onUnlinkSuperset,
   onNameBlur,
+  canRest = true,
   swappedTo,
   suggestedNames = [],
   catalogSvg,
@@ -540,6 +541,8 @@ export function ExerciseEditor({
   onLinkSuperset?: () => void;
   onUnlinkSuperset?: () => void;
   onNameBlur?: () => void;
+  /** Off while you change a workout that is already done. */
+  canRest?: boolean;
   swappedTo?: string;
   suggestedNames?: string[];
   catalogSvg?: string | null;
@@ -555,6 +558,8 @@ export function ExerciseEditor({
   const [weightAsked, setWeightAsked] = useState(false);
   // Pull-ups need no weight box until some weight is added.
   const noWeight = !weightAsked && exercise.sets.length > 0 && exercise.sets.every((set) => set.loadType === "bodyweight" && set.weightMode !== "assisted" && !set.actualWeight && !set.plannedWeight);
+  // Once there was a weight, the box stays: emptying it to type another number must not take it away.
+  if (!weightAsked && exercise.sets.some((set) => (set.weightMode === "added" || set.loadType === "bodyweight") && set.weightMode !== "assisted" && Boolean(set.actualWeight || set.plannedWeight))) setWeightAsked(true);
   const exerciseOptionsRef = useRef<HTMLButtonElement>(null);
   const [showCompleted, setShowCompleted] = useState(false);
   const justDone = useRef({ id: "", at: 0 });
@@ -1072,7 +1077,7 @@ export function ExerciseEditor({
                 </Button>
               );
             })()}
-            {exercise.restSec > 0 && (
+            {canRest && exercise.restSec > 0 && (
               <Button
                 type="button"
                 variant="ghost"

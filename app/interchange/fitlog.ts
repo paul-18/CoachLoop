@@ -87,6 +87,9 @@ const parsedWorkoutSchema = z.object({
   cardio: z.array(z.object({ name: z.string().min(1) })),
 });
 
+/** "12,5" is 12.5 in much of the world. Only on lines that hold nothing but numbers. */
+const NUMBER_LINES = new Set(["DURATION", "DISTANCE", "RUCKLOAD", "REST", "EFFORT"]);
+const decimalPoint = (text: string) => text.replace(/(?<![\d.,])(\d+),(\d{1,2})(?![\d,])/g, "$1.$2");
 /** "30 min" in a box that is already in minutes is 30. */
 const bareNumber = (value: string, withUnit: RegExp) => withUnit.exec(value.trim())?.[1] ?? value;
 
@@ -675,6 +678,7 @@ const parseFitlogV1 = (
   for (const line of lines) {
     const parts = line.text.split("|").map((part) => part.trim());
     const command = parts.shift()?.toUpperCase();
+    if (command && NUMBER_LINES.has(command)) parts.forEach((part, index) => { parts[index] = decimalPoint(part); });
     const value = parts.join("|").trim();
 
     try {
@@ -1055,8 +1059,8 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
       const kind = fields[1]?.toLowerCase();
       if (!(["run", "walk", "rest", "other"] as const).includes(kind as ActivitySegment["kind"])) throw new Error(`Line ${line.number}: SEGMENT kind must be run, walk, rest or other.`);
       const label = version === 3 ? (fields[4]?.trim() || undefined) : undefined;
-      const plannedDurationSec = parseSegmentDuration(fields[2] ?? "", line.number);
-      const plannedDistanceM = parseSegmentDistance(fields[3] ?? "", line.number);
+      const plannedDurationSec = parseSegmentDuration(decimalPoint(fields[2] ?? ""), line.number);
+      const plannedDistanceM = parseSegmentDistance(decimalPoint(fields[3] ?? ""), line.number);
       if (kind === "rest" && plannedDistanceM !== null) {
         throw new Error(`Line ${line.number}: rest segments cannot have a distance.`);
       }
@@ -1117,6 +1121,9 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
   if (segmentWarnings.length) workout.importWarnings = [...(workout.importWarnings ?? []), ...segmentWarnings];
   if (exerciseSupersets.size) {
     const counts = new Map<string, number>();
+    const used = [...exerciseSupersets.values()];
+    // Coaches write one pair as A1 and A2. A label used twice is a pair of its own.
+    exerciseSupersets.forEach((group, index) => { if (used.filter((other) => other === group).length < 2) exerciseSupersets.set(index, group.replace(/^([a-z]+)\d+$/, "$1")); });
     exerciseSupersets.forEach((group) => counts.set(group, (counts.get(group) ?? 0) + 1));
     const supersetIdForGroup = new Map<string, string>();
     counts.forEach((count, group) => { if (count >= 2) supersetIdForGroup.set(group, uid("superset")); });

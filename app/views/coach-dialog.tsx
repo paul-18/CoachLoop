@@ -219,7 +219,7 @@ export function CoachDialog({
                         : current.planKind === "templates"
                           ? (state.settings.lastCoachBriefAt ? "continue" : "new")
                           : current.mode,
-                      days: choice.value === "templates" ? 14 : current.days,
+                      days: choice.value === "templates" ? 14 : current.planKind === "templates" ? initialCoachOptions().days : current.days,
                       since: choice.value === "templates" ? null : current.since,
                       sinceAt: choice.value === "templates" ? null : current.sinceAt,
                       planCount: choice.value === "multi_day"

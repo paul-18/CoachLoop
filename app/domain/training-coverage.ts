@@ -39,7 +39,8 @@ export const targetForCoverage = (exerciseName: string, overrides: Record<string
   const name = exerciseName.toLowerCase().replace(/[-_]/g, " ");
   if (/\breverse pec deck\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
   if (NO_TRACKED_MUSCLE.test(name)) return null;
-  if (/\bwrist (?:curls?|extensions?)\b|\bdead hangs?\b/.test(name)) return { primary: ["Forearms"] };
+  if (/\b(?:reverse|bent over|rear delts?) (?:\w+ ){0,2}(?:fly(?:es|s)?|flies)\b|\bbent over (?:\w+ ){0,2}(?:lateral|rear) raises?\b/.test(name)) return { primary: ["Rear delts"], secondary: ["Upper back"] };
+  if (/\b(?:wrist|forearm) (?:\w+ )?(?:curls?|extensions?)\b|\bdead hangs?\b/.test(name)) return { primary: ["Forearms"] };
   // Done on a leg press, it is still a calf exercise.
   if (/\b(?:calf|calves) (?:raises?|press(?:es)?)\b/.test(name)) return { primary: ["Calves"] };
   if (/\b(?:cleans?|snatch(?:es)?)\b/.test(name)) return { primary: ["Hamstrings", "Glutes"], secondary: ["Quads", "Upper back"] };
