@@ -224,7 +224,7 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .activity-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
 .calendar-weekday { padding: 4px 0 6px; color: rgba(255,255,255,.56); font-size: .6875rem; font-weight: 850; text-align: center; }
 .calendar-day { display: flex; min-width: 0; aspect-ratio: 1; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid rgba(255,255,255,.05); border-radius: 11px; background: rgba(0,0,0,.12); color: rgba(255,255,255,.58); font-size: .71rem; font-weight: 750; }
-.calendar-day.outside { opacity: .45; } .calendar-day.in-period { background: rgba(var(--theme-accent-rgb),.07); border-color: rgba(var(--theme-accent-rgb),.18); } .calendar-day.is-today { border-color: rgba(var(--theme-accent-rgb),.45); color: var(--lime); font-weight: 900; } .calendar-day.selected { border-color: rgba(var(--theme-accent-rgb),.45); background: rgba(var(--theme-accent-rgb),.14); color: #fff; }
+.calendar-day.outside { opacity: .72; } .calendar-day.in-period { background: rgba(var(--theme-accent-rgb),.07); border-color: rgba(var(--theme-accent-rgb),.18); } .calendar-day.is-today { border-color: rgba(var(--theme-accent-rgb),.45); color: var(--lime); font-weight: 900; } .calendar-day.selected { border-color: rgba(var(--theme-accent-rgb),.45); background: rgba(var(--theme-accent-rgb),.14); color: #fff; }
 .calendar-detail { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; margin-top: 12px; border-top: 1px solid rgba(255,255,255,.055); padding-top: 12px; color: rgba(255,255,255,.68); font-size: .75rem; line-height: 1.45; }
 .calendar-detail strong { color: rgba(255,255,255,.88); }
 .calendar-day-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
@@ -609,9 +609,19 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 [data-sonner-toaster][data-y-position="bottom"] { --width: min(340px, calc(100vw - 32px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: var(--width) !important; max-width: var(--width) !important; z-index: 100; pointer-events: none; }
 @media (max-width: 1099px) { body:has(.mobile-nav) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 88px) !important; } }
 body:has(.hyrox-controls) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 96px) !important; }
+/* In a popup the message sits above its buttons: Undo must never land on Finish workout. */
+@media (max-width: 640px) {
+  body:has([data-slot="alert-dialog-footer"]) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 160px) !important; }
+  body:has([data-slot="alert-dialog-footer"] > button:nth-of-type(3)) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(env(safe-area-inset-bottom, 0px) + 218px) !important; }
+}
+@media (min-width: 641px) and (max-height: 460px) { body:has([data-slot="alert-dialog-footer"]) [data-sonner-toaster][data-y-position="bottom"] { bottom: 116px !important; } }
 html[data-keyboard-open="true"] [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(var(--kb-inset, 0px) + 12px) !important; }
 [data-sonner-toaster] [data-sonner-toast] { width: 100% !important; background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 16px !important; padding: 10px 14px !important; font-size: .82rem !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
 [data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; border-radius: 999px !important; background: var(--lime) !important; color: #11140d !important; font-weight: 800 !important; padding-inline: 12px; pointer-events: auto; }
+.odd-weight { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; border-radius: 16px; background: rgba(243,212,138,.12); padding: 10px 14px; font-size: .95rem; }
+.odd-weight > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.odd-weight button { min-height: 44px; border-radius: 999px; background: rgba(255,255,255,.1); padding: 0 16px; font-weight: 750; }
+.odd-weight button.is-main { background: var(--lime); color: #11140d; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }
 .goal-text-dialog { display: flex; flex-direction: column; width: calc(100% - 24px); max-width: 420px; gap: 14px; border-color: rgba(255,255,255,.56); background: #151713; color: white; }
 .goal-text-dialog [data-slot="dialog-description"] { color: rgba(255,255,255,.65); }
@@ -2257,7 +2267,7 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .active-workout-card .today-main-button { margin-top:16px; }
 
 /* Nothing on a phone is smaller than 12px */
-.mobile-tab, .mobile-tab span { font-size:.75rem; letter-spacing:0; }
+.mobile-tab, .mobile-tab span { font-size:min(.75rem, 3.3vw, 14px); letter-spacing:0; }
 .workout-main .finish-row { display:flex; flex-direction:column-reverse; align-items:stretch; gap:8px; padding-top:8px; border:0; }
 .workout-main .finish-row > button { height:54px; border-radius:16px; font-size:1.06rem; }
 .exercise-control-line .exercise-setup > summary { border:0; border-radius:999px; background:var(--field-fill); padding:0 14px; }
@@ -2654,6 +2664,9 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 .receipt-numbers > div { min-width:0; border-radius:16px; background:rgba(255,255,255,.07); padding:10px 12px; }
 .receipt-numbers dt { font-size:.88rem; color:rgba(255,255,255,.66); }
 .receipt-numbers dd { display:flex; align-items:center; gap:6px; font-size:1.12rem; font-weight:800; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.receipt-activities { display:grid; margin-top:10px; }
+.receipt-activities li { display:flex; justify-content:space-between; gap:14px; border-top:1px solid rgba(255,255,255,.1); padding:9px 2px; font-size:1rem; }
+.receipt-activities span { min-width:0; overflow-wrap:anywhere; color:rgba(255,255,255,.8); } .receipt-activities b { flex:none; max-width:62%; text-align:right; font-variant-numeric:tabular-nums; }
 .receipt-numbers svg { width:17px; height:17px; flex:none; color:var(--lime); }
 .receipt-records { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; font-size:.95rem; font-weight:650; color:#fbe3a6; }
 .receipt-records li { display:flex; min-width:0; align-items:center; gap:7px; border-radius:999px; background:rgba(252,211,77,.13); padding:6px 12px; }

@@ -24,7 +24,7 @@ import { activityPlanLine } from "../domain/plan-lines";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
 import { localDate, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { setTypeText } from "../domain/completion";
+import { distanceText, inMetres, setTypeText } from "../domain/completion";
 import { MobilityMoves, copyText, countLabel, formatDate, orderedWorkoutBlocks } from "./shared";
 import { RunPlan } from "./run-plan";
 
@@ -411,7 +411,7 @@ export function ImportWorkoutDialog({
                   <div className="mt-2"><ActivityTypePicker label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(type) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? sanitizeActivityForTypeChange(item, type) : item) } : current)} /></div>
                   <p className="mt-1 text-sm text-white/60">
                     {block.activity.plannedDurationMin ? `${formatMeasure(block.activity.plannedDurationMin)} min` : block.activity.segments?.length ? `${block.activity.segments.length} intervals` : "No set time"}
-                    {block.activity.plannedDistanceKm ? ` · ${formatMeasure(block.activity.plannedDistanceKm)} km` : ""}
+                    {block.activity.plannedDistanceKm ? ` · ${distanceText(block.activity.plannedDistanceKm, inMetres(block.activity.activityType))}` : ""}
                     {block.activity.intensity ? ` · ${block.activity.intensity}` : ""}
                     {block.activity.ruckLoad !== null ? ` · Pack load ${block.activity.ruckLoad} ${block.activity.ruckLoadUnit}` : ""}
                     {(block.activity.effortRestSec ?? 0) > 0 ? ` · Rest ${block.activity.effortRestSec}s` : ""}

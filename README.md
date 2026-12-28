@@ -87,13 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v221**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v222**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **After a quiet week:** seven days after your last workout, Today shows how long it has been, a kind word, your usual activities and your last workouts. **Again** starts one of them; the X hides the card until after your next workout.
-- **Messages at the bottom:** small messages such as **Undo** now show at the bottom of the screen and no longer cover the title.
-- **Muscle map:** muscles with only a few sets are brighter and easier to see.
+- **While you train:** small messages never cover **Finish workout**, and a weight at least three times your best, such as 1750 for 175, is asked about once. So is an impossibly fast run.
+- **After a workout:** a workout without a name is called after what you did, and the saved card gives each activity its own line, so yoga's minutes are never added to a run.
+- **Easier to read:** sleds, rows and swims are in metres, Progress uses the same weekly goal as Today, and long lift charts show the year.
 
-See the [v221 release notes](docs/releases/V221-UPDATE-NOTES.md) for details.
+See the [v222 release notes](docs/releases/V222-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

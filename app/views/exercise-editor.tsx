@@ -491,6 +491,7 @@ export function ExerciseEditor({
   supersetLabel,
   supersetGroup,
   supersetPlates,
+  notice,
   nextExerciseName,
   onLinkSuperset,
   onUnlinkSuperset,
@@ -536,6 +537,8 @@ export function ExerciseEditor({
   supersetLabel?: string;
   supersetGroup?: ExerciseBlock[];
   supersetPlates?: SupersetPlateSpec[];
+  /** A question about a set, shown right under the sets, also when the card is closed. */
+  notice?: React.ReactNode;
   isActiveSuperset?: boolean;
   nextExerciseName?: string;
   onLinkSuperset?: () => void;
@@ -667,10 +670,10 @@ export function ExerciseEditor({
     const progressLabel = swappedTo
       ? (completedSets.length > 0 ? `${exerciseProgressCopy(completedSets)} · Swapped to ${swappedTo}` : `Swapped to ${swappedTo}`)
       : `${exerciseProgressCopy(exercise.sets)}${summary ? ` · ${summary}` : ""}`;
-    return <button ref={completedBlockRef} type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>;
+    return <><button ref={completedBlockRef} type="button" className="completed-block" onClick={() => setShowCompleted(true)} aria-label={`Review ${exercise.name}`}><span className="completed-block-icon">{exercise.sets.every(s=>s.completed) ? <Check /> : <span>—</span>}</span><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}{hasExercisePr && <span className="set-pr-badge ml-1.5">PR</span>}</strong><small className="exercise-card-progress">{progressLabel}</small></span><span className="completed-block-edit">Edit <ChevronDown /></span></button>{notice}</>;
   }
   if (collapsed && !allDone) {
-    return <button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>;
+    return <><button type="button" className="completed-block activity-summary" onClick={onToggleCollapse} aria-label={`Expand ${exercise.name}`}><span className="completed-block-copy"><strong>{supersetLabel && <span className="superset-badge mr-1.5">{supersetLabel}</span>}{exercise.name}</strong><small className="exercise-card-progress">{exerciseProgressCopy(exercise.sets)}{previous ? ` · Last: ${previous}` : ""}</small></span><span className="completed-block-edit">Open <ChevronDown /></span></button>{notice}</>;
   }
   const skipSetsLeft = () => {
     const before = latestExercise.current, now = new Date().toISOString();
@@ -996,6 +999,7 @@ export function ExerciseEditor({
             ) : null}
           </div>
         ))}
+        {notice}
         {guessing && <p className="set-hint">Grey numbers come from the set above. Tick to use them, or type your own.</p>}
         {tipFor && exercise.sets.some((set) => set.id === nextSetId) && <SetNumberTip workoutId={tipFor} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">

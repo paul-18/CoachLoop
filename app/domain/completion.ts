@@ -107,6 +107,10 @@ export function distanceText(kilometres: number, metres = false): string {
   return metres || (kilometres > 0 && kilometres < 0.1) ? `${Math.round(kilometres * 1000).toLocaleString()} m` : `${Number(kilometres.toFixed(2)).toLocaleString()} km`;
 }
 
+const METRE_ACTIVITIES: ReadonlySet<CardioEntry["activityType"]> = new Set(["swim", "row", "force"]);
+/** Swims, rows and sleds are measured in metres, whatever the distance. */
+export const inMetres = (type: CardioEntry["activityType"]) => METRE_ACTIVITIES.has(type);
+
 /** Whole and half minutes read best as minutes; anything measured to the second reads best as a clock: 40 min, 7.5 min, 19:37, 1:04:10. */
 export function minutesText(minutes: number): string {
   const seconds = Math.round(minutes * 60);

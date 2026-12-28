@@ -45,8 +45,8 @@ import { ChoiceChips } from "./choice-chips";
 
 const trendColors = ["var(--lime)", "var(--series-2)", "var(--series-3)"];
 
-function dateLabel(value: string) {
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`));
+function dateLabel(value: string, withYear = false) {
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) }).format(new Date(`${value}T12:00:00`));
 }
 
 function StrengthCoverageCard({
@@ -290,6 +290,8 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
   const chartDates = [...visiblePoints, ...(showBodyweight ? bodyweightPoints : [])].map((point) => new Date(`${point.date}T12:00:00`).getTime());
   const minDate = chartDates.length ? Math.min(...chartDates) : 0;
   const maxDateRaw = chartDates.length ? Math.max(...chartDates) : 1;
+  // "Nov 22 – Dec 22" could be one month or three years.
+  const chartYears = chartDates.length > 0 && (new Date(minDate).getFullYear() !== new Date(maxDateRaw).getFullYear() || new Date(maxDateRaw).getFullYear() !== new Date().getFullYear());
   const maxDate = maxDateRaw === minDate ? minDate + 86400000 : maxDateRaw;
   const rawMinValue = visiblePoints.length ? Math.min(...visiblePoints.map((point) => point.value)) : 0;
   const rawMaxValue = visiblePoints.length ? Math.max(...visiblePoints.map((point) => point.value)) : 1;
@@ -440,8 +442,8 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
                       return <g key={series.key}><path d={path} fill="none" stroke={trendColors[index]} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />{series.points.map((point, pointIndex) => <g key={`${series.key}-${point.date}`} className="trend-point"><circle cx={pointX(point.date)} cy={pointY(point.value)} r="26" fill="transparent" role="button" tabIndex={pointIndex === series.points.length - 1 ? 0 : -1} aria-label={`${series.name}, ${dateLabel(point.date)}: ${point.setLabel}`} onClick={() => setActivePoint({ exercise: series.name, point })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setActivePoint({ exercise: series.name, point }); } else focusChartPoint(event); }}><title>{`${series.name}, ${dateLabel(point.date)}: ${point.setLabel}`}</title></circle><circle cx={pointX(point.date)} cy={pointY(point.value)} r="6" fill={trendColors[index]} stroke="#10120f" strokeWidth="3" pointerEvents="none" /></g>)}</g>;
                     })}
                     {showBodyweight && bodyweightPoints.length > 0 && <><path d={bodyweightPoints.map((point, index) => `${index ? "L" : "M"}${pointX(point.date)},${bodyY(point.value)}`).join(" ")} fill="none" stroke="var(--series-body)" strokeWidth="2.5" strokeDasharray="7 6" strokeLinecap="round" />{bodyweightPoints.map((point) => <circle key={`bodyweight-${point.id}`} cx={pointX(point.date)} cy={bodyY(point.value)} r="4.5" fill="var(--series-body)" stroke="#10120f" strokeWidth="2" />)}{[0, 1, 2, 3, 4].map((step) => { const value = bodyFloor + ((bodyMax - bodyFloor) * step) / 4; const y = bodyY(value); return <text key={`body-axis-${step}`} x={chart.width - chart.right + 10} y={y + 4} className="trend-axis-label" fill="var(--series-body)">{Math.round(value)}</text>; })}</>}
-                    <text x={chart.left} y={chart.height - 10} className="trend-axis-label">{dateLabel(localDate(new Date(minDate)))}</text>
-                    <text x={chart.width - chart.right} y={chart.height - 10} textAnchor="end" className="trend-axis-label">{dateLabel(localDate(new Date(maxDateRaw)))}</text>
+                    <text x={chart.left} y={chart.height - 10} className="trend-axis-label">{dateLabel(localDate(new Date(minDate)), chartYears)}</text>
+                    <text x={chart.width - chart.right} y={chart.height - 10} textAnchor="end" className="trend-axis-label">{dateLabel(localDate(new Date(maxDateRaw)), chartYears)}</text>
                   </svg>
                 </div>
                 <div className="trend-detail">{activePoint ? <><strong title={activePoint.exercise}>{activePoint.exercise}</strong><span>{dateLabel(activePoint.point.date)} · {activePoint.point.setLabel}{activePoint.point.effort ? ` · ${activePoint.point.effort}` : ""}</span></> : <span>{selectedSeries.length ? "Tap a point to see the recorded set." : "Pick an exercise above."}</span>}</div>

@@ -1,7 +1,7 @@
 /** One readable line per exercise or activity in a plan: "3 × 8 · 135 lb · RPE 7–8". Says only what the plan says. */
 
 import { effortLines } from "./activity-logging";
-import { setTypeText } from "./completion";
+import { distanceText, inMetres, setTypeText } from "./completion";
 import { formatMeasure } from "./training-metrics";
 import type { CardioEntry, ExerciseBlock, TrainingSet } from "./training-types";
 
@@ -61,7 +61,7 @@ export function activityPlanLine(activity: CardioEntry, { short = false } = {}):
   const pieces = [
     efforts.length ? efforts.length > (short ? 1 : 2) ? count(activity.efforts!.length, "set") : efforts.join(", ") : "",
     // The sets already say how far; the total would only repeat them.
-    activity.plannedDistanceKm && !activity.efforts?.some((effort) => effort.plannedDistanceM !== null) ? `${formatMeasure(activity.plannedDistanceKm)} km` : "",
+    activity.plannedDistanceKm && !activity.efforts?.some((effort) => effort.plannedDistanceM !== null) ? distanceText(activity.plannedDistanceKm, inMetres(activity.activityType)) : "",
     activity.plannedDurationMin ? `${formatMeasure(activity.plannedDurationMin)} min` : "",
     activity.segments?.length ? count(activity.segments.length, "interval") : "",
     moves ? count(moves, "move") : "",

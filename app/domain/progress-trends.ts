@@ -1,3 +1,4 @@
+import { hasCompletedActivityWork } from "./completion";
 import { convertWeight } from "./training-metrics";
 import { localDateDaysEarlier } from "./training-insights";
 import { timestampMs, type BodyweightEntry, type Unit, type WorkoutSession } from "./training-types";
@@ -79,17 +80,19 @@ export function bodyweightTrendSeries(entries: BodyweightEntry[], unit: Unit) {
   return { points, latestEma: latest ? Number(latest.ema.toFixed(1)) : null, delta7d, deltaDays };
 }
 
-/** Auto-titles generic "Training session" blank workouts from their top 1-2 blocks for display only. */
+/** Auto-titles generic "Training session" blank workouts from their first blocks for display only. Once finished, only what was done counts, and a run or yoga next to the lifting is named too. */
 export function workoutDisplayTitle(workout: WorkoutSession): string {
   const raw = workout.name.trim();
   if (raw && raw.toLowerCase() !== "training session" && raw.toLowerCase() !== "workout") {
     return raw;
   }
-  const names = [
-    ...workout.exercises.map((e) => e.name.trim()).filter((n) => n && n.toLowerCase() !== "new exercise"),
-    ...workout.cardio.map((c) => c.name.trim()).filter(Boolean),
-  ];
+  const finished = workout.status === "completed";
+  const doneLifts = finished ? workout.exercises.filter((exercise) => exercise.sets.some((set) => set.completed && !set.skipped)) : workout.exercises;
+  const doneActivities = finished ? workout.cardio.filter((activity) => !activity.skipped && hasCompletedActivityWork(activity)) : workout.cardio;
+  const nothingDone = !doneLifts.length && !doneActivities.length;
+  const lifts = (nothingDone ? workout.exercises : doneLifts).map((e) => e.name.trim()).filter((n) => n && n.toLowerCase() !== "new exercise");
+  const activities = (nothingDone ? workout.cardio : doneActivities).map((c) => c.name.trim()).filter(Boolean).slice(0, 2);
+  const names = activities.length ? [...lifts.slice(0, 3 - activities.length), ...activities] : lifts.slice(0, 2);
   if (names.length === 0) return raw || "Training session";
-  if (names.length === 1) return names[0]!;
-  return `${names[0]} & ${names[1]}`;
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
 }

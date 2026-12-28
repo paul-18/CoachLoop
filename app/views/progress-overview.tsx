@@ -9,6 +9,7 @@ import { ownIconFor } from "../domain/activity-icons";
 import { foldedName } from "../domain/exercise-identity";
 import { activityTypeSvg } from "../domain/exercise-catalog";
 import { activityRows } from "../domain/training-workflow";
+import { trainingWeekStreak } from "../domain/training-streak";
 import { METRE_TYPES, paceLine } from "./activity-numbers";
 import { ExerciseThumb } from "./exercise-thumb";
 import { ownActivities, ownPicture } from "./own-activity";
@@ -40,8 +41,9 @@ export function WeekCard({ state, today }: { state: TrainingState; today: string
   const weeks = useMemo(() => weeklySessions(state, today), [state, today]);
   const { title, note } = weekHeadline(summary);
   const { current, previous } = summary;
+  const goal = trainingWeekStreak(state, today).targetDays;
   const stats = [
-    { value: `${current.daysTrained} of 7`, label: "days" },
+    { value: current.daysTrained > goal ? String(current.daysTrained) : `${current.daysTrained} of ${goal}`, label: "days" },
     { value: String(current.strengthSets), label: current.strengthSets === 1 ? "strength set" : "strength sets" },
     ...(current.runKm > 0 || previous.runKm > 0 ? [{ value: `${current.runKm} km`, label: "run" }] : []),
     ...(current.soccerMin > 0 || previous.soccerMin > 0 ? [{ value: `${current.soccerMin} min`, label: "soccer" }] : []),

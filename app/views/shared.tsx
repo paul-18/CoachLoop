@@ -15,7 +15,7 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 
 import { localDate, type CardioEntry, type ExerciseBlock, type WorkoutSession } from "../domain/training-types";
 
-import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, roundsScore, unconfirmedActualActivities, formatMeasure, minutesText, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
+import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, roundsScore, unconfirmedActualActivities, distanceText, inMetres, formatMeasure, minutesText, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 export type MainView = "today" | "history" | "coach" | "progress" | "settings";
 
@@ -198,9 +198,12 @@ export const historyLine = (workout: WorkoutSession): string => {
   const activities = workout.cardio.filter((activity) => !activity.skipped && hasCompletedActivityWork(activity));
   const minutes = activities.reduce((sum, activity) => sum + (performedDuration(activity) ?? 0), 0);
   const km = activities.reduce((sum, activity) => sum + (performedDistance(activity) ?? 0), 0);
+  // Yoga's minutes behind a run's distance would read as a very slow run, so then only the time is shown.
+  const oneMeasure = !minutes || activities.every((activity) => !performedDuration(activity) || performedDistance(activity));
+  const distance = km && oneMeasure ? activities.every((activity) => inMetres(activity.activityType)) ? distanceText(km, true) : km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "";
   // Rounds are the score of a CrossFit or sparring session; next to other work they would only confuse.
   const rounds = activities.length === 1 && !done.length && !activities[0]!.segments?.length ? roundsScore(activities[0]!) : "";
-  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", km ? km < 1 ? `${Math.round(km * 1000)} m` : `${formatMeasure(km)} km` : "", rounds, minutes ? minutesText(minutes) : ""].filter(Boolean);
+  const pieces = [done.length ? countLabel(done.length, "exercise") : "", working ? countLabel(working, "set") : "", distance, rounds, minutes ? minutesText(minutes) : ""].filter(Boolean);
   return pieces.join(" · ") || summarizeWorkout(workout);
 };
 

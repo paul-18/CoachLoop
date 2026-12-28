@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActivitySegment, CardioEntry, CustomExerciseEntry, Unit, WorkoutSession } from "../domain/training-types";
+import { unusualActivityWarning } from "../domain/activity-plausibility";
 import { ownIconFor } from "../domain/activity-icons";
 import { isCrossfit, wodOf } from "../domain/crossfit";
 import { ROUND_TYPES } from "../domain/activity-logging";
@@ -44,7 +45,7 @@ const INTERVAL_RUN = "Interval run";
 const NO_HISTORY: readonly WorkoutSession[] = [];
 const NO_CUSTOM: readonly CustomExerciseEntry[] = [];
 const UNNAMED = "Custom activity";
-const NOTE_IDEAS: Partial<Record<CardioEntry["activityType"], string>> = { circuit: "Stations, weights, how it felt", force: "Sleds, carries, how it felt", mobility: "Hips, shoulders, foam rolling", grappling: "Drills, sparring, how it felt", water_polo: "Match, practice, drills", swim: "Strokes, drills, how it felt" };
+const NOTE_IDEAS: Partial<Record<CardioEntry["activityType"], string>> = { circuit: "Stations, weights, how it felt", force: "Sleds, carries, how it felt", mobility: "Hips, shoulders, foam rolling", grappling: "Drills, sparring, how it felt", water_polo: "Match, practice, drills", swim: "Strokes, drills, how it felt", yoga: "Style, how it felt", soccer: "Match, practice, how it felt" };
 const EDITOR_EXTRAS: Partial<Record<CardioEntry["activityType"], string>> = { circuit: "stations", force: "sleds or carries", mobility: "each drill" };
 
 /** Started from a planned day, or straight from a pasted plan. */
@@ -114,6 +115,7 @@ export function QuickActivityReview({
   const workout = draft ?? stored;
   const onUpdate = editing ? setDraft : store;
   const [saving, setSaving] = useState(false);
+  const [checkedUnusual, setCheckedUnusual] = useState<string | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const dateButton = useRef<HTMLButtonElement>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -230,6 +232,10 @@ export function QuickActivityReview({
   const started = typedSomething || segments.length > 0 || (!fromPlan && activity.ruckLoad !== null) || (crossfit && (wodOf(activity).moves.length > 0 || runWasStarted(activity.id)));
   const leave = () => { if (editing ? draft !== null : started && Boolean(onDiscard)) setDiscardOpen(true); else onBack(); };
 
+  // Intervals are timed by the app, and a short sprint can be that fast. Only typed totals are asked about.
+  const unusual = activity.segments?.length ? null : unusualActivityWarning(activity);
+  const askUnusual = unusual !== null && unusual === checkedUnusual;
+
   const handleSave = async () => {
     if (saving) return;
     const effortTrimmed = activity.effort.trim();
@@ -248,6 +254,12 @@ export function QuickActivityReview({
     }
     if (segments.length && !segments.some((segment) => segment.kind !== "rest" && (segment.status === "completed" || segment.status === "modified"))) {
       setError("Finish at least one interval before saving.");
+      return;
+    }
+    // Asked once per result: the same numbers save on the next tap.
+    if (unusual && unusual !== checkedUnusual) {
+      setCheckedUnusual(unusual);
+      setError(null);
       return;
     }
     setError(null);
@@ -377,6 +389,8 @@ export function QuickActivityReview({
             </p>
           )}
 
+          {askUnusual && <p role="alert" className="activity-warning">{unusual}</p>}
+
           <div className="mt-4 space-y-2">
             {!setup && (!intervals || resolved > 0) && <Button
               type="button"
@@ -384,7 +398,7 @@ export function QuickActivityReview({
               onClick={() => void handleSave()}
               className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"
             >
-              <Check /> {saving ? "Saving…" : asPlanned ? "Done as planned" : editing ? "Save changes" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name === INTERVAL_RUN ? "run" : crossfit ? "CrossFit" : (typedName || "activity").toLowerCase()}`}
+              <Check /> {saving ? "Saving…" : askUnusual ? "Save unusual entry" : asPlanned ? "Done as planned" : editing ? "Save changes" : segments.length && !finishedIntervals ? "Save what I did" : `Save ${activity.name === INTERVAL_RUN ? "run" : crossfit ? "CrossFit" : (typedName || "activity").toLowerCase()}`}
             </Button>}
             {(setup || (intervals && resolved === 0)) && fullEditor}
           </div>

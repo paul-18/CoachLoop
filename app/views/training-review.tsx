@@ -12,10 +12,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { type CardioEntry, type TrainingState, type WaistEntry, localDate, uid } from '../domain/training-types';
 import { readDecimalEntry } from '../domain/decimal-entry';
 import { useLocalDay } from '../pwa/use-local-day';
-import { distanceText, hasDoneWork, totalTimeText } from '../domain/completion';
+import { distanceText, inMetres, hasDoneWork, totalTimeText } from '../domain/completion';
 import { performedDuration, performedDistance, workoutLiftingVolume, strengthRecords, convertWeight } from '../domain/training-metrics';
 import { activityRows, activityTotals, readableNumber as num, validMeasurementDate } from '../domain/training-workflow';
-const inMetres=(type:string)=>type==='swim'||type==='row'||type==='force';
 const labels:Record<string,string>={run:'Runs',ruck:'Rucks',bike:'Bike',row:'Row',swim:'Swim',water_polo:'Water polo',circuit:'Circuits',mobility:'Mobility',walk:'Walks',hike:'Hikes',force:'Sled / FORCE',soccer:'Soccer',grappling:'Grappling',yoga:'Yoga',other:'Other'};
 
 function ActivityHistoryContent({state,onChangeActivityType}:{state:TrainingState;onChangeActivityType:(workoutId:string,activityId:string,type:CardioEntry['activityType'])=>void}) {
@@ -26,7 +25,7 @@ function ActivityHistoryContent({state,onChangeActivityType}:{state:TrainingStat
  const type=picked&&counts.has(picked)?picked:kinds[0]??'run';
  const since=new Date(`${today}T12:00:00`);since.setDate(since.getDate()-Number(range)+1);
  const rows=activityRows(state,type,range==='all'?'':localDate(since),today); const totals=activityTotals(rows);
- const formatDist = (km: number) => distanceText(km, inMetres(type));
+ const formatDist = (km: number) => distanceText(km, inMetres(type as CardioEntry['activityType']));
  const ruckUnit = state.settings.defaultUnit;
  const ruckLoadDist = ruckUnit === 'lb' ? totals.ruckKgKm * 2.2046226218 : totals.ruckKgKm;
  // Weekly totals are volume, not speed or fitness estimates.

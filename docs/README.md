@@ -6,7 +6,7 @@ The app README and changelog stay in the repository root.
 - [User guide](USER-GUIDE.md)
 - [Changelog](../CHANGELOG.md)
 - [Current upload instructions](../UPDATE-INSTRUCTIONS.txt)
-- [Latest v221 notes](releases/V221-UPDATE-NOTES.md)
+- [Latest v222 notes](releases/V222-UPDATE-NOTES.md)
 - [v220 notes](releases/V220-UPDATE-NOTES.md)
 - [v219 notes](releases/V219-UPDATE-NOTES.md)
 - [v218 notes](releases/V218-UPDATE-NOTES.md)

@@ -26,6 +26,7 @@ import { normalizedBlockOrder } from "../domain/block-order";
 import { EffortChips, ExactEffortInput } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { heaviestSoFar, oddWeights, oddWeightText, withFixedWeight } from "../domain/weight-check";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { hadPlan, planDifferences } from "../domain/plan-review";
 import { useWakeLock } from "../pwa/use-wake-lock";
@@ -608,7 +609,10 @@ export function WorkoutEditor({
   const personalRecords = useMemo(() => workoutPersonalRecords(state, reviewWorkout), [state, reviewWorkout]);
   const supersets = useMemo(() => supersetLabels(workout), [workout]);
   const swappedMap = useMemo(() => swappedOriginalExerciseMap(workout), [workout]);
-  const unusual = unusualWorkoutWarning(reviewWorkout);
+  const heaviest = useMemo(() => heaviestSoFar(priorWorkouts, state.exerciseAliases), [priorWorkouts, state.exerciseAliases]);
+  const [fineWeights, setFineWeights] = useState<ReadonlySet<string>>(new Set());
+  const askWeights = useMemo(() => oddWeights(reviewWorkout.exercises, heaviest, state.exerciseAliases, fineWeights), [reviewWorkout.exercises, heaviest, state.exerciseAliases, fineWeights]);
+  const unusual = [unusualWorkoutWarning(reviewWorkout), ...askWeights.map(oddWeightText)].filter(Boolean).join(" ") || null;
   const skippedSets = nonSubstitutedWorkoutSets(reviewWorkout).filter((s) => s.skipped && !s.completed).length;
   // Same count as the bar at the top: a warm-up you left out is not unfinished work.
   const unfinishedSets = reviewWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.filter((set) => !set.warmup && !set.completed && !set.skipped).length, 0);
@@ -704,6 +708,15 @@ export function WorkoutEditor({
                   key={block.exercise.id}
                   exercise={block.exercise}
                   nextSetId={nextSet?.id}
+                  notice={askWeights.filter((odd) => odd.exerciseId === block.exercise.id).map((odd) => (
+                  <div key={odd.key} className="odd-weight" role="status">
+                    <p><strong>{odd.weight} {odd.unit}?</strong> Your best is {odd.best} {odd.unit}.</p>
+                    <div>
+                      {odd.fix !== null && <button type="button" className="is-main" onClick={() => { const live = latestWorkout.current.exercises.find((item) => item.id === odd.exerciseId); if (live) { dirtyRef.current = true; updateExercise(withFixedWeight(live, odd)); } }}>Use {odd.fix} {odd.unit}</button>}
+                      <button type="button" onClick={() => setFineWeights((fine) => new Set(fine).add(odd.key))}>It’s right</button>
+                    </div>
+                  </div>
+                ))}
                   tipFor={demoMode || workout.completedAt ? undefined : workout.id}
                   previous={previousFor(block.exercise.name)}
                   copyChoices={setsToCopy(state, workout, block.exercise)}

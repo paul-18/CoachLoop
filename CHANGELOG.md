@@ -1,5 +1,11 @@
 # Changelog
 
+## v222 — release
+
+- **While you train:** small messages never cover **Finish workout**, and a weight at least three times your best, such as 1750 for 175, is asked about once. So is an impossibly fast run.
+- **After a workout:** a workout without a name is called after what you did, and the saved card gives each activity its own line, so yoga's minutes are never added to a run.
+- **Easier to read:** sleds, rows and swims are in metres, Progress uses the same weekly goal as Today, and long lift charts show the year.
+
 ## v221 — release
 
 - **After a quiet week:** seven days after your last workout, Today shows how long it has been, a kind word, your usual activities and your last workouts. **Again** starts one of them; the X hides the card until after your next workout.

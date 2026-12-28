@@ -2,7 +2,7 @@
 
 import { outOfTen } from "../domain/effort-scale";
 import { Check, Share, Trophy, Undo2, X } from "lucide-react";
-import { hasDoneWork, activityStillOpen, formatMeasure, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
+import { hasDoneWork, activityStillOpen, distanceText, inMetres, minutesText, hasCompletedActivityWork, performedActivityMeasure } from "../domain/completion";
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
@@ -90,15 +90,14 @@ export function SessionReceiptCard({
     ? { label: "Segments", value: `${hyroxDone}/${workout.hyrox!.segments.length} done` }
     : showCardioSummary
       ? hasAnyDistance && cardioKm > 0
-        ? { label: "Distance", value: `${formatMeasure(cardioKm)} km` }
+        ? { label: "Distance", value: distanceText(cardioKm, completedCardio.every((activity) => inMetres(activity.activityType))) }
         : { label: "Activities", value: finishedCardio ? `${finishedCardio} done` : `${completedCardio.length} started` }
       : { label: "Sets", value: `${completedSets} done` };
-  const mixedCardioSummary = [
-    hasAnyDuration && cardioMin > 0 ? minutesText(cardioMin) : null,
-    hasAnyDistance && cardioKm > 0 ? `${formatMeasure(cardioKm)} km` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ") || `${completedCardio.length} ${completedCardio.length === 1 ? "activity" : "activities"}`;
+  // Next to lifting, each activity keeps its own numbers: yoga's minutes are not part of the run.
+  const activityLines = hasMixedCardio ? completedCardio.map((activity, index) => {
+    const { minutes, distanceKm } = measures[index]!;
+    return { id: activity.id, name: activity.name, result: [distanceKm ? distanceText(distanceKm, inMetres(activity.activityType)) : "", minutes ? minutesText(minutes) : ""].filter(Boolean).join(" · ") || (activityStillOpen(activity) ? "Started" : "Done") };
+  }) : [];
 
   return (
     <section
@@ -116,9 +115,9 @@ export function SessionReceiptCard({
       <dl className="receipt-numbers">
         <div><dt>{tile1.label}</dt><dd>{tile1.value}</dd></div>
         <div><dt>{tile2.label}</dt><dd>{tile2.value}</dd></div>
-        <div><dt>Streak</dt><dd>{countLabel(streakWeeks, "week")}</dd></div>
-        {hasMixedCardio && <div><dt>Cardio</dt><dd>{mixedCardioSummary}</dd></div>}
+        {streakWeeks > 0 && <div><dt>Streak</dt><dd>{countLabel(streakWeeks, "week")}</dd></div>}
       </dl>
+      {activityLines.length > 0 && <ul className="receipt-activities">{activityLines.map((line) => <li key={line.id}><span>{line.name}</span><b>{line.result}</b></li>)}</ul>}
       {prLabels.length > 0 ? (
         <ul className="receipt-records">
           {prLabels.slice(0, 3).map((label) => <li key={label}><Trophy aria-hidden="true" /> <span>{label}</span></li>)}
