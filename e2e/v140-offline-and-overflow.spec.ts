@@ -58,6 +58,9 @@ test("v140 E-M1: offline reload and workout mutation persist after SW activation
   }
 
   await page.reload();
+  // This log is weeks old, so Today shows the quiet-week card. Let its pictures load: a reload would cut them off.
+  await expect(page.locator(".quiet-card")).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("tab", { name: "Today" })).toBeVisible();

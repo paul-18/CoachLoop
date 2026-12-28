@@ -58,6 +58,10 @@ test("bottom toasts stay below the Undo-import bar and clear mobile navigation",
     })
     .toBe(true);
 
+  // The message slides in from below: measure where it comes to rest.
+  let last: number | null = null;
+  await expect.poll(async () => { const { toasterBottom } = await readGeometry(); const still = toasterBottom !== null && toasterBottom === last; last = toasterBottom; return still; }).toBe(true);
+
   const geometry = await readGeometry();
   expect(geometry.hasToast).toBe(true);
   expect(geometry.hasBar).toBe(true);

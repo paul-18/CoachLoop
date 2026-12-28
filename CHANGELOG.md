@@ -1,5 +1,11 @@
 # Changelog
 
+## v221 — release
+
+- **After a quiet week:** seven days after your last workout, Today shows how long it has been, a kind word, your usual activities and your last workouts. **Again** starts one of them; the X hides the card until after your next workout.
+- **Messages at the bottom:** small messages such as **Undo** now show at the bottom of the screen and no longer cover the title.
+- **Muscle map:** muscles with only a few sets are brighter and easier to see.
+
 ## v220 — release
 
 - **While you train:** typing with the phone sideways no longer hides behind the bars, **Return to planned** gives the whole plan back, and a double tap on **Undo** takes off one round, not two.

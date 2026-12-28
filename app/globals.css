@@ -605,7 +605,11 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
   .demo-bar button { min-height: 44px; min-width: 44px; padding-inline: 12px; flex-shrink: 0; }
 }
 /* Compact single-pill top toasts clear the dynamic island / status bar and never stack over the workout. */
-[data-sonner-toaster][data-y-position="top"] { --width: min(320px, calc(100vw - 104px)); top: calc(var(--app-safe-top, 0px) + 8px) !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: min(320px, calc(100vw - 104px)) !important; max-width: min(320px, calc(100vw - 104px)) !important; z-index: 100; pointer-events: none; }
+/* Small messages sit at the bottom, above the tab bar and above the keyboard, so they never cover a title. */
+[data-sonner-toaster][data-y-position="bottom"] { --width: min(340px, calc(100vw - 32px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: var(--width) !important; max-width: var(--width) !important; z-index: 100; pointer-events: none; }
+@media (max-width: 1099px) { body:has(.mobile-nav) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 88px) !important; } }
+body:has(.hyrox-controls) [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 96px) !important; }
+html[data-keyboard-open="true"] [data-sonner-toaster][data-y-position="bottom"] { bottom: calc(var(--kb-inset, 0px) + 12px) !important; }
 [data-sonner-toaster] [data-sonner-toast] { width: 100% !important; background-color: #1c1f1b !important; color: var(--foreground) !important; border: 1px solid rgba(255,255,255,.16) !important; border-radius: 16px !important; padding: 10px 14px !important; font-size: .82rem !important; box-shadow: 0 14px 36px rgba(0,0,0,.65) !important; backdrop-filter: none !important; opacity: 1 !important; pointer-events: auto; }
 [data-sonner-toaster] [data-button] { min-height: 44px; min-width: 44px; border-radius: 999px !important; background: var(--lime) !important; color: #11140d !important; font-weight: 800 !important; padding-inline: 12px; pointer-events: auto; }
 .activity-warning { margin: 8px 0 0; color: #f3d48a; font-size: .82rem; line-height: 1.45; }
@@ -2375,7 +2379,6 @@ summary.preview-row-head:focus-visible { outline:2px solid var(--lime); outline-
 .history-extra summary { justify-content:space-between; gap:12px; }
 .history-extra summary > svg { width:18px; height:18px; flex:0 0 18px; color:rgba(255,255,255,.5); transition:transform .18s ease; }
 .history-extra[open] > summary > svg, .test-card[open] > summary > svg, .sheet-more[open] > summary > svg, .finish-more[open] > summary > svg { transform:rotate(180deg); }
-body:has(.workout-header) [data-sonner-toaster][data-y-position="top"], body:has(.hyrox-header) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--top-bar-height, calc(72px + var(--app-safe-top,0px) + var(--workout-header-clearance,0px))) + 8px) !important; }
 .exercise-control-line .exercise-setup > summary { gap:5px; }
 .exercise-control-line .exercise-setup > summary strong, .exercise-control-line .exercise-setup > summary small { font-size:.92rem; }
 .exercise-control-line .exercise-setup > summary svg { width:15px; height:15px; }
@@ -2466,7 +2469,6 @@ body:has(.workout-header) [data-sonner-toaster][data-y-position="top"], body:has
 .coach-days { display:flex; flex-wrap:wrap; min-height:60px; align-items:center; justify-content:space-between; gap:8px 12px; padding:8px 14px; border-radius:16px; background:rgba(255,255,255,.055); }
 .coach-change-body .sheet-more { margin:0; }
 .coach-clear { min-height:50px; padding:0 14px; color:rgba(255,255,255,.72); }
-body:has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--top-bar-height, calc(72px + var(--app-safe-top,0px) + var(--workout-header-clearance,0px))) + 68px) !important; }
 
 /* v195: goal bars, gyms, ladders, things to tick, and sets without a weight box */
 .goal-text { display:block; }
@@ -2569,7 +2571,6 @@ body:has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="t
 .quick-review-card button.min-h-12, .recipe > .min-h-12, .wod-setup > .min-h-12 { font-weight:800; font-size:1.05rem; }
 
 /* v197: found on the full walk through the app. */
-[data-sonner-toaster][data-y-position="top"] { translate:0 var(--vv-top, 0px); }
 .plate-disc { min-width:24px; height:24px; font-size:.72rem; } .plate-copy { font-size:.78rem; }
 .history-wod { display:grid; gap:4px; margin:10px 0 0; padding-left:22px; list-style:decimal; color:rgba(255,255,255,.82); font-size:.95rem; }
 .history-wod li::marker { color:rgba(255,255,255,.45); }
@@ -2688,9 +2689,6 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 .picker-footer .today-main-button { min-height:54px; border-radius:16px; background:var(--lime); }
 .choice-field .choice-chips { margin-top:8px; }
 /* Messages stay under the sample-log bar and the workout header, so they never cover a button. */
-body:has(.demo-bar) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + 8px) !important; }
-body:has(.demo-bar):has(.workout-header, .hyrox-header) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + var(--top-bar-height, 72px) + 8px) !important; }
-body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][data-y-position="top"] { top:calc(var(--banner-height, 0px) + var(--top-bar-height, 72px) + 68px) !important; }
 .picker-footer .switch-row [data-slot="checkbox"] { display:block; width:50px; min-height:0; border-radius:999px; background:rgba(255,255,255,.2); } .picker-footer .switch-row [data-slot="checkbox"][data-state="checked"] { background:var(--lime); }
 /* One look for every window: no thin frames, the same title, readable labels and full-size buttons. */
 [data-slot="dialog-content"]:not(.interval-run, .month-summary), [data-slot="alert-dialog-content"] { border:0; background:#171916; }
@@ -2745,3 +2743,21 @@ body:has(.demo-bar):has(.workout-shell.has-rest-timer) [data-sonner-toaster][dat
 @media (max-height:500px) and (orientation:landscape) {
   html[data-keyboard] :is([data-slot="dialog-content"]:not(.interval-run), [data-slot="alert-dialog-content"]) { top:8px !important; bottom:auto !important; --tw-translate-y:0 !important; min-height:0; max-height:calc(100dvh - var(--kb-inset, 0px) - 16px) !important; }
 }
+
+/* A week without a workout */
+.quiet-card { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:16px 14px 14px; border-radius:24px; background:rgba(255,255,255,.055); }
+.quiet-card h2 { font-size:1.2rem; font-weight:800; line-height:1.2; letter-spacing:-.02em; }
+.quiet-card h3 { margin:6px 2px -4px; font-size:.95rem; font-weight:700; color:rgba(255,255,255,.7); }
+.quiet-head { display:flex; align-items:flex-start; gap:8px; }
+.quiet-head > div { flex:1; min-width:0; } .quiet-head p { margin-top:5px; font-size:1rem; line-height:1.4; color:rgba(255,255,255,.75); }
+.quiet-close { display:grid; flex:0 0 44px; width:44px; height:44px; margin:-12px -10px 0 -8px; place-items:center; border-radius:50%; color:rgba(255,255,255,.6); }
+.quiet-close svg { width:18px; height:18px; }
+.quiet-usuals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.quiet-recent { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.quiet-recent button { display:flex; width:100%; min-height:60px; align-items:center; gap:12px; padding:7px 12px 7px 8px; border-radius:18px; background:rgba(255,255,255,.055); text-align:left; }
+.quiet-recent .quiet-name { flex:1; min-width:0; }
+.quiet-recent strong { display:block; overflow:hidden; font-size:1.02rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.quiet-recent small { display:block; font-size:.88rem; line-height:1.3; color:rgba(255,255,255,.65); }
+.quiet-recent b { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; font-size:.92rem; font-weight:750; color:var(--lime); } .quiet-recent b svg { width:14px; height:14px; }
+.quiet-card button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+.quiet-card button:disabled { opacity:.5; }

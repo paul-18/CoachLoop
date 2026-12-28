@@ -6,6 +6,8 @@ import { UNDO_MS } from "../domain/undo-time";
 import { ActiveWorkoutCard } from "./active-workout-card";
 import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
+import { QuietWeekCard } from "./quiet-week-card";
+import { quietDays } from "../domain/quiet-week";
 import { PlanList, planMeta } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
@@ -162,6 +164,7 @@ export function TodayView({
   onQuickCardio,
   onQuickOwn,
   onSaveOwn,
+  onRepeat,
   onHyrox,
   onImport,
   onImportTemplates,
@@ -203,6 +206,7 @@ export function TodayView({
   onQuickCardio: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
   onQuickOwn?: (entry: CustomExerciseEntry) => void;
   onSaveOwn?: (entry: CustomExerciseEntry) => void;
+  onRepeat?: (id: string) => void;
   onToggleQuickLog?: (type: QuickLogButton) => void;
   onSaveContext?: (entry: TrainingContextEntry) => void;
   onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
@@ -306,6 +310,7 @@ export function TodayView({
   const weightAge = latestWeightDate ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${latestWeightDate}T12:00:00Z`)) / 86400000) : Infinity;
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
+  const daysQuiet = !active && !todayScheduled && todayCompletedCount === 0 && !welcomePending(state) ? quietDays(completedSorted, today) : null;
   const oneButton = !nextSplit && !todayScheduled && state.workouts.some((workout) => workout.status === "completed");
   const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
@@ -379,6 +384,8 @@ export function TodayView({
       {state.settings.firstWorkoutNote === "show" && <FirstWorkoutNote onDismiss={onDismissFirstNote} />}
 
       {!active && state.workouts.length > 0 && (contextEvents.length > 0 || upcomingRetests.length > 0) && <div className="today-context-list">{contextEvents.map((event) => { const days = Math.round((Date.parse(`${event.date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={event.id} className="today-context-line">{days === 0 ? "Today" : `${days} day${days === 1 ? "" : "s"} until`} · {event.label}</p>; })}{upcomingRetests.map(({ item, due }) => { const days = Math.round((Date.parse(`${due}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000); return <p key={item.id} className="today-context-line">{days <= 0 ? "Re-test due" : `${days} day${days === 1 ? "" : "s"} until re-test`} · {item.name}</p>; })}</div>}
+
+      {daysQuiet !== null && <QuietWeekCard days={daysQuiet} newestFirst={completedSorted} settings={state.settings} custom={state.customExercises} disabled={committing} again={!nextSplit} onChoose={onQuickCardio} onChooseOwn={onQuickOwn} onRepeat={onRepeat} />}
 
       {/* [V152-1: TODAY-STATE] State 2: Scheduled Today hero card above Split Rotation */}
       {!active && todayScheduled && (() => {

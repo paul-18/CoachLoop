@@ -9,8 +9,8 @@ import { QuickActivityReview } from "../app/views/quick-activity-review";
 import { WorkoutEditor } from "../app/views/workout-editor";
 import { Toaster } from "../components/ui/sonner";
 
-test("v162: Toaster is configured as top-center single-pill without expand", () => {
-  const element = Toaster({ position: "top-center" });
+test("v162: Toaster is a single pill without expand", () => {
+  const element = Toaster({ position: "bottom-center" });
   assert.equal(element.props.visibleToasts, 1);
   assert.equal(element.props.duration, 3500);
   assert.equal("expand" in element.props, false);
