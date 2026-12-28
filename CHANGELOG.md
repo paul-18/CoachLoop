@@ -1,5 +1,11 @@
 # Changelog
 
+## v226 — release
+
+- **Quick taps on the body picture all count.** Tapping two muscles quickly used to lose the first one, in **Pick muscles** and on the muscle map in **Progress**.
+- **Pick muscles:** all muscle names show until you pick one, so there is no empty space. Names stay in place while you pick, so you no longer hit the wrong one.
+- **Weekly goal:** a streak of zero is no longer mentioned.
+
 ## v225 — release
 
 - **Better than last time?** After you finish, the **Session saved** card has one line per exercise against the last time you did it: "+5 lb", "+2 reps" or "Same". Less than last time is simply left out.

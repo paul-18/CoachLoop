@@ -21,7 +21,7 @@ export function StreakGoalDialog({ open, weeks, daysThisWeek, targetDays, onOpen
           <DialogTitle>Weekly streak goal</DialogTitle>
           <DialogDescription className="text-white/65">Train this many days, Monday to Sunday, to keep your streak.</DialogDescription>
         </DialogHeader>
-        <p className="text-sm font-semibold" aria-live="polite">{weeks}-week streak · {daysThisWeek} of {targetDays} {targetDays === 1 ? "day" : "days"} this week</p>
+        <p className="text-sm font-semibold" aria-live="polite">{weeks > 0 ? `${weeks}-week streak · ` : ""}{daysThisWeek} of {targetDays} {targetDays === 1 ? "day" : "days"} this week</p>
         <div role="group" aria-label="Training days a week" className="grid grid-cols-7 gap-1">
           {STREAK_DAY_OPTIONS.map((days) => (
             <button key={days} type="button" aria-label={`${days} ${days === 1 ? "day" : "days"} a week`} aria-pressed={days === targetDays} onClick={() => onChoose(days)} className="context-chip justify-center !px-0">{days}</button>

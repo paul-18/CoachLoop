@@ -28,8 +28,9 @@ export function MuscleWorkoutDialog({ state, today, disabled, onClose, onStart }
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
         <BodyCoverageMap coverage={[]} picked={picked} onSelect={toggle} levels={coverageLevels(state.settings)} bodyDiagram={state.settings.bodyDiagram ?? "male"} />
         <div className="muscle-chips" role="group" aria-label="Muscles">
-          {MUSCLE_GROUPS.filter((muscle) => all || picked.has(muscle)).map((muscle) => <button key={muscle} type="button" className="context-chip" aria-pressed={picked.has(muscle)} onClick={() => toggle(muscle)}>{muscle}{picked.has(muscle) && <X aria-hidden="true" />}</button>)}
-          <button type="button" className="context-chip" aria-expanded={all} onClick={() => setAll((value) => !value)}>{all ? "Show less" : <><Plus aria-hidden="true" className="mr-1 ml-0!" />More</>}</button>
+          {/* All names until one is picked. Picking by name keeps them, and without an X there, so no name moves under your finger. */}
+          {MUSCLE_GROUPS.filter((muscle) => all || !picked.size || picked.has(muscle)).map((muscle) => <button key={muscle} type="button" className="context-chip" aria-pressed={picked.has(muscle)} onClick={() => { if (!picked.size) setAll(true); toggle(muscle); }}>{muscle}{picked.has(muscle) && !all && <X aria-hidden="true" />}</button>)}
+          {picked.size > 0 && <button type="button" className="context-chip" aria-expanded={all} onClick={() => setAll((value) => !value)}>{all ? "Show less" : <><Plus aria-hidden="true" className="mr-1 ml-0!" />More</>}</button>}
         </div>
         {workout && <section className="muscle-plan" aria-labelledby="muscle-plan-title">
           <h3 id="muscle-plan-title">{workout.name}</h3>
