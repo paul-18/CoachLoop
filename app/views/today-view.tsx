@@ -7,6 +7,9 @@ import { ActiveWorkoutCard } from "./active-workout-card";
 import { useLocalDay } from "../pwa/use-local-day";
 import { LogSomethingElse } from "./log-something-else";
 import { QuietWeekCard } from "./quiet-week-card";
+import { DoOneAgain, DoneToday, LastWeekCard } from "./today-recap";
+import { lastWeekRecap } from "../domain/today-recap";
+import { DEFAULT_PROGRESS_SECTIONS } from "../domain/display-preferences";
 import { quietDays } from "../domain/quiet-week";
 import { PlanList, planMeta } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -311,6 +314,9 @@ export function TodayView({
   const nudgeKey = `${today}:${latestWeightDate ?? "none"}`;
 
   const daysQuiet = !active && !todayScheduled && todayCompletedCount === 0 && !welcomePending(state) ? quietDays(completedSorted, today) : null;
+  // Someone who hid the muscle map does not want muscles here either.
+  const showMuscles = (state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS).includes("coverage");
+  const lastWeek = useMemo(() => active || daysQuiet !== null ? null : lastWeekRecap(state, today), [state, today, active, daysQuiet]);
   const oneButton = !nextSplit && !todayScheduled && state.workouts.some((workout) => workout.status === "completed");
   const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
@@ -420,19 +426,11 @@ export function TodayView({
         );
       })()}
 
+      {!active && todayScheduled && !welcomePending(state) && logSomethingElse}
+
       {/* [V152-1: TODAY-STATE] State 3: Post-workout Logged Today strip (keeps two-a-day options reachable) */}
       {!active && !todayScheduled && todayCompletedCount > 0 && latestTodayCompleted && (
-        <section className="today-done-strip" data-v152="today-done-strip" aria-label="Completed today">
-          <div className="min-w-0">
-            <span className="text-sm font-bold text-[var(--lime)]">
-              ✓ Logged today{todayCompletedCount > 1 ? ` (${todayCompletedCount})` : ""}
-            </span>
-            <p className="truncate text-sm font-bold text-white">{workoutDisplayTitle(latestTodayCompleted)}</p>
-          </div>
-          <Button type="button" size="sm" variant="outline" onClick={onHistory} className="min-h-11 shrink-0 border-white/15 bg-black/25 text-xs font-bold text-white">
-            View
-          </Button>
-        </section>
+        <DoneToday state={state} today={today} workout={latestTodayCompleted} count={todayCompletedCount} muscles={showMuscles} rested={showMuscles && !nextSplit && otherPlanned.length === 0} onHistory={onHistory} />
       )}
 
       {!active && !todayScheduled && todayCompletedCount > 0 && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && (
@@ -545,7 +543,10 @@ export function TodayView({
           <TodayRow icon={<Bot />} title="Ask your AI chat" note="Copy a summary and get a plan back" onClick={onCoach} />
         </div>}
         {logSomethingElse}
-      </section> : !welcomePending(state) && todayScheduled ? logSomethingElse : null}
+      </section> : null}
+
+      {oneButton && !active && otherPlanned.length === 0 && todayCompletedCount === 0 && daysQuiet === null && onRepeat && !welcomePending(state) && <DoOneAgain newestFirst={completedSorted} settings={state.settings} disabled={committing} onRepeat={onRepeat} />}
+      {!active && lastWeek && <LastWeekCard week={lastWeek} />}
 
       {!active && !demoActive && backupReminder && !isBackupNudgeSnoozed(backupSnoozedUntil, today) && onOpenBackup ? (
         <div className="today-bodyweight-nudge today-backup-nudge">
@@ -622,7 +623,7 @@ export function TodayView({
 
 
       {!active && templates.length > 0 && (
-        <details className="template-library" aria-label="Templates" open={templates.length <= 3 || undefined}>
+        <details className="template-library" aria-label="Templates" open={(templates.length <= 3 && !todayScheduled && otherPlanned.length === 0 && !nextSplit) || undefined}>
           <summary className="template-library-summary"><Dumbbell aria-hidden="true" /><strong>Templates</strong><span>{templates.length} saved</span><ChevronRight aria-hidden="true" /></summary>
           <div className="template-library-head">
             <div className="flex flex-wrap items-center gap-1.5">

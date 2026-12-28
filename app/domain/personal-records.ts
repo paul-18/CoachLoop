@@ -12,6 +12,8 @@ export interface SetPersonalRecord {
   kind: PersonalRecordKind;
   label: "PR";
   summary: string;
+  /** "185 lb × 5" */
+  result: string;
 }
 
 interface BaselineBucket {
@@ -100,6 +102,7 @@ function scoreWorkout(state: TrainingState, workout: WorkoutSession, buckets: Ma
         exerciseName: exercise.name,
         kind,
         label: "PR",
+        result: `${loadText} × ${reps}${perSide ? "/side" : ""}`.replace(" total ×", " ×"),
         summary: `${exercise.name}: ${loadText} × ${reps}${perSide ? "/side" : ""} (${kind})`,
       });
     }
@@ -127,3 +130,23 @@ export function allWorkoutPersonalRecords(state: TrainingState): Map<string, Set
 }
 
 export const allWorkoutPersonalRecordIds = (state: TrainingState): Set<string> => new Set(allWorkoutPersonalRecords(state).keys());
+
+/** What the record is for, in plain words. */
+export function recordTitle({ kind, exerciseName, result }: Pick<SetPersonalRecord, "kind" | "exerciseName" | "result">): string {
+  if (kind === "Load PR") return `Heaviest ${exerciseName}`;
+  if (kind === "Less help PR") return `Least help on ${exerciseName}`;
+  if (kind === "Estimated best PR") return `Best estimated ${exerciseName} max`;
+  return result.startsWith("Bodyweight ×") ? `Most ${exerciseName} reps` : `Most ${exerciseName} reps at this weight`;
+}
+
+const WORTH: Record<PersonalRecordKind, number> = { "Load PR": 3, "Less help PR": 3, "Rep PR": 2, "Estimated best PR": 1 };
+/** One record per exercise: warming up through three new weights is one new best, not three. */
+export function topRecords(records: Iterable<SetPersonalRecord>, aliases: TrainingState["exerciseAliases"] = {}): SetPersonalRecord[] {
+  const best = new Map<string, SetPersonalRecord>();
+  for (const record of records) {
+    const key = exerciseIdentity(record.exerciseName, aliases), held = best.get(key);
+    // The later of two equal ones is the higher one.
+    if (!held || WORTH[record.kind] >= WORTH[held.kind]) best.set(key, record);
+  }
+  return [...best.values()];
+}

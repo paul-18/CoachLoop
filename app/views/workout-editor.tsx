@@ -17,7 +17,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
 import { moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
-import { workoutPersonalRecords } from "../domain/personal-records";
+import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { convertWeight, hasAssist, isHelpUnknown, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
 import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
@@ -26,6 +26,7 @@ import { normalizedBlockOrder } from "../domain/block-order";
 import { EffortChips, ExactEffortInput } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { gotEveryRep } from "../domain/ready-for-more";
 import { heaviestSoFar, oddWeights, oddWeightText, withFixedWeight } from "../domain/weight-check";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { hadPlan, planDifferences } from "../domain/plan-review";
@@ -612,6 +613,8 @@ export function WorkoutEditor({
   const heaviest = useMemo(() => heaviestSoFar(priorWorkouts, state.exerciseAliases), [priorWorkouts, state.exerciseAliases]);
   const [fineWeights, setFineWeights] = useState<ReadonlySet<string>>(new Set());
   const askWeights = useMemo(() => oddWeights(reviewWorkout.exercises, heaviest, state.exerciseAliases, fineWeights), [reviewWorkout.exercises, heaviest, state.exerciseAliases, fineWeights]);
+  // A weight still in question is not celebrated yet.
+  const newBests = useMemo(() => topRecords([...personalRecords.values()].filter((record) => !askWeights.some((odd) => odd.exerciseId === record.exerciseId)), state.exerciseAliases), [personalRecords, askWeights, state.exerciseAliases]);
   const unusual = [unusualWorkoutWarning(reviewWorkout), ...askWeights.map(oddWeightText)].filter(Boolean).join(" ") || null;
   const skippedSets = nonSubstitutedWorkoutSets(reviewWorkout).filter((s) => s.skipped && !s.completed).length;
   // Same count as the bar at the top: a warm-up you left out is not unfinished work.
@@ -719,6 +722,7 @@ export function WorkoutEditor({
                 ))}
                   tipFor={demoMode || workout.completedAt ? undefined : workout.id}
                   previous={previousFor(block.exercise.name)}
+                  gotEveryRep={!isEditingHistory && gotEveryRep(block.exercise.sets, priorByExercise.get(exerciseIdentity(block.exercise.name, state.exerciseAliases))?.[0]?.sets)}
                   copyChoices={setsToCopy(state, workout, block.exercise)}
                   recentHistory={recentHistoryFor(block.exercise.name)}
                   defaultUnit={state.settings.defaultUnit}
@@ -920,13 +924,11 @@ export function WorkoutEditor({
               {unusual && <p role="status" className="activity-warning">{unusual}</p>}
               {reviewWorkout.cardio.flatMap(activity => { const mismatch = segmentMismatch(activity); return mismatch ? [{ activity, mismatch }] : []; }).map(({ activity, mismatch }) => <p key={activity.id} role="note" className="activity-warning">{activity.name}: {mismatch.message}</p>)}
               <div className="finish-review">
-                {personalRecords.size > 0 && (
+                {newBests.length > 0 && (
                   <div className="finish-pr-banner" role="status">
-                    <p className="finish-pr-title">New personal {personalRecords.size === 1 ? "record" : "records"} ({personalRecords.size})</p>
+                    <p className="finish-pr-title">New personal {newBests.length === 1 ? "record" : `records (${newBests.length})`}</p>
                     <ul className="finish-pr-list">
-                      {[...personalRecords.values()].map((pr) => (
-                        <li key={pr.setId}><strong>{pr.exerciseName}</strong> · {pr.summary.startsWith(`${pr.exerciseName}: `) ? pr.summary.slice(pr.exerciseName.length + 2) : pr.summary} <span className="set-pr-badge">{pr.label}</span></li>
-                      ))}
+                      {newBests.map((record) => <li key={record.setId}><strong>{recordTitle(record)}</strong> · {record.result}</li>)}
                     </ul>
                   </div>
                 )}

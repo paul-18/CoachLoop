@@ -51,6 +51,18 @@ export function ExerciseThumbPreviewDialog({
   iconStyle?: "light" | "dark";
   onOpenChange: (open: boolean) => void;
 }) {
+  const name = item?.name;
+  const [steps, setSteps] = useState<{ name: string; lines: readonly string[] } | null>(null);
+  useEffect(() => {
+    if (!name) return;
+    let current = true;
+    void Promise.all([import("../domain/how-to"), loadExerciseCatalog()]).then(([{ howTo }, catalog]) => {
+      const slug = findCatalogMatch(name, catalog)?.slug;
+      if (current) setSteps({ name, lines: slug ? howTo(slug) : [] });
+    }).catch(() => { if (current) setSteps(null); });
+    return () => { current = false; };
+  }, [name]);
+  const lines = steps && steps.name === name ? steps.lines : [];
   return (
     <Dialog open={Boolean(item)} onOpenChange={onOpenChange}>
       <DialogContent className="border-white/10 bg-[#171916] text-white sm:max-w-xs">
@@ -63,6 +75,7 @@ export function ExerciseThumbPreviewDialog({
         {item && (
           <div className="flex flex-col items-center gap-3 py-2">
             <ExerciseThumb name={item.name} svg={item.svg} size={200} iconStyle={iconStyle} className="rounded-2xl p-3" />
+            {lines.length > 0 && <ol className="how-to" aria-label="How to">{lines.map((line) => <li key={line}>{line}</li>)}</ol>}
           </div>
         )}
       </DialogContent>

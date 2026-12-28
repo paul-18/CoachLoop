@@ -492,6 +492,7 @@ export function ExerciseEditor({
   supersetGroup,
   supersetPlates,
   notice,
+  gotEveryRep = false,
   nextExerciseName,
   onLinkSuperset,
   onUnlinkSuperset,
@@ -539,6 +540,8 @@ export function ExerciseEditor({
   supersetPlates?: SupersetPlateSpec[];
   /** A question about a set, shown right under the sets, also when the card is closed. */
   notice?: React.ReactNode;
+  /** Last time every set reached its reps, so a bit more weight makes sense. */
+  gotEveryRep?: boolean;
   isActiveSuperset?: boolean;
   nextExerciseName?: string;
   onLinkSuperset?: () => void;
@@ -1040,7 +1043,7 @@ export function ExerciseEditor({
               const weightedRemaining = remaining.filter((s) => s.loadType !== "bodyweight" && s.unit === activeUnit && s.weightMode === sourceSet.weightMode);
               if (step <= 0 || weightedRemaining.length === 0 || sourceSet.loadType === "bodyweight") return null;
               return (
-                <Button
+                <><Button
                   type="button"
                   variant="outline"
                   size="sm"
@@ -1079,6 +1082,7 @@ export function ExerciseEditor({
                 >
                   +{step} {activeUnit}
                 </Button>
+                {gotEveryRep && <small className="more-why">+{step} {activeUnit}? You got every rep last time.</small>}</>
               );
             })()}
             {canRest && exercise.restSec > 0 && (

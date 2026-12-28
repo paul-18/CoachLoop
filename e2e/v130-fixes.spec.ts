@@ -125,6 +125,8 @@ SET|8|135 lb total|RIR 2
   await expect(page.locator(".plan-card")).toHaveCount(1);
 
   // M8: Delete Pull Day template -> split drops -> Undo restores both template and split day 2
+  // The list stays closed while a plan or a split says what is next.
+  await page.locator(".template-library-summary").click();
   await page.getByRole("button", { name: "Remove template Pull Day", exact: true }).click();
   await page.getByRole("button", { name: "Remove template", exact: true }).click();
   await expect(splitCard).toContainText("Push Day");

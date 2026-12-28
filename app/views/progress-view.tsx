@@ -23,7 +23,9 @@ import { CardioWeeksCard, OverviewRows, WeekCard, type OverviewRow } from "./pro
 import { readDecimalEntry } from "../domain/decimal-entry";
 import { ActivityHistory, WaistTracking } from "./training-review";
 
-import { coverageColor, coverageLevels } from "./coverage-scale";
+import { coverageLevels } from "./coverage-scale";
+import { MuscleBars } from "./muscle-targets";
+import { YearMap } from "./year-map";
 import { MuscleMappingDialog } from "./muscle-mapping-settings";
 const BodyCoverageMap = lazy(() => import("./body-coverage-map").then((m) => ({ default: m.BodyCoverageMap })));
 import { convertWeight } from "../domain/training-metrics";
@@ -38,7 +40,7 @@ import { weeklyCards, weeklyLoggedLabels } from "../domain/weekly-cards";
 import { BodyweightChart } from "./bodyweight-chart";
 import { bodyweightTrendSeries } from "../domain/progress-trends";
 import { DisplayPreferences, type UpdateSettings } from "./display-preferences";
-import { localDate, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
+import { localDate, type AppSettings, type BodyweightEntry, type CardioEntry, type TrainingState, type Unit } from "../domain/training-types";
 
 import { formatDate, summarizeWorkout, EmptyPanel } from "./shared";
 import { ChoiceChips } from "./choice-chips";
@@ -53,9 +55,11 @@ function StrengthCoverageCard({
   state,
   today,
   onSaveMuscleMapping,
+  onUpdateSettings,
 }: {
   state: TrainingState;
   today: string;
+  onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
   onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void;
 }) {
   const coverage = useMemo(() => coverageForLastDays(state, 7, today), [state, today]);
@@ -91,6 +95,7 @@ function StrengthCoverageCard({
         )}
       </>
     ) : <p className="coverage-scale-note">{fewest.length > 0 ? <>Fewest sets: <b>{fewest.join(", ")}</b>. </> : null}Tap a muscle to see its sets and exercises.</p>}
+    <MuscleBars coverage={coverage} selected={selected} target={state.settings.muscleTarget} onSelect={setSelected} onTarget={onUpdateSettings ? (muscleTarget) => onUpdateSettings((settings) => ({ ...settings, muscleTarget })) : undefined} />
     {unmappedExercises.length > 0 && onSaveMuscleMapping && (
       <div className="coverage-unmapped" aria-label="Unmapped exercises">
         <p className="coverage-unmapped-title">Not on the map yet ({unmappedExercises.length}) · tap to pick the muscles</p>
@@ -106,18 +111,9 @@ function StrengthCoverageCard({
     )}
     <details className="coverage-details-drawer" data-v162="coverage-details-drawer">
       <summary>
-        <span>All muscles &amp; how sets count</span>
+        <span>How sets count</span>
         <ChevronDown className="size-4 opacity-60" aria-hidden="true" />
       </summary>
-      <div className="coverage-list">
-        {coverage.map((entry) => (
-          <button type="button" key={entry.muscle} onClick={() => setSelected(entry.muscle)} className={entry.muscle === selected ? "active" : ""} aria-pressed={entry.muscle === selected}>
-            <i style={{ background: coverageColor(entry, levels) }} />
-            <span>{entry.muscle}</span>
-            <em>{entry.effectiveSets % 1 ? entry.effectiveSets.toFixed(1) : entry.effectiveSets}</em>
-          </button>
-        ))}
-      </div>
       <p className="mt-3 text-xs leading-relaxed text-white/55">
         Colors: none · under 4 · 4–&lt;7 · 7–&lt;10 · 10+ hard sets. They count finished sets, not how hard each one was. Uses built-in movement rules and the muscles you picked yourself. Completed working sets add 1 set to primary muscles and 0.5 to secondary; warm-ups and cardio are excluded.{unmappedExercises.length ? ` Not on the map: ${unmappedExercises.join(", ")}.` : ""}
       </p>
@@ -461,7 +457,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
         ) : <EmptyPanel icon={BarChart3} title="Your chart starts with one completed set" text="Record actual reps and, for weighted exercises, weight. Bodyweight movements chart best reps instead." />}
       </section>,
     balance: onPage("balance") && <BestLiftsCard state={state} today={today} currentBodyweight={currentBodyweight} onOpenChart={onPage("trends") ? (key) => { chooseExercise(key); document.getElementById("progress-chart")?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); } : undefined} />,
-    coverage: onPage("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} />,
+    coverage: onPage("coverage") && <StrengthCoverageCard state={state} today={today} onSaveMuscleMapping={onSaveMuscleMapping} onUpdateSettings={onUpdateSettings} />,
     benchmarks: onPage("benchmarks") && <section id="progress-tests" className="progress-panel progress-jump"><h2 className="font-bold">Tests</h2>{(state.benchmarks ?? []).some((item) => !item.deletedAt) ? <div className="test-list">{(state.benchmarks ?? []).filter((item) => !item.deletedAt).map((item) => <TestCard key={item.id} item={item} />)}</div> : <p className="mt-1 text-sm text-white/65">No tests yet.</p>}<p className="mt-2 text-sm text-white/60">Add results in Settings, Goals and dates. Normal workouts don’t count as tests.</p></section>,
   };
   const order = liftsOrder(state.settings.liftsOrder);
@@ -550,7 +546,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
         const activePhases = (state.scheduleContext?.phases ?? []).filter((phase) => !phase.deletedAt);
         const selectedDayEvents = selectedDate ? activeEvents.filter((entry) => entry.date === selectedDate) : [];
         const selectedDayPhases = selectedDate ? activePhases.filter((phase) => phase.start <= selectedDate && selectedDate <= phase.end) : [];
-        return <section ref={calendarPanelRef} className="progress-panel">
+        return <><section ref={calendarPanelRef} className="progress-panel">
         <div className="progress-heading calendar-head"><div><h2>{new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(calendarMonth)}</h2>{activityWorkouts.length === 0 && activeEvents.length === 0 && activePhases.length === 0 && <p className="mt-1 text-xs text-white/60">No sessions logged yet — tap any date to log.</p>}</div><div className="calendar-nav"><button type="button" className="calendar-today-btn" onClick={jumpToCalendarToday}>Today</button><button type="button" aria-label="Previous month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1)); setSelectedDate(null); }}><ChevronLeft /></button><button type="button" aria-label="Next month" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)); setSelectedDate(null); }}><ChevronRight /></button></div></div>
         <div className="calendar-legend"><span className="trained">Trained</span>{activityWorkouts.some((workout) => workout.status === "planned") && <span className="planned">Planned</span>}{activeEvents.length > 0 && <span className="event">Event</span>}<small>Tap a day for details</small></div>
         <div className="activity-calendar">
@@ -652,7 +648,8 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
             </Button>
           </div>
         )}</div>}
-      </section>;
+      </section>
+        <YearMap workouts={state.workouts} today={today} onPickMonth={(month) => { setCalendarMonth(month); setSelectedDate(null); calendarPanelRef.current?.scrollIntoView({ block: "start" }); }} /></>;
       })()}
 
       {!tabHasVisibleSections && progressTab !== "calendar" && (

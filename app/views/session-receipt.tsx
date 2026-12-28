@@ -6,7 +6,7 @@ import { hasDoneWork, activityStillOpen, distanceText, inMetres, minutesText, ha
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
-import { workoutPersonalRecords } from "../domain/personal-records";
+import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import { countLabel, formatDate } from "./shared";
 import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
@@ -28,21 +28,12 @@ export function resolveSessionReceipt(
   if (!receipt) return null;
   const live = state.workouts.find((w) => w.id === receipt.workout.id && w.status === "completed");
   if (!live) return null;
-  const prs = workoutPersonalRecords(state, live);
-  const seenPr = new Set<string>();
-  const prLabels: string[] = [];
-  for (const pr of prs.values()) {
-    const label = `${pr.exerciseName} · ${pr.kind}`;
-    if (!seenPr.has(label)) {
-      seenPr.add(label);
-      prLabels.push(label);
-    }
-  }
+  const records = topRecords(workoutPersonalRecords(state, live).values(), state.exerciseAliases);
   return {
     workout: live,
     unit: state.settings.defaultUnit,
-    prCount: prs.size,
-    prLabels,
+    prCount: records.length,
+    prLabels: records.map((record) => `${recordTitle(record)} · ${record.result}`),
     streakWeeks: trainingWeekStreak(state, today).weeks,
   };
 }

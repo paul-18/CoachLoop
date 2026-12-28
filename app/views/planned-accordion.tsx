@@ -33,11 +33,14 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
   const [choice, setChoice] = useState<{ day: string; id: string | null } | null>(null);
   const keepsChoice = choice !== null && choice.day === today && (choice.id === null || workouts.some((workout) => workout.id === choice.id));
   const openId = keepsChoice ? choice.id : workouts[0]?.date === today ? workouts[0].id : null;
+  const [showAll, setShowAll] = useState(false);
+  // Three fit; from four on, the next two say enough.
+  const shown = showAll || workouts.length <= 3 ? workouts : workouts.slice(0, 2);
   const nextUpId = workouts.find((workout) => workout.date >= today)?.id;
 
   return (
     <ul className="planned-accordion">
-      {workouts.map((workout) => {
+      {shown.map((workout) => {
         const open = workout.id === openId;
         const overdue = workout.date < today;
         const date = dateParts(workout.date, today);
@@ -72,6 +75,7 @@ export function PlannedAccordion({ workouts, today, committing, onStart, onPrevi
           </li>
         );
       })}
+      {shown.length < workouts.length && <li><button type="button" className="planned-more" onClick={() => setShowAll(true)}>Show {workouts.length - shown.length} more</button></li>}
     </ul>
   );
 }

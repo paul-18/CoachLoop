@@ -247,6 +247,9 @@ export type SplitRotation = {
   updatedAt?: string;
 };
 
+export const MUSCLE_TARGETS = ["fewer", "usual", "more", "off"] as const;
+export type MuscleTarget = (typeof MUSCLE_TARGETS)[number];
+
 export interface AppSettings {
   colorTheme?: ColorTheme;
   restTimerSound?: boolean;
@@ -261,6 +264,8 @@ export interface AppSettings {
   bodyDiagram?: "male" | "female";
   /** Colors of the muscles on the body picture. Missing or "theme" follows the app accent. */
   muscleColor?: MuscleColor;
+  /** Weekly hard sets per muscle to aim for. Missing means the usual 10 to 20. */
+  muscleTarget?: MuscleTarget;
   exerciseIconStyle?: "light" | "dark";
   quickLogActivities?: QuickLogButton[];
   /** Buttons taken out of the list. Set as soon as someone pins or hides one. */

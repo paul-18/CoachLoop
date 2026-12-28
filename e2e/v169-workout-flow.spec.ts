@@ -41,6 +41,9 @@ test("v169: planned workouts share one card, open one at a time, and Skip can be
     planned("Upper Strength", 4, 3),
   ]);
   const rows = page.locator(".planned-row");
+  // Four or more plans start with two.
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Show 2 more" }).click();
   await expect(rows).toHaveCount(4);
   await expect(page.locator(".plan-card")).toHaveCount(0);
   await expect(page.locator('.planned-row-header[aria-expanded="true"]')).toHaveCount(0);

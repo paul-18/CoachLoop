@@ -1,5 +1,13 @@
 # Changelog
 
+## v223 — release
+
+- **A fuller Today:** between workouts, **Do one again** starts one of your last two with one tap, and **Last week** shows what you did until you train this week. After training, Today shows the muscles you worked and what has had a rest.
+- **A calmer Today:** with a plan for today, the log button is right below it, a long list of plans shows two and **Show more**, and templates stay closed.
+- **Says why:** next to **+5 lb** you read "You got every rep last time", and a record says what it is for, such as "Heaviest Back Squat".
+- **Progress:** sets per muscle with a weekly target you can change, and a map of all training days in the year under the calendar.
+- **How to:** tap the picture of an exercise for two or three short tips.
+
 ## v222 — release
 
 - **While you train:** small messages never cover **Finish workout**, and a weight at least three times your best, such as 1750 for 175, is asked about once. So is an impossibly fast run.

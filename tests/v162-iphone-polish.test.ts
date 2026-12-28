@@ -21,7 +21,7 @@ test("v162: StrengthCoverageCard merges totals & matching into one drawer", () =
     }),
   );
   assert.match(html, /data-v162="coverage-details-drawer"/);
-  assert.match(html, /All muscles &amp; how sets count/);
+  assert.match(html, /How sets count/);
   assert.doesNotMatch(html, /View all muscle totals/);
   assert.doesNotMatch(html, /How exercises are matched/);
   assert.doesNotMatch(html, /credit came from/);
