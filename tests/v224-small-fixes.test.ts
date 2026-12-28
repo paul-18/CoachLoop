@@ -21,7 +21,7 @@ test("v224: the starter card leaves Today once the starter workout is gone and r
 });
 
 test("v224: the year map opens on the last year with training", () => {
-  const year = (dates: string[], today: string) => /<h2 id="year-title">(\d+)</.exec(renderToStaticMarkup(createElement(YearMap, { workouts: dates.map(done), today, onPickMonth: () => {} })))?.[1];
+  const year = (dates: string[], today: string) => /<h2 id="year-title">(\d+)</.exec(renderToStaticMarkup(createElement(YearMap, { state: { ...defaultState(), workouts: dates.map(done) }, today, onPickMonth: () => {} })))?.[1];
   assert.equal(year(["2026-12-20"], "2027-01-01"), "2026", "not an empty new year");
   assert.equal(year(["2026-12-20", "2027-01-02"], "2027-01-03"), "2027");
   assert.equal(year(["2026-12-20"], "2026-12-28"), "2026");

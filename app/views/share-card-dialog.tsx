@@ -11,6 +11,7 @@ import { COLOR_THEMES } from "../domain/display-preferences";
 import { shareCardData, type ShareCardData } from "../domain/share-card";
 import type { TrainingState, WorkoutSession } from "../domain/training-types";
 import { drawShareCard, drawWholeWorkout, type ShareFormat, type ShareOptions } from "./share-card-canvas";
+import { downloadPicture, sharePicture } from "./share-picture";
 import { wholeWorkout, type WholeWorkout } from "./share-lines";
 
 const FORMATS: Array<[ShareFormat, string]> = [["square", "Square"], ["workout", "Workout"], ["story", "Story"], ["overlay", "Overlay"]];
@@ -52,24 +53,6 @@ function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null 
     return () => { live = false; };
   }, [data, whole, options]);
   const change = (next: Partial<ShareOptions>) => { setFile(null); setOptions((current) => ({ ...current, ...next })); };
-  const download = () => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
-  const share = async () => {
-    if (!file) return;
-    // Only the picture: with a title, Copy in the share sheet pasted the name instead.
-    if (!navigator.share || !navigator.canShare?.({ files: [file] })) { download(); return; }
-    try { await navigator.share({ files: [file] }); }
-    catch (error) { if (!(error instanceof Error && error.name === "AbortError")) toast.error(savesWithShareSheet() ? "Sharing did not open. Try again." : "Sharing did not open. Use Save image instead."); }
-  };
   const wholeFormat = options.format === "workout" || !data;
   const toggles: Array<[keyof ShareOptions & ("volume" | "muscles" | "topLift" | "rpe" | "brand"), string, boolean]> = [
     ["volume", "Total volume", Boolean(data?.volume)],
@@ -90,8 +73,8 @@ function ShareCardBody({ state, data, whole }: { state: TrainingState; /** Null 
           <div className="switch-list">{shownToggles.map(([key, label]) => <SwitchRow key={key} label={label} checked={options[key]} onChange={(on) => change({ [key]: on })} />)}</div>
         </details>
         <DialogFooter className="flex-row gap-2">
-          {!savesWithShareSheet() && <Button type="button" variant="outline" disabled={!file} onClick={download} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] text-white"><Download /> Save image</Button>}
-          <Button type="button" disabled={!file} onClick={() => void share()} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Share /> {savesWithShareSheet() ? "Share or save image" : "Share"}</Button>
+          {!savesWithShareSheet() && <Button type="button" variant="outline" disabled={!file} onClick={() => { if (file) downloadPicture(file); }} className="min-h-11 flex-1 border-white/15 bg-white/[0.03] text-white"><Download /> Save image</Button>}
+          <Button type="button" disabled={!file} onClick={() => { if (file) void sharePicture(file); }} className="min-h-11 flex-1 bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Share /> {savesWithShareSheet() ? "Share or save image" : "Share"}</Button>
         </DialogFooter>
     </>
   );

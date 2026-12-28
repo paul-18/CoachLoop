@@ -359,6 +359,12 @@ export function useWorkoutController(
       .catch(saveFailure)
       .finally(() => { startingRef.current = false; });
   };
+  const startBuiltWorkout = (workout: WorkoutSession) => {
+    if (startingRef.current) return;
+    if (liveStateRef.current.activeWorkoutId) { toast.error("Finish the active workout first"); return; }
+    startingRef.current = true;
+    void startWorkout(workout).catch(saveFailure).finally(() => { startingRef.current = false; });
+  };
   const startFirstWorkout = (plan: FirstWorkout) => {
     if (startingRef.current) return;
     startingRef.current = true;
@@ -719,5 +725,5 @@ export function useWorkoutController(
       if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "instant" });
     }).catch(saveFailure);
   };
-  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, finishUndo, undoFinish, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, startFirstWorkout, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
+  return { workoutOpen, setWorkoutOpen, openActiveWorkout, closeEditor, editingWorkoutId, quickLogActivityId, importOpen, setImportOpen, importMode, setImportMode, openImport, importDraft, setImportDraft, importListFirst, setImportListFirst, hyroxOpen, setHyroxOpen, coachOpen, setCoachOpen, coachPlanKind, openCoach, lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, finishUndo, undoFinish, skipWorkout, setSkipWorkoutId, activeWorkout, activeChoices, displayedWorkout, committing: persistence.committing, putWorkout, startWorkout, savePlannedWorkout, savePlannedBatch, saveTemplatesBatch, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, startPlannedWorkout, saveAsTemplate, reschedulePlan, skipPlannedWorkout, startBlank, startBuiltWorkout, startFirstWorkout, planWorkoutOnDate, quickCardio, finishEditor, discardWorkout, editWorkout, leaveEditor, repeatWorkout, replanWorkout, deleteWorkout, resumeWorkout };
 }

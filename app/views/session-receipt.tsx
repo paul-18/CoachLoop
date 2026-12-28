@@ -6,6 +6,7 @@ import { hasDoneWork, activityStillOpen, distanceText, inMetres, minutesText, ha
 import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
+import { sinceLastTime, type SinceLine } from "../domain/since-last-time";
 import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import { countLabel, formatDate } from "./shared";
@@ -18,7 +19,11 @@ export interface SessionReceiptSummary {
   prCount: number;
   prLabels?: string[];
   streakWeeks: number;
+  since?: SinceLine[];
 }
+
+/** "Dec 26", with the year when that is a different one. */
+const shortDate = (date: string, from: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(date.slice(0, 4) === from.slice(0, 4) ? {} : { year: "numeric" }) });
 
 export function resolveSessionReceipt(
   receipt: SessionReceiptSummary | null,
@@ -35,7 +40,26 @@ export function resolveSessionReceipt(
     prCount: records.length,
     prLabels: records.map((record) => `${recordTitle(record)} · ${record.result}`),
     streakWeeks: trainingWeekStreak(state, today).weeks,
+    since: sinceLastTime(state, live),
   };
+}
+
+/** More lines than this and the unchanged ones become one line. */
+const SINCE_ROWS = 6;
+
+/** What went up since the last time, then what stayed the same. Less than last time is simply not listed. */
+function SinceLastTime({ lines, from }: { lines: readonly SinceLine[]; from: string }) {
+  if (!lines.length) return null;
+  const up = lines.filter((line) => line.up), same = lines.filter((line) => !line.up);
+  const together = up.length > 0 && same.length > 1 && lines.length > SINCE_ROWS;
+  const dates = new Set(lines.map((line) => line.date));
+  return <section className="receipt-since" aria-labelledby="since-title">
+    <h3 id="since-title">Since last time{dates.size === 1 ? ` (${shortDate(lines[0]!.date, from)})` : ""}</h3>
+    <ul>
+      {(together ? up : [...up, ...same]).map((line) => <li key={line.name}><span>{line.name}</span><b className={line.up ? "is-up" : ""}>{line.change}</b></li>)}
+      {together && <li><span>{same.length} others</span><b>Same</b></li>}
+    </ul>
+  </section>;
 }
 
 /**
@@ -53,7 +77,7 @@ export function SessionReceiptCard({
   onShare?: () => void;
   onUndo?: () => void;
 }) {
-  const { workout, unit, prCount, prLabels = [], streakWeeks } = receipt;
+  const { workout, unit, prCount, prLabels = [], streakWeeks, since = [] } = receipt;
   const volume = workoutLiftingVolume(workout, unit);
   const completedSets = workout.exercises.reduce((sum, ex) => sum + ex.sets.filter((s) => s.completed && !s.skipped && !s.warmup).length, 0);
   const isHyrox = Boolean(workout.hyrox);
@@ -117,6 +141,7 @@ export function SessionReceiptCard({
       ) : prCount > 0 ? (
         <p className="receipt-records"><Trophy aria-hidden="true" /> {countLabel(prCount, "new personal record")}</p>
       ) : null}
+      <SinceLastTime lines={since} from={workout.date} />
       {onShare && hasDoneWork(workout) && <button type="button" className="start-second" onClick={onShare}><Share aria-hidden="true" /> Share this workout</button>}
       {onUndo && <button type="button" className="receipt-undo" onClick={onUndo}><Undo2 aria-hidden="true" /> Undo and keep training</button>}
     </section>

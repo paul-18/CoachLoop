@@ -34,8 +34,9 @@ const compareSessions = (a: WorkoutSession, b: WorkoutSession) =>
   a.date.localeCompare(b.date)
   || (timestampMs(a.completedAt ?? a.createdAt) || 0) - (timestampMs(b.completedAt ?? b.createdAt) || 0)
   || a.id.localeCompare(b.id);
+export const newestFirst = (a: WorkoutSession, b: WorkoutSession) => compareSessions(b, a);
 
-const isPriorWorkout = (candidate: WorkoutSession, target: WorkoutSession): boolean => {
+export const isPriorWorkout = (candidate: WorkoutSession, target: WorkoutSession): boolean => {
   if (candidate.status !== "completed" || candidate.id === target.id) return false;
   if (target.status !== "completed") return candidate.date <= target.date;
   return compareSessions(candidate, target) < 0;

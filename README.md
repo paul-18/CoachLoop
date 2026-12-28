@@ -87,18 +87,17 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v224**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v225**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Better than last time?** After you finish, the **Session saved** card has one line per exercise against the last time you did it: "+5 lb", "+2 reps" or "Same". Less than last time is simply left out.
+- **Your year in one card:** under the year map in **Progress**, one picture with your training days, sets, best month, heaviest lift, longest run and what you did most. Share it or save it.
+- **Pick muscles, get a workout:** **Today → Log something → Pick muscles**. Tap muscles on the body and get exercises you already do, with your last weights. A muscle you have never trained gets a usual exercise with the weight left empty.
+- **Very large text:** the numbers on the **Session saved** card stay inside their boxes.
 - **Today:** the "Remove starter plan" card goes away once you have trained and no starter workout is left.
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
-- **A fuller Today:** between workouts, **Do one again** starts one of your last two with one tap, and **Last week** shows what you did until you train this week. After training, Today shows the muscles you worked and what has had a rest.
-- **A calmer Today:** with a plan for today, the log button is right below it, a long list of plans shows two and **Show more**, and templates stay closed.
-- **Says why:** next to **+5 lb** you read "You got every rep last time", and a record says what it is for, such as "Heaviest Back Squat".
-- **Progress:** sets per muscle with a weekly target you can change, and a map of all training days in the year under the calendar.
-- **How to:** tap the picture of an exercise for two or three short tips.
 
-See the [v224 release notes](docs/releases/V224-UPDATE-NOTES.md) and the [v223 notes](docs/releases/V223-UPDATE-NOTES.md) for details.
+See the [v225 release notes](docs/releases/V225-UPDATE-NOTES.md) and the [v224 notes](docs/releases/V224-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -649,7 +649,7 @@ export function ProgressView({ startCustomizing = false, onCustomizingOpened, de
           </div>
         )}</div>}
       </section>
-        <YearMap workouts={state.workouts} today={today} onPickMonth={(month) => { setCalendarMonth(month); setSelectedDate(null); calendarPanelRef.current?.scrollIntoView({ block: "start" }); }} /></>;
+        <YearMap state={state} today={today} onPickMonth={(month) => { setCalendarMonth(month); setSelectedDate(null); calendarPanelRef.current?.scrollIntoView({ block: "start" }); }} /></>;
       })()}
 
       {!tabHasVisibleSections && progressTab !== "calendar" && (

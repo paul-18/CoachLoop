@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Bot, CalendarClock, ChevronRight, Clipboard, Dumbbell, Files, Plus } from "lucide-react";
+import { Bot, CalendarClock, ChevronRight, Clipboard, Dumbbell, Files, PersonStanding, Plus } from "lucide-react";
 import type { AppSettings, CardioEntry, CustomExerciseEntry, QuickLogButton, WorkoutSession } from "../domain/training-types";
 import { AddActivityDialog } from "./add-activity";
 
 /** The one button on Today for anything that is not the plan: a blank workout, a pasted plan, or any activity. */
-export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext, custom, onChooseOwn, onSaveOwn, main = false }: {
+export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onMuscles, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext, custom, onChooseOwn, onSaveOwn, main = false }: {
   /** The only button there is, when nothing is planned. */
   main?: boolean;
   custom?: readonly CustomExerciseEntry[];
@@ -14,6 +14,7 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
   workouts?: readonly WorkoutSession[];
   disabled: boolean;
   onBlank?: () => void;
+  onMuscles?: () => void;
   onImport?: () => void;
   onCoach?: () => void;
   onChoose: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
@@ -41,8 +42,9 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
       custom={custom}
       onChooseOwn={onChooseOwn}
       onSaveOwn={onSaveOwn}
-      before={<div className="log-choices">
+      before={<div className={onMuscles ? "log-choices is-four" : "log-choices"}>
         {onBlank && <button type="button" disabled={disabled} onClick={run(onBlank)}><Dumbbell aria-hidden="true" />Blank workout</button>}
+        {onMuscles && <button type="button" disabled={disabled} onClick={run(onMuscles)}><PersonStanding aria-hidden="true" />Pick muscles</button>}
         {onImport && <button type="button" onClick={run(onImport)}><Clipboard aria-hidden="true" />Import workout</button>}
         {onCoach && <button type="button" onClick={run(onCoach)}><Bot aria-hidden="true" />Ask your AI chat</button>}
       </div>}

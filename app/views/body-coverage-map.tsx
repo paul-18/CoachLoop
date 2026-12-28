@@ -30,7 +30,7 @@ export const bodyDiagrams = (body: "male" | "female"): Record<"front" | "back", 
 });
 
 /** Without onSelect it is only a picture: the preview in Settings. */
-export function BodyCoverageMap({ coverage, selected = null, onSelect, bodyDiagram = "male", levels = COVERAGE_LEVELS }: { bodyDiagram?: "male" | "female"; coverage: MuscleCoverage[]; selected?: MuscleGroup | null; onSelect?: (muscle: MuscleGroup) => void; levels?: readonly CoverageLevel[] }) {
+export function BodyCoverageMap({ coverage, selected = null, onSelect, bodyDiagram = "male", levels = COVERAGE_LEVELS, picked }: { /** Choosing muscles instead of showing sets: these are lit, the rest stay dark. */ picked?: ReadonlySet<MuscleGroup>; bodyDiagram?: "male" | "female"; coverage: MuscleCoverage[]; selected?: MuscleGroup | null; onSelect?: (muscle: MuscleGroup) => void; levels?: readonly CoverageLevel[] }) {
   const mapId = useId();
   const byMuscle = new Map(coverage.map((entry) => [entry.muscle, entry]));
   const draw = ({ diagram, mapping }: ReturnType<typeof bodyDiagrams>["front"], x: number, label: string) => {
@@ -56,20 +56,20 @@ export function BodyCoverageMap({ coverage, selected = null, onSelect, bodyDiagr
         {diagram.muscles.map((path, index) => {
           const muscle = mapping[path.group];
           const entry = muscle && byMuscle.get(muscle);
-          const fill = muscle ? coverageColor(entry ?? { muscle, effectiveSets: 0, days: 0 }, levels) : levels[0]!.color;
+          const fill = picked ? (muscle && picked.has(muscle) ? levels.at(-2)!.color : "#454c49") : muscle ? coverageColor(entry ?? { muscle, effectiveSets: 0, days: 0 }, levels) : levels[0]!.color;
           const isFirstForMuscle = Boolean(muscle && !seenMuscles.has(muscle));
           if (isFirstForMuscle) seenMuscles.add(muscle!);
           return <g key={`muscle-${index}`}>
             {[undefined, ...(path.side === "LEFT" ? [mirror] : [])].map((transform, side) => {
               const isAccessible = Boolean(onSelect) && isFirstForMuscle && side === 0;
               return <path key={side} d={path.d} transform={transform} fill={fill}
-                className={muscle && onSelect ? `anatomy-muscle${selected === muscle ? " selected" : ""}` : "anatomy-neutral"}
+                className={muscle && onSelect ? `anatomy-muscle${(picked ? picked.has(muscle) : selected === muscle) ? " selected" : ""}` : "anatomy-neutral"}
                 onClick={muscle && onSelect ? () => onSelect(muscle) : undefined}
                 onKeyDown={muscle && onSelect && isAccessible ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(muscle); } } : undefined}
                 role={muscle && isAccessible ? "button" : undefined}
                 tabIndex={muscle && isAccessible ? 0 : undefined}
-                aria-pressed={muscle && isAccessible ? selected === muscle : undefined}
-                aria-label={muscle && isAccessible ? `Show ${muscle} coverage` : undefined}
+                aria-pressed={muscle && isAccessible ? picked ? picked.has(muscle) : selected === muscle : undefined}
+                aria-label={muscle && isAccessible ? picked ? `${muscle} on the picture` : `Show ${muscle} coverage` : undefined}
                 aria-hidden={!isAccessible ? "true" : undefined} />;
             })}
           </g>;
@@ -82,7 +82,7 @@ export function BodyCoverageMap({ coverage, selected = null, onSelect, bodyDiagr
   const figures = bodyDiagrams(bodyDiagram);
   return (
     <div className="w-full">
-      <svg className="coverage-body-map" viewBox="0 0 360 270" role="group" aria-label="Front and back strength coverage from completed lifting sets">
+      <svg className="coverage-body-map" viewBox="0 0 360 270" role="group" aria-label={picked ? "Front and back of the body, tap a muscle to pick it" : "Front and back strength coverage from completed lifting sets"}>
         {draw(figures.front, 10, "Front")}
         {draw(figures.back, 186, "Back")}
       </svg>

@@ -12,11 +12,11 @@ export const SHARE_SIZES: Record<Exclude<ShareFormat, "workout">, { width: numbe
   overlay: { width: 1080, height: 1920 },
 };
 
-const WHITE = "#ffffff", MUTED = "rgba(255,255,255,.72)", CORAL = "#ff6f5b", SOFT_CORAL = "#a85a50";
-const FONT = '-apple-system, "SF Pro Display", Inter, "Segoe UI", sans-serif';
-const PAD = 84;
+export const WHITE = "#ffffff", MUTED = "rgba(255,255,255,.72)", CORAL = "#ff6f5b", SOFT_CORAL = "#a85a50";
+export const FONT = '-apple-system, "SF Pro Display", Inter, "Segoe UI", sans-serif';
+export const PAD = 84;
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number): string[] {
   const lines: string[] = [];
   let line = "";
   // Split over-long words too, so a name without spaces cannot leave the card.

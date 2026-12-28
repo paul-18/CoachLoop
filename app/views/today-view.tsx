@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +38,8 @@ import { blankStartReversible, coachingPromptVisible, starterRemovable, starterR
 import { countLabel, formatDate, syncCopy } from "./shared";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { SavedPlanPreview } from "./plan-preview";
+
+const MuscleWorkoutDialog = lazy(() => import("./muscle-workout-dialog").then((m) => ({ default: m.MuscleWorkoutDialog })));
 
 function SplitRotationDialog({
   open,
@@ -164,6 +166,7 @@ export function TodayView({
   onExistingWorkoutOpened,
   state,
   onStartBlank,
+  onStartMuscles,
   onQuickCardio,
   onQuickOwn,
   onSaveOwn,
@@ -206,6 +209,7 @@ export function TodayView({
   state: TrainingState;
   onHyrox: () => void;
   onStartBlank: () => void;
+  onStartMuscles?: (workout: WorkoutSession) => void;
   onQuickCardio: (type: CardioEntry["activityType"], crossfit?: boolean) => void;
   onQuickOwn?: (entry: CustomExerciseEntry) => void;
   onSaveOwn?: (entry: CustomExerciseEntry) => void;
@@ -270,6 +274,7 @@ export function TodayView({
   const streak = trainingWeekStreak(state, today);
   const [streakOpen, setStreakOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
+  const [musclesOpen, setMusclesOpen] = useState(false);
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
   const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
@@ -318,13 +323,14 @@ export function TodayView({
   const showMuscles = (state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS).includes("coverage");
   const lastWeek = useMemo(() => active || daysQuiet !== null ? null : lastWeekRecap(state, today), [state, today, active, daysQuiet]);
   const oneButton = !nextSplit && !todayScheduled && state.workouts.some((workout) => workout.status === "completed");
-  const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
+  const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onMuscles={onStartMuscles ? () => setMusclesOpen(true) : undefined} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">
       <SavedPlanPreview iconStyle={state.settings.exerciseIconStyle ?? "light"} workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
       {onUpdateSettings && <StreakGoalDialog open={streakOpen} {...streak} onOpenChange={setStreakOpen} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(false); onTrainingCalendar?.(); }} />}
+      {onStartMuscles && musclesOpen && !active && <Suspense fallback={null}><MuscleWorkoutDialog state={state} today={today} disabled={committing} onClose={() => setMusclesOpen(false)} onStart={(workout) => { setMusclesOpen(false); onStartMuscles(workout); }} /></Suspense>}
       <section className="topline">
         <div className="min-w-0">
           <p className="today-date">{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric" }).format(new Date())}</p>
