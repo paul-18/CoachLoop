@@ -2827,6 +2827,11 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 @media (min-width:700px) { .year-months { grid-template-columns:repeat(6,minmax(0,1fr)); } }
 .how-to { display:grid; width:100%; gap:8px; counter-reset:step; }
 .how-to li { display:flex; gap:10px; font-size:1rem; line-height:1.4; counter-increment:step; } .how-to li::before { content:counter(step); flex:none; width:1.1em; font-weight:800; color:var(--lime); }
+.keep-card { margin-top:12px; border-radius:22px; background:rgba(255,255,255,.055); padding:18px; }
+.keep-card h2 { font-size:1.12rem; font-weight:800; } .keep-card p { margin-top:2px; font-size:.95rem; color:rgba(255,255,255,.72); } .keep-card ul { margin-top:8px; }
+.keep-card label { display:flex; min-height:48px; flex-wrap:wrap; align-items:center; gap:2px 12px; padding:6px 0; cursor:pointer; } .keep-card li + li { border-top:1px solid rgba(255,255,255,.1); }
+.keep-card input { width:22px; height:22px; flex:none; accent-color:var(--lime); } .keep-card span { min-width:0; flex:1 1 8rem; overflow-wrap:anywhere; font-weight:650; } .keep-card b { margin-left:auto; font-weight:700; text-align:right; color:rgba(255,255,255,.8); font-variant-numeric:tabular-nums; }
+.same-answers button:disabled { opacity:.5; }
 .receipt-since { margin-top:12px; } .receipt-since h3 { font-size:.95rem; font-weight:700; color:rgba(255,255,255,.75); }
 .receipt-since li { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:8px 2px; font-size:1rem; } .receipt-since li + li { border-top:1px solid rgba(255,255,255,.1); }
 .receipt-since span { min-width:0; overflow-wrap:anywhere; } .receipt-since b { flex:none; max-width:55%; font-weight:700; text-align:right; color:rgba(255,255,255,.7); font-variant-numeric:tabular-nums; } .receipt-since b.is-up { font-weight:800; color:var(--lime); }

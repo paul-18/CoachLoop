@@ -7,6 +7,7 @@ import { hyroxTime, hyroxTotal } from "../domain/hyrox";
 import { workoutDisplayTitle } from "../domain/progress-trends";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { sinceLastTime, type SinceLine } from "../domain/since-last-time";
+import { templateChanges, type TemplateChange } from "../domain/template-update";
 import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { workoutLiftingVolume } from "../domain/training-metrics";
 import { countLabel, formatDate } from "./shared";
@@ -20,6 +21,10 @@ export interface SessionReceiptSummary {
   prLabels?: string[];
   streakWeeks: number;
   since?: SinceLine[];
+  /** Heavier or extra sets the template does not have yet. */
+  keep?: TemplateChange[];
+  /** "Keep for next time?" was answered for this workout. */
+  keepAnswered?: boolean;
 }
 
 /** "Dec 26", with the year when that is a different one. */
@@ -41,6 +46,8 @@ export function resolveSessionReceipt(
     prLabels: records.map((record) => `${recordTitle(record)} · ${record.result}`),
     streakWeeks: trainingWeekStreak(state, today).weeks,
     since: sinceLastTime(state, live),
+    keep: receipt.keepAnswered ? [] : templateChanges(state, live),
+    keepAnswered: receipt.keepAnswered,
   };
 }
 

@@ -35,7 +35,7 @@ export function EditorLeaseNotice({ lease, onRetry }: { lease: "busy" | "unsuppo
 
 export function EditorGate({ children }: { children: ReactNode }) {
   const { lease, retry } = useLocalEditorLease();
-  if (lease === "checking") return <main className="grid min-h-dvh place-items-center bg-[#10120f] text-white">Opening your log…</main>;
+  if (lease === "checking") return <main data-opening className="grid min-h-dvh place-items-center bg-[#10120f] text-white">Opening your log…</main>;
   if (lease === "busy" || lease === "unsupported" || lease === "interrupted") {
     return <main className="grid min-h-dvh place-items-center bg-[#10120f] p-6 text-white"><EditorLeaseNotice lease={lease} onRetry={retry} /><Toaster position="top-center" /></main>;
   }

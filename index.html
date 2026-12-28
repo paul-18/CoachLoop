@@ -35,16 +35,29 @@
     <title>Coach Loop</title>
     <style>
       html,body{margin:0;min-height:100dvh;background:#10120f;color:#f5f7ef;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      .cl-launch{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#10120f}
-      .cl-launch-card{width:min(100%,290px);display:grid;gap:14px}
-      .cl-launch-head{display:flex;align-items:center;gap:12px}
-      .cl-launch-mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(198,255,74,.14);border:1px solid rgba(198,255,74,.28);color:#c6ff4a;font-weight:900;font-size:15px}
-      .cl-launch-title{font-weight:900;font-size:16px;letter-spacing:-.02em;margin:0}
-      .cl-launch-sub{font-size:13px;color:rgba(245,247,239,.62);margin:2px 0 0}
-      .cl-launch-bars{display:grid;gap:8px}
-      .cl-launch-bars span{display:block;height:10px;border-radius:999px;background:rgba(255,255,255,.07)}
-      .cl-launch-bars span:last-child{width:68%}
+      .cl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      /* The small dumbbell is exactly the one in the still picture of scripts/generate-splash.mjs, so nothing jumps. */
+      #opening{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#10120f}
+      #opening svg{width:30vmin;overflow:visible;fill:#c6ff4a}
+      #opening svg *{transform-box:view-box;transform-origin:32px 32px}
+      #opening .small{opacity:0;transform:scale(.42)}
+      #opening p{position:absolute;top:calc(50% + 15vmin);left:24px;right:24px;margin:0;text-align:center;font-size:15px;color:rgba(245,247,239,.7);animation:cl-late .3s 2.5s both}
+      #opening.is-leaving{opacity:0;pointer-events:none;transition:opacity .2s ease-out}
+      @keyframes cl-late{from{opacity:0}}
+      @media (prefers-reduced-motion:no-preference){
+        #opening .small{animation:cl-small .06s .12s both}
+        #opening .bar{animation:cl-bar .18s .14s cubic-bezier(.3,.7,.4,1) both}
+        #opening .plate{animation:cl-plate .17s cubic-bezier(.3,.8,.4,1.3) both}
+        #opening .inner{animation-delay:.28s}
+        #opening .outer{animation-delay:.42s}
+        #opening .hold{animation:cl-hold .72s both}
+      }
+      @media (prefers-reduced-motion:reduce){#opening.is-leaving{transition:none}}
+      @keyframes cl-small{from{opacity:1}to{opacity:0}}
+      @keyframes cl-bar{from{transform:scaleX(0)}}
+      @keyframes cl-plate{from{opacity:0;transform:translateX(var(--from))}}
+      @keyframes cl-hold{from{visibility:visible}}
     </style>
   </head>
-  <body><div id="root"><main class="cl-launch" role="status" aria-label="Opening Coach Loop"><div class="cl-launch-card"><div class="cl-launch-head"><div class="cl-launch-mark" aria-hidden="true">CL</div><div><p class="cl-launch-title">Coach Loop</p><p class="cl-launch-sub">Opening your local training log…</p></div></div><div class="cl-launch-bars" aria-hidden="true"><span></span><span></span></div></div></main></div><script type="module" src="/main.tsx"></script></body>
+  <body><div id="root"><main data-opening role="status"><span class="cl-sr">Opening Coach Loop</span></main></div><div id="opening" aria-hidden="true"><svg class="hold" viewBox="13 17 38 30"><path class="small" d="M13 26h7v-5h6v8h12v-8h6v5h7v12h-7v5h-6v-8H26v8h-6v-5h-7Z"/><path class="bar" d="M14 29h36v6H14Z"/><path class="plate inner" style="--from:-9px" d="M20 21h6v22h-6Z"/><path class="plate inner" style="--from:9px" d="M38 21h6v22h-6Z"/><path class="plate outer" style="--from:-9px" d="M13 26h7.2v12H13Z"/><path class="plate outer" style="--from:9px" d="M43.8 26H51v12h-7.2Z"/></svg><p>Opening your training log…</p></div><script type="module" src="/main.tsx"></script></body>
 </html>

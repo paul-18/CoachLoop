@@ -36,7 +36,6 @@ function renderSplashPng(width, height) {
   const raw = Buffer.alloc(rowSize * height);
   const bgR = 0x10, bgG = 0x12, bgB = 0x0f;
   const fillR = 0xc6, fillG = 0xff, fillB = 0x4a;
-  const barR = 0x11, barG = 0x14, barB = 0x0d;
 
   // Fill background
   for (let y = 0; y < height; y++) {
@@ -50,37 +49,18 @@ function renderSplashPng(width, height) {
     }
   }
 
-  const boxSize = Math.round(Math.min(width, height) * 0.14);
-  const radius = Math.round(boxSize * (18 / 64));
-  const cx = Math.floor(width / 2);
-  const cy = Math.floor(height / 2);
-  const left = cx - Math.floor(boxSize / 2);
-  const top = cy - Math.floor(boxSize / 2);
-  const right = left + boxSize;
-  const bottom = top + boxSize;
-
-  const setPx = (x, y, r, g, b) => {
-    if (x < 0 || x >= width || y < 0 || y >= height) return;
-    const i = y * rowSize + 1 + x * 3;
-    raw[i] = r;
-    raw[i + 1] = g;
-    raw[i + 2] = b;
-  };
-
-  for (let y = top; y < bottom; y++) {
-    for (let x = left; x < right; x++) {
-      const dx = Math.max(left + radius - x, 0, x - (right - 1 - radius));
-      const dy = Math.max(top + radius - y, 0, y - (bottom - 1 - radius));
-      const dist = Math.hypot(dx, dy);
-      if (dist > radius) continue;
-      setPx(x, y, fillR, fillG, fillB);
-    }
-  }
-
-  const at = (points) => Math.round((points / 64) * boxSize);
+  // The same size as the small dumbbell index.html starts its animation with: 42% of a drawing 38 points wide on 30% of the screen.
+  const unit = (Math.min(width, height) * 0.3 * 0.42) / 38;
+  const atX = (x) => Math.round(width / 2 + (x - 32) * unit);
+  const atY = (y) => Math.round(height / 2 + (y - 32) * unit);
   for (const [x, y, w, h] of DUMBBELL) {
-    for (let py = top + at(y); py < top + at(y + h); py++) {
-      for (let px = left + at(x); px < left + at(x + w); px++) setPx(px, py, barR, barG, barB);
+    for (let py = atY(y); py < atY(y + h); py++) {
+      for (let px = atX(x); px < atX(x + w); px++) {
+        const i = py * rowSize + 1 + px * 3;
+        raw[i] = fillR;
+        raw[i + 1] = fillG;
+        raw[i + 2] = fillB;
+      }
     }
   }
 

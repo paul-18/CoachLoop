@@ -79,8 +79,8 @@ test("v201: the start picture is the app's dumbbell on its bright tile", () => {
   for (let at = 8; at < png.length;) { const size = png.readUInt32BE(at); if (png.toString("ascii", at + 4, at + 8) === "IDAT") parts.push(png.subarray(at + 8, at + 8 + size)); at += size + 12; }
   const raw = inflateSync(Buffer.concat(parts));
   const pixel = (x: number, y: number) => [...raw.subarray(y * (1 + width * 3) + 1 + x * 3, y * (1 + width * 3) + 4 + x * 3)];
-  assert.deepEqual(pixel(375, 667), [0x11, 0x14, 0x0d], "the bar of the dumbbell");
-  assert.deepEqual(pixel(375, 667 - 40), [0xc6, 0xff, 0x4a], "the tile above it");
+  assert.deepEqual(pixel(375, 667), [0xc6, 0xff, 0x4a], "the bar of the dumbbell");
+  assert.deepEqual(pixel(375, 667 - 40), [0x10, 0x12, 0x0f], "nothing above it");
   assert.deepEqual(pixel(5, 5), [0x10, 0x12, 0x0f]);
 });
 

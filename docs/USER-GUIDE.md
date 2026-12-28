@@ -121,6 +121,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Swap an exercise**: tap the two arrows on an exercise. Pick a good swap or search for any other. Finished sets stay under the first exercise. **Undo** takes the swap back.
 - **Finished by mistake**: tap **Undo and keep training** on the **Session saved** card. It goes away once you close the card, change that workout or open another one.
 - **Since last time**: the **Session saved** card compares each exercise with the last time you did it, such as "+5 lb", "+2 reps" or "Same". It never lists what was less.
+- **Keep for next time?**: after a workout from one of your templates, heavier or extra sets are listed under **Session saved**. Tick what you want and tap **Keep** to put it in the template. Plans from your AI chat are never asked about.
 - **Pick muscles**: tap **Log something → Pick muscles**, tap the muscles on the body or their names, and tap **Start**. You get exercises you already do, with your last weights. Change anything once it is open.
 - **Your year in one card**: open the calendar in **Progress**, scroll to the year map and tap **Your year in one card** to share or save the picture.
 - **Your own activities**: under **Log something else**, or **Add activity** during a workout, tap **New**, type a name and choose what to write down. It gets a picture and its own button. Change or remove it under **Choose which come first**.

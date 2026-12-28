@@ -87,8 +87,10 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v228**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v229**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Keep for next time?** When a workout you started from one of your templates went heavier, or got extra sets, a card under **Session saved** shows it, such as "180 → 185 lb". Untick what you don't want and tap **Keep**: the template starts there next time. **Not now** changes nothing, and **Undo** is there for five seconds. Workouts and plans from your AI chat are never asked about.
+- **New opening:** a small dumbbell grows and gets its plates while the app starts, in under a second. With **Reduce Motion** on, nothing moves.
 - **One exercise, one history:** when your log has the same exercise under two names, such as "Back Squat" and "Barbell Back Squat", **Settings → Muscles and names** asks if they are the same. **Count as one** puts their history and records together; **Keep apart** never asks again. Saved workouts keep their own names, and it can be undone.
 - **More pictures:** short names such as Squat, Leg Curl, Lunges and Shoulder Press show the closest drawing instead of letters. Only the drawing is shared; names, history and records stay as they are.
 - **Two workouts in one day:** **Today** lists each one with the muscles for the whole day. Tap one to open it in History.
@@ -100,7 +102,7 @@ The latest release on `main` is **v228**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v228 release notes](docs/releases/V228-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v229 release notes](docs/releases/V229-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
