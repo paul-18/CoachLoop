@@ -25,10 +25,10 @@ export function lastWeekRecap(state: TrainingState, today: string): LastWeek | n
   };
 }
 
-/** The muscles a workout trained most, main ones only. */
-export function musclesTrained(state: TrainingState, workout: WorkoutSession, limit = 3): MuscleGroup[] {
+/** The muscles one or more workouts trained most, main ones only. */
+export function musclesTrained(state: TrainingState, workouts: WorkoutSession | readonly WorkoutSession[], limit = 3): MuscleGroup[] {
   const sets = new Map<MuscleGroup, number>();
-  for (const exercise of workout.exercises) {
+  for (const exercise of [workouts].flat().flatMap((workout) => workout.exercises)) {
     const done = exercise.sets.filter(isRecordedWorkingSet).length;
     if (done) for (const muscle of coverageTarget(state, exercise.name)?.primary ?? []) sets.set(muscle, (sets.get(muscle) ?? 0) + done);
   }

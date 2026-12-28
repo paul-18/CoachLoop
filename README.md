@@ -87,8 +87,11 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v227**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v228**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **One exercise, one history:** when your log has the same exercise under two names, such as "Back Squat" and "Barbell Back Squat", **Settings → Muscles and names** asks if they are the same. **Count as one** puts their history and records together; **Keep apart** never asks again. Saved workouts keep their own names, and it can be undone.
+- **More pictures:** short names such as Squat, Leg Curl, Lunges and Shoulder Press show the closest drawing instead of letters. Only the drawing is shared; names, history and records stay as they are.
+- **Two workouts in one day:** **Today** lists each one with the muscles for the whole day. Tap one to open it in History.
 - **Better than last time?** After you finish, the **Session saved** card has one line per exercise against the last time you did it: "+5 lb", "+2 reps" or "Same". Less than last time is simply left out.
 - **Your year in one card:** under the year map in **Progress**, one picture with your training days, sets, best month, heaviest lift, longest run and what you did most. Share it or save it.
 - **Pick muscles, get a workout:** **Today → Log something → Pick muscles**. Tap muscles on the body and get exercises you already do, with your last weights. A muscle you have never trained gets a usual exercise with the weight left empty.
@@ -97,7 +100,7 @@ The latest release on `main` is **v227**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v227 release notes](docs/releases/V227-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v228 release notes](docs/releases/V228-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

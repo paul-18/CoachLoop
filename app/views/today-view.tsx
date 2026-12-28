@@ -13,7 +13,7 @@ import { DEFAULT_PROGRESS_SECTIONS } from "../domain/display-preferences";
 import { quietDays } from "../domain/quiet-week";
 import { PlanList, planMeta } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { latestCompletedWorkout, sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
+import { sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
 import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -189,6 +189,7 @@ export function TodayView({
   onReschedulePlan,
   onSkipPlan,
   onHistory,
+  onOpenWorkout,
   onBodyweightLog,
   onTrainingCalendar,
   onOpenBackup,
@@ -231,6 +232,7 @@ export function TodayView({
   onReschedulePlan: (id: string, date: string) => void;
   onSkipPlan: (id: string) => void;
   onHistory: () => void;
+  onOpenWorkout?: (id: string) => void;
   onBodyweightLog: () => void;
   onTrainingCalendar: () => void;
   onEditGoals?: () => void;
@@ -280,7 +282,6 @@ export function TodayView({
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
   const todayCompleted = sortCompletedWorkoutsNewestFirst(todayEntries);
   const todayCompletedCount = todayCompleted.length;
-  const latestTodayCompleted = latestCompletedWorkout(todayCompleted);
   const leftRunning = active ? leftRunningCopy(active, today) : null;
   const activeProgress = useMemo(() => {
     if (!active) return null;
@@ -435,8 +436,8 @@ export function TodayView({
       {!active && todayScheduled && !welcomePending(state) && logSomethingElse}
 
       {/* [V152-1: TODAY-STATE] State 3: Post-workout Logged Today strip (keeps two-a-day options reachable) */}
-      {!active && !todayScheduled && todayCompletedCount > 0 && latestTodayCompleted && (
-        <DoneToday state={state} today={today} workout={latestTodayCompleted} count={todayCompletedCount} muscles={showMuscles} rested={showMuscles && !nextSplit && otherPlanned.length === 0} onHistory={onHistory} />
+      {!active && !todayScheduled && todayCompletedCount > 0 && (
+        <DoneToday state={state} today={today} workouts={todayCompleted} onOpenWorkout={onOpenWorkout} muscles={showMuscles} rested={showMuscles && !nextSplit && otherPlanned.length === 0} onHistory={onHistory} />
       )}
 
       {!active && !todayScheduled && todayCompletedCount > 0 && (state.settings.welcomeChoice || state.workouts.length > 0 || state.goals.some(goal => goal.trim()) || state.coachProfile.trim()) && (

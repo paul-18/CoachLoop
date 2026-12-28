@@ -55,22 +55,27 @@ export function LastWeekCard({ week }: { week: LastWeek }) {
 }
 
 /** After training: what was done today, and which muscles are fresh for next time. */
-export function DoneToday({ state, today, workout, count, muscles, rested, onHistory }: {
-  state: TrainingState; today: string; workout: WorkoutSession; count: number; muscles: boolean; rested: boolean; onHistory: () => void;
+export function DoneToday({ state, today, workouts, muscles, rested, onHistory, onOpenWorkout }: {
+  state: TrainingState; today: string; workouts: readonly WorkoutSession[]; muscles: boolean; rested: boolean; onHistory: () => void; onOpenWorkout?: (id: string) => void;
 }) {
-  const trained = muscles ? musclesTrained(state, workout) : [];
+  const several = workouts.length > 1;
+  const trained = muscles ? musclesTrained(state, workouts, several ? 4 : 3) : [];
   const line = rested ? restedLine(restedAreas(state, today)) : "";
+  const label = <small className="done-label">✓ Logged today</small>;
+  const chips = trained.length > 0 && <span className="done-muscles">{trained.map((muscle) => <i key={muscle}>{muscle}</i>)}</span>;
   return <>
-    <section className="today-done-strip" data-v152="today-done-strip" aria-label="Completed today">
-      <button type="button" onClick={onHistory}>
+    <section className={`today-done-strip ${several ? "is-several" : ""}`} data-v152="today-done-strip" aria-label="Completed today">
+      {several && label}
+      {workouts.map((workout) => <button key={workout.id} type="button" onClick={() => several && onOpenWorkout ? onOpenWorkout(workout.id) : onHistory()}>
         <span className="min-w-0">
-          <small className="done-label">✓ Logged today{count > 1 ? ` (${count})` : ""}</small>
+          {!several && label}
           <strong>{workoutDisplayTitle(workout)}</strong>
           <small>{historyLine(workout)}</small>
-          {trained.length > 0 && <span className="done-muscles">{trained.map((muscle) => <i key={muscle}>{muscle}</i>)}</span>}
+          {!several && chips}
         </span>
         <ChevronRight aria-hidden="true" />
-      </button>
+      </button>)}
+      {several && chips}
     </section>
     {line && <section className="recap-card" aria-labelledby="rested-title"><h2 id="rested-title">Rested and ready</h2><p>{line}</p></section>}
   </>;

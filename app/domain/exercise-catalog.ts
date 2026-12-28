@@ -65,6 +65,8 @@ export interface CatalogExercise {
   activityType?: CardioEntry["activityType"];
   isCustom?: boolean;
   tickOnly?: boolean;
+  /** Only the drawing is shared: this is not the same exercise as the one in the list. */
+  borrowedPicture?: boolean;
 }
 
 /** CrossFit is a circuit with a format, a clock and its own screen. */
@@ -223,13 +225,37 @@ export function findCatalogMatch(
   if (found) return found;
   // A close variation borrows the picture but keeps its own name, so the two are never mixed up in lists.
   const lookalike = catalog.find((item) => item.slug === BORROWED_PICTURES.get(folded));
-  return lookalike ? { ...lookalike, name: name.trim(), aliases: [] } : null;
+  return lookalike ? { ...lookalike, name: name.trim(), aliases: [], borrowedPicture: true } : null;
 }
 
-const BORROWED_PICTURES = new Map([
-  ["45degreebackextension", "back-extension"],
-  ["45degreebackextensionmachine", "back-extension"],
-]);
+/** Short or looser names people type, with the closest drawing. Written as compactName leaves them: no spaces, no plurals. */
+const BORROWED_PICTURES = new Map(Object.entries({
+  "back-extension": ["45degreebackextension", "45degreebackextensionmachine", "hyperextension"],
+  "bench-press": ["bench", "flatbench", "flatbenchpress"],
+  "incline-bench-press": ["inclinebench", "inclinebenchpress", "inclinepress"],
+  "incline-dumbbell-press": ["inclinedumbbellbench", "inclinedumbbellbenchpress"],
+  "dumbbell-bench-press": ["dumbbellpress", "dumbbellbench"],
+  "pec-deck": ["chestfly", "machinechestfly", "machinefly"],
+  "cable-fly": ["cablecrossover", "cablechestfly"],
+  "back-squat": ["squat", "barbellsquat"],
+  "bodyweight-squat": ["airsquat"],
+  "bulgarian-split-squat": ["splitsquat"],
+  "walking-lunge": ["lunge", "bodyweightlunge"],
+  "lying-leg-curl": ["legcurl", "legcurlmachine", "lyinghamstringcurl"],
+  "hip-abduction": ["hipabduction", "hipabductionmachine"],
+  "hip-adduction": ["hipadduction", "hipadductionmachine"],
+  "dumbbell-shoulder-press": ["shoulderpress"],
+  "overhead-press": ["ohp", "barbellshoulderpress"],
+  "lateral-raise": ["sideraise", "sidelateralraise"],
+  "reverse-pec-deck": ["reversefly", "machinereversefly"],
+  "barbell-row": ["bentoverrow"],
+  "seated-cable-row": ["seatedrow"],
+  "dumbbell-row": ["onearmdumbbellrow", "onearmrow", "singlearmrow"],
+  "bicep-curl": ["curl", "dumbbellcurl"],
+  "low-cable-triceps-extension": ["tricepextension", "cabletricepextension"],
+  "triceps-pushdown": ["triceppressdown"],
+  "crunch": ["crunch", "crunche"],
+}).flatMap(([slug, names]) => names.map((name) => [name, slug] as const)));
 
 const compactName = (value: string) => foldedName(value).replaceAll(" ", "");
 const compactNames = new WeakMap<CatalogExercise, string[]>();
@@ -269,7 +295,7 @@ export function recentCatalogItems(
       if (seen.has(key)) continue;
       seen.add(key);
       const matched = findCatalogMatch(name, catalog, customList, state.exerciseAliases);
-      if (matched) {
+      if (matched && !matched.borrowedPicture) {
         add(matched);
       } else {
         const isBw = ex.sets.some((s) => s.loadType === "bodyweight");
@@ -279,7 +305,7 @@ export function recentCatalogItems(
           slug: "",
           name,
           category: "Recent",
-          svg: "",
+          svg: matched?.svg ?? "",
           trackingType: isBw ? (isAdded ? "bodyweight_optional_load" : "bodyweight_reps") : "weight_reps",
           aliases: [],
         });

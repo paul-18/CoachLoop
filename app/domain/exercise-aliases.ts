@@ -1,6 +1,7 @@
 import { canonicalExerciseName, exerciseKey, foldedName } from "./exercise-identity";
 import { isRecordedWorkingSet } from "./completion";
-import type { TrainingState } from "./training-types";
+import { findCatalogMatch, type CatalogExercise } from "./exercise-catalog";
+import type { CustomExerciseEntry, TrainingState } from "./training-types";
 
 export interface LoggedName { key: string; name: string; workouts: number; sets: number; }
 
@@ -24,17 +25,31 @@ export function loggedExerciseNames(state: Pick<TrainingState, "workouts">): Log
   return [...names.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Spellings that differ only by punctuation, spacing, accents or plurals and are still counted apart.
- * An entry that points at itself means the user chose to keep that name separate. */
-export function duplicateNameGroups(names: readonly LoggedName[], aliases: Record<string, string>): LoggedName[][] {
+/** Names still counted apart that look like one exercise: the same but for punctuation, spacing, accents or plurals,
+ * or, with the exercise list, two names of one entry in it ("Back Squat" and "Barbell Back Squat").
+ * Only ever a question for the user. An entry that points at itself means they chose to keep that name separate. */
+export function duplicateNameGroups(names: readonly LoggedName[], aliases: Record<string, string>, listed: (name: string) => string = () => ""): LoggedName[][] {
   const groups = new Map<string, LoggedName[]>();
   for (const item of names) {
     if (Object.hasOwn(aliases, item.key) || exerciseKey(canonicalExerciseName(item.name, aliases)) !== item.key) continue;
-    const fold = foldedName(item.name).replaceAll(" ", "");
+    const fold = listed(item.name) || foldedName(item.name).replaceAll(" ", "");
     if (fold) groups.set(fold, [...(groups.get(fold) ?? []), item]);
   }
   return [...groups.values()].filter((group) => group.length > 1);
 }
+
+/** Which entry of the exercise list a name stands for. Your own exercises and shared drawings do not count. */
+export function listedExercise(catalog: readonly CatalogExercise[], custom: readonly CustomExerciseEntry[] = []) {
+  const own = new Set(custom.filter((entry) => !entry.deletedAt).map((entry) => exerciseKey(entry.name)));
+  return (name: string) => {
+    const match = own.has(exerciseKey(name)) ? null : findCatalogMatch(name, catalog);
+    return match && !match.borrowedPicture ? `list:${match.slug}` : "";
+  };
+}
+
+/** The name logged most, or the one from the exercise list when it is a draw. */
+export const nameToKeep = (group: readonly LoggedName[], isLibraryName: (name: string) => boolean) =>
+  [...group].sort((a, b) => b.workouts - a.workouts || Number(isLibraryName(b.name)) - Number(isLibraryName(a.name)))[0].name;
 
 /** Links that change something; self-links only record a decision. */
 export const activeAliases = (aliases: Record<string, string>) =>

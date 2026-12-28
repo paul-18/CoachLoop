@@ -4,16 +4,81 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ExerciseThumb } from "./exercise-thumb";
 import { ListPicker } from "./list-picker";
-import { activeAliases, duplicateNameGroups, linkNames, loggedExerciseNames, separateNames, type LoggedName } from "../domain/exercise-aliases";
+import { activeAliases, duplicateNameGroups, linkNames, listedExercise, loggedExerciseNames, nameToKeep, separateNames, type LoggedName } from "../domain/exercise-aliases";
 import { findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, type CatalogExercise } from "../domain/exercise-catalog";
 import { exerciseKey } from "../domain/exercise-identity";
 import type { TrainingState } from "../domain/training-types";
 
 const count = (value: number, word: string) => `${value} ${word}${value === 1 ? "" : "s"}`;
 
+type SetState = React.Dispatch<React.SetStateAction<TrainingState>>;
+
+/** Saves a change to the linked names, with an Undo that only takes back what this change wrote. */
+const aliasSaver = (aliases: Record<string, string>, setState: SetState) => (change: (aliases: Record<string, string>) => Record<string, string>, message: string) => {
+  const before = aliases;
+  const after = change(before);
+  setState((current) => ({ ...current, exerciseAliases: change(current.exerciseAliases), exerciseAliasesUpdatedAt: new Date().toISOString() }));
+  const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]);
+  const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
+    toast.dismiss(toastId);
+    setState((current) => {
+      // Only take back what this action wrote; anything edited since stays.
+      if (changed.some((key) => current.exerciseAliases[key] !== after[key])) return current;
+      const next = { ...current.exerciseAliases };
+      for (const key of changed) { if (Object.hasOwn(before, key)) next[key] = before[key]; else delete next[key]; }
+      return { ...current, exerciseAliases: next, exerciseAliasesUpdatedAt: new Date().toISOString() };
+    });
+  } } });
+};
+
+/** The exercise list, once it has loaded. */
+function useCatalog(): readonly CatalogExercise[] {
+  const [catalog, setCatalog] = useState<readonly CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
+  useEffect(() => {
+    if (catalog.length) return;
+    let live = true;
+    void loadExerciseCatalog().then((items) => { if (live) setCatalog(items); });
+    return () => { live = false; };
+  }, [catalog.length]);
+  return catalog;
+}
+
+/** Names in the log that may be one exercise, waiting for an answer. */
+export function useSameExercises(state: TrainingState) {
+  const catalog = useCatalog();
+  const groups = useMemo(() => catalog.length ? duplicateNameGroups(loggedExerciseNames(state), state.exerciseAliases, listedExercise(catalog, state.customExercises)) : [], [state, catalog]);
+  return { groups, catalog };
+}
+
+const NAMES = new Intl.ListFormat("en-US", { type: "conjunction" });
+
+/** Asks about one exercise at a time. Nothing is ever joined without a tap. */
+export function SameExerciseCard({ state, setState }: { state: TrainingState; setState: SetState }) {
+  const { groups, catalog } = useSameExercises(state);
+  const save = aliasSaver(state.exerciseAliases, setState);
+  const group = groups[0];
+  if (!group) return null;
+  const keep = nameToKeep(group, (name) => catalog.some((item) => item.name === name));
+  const names = group.map((item) => item.name), others = names.filter((name) => name !== keep);
+  return <section className="settings-panel same-exercise" aria-labelledby="same-exercise-title">
+    <h2 id="same-exercise-title" className="settings-page-title">Same exercise?</h2>
+    <div className="same-names">
+      <ExerciseThumb name={keep} svg={findCatalogMatch(keep, catalog, state.customExercises)?.svg} size={48} iconStyle={state.settings.exerciseIconStyle ?? "light"} />
+      <span><strong>{keep}</strong><small>and {NAMES.format(others)}</small></span>
+    </div>
+    <p>As one, they share history, records and “Since last time”. You can undo it any time.</p>
+    <div className="same-answers">
+      <button type="button" className="same-yes" onClick={() => save((current) => linkNames(current, names, keep), `Counted together as “${keep}”`)}>Count as one</button>
+      <button type="button" className="same-no" onClick={() => save((current) => separateNames(current, names), "Names kept separate")}>Keep apart</button>
+    </div>
+    {groups.length > 1 && <small className="same-more">{groups.length - 1} more to check after this</small>}
+  </section>;
+}
+
 function SuggestedGroup({ group, hasArtwork, isLibraryName, onMerge, onSeparate }: { group: LoggedName[]; hasArtwork: (name: string) => boolean; isLibraryName: (name: string) => boolean; onMerge: (primary: string) => void; onSeparate: () => void }) {
-  const [primary, setPrimary] = useState(() => [...group].sort((a, b) => Number(isLibraryName(b.name)) - Number(isLibraryName(a.name)) || b.workouts - a.workouts)[0].name);
+  const [primary, setPrimary] = useState(() => nameToKeep(group, isLibraryName));
   return (
     <fieldset className="alias-group">
       <legend className="sr-only">Name to keep</legend>
@@ -32,41 +97,19 @@ function SuggestedGroup({ group, hasArtwork, isLibraryName, onMerge, onSeparate 
 }
 
 /** Links different spellings of one exercise. Saved workouts keep the name they were logged with. */
-export function AliasManager({ state, setState }: { state: TrainingState; setState: React.Dispatch<React.SetStateAction<TrainingState>> }) {
+export function AliasManager({ state, setState }: { state: TrainingState; setState: SetState }) {
   const [open, setOpen] = useState(false);
-  const [catalog, setCatalog] = useState<readonly CatalogExercise[]>(() => getCachedExerciseCatalog() ?? []);
+  const catalog = useCatalog();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  useEffect(() => {
-    if (!open || catalog.length) return;
-    let live = true;
-    void loadExerciseCatalog().then((items) => { if (live) setCatalog(items); });
-    return () => { live = false; };
-  }, [open, catalog.length]);
-
   const aliases = state.exerciseAliases;
   const names = useMemo(() => open ? loggedExerciseNames(state) : [], [open, state]);
-  const groups = useMemo(() => duplicateNameGroups(names, aliases), [names, aliases]);
+  const groups = useMemo(() => duplicateNameGroups(names, aliases, listedExercise(catalog, state.customExercises)), [names, aliases, catalog, state.customExercises]);
   const links = activeAliases(aliases);
   const loggedKeys = new Set(names.map((item) => item.key));
   const hasArtwork = (name: string) => Boolean(findCatalogMatch(name, catalog, state.customExercises)?.svg);
 
-  const save = (change: (aliases: Record<string, string>) => Record<string, string>, message: string) => {
-    const before = aliases;
-    const after = change(before);
-    setState((current) => ({ ...current, exerciseAliases: change(current.exerciseAliases), exerciseAliasesUpdatedAt: new Date().toISOString() }));
-    const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => before[key] !== after[key]);
-    const toastId = toast(message, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
-      toast.dismiss(toastId);
-      setState((current) => {
-        // Only take back what this action wrote; anything edited since stays.
-        if (changed.some((key) => current.exerciseAliases[key] !== after[key])) return current;
-        const next = { ...current.exerciseAliases };
-        for (const key of changed) { if (Object.hasOwn(before, key)) next[key] = before[key]; else delete next[key]; }
-        return { ...current, exerciseAliases: next, exerciseAliasesUpdatedAt: new Date().toISOString() };
-      });
-    } } });
-  };
+  const save = aliasSaver(aliases, setState);
 
   return (
     <details id="exercise-names" className="settings-panel profile-editor" onToggle={(event) => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}>

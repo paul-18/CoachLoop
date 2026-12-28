@@ -2791,6 +2791,15 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 .today-done-strip strong { font-size:1.12rem; font-weight:800; line-height:1.25; overflow-wrap:anywhere; }
 .today-done-strip small { font-size:.92rem; color:rgba(255,255,255,.7); } .today-done-strip .done-label { font-weight:750; color:var(--lime); }
 .done-muscles { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .done-muscles i { border-radius:999px; background:rgba(255,255,255,.09); padding:4px 11px; font-size:.88rem; font-style:normal; }
+.today-done-strip.is-several { display:block; padding:14px 14px 12px; } .is-several > .done-label { display:block; margin-bottom:8px; }
+.today-done-strip.is-several > button { min-height:56px; border-top:1px solid rgba(255,255,255,.1); border-radius:0; padding:10px 0; } .is-several > .done-muscles { border-top:1px solid rgba(255,255,255,.1); margin-top:0; padding-top:12px; }
+.settings-page > .same-exercise { background:rgba(var(--theme-accent-rgb),.12); }
+.settings-page > .same-exercise > p { font-size:.95rem; color:rgba(255,255,255,.72); line-height:1.45; }
+.same-names { display:flex; align-items:center; gap:12px; margin:12px 0; } .same-names > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.same-names strong, .same-names small { display:block; } .same-names strong { font-size:1.05rem; } .same-names small, .same-more { font-size:.92rem; color:rgba(255,255,255,.72); }
+.same-answers { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; } .same-answers button { min-height:48px; flex:1 1 7rem; border-radius:16px; padding:8px 12px; font-size:1rem; }
+.same-yes { background:var(--lime); color:#11140d; font-weight:800; } .same-no { background:rgba(255,255,255,.1); font-weight:650; } .same-more { display:block; margin-top:12px; }
+.same-answers button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
 .planned-more { display:flex; width:100%; min-height:48px; align-items:center; justify-content:center; font-size:.95rem; font-weight:750; color:var(--lime); }
 .more-why { order:9; flex-basis:100%; padding:0 10px; font-size:.88rem; line-height:1.35; color:rgba(255,255,255,.7); }
 .muscle-bars { margin-top:16px; }

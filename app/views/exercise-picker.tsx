@@ -214,7 +214,10 @@ function ExerciseActivityPickerContent({
   const aliases = state.exerciseAliases;
   const identity = (name: string) => exerciseIdentity(name, aliases);
   // "Overhead Press" and "Barbell Overhead Press (OHP)" are one lift in the library.
-  const ownSlug = useMemo(() => swapFrom ? findCatalogMatch(swapFrom, catalog, state.customExercises ?? [], aliases)?.slug ?? "" : "", [swapFrom, catalog, state.customExercises, aliases]);
+  const ownSlug = useMemo(() => {
+    const own = swapFrom ? findCatalogMatch(swapFrom, catalog, state.customExercises ?? [], aliases) : null;
+    return own && !own.borrowedPicture ? own.slug : "";
+  }, [swapFrom, catalog, state.customExercises, aliases]);
   const allItems = useMemo(() => {
     const items = [...customCatalog, ...catalog];
     return swapFrom ? items.filter((item) => canSwapTo(item, swapFrom, aliases, ownSlug)) : items;

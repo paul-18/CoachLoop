@@ -10,7 +10,7 @@ import type { RestoreMode } from "../persistence/backup-tools";
 import type { ReviewedRestore } from "../persistence/backup-review";
 import type { SettingsSection } from "../shell/use-shell-navigation";
 import { useLocalDay } from "../pwa/use-local-day";
-import { AliasManager } from "./alias-manager";
+import { AliasManager, SameExerciseCard, useSameExercises } from "./alias-manager";
 import { MuscleMappingSettings } from "./muscle-mapping-settings";
 import { isEmptyLog } from "../domain/backup-reminder";
 import { SettingsAboutApp, type AppUpdateProps } from "./settings-about-app";
@@ -107,7 +107,7 @@ export function SettingsView({ openSection = null, onSectionOpened, startPage, s
       {page === "goals" && <SettingsGoals state={state} setState={setState} today={today} demoActive={demoActive} startAdding={startWriting === "training-goals" && !state.goals.length} />}
       {page === "you" && <SettingsAboutYou onEquipmentChange={onEquipmentChange} state={state} setState={setState} today={today} startEditing={startWriting === "coach-profile" && !state.coachProfile.trim()} />}
       {page === "defaults" && <SettingsDefaults state={state} setState={setState} />}
-      {page === "exercises" && <><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /></>}
+      {page === "exercises" && <><SameExerciseCard state={state} setState={setState} /><MuscleMappingSettings state={state} setState={setState} /><AliasManager state={state} setState={setState} /></>}
       {page === "colors" && <SettingsColors state={state} setState={setState} />}
       {page === "visible" && <SettingsVisible state={state} setState={setState} onModifyProgress={() => onModifyProgress?.()} />}
       {page === "backup" && <SettingsBackup state={state} canonicalState={canonicalState} setState={setState} demoActive={demoActive} localSaveStatus={localSaveStatus} onRestoreBackup={onRestoreBackup} onReset={onReset} />}
@@ -120,12 +120,13 @@ function SettingsList({ state, today, demoActive, updateReady, onSave, onOpen, c
   const backup = backupAge(state, today);
   const goals = state.goals.filter((goal) => goal.trim()).length;
   const unknown = useMemo(() => exerciseMappingEntries(state).filter((entry) => !entry.target?.primary.length).length, [state]);
+  const same = useSameExercises(state).groups.length;
   const { settings } = state;
   const values: Partial<Record<SettingsPage, string>> = {
     goals: goals ? `${goals} ${goals === 1 ? "goal" : "goals"}` : "None yet",
     you: "Equipment, limits",
     defaults: `${settings.defaultUnit} · ${restText(settings.defaultRestSec)}`,
-    exercises: unknown ? `${unknown} to pick` : undefined,
+    exercises: unknown ? `${unknown} to pick` : same ? `${same} to check` : undefined,
     colors: COLOR_THEMES.find((theme) => theme.id === (settings.colorTheme ?? "lime"))?.label,
     about: updateReady ? "Update ready" : APP_VERSION_SHORT,
   };

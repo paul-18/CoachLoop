@@ -151,7 +151,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Find a workout**: **History** groups workouts by week. Use the chips for Lifting, Cardio or Skipped, or the magnifier to search by workout or exercise name.
 - **Share card**: turn a finished workout into a picture from **History**. **Workout** shows everything you did; Story, Square and Overlay (see-through, for a photo) show the highlights of a strength workout. **More options** hides the total volume, muscle map, top lift or date. It is drawn on your device in your accent colour.
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the summary for your AI and never counts as a workout, volume or streak day.
-- **Exercise names**: count different spellings as one exercise in **Settings → Muscles and names → Exercise names**.
+- **Same exercise?** When your log has one exercise under two names, **Settings → Muscles and names** asks if they are the same. **Count as one** joins their history and records; **Keep apart** never asks again. To choose the name to keep, link other names or unlink them, open **Exercise names** on the same page.
 - **Holds**: planks, wall sits and hangs are logged in seconds. Tap **Start** for a countdown that saves the time, ticks the set and starts your rest. Or type 45 and it is saved as 45 sec.
 - **Weekly streak**: tap the days count at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
 
