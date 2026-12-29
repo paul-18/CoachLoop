@@ -20,6 +20,8 @@ export const activeGym = (settings: Pick<AppSettings, "gyms" | "activeGymId" | "
   settings.gyms?.find((gym) => gym.id === settings.activeGymId && (settings.coachCheckIn.equipment ?? "") === gymText(gym)) ?? null;
 
 export const equipmentList = (text: string) => text.split(",").map((item) => item.trim()).filter(Boolean);
+/** The same list with each thing once, whatever its capitals. */
+export const uniqueEquipment = (text: string) => { const seen = new Set<string>(); return equipmentList(text).filter((item) => { const key = item.toLowerCase(); return seen.has(key) ? false : Boolean(seen.add(key)); }).join(", "); };
 export function toggleEquipment(text: string, item: string): string {
   const list = equipmentList(text);
   const has = list.some((entry) => entry.toLowerCase() === item.toLowerCase());
@@ -45,6 +47,13 @@ export const removeGym = <T extends GymSettings>(settings: T, id: string, at = n
   gyms: (settings.gyms ?? []).filter((gym) => gym.id !== id),
   deletedGyms: [...(settings.deletedGyms ?? []).filter((item) => item.id !== id), { id, at }].slice(-MAX_DELETED),
 });
+
+/** After joining two copies: when the picked gym changed on the other one, its new contents are used too. */
+export function refreshActiveGym(settings: AppSettings, sides: AppSettings[]): AppSettings {
+  const gym = settings.gyms?.find((item) => item.id === settings.activeGymId), text = settings.coachCheckIn.equipment ?? "";
+  if (!gym || text === gymText(gym) || !sides.some((side) => side.gyms?.some((item) => item.id === gym.id && gymText(item) === text))) return settings;
+  return { ...settings, coachCheckIn: { ...settings.coachCheckIn, equipment: gymText(gym) } };
+}
 
 /** Gyms from both copies: the later change to a gym wins, and one that was removed stays removed. */
 export function mergeGyms(newest: GymSettings, older: GymSettings): GymSettings {

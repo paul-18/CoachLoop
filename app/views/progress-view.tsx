@@ -162,7 +162,8 @@ export type ProgressTabId = "all" | "strength" | "cardio" | "body" | "calendar";
 const PROGRESS_TABS = [["all", "Overview"], ["strength", "Lifts"], ["cardio", "Cardio"], ["body", "Body"]] as const;
 
 export function progressTabAllowsSection(tab: ProgressTabId, section: ProgressSection): boolean {
-  if (tab === "all") return true;
+  // The calendar has its own page and no switch, so it never fills the Overview.
+  if (tab === "all") return section !== "calendar";
   if (tab === "strength") return section === "coverage" || section === "balance" || section === "trends" || section === "benchmarks";
   if (tab === "body") return section === "bodyweight" || section === "waist";
   if (tab === "cardio") return section === "weekly" || section === "activities";

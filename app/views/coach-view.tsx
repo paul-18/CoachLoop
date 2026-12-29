@@ -150,7 +150,7 @@ export function CoachView({
         {kind !== "results" && on.recentTraining && <div className="coach-line" role="group" aria-label="How many days of training to include"><span>Last days</span>
           <div className="choice-chips">{QUICK_DAYS.map((days) => <button key={days} type="button" aria-label={`${days} days`} aria-pressed={quickDays === days} onClick={() => setQuickDays(days)}>{days}</button>)}</div></div>}
         {kind === "results" && <div className="coach-range"><ChoiceChips label="How much?" value={range} options={RESULT_RANGES} onChange={setRange} /></div>}
-        {kind !== "results" && onGymChange && <GymPicker compact settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
+        {kind !== "results" && onGymChange && <GymPicker compact settings={state.settings} typed={resolvedQuick.equipment} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
         <Input
           value={quickNote}
           onChange={(event) => setQuickNote(event.target.value)}

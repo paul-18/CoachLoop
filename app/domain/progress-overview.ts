@@ -50,12 +50,13 @@ export type CardioWeeks = { type: CardioEntry["activityType"]; measure: "km" | "
 
 /** A finished session with no distance at all still makes the total too low. */
 const missesDistance = (rows: ReturnType<typeof activityRows>) => rows.some((row) => { const measure = performedActivityMeasure(row.activity); return measure.distanceIncomplete || !measure.distanceKm; });
-const missesTime = (rows: ReturnType<typeof activityRows>) => rows.some((row) => { const measure = performedActivityMeasure(row.activity); return measure.minutesIncomplete || !measure.minutes; });
+/** Something you only tick off never has a time, so nothing is missing. */
+const missesTime = (rows: ReturnType<typeof activityRows>) => rows.some((row) => { if (row.activity.tickOnly) return false; const measure = performedActivityMeasure(row.activity); return measure.minutesIncomplete || !measure.minutes; });
 
 /** Weekly totals per activity, oldest week first, most used activity first. */
-export function cardioWeeks(state: TrainingState, today: string, weeks = 8): CardioWeeks[] {
+export function cardioWeeks(state: TrainingState, today: string, weeks = 8, includeHyrox = false): CardioWeeks[] {
   const windows = weekWindows(today, weeks);
-  const all = activityRows(state, undefined, windows[0]!.start, today);
+  const all = activityRows(state, undefined, windows[0]!.start, today, { includeHyrox });
   const types = [...new Set(all.map((row) => row.activity.activityType))];
   return types.map((type) => {
     const rows = all.filter((row) => row.activity.activityType === type);

@@ -19,7 +19,7 @@ export const ownPicture = (entry: Pick<CustomExerciseEntry, "name" | "svgSlug">)
 
 export function makeOwnActivity(name: string, existing: readonly CustomExerciseEntry[] = [], changes: Partial<CustomExerciseEntry> = {}): CustomExerciseEntry {
   const same = ownActivities(existing).find((entry) => foldedName(entry.name) === foldedName(name));
-  return { id: uid("cex"), category: "Activity", trackingType: "time", ...same, svgSlug: same?.svgSlug || ownIconFor(name), name: name.trim(), ...changes, updatedAt: new Date().toISOString() };
+  return { id: uid("cex"), category: "Activity", trackingType: "time", ...same, svgSlug: same?.svgSlug || ownIconFor(name), name: same?.name ?? name.trim(), ...changes, updatedAt: new Date().toISOString() };
 }
 
 /** Pictures in the same line style as the built-in activities. */

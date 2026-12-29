@@ -97,7 +97,8 @@ export function CardioWeeksCard({ state, today, onOpenWorkout, onLogActivity }: 
   const own = ownActivities(state.customExercises);
   // An activity of your own keeps the picture you picked for it.
   const pictureOf = (activity: CardioEntry) => { const entry = own.find((item) => foldedName(item.name) === foldedName(activity.name)); return entry ? ownPicture(entry) : activity.activityType === "other" ? ownIconFor(activity.name) : activityTypeSvg(activity.activityType); };
-  if (!active) return <section className="progress-panel"><h2 className="font-bold">No cardio in the last 8 weeks</h2><p className="mt-1 text-sm text-white/65">Finished runs, rides, rucks and circuits show up here.</p>{onLogActivity && <button type="button" className="start-second mt-3" onClick={onLogActivity}><Plus aria-hidden="true" /> Log an activity</button>}</section>;
+  const hyrox = !active && cardioWeeks(state, today, 8, true).length > 0;
+  if (!active) return <section className="progress-panel"><h2 className="font-bold">{hyrox ? "Only HYROX in the last 8 weeks" : "No cardio in the last 8 weeks"}</h2><p className="mt-1 text-sm text-white/65">{hyrox ? "Your HYROX results are in History. Other runs, rides and rucks show up here." : "Finished runs, rides, rucks and circuits show up here."}</p>{onLogActivity && <button type="button" className="start-second mt-3" onClick={onLogActivity}><Plus aria-hidden="true" /> Log an activity</button>}</section>;
   const unit = (value: number) => active.measure === "sessions" ? `${value.toLocaleString()} session${value === 1 ? "" : "s"}` : active.measure === "min" ? value > 0 && value < 1 ? totalTimeText(value) : `${Math.round(value).toLocaleString()} min` : `${value.toLocaleString()} ${active.measure}`;
   const now = active.values.at(-1)!;
   const best = Math.max(...active.values);

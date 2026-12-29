@@ -1,4 +1,5 @@
 import { parsePlanTextToSegments } from "./activity-segments";
+import { gymText } from "./gyms";
 import { makeHyroxWorkout } from "./hyrox";
 import { defaultState, localDate, makeCardio, makeExercise, makeSet, makeWorkout, uid, type CardioEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type Unit, type WorkoutSession } from "./training-types";
 
@@ -105,6 +106,7 @@ export function buildDemoState(today = localDate()): TrainingState {
   state.goalsUpdatedAt = now;
   state.coachProfile = "Demo profile for a hybrid lifter who also runs, rucks, and trains circuits. This is not your profile.";
   state.coachProfileUpdatedAt = now;
+  const cityGymHas = "Barbells, racks, cables, dumbbells to 100 lb, sled, rower";
   state.settings = {
     ...state.settings,
     welcomeChoice: "starter",
@@ -115,10 +117,12 @@ export function buildDemoState(today = localDate()): TrainingState {
     // Three days a week, so the streak holds through the easier week.
     streakGoals: [{ from: dateBefore(today, 70), days: 3 }],
     gyms: [
-      { id: cityGym, name: "City gym", equipment: "Barbells, racks, cables, dumbbells to 100 lb, sled, rower", updatedAt: now },
+      { id: cityGym, name: "City gym", equipment: cityGymHas, updatedAt: now },
       { id: uid("gym"), name: "Home", equipment: "Dumbbells to 50 lb, bench, pull-up bar", updatedAt: now },
     ],
     activeGymId: cityGym,
+    // A gym counts as picked only when its equipment is the one in use.
+    coachCheckIn: { ...state.settings.coachCheckIn, equipment: gymText({ id: cityGym, name: "City gym", equipment: cityGymHas }) },
   };
   state.settingsUpdatedAt = now;
 

@@ -22,6 +22,7 @@ import { ownIconFor } from "../domain/activity-icons";
 import { isCrossfit, wodOf } from "../domain/crossfit";
 import { ROUND_TYPES } from "../domain/activity-logging";
 import { minutesText, roundedMeasure, roundsText } from "../domain/completion";
+import { foldedName } from "../domain/exercise-identity";
 import { completeActivity } from "../domain/activity-segments";
 import { INTERVAL_TYPES, comparableLaps, lapHeadline, recipeFor, type RunRecipe } from "../domain/interval-run";
 import { IntervalRun, IntervalSetup, PlanBar, forgetRunClock, runWasStarted } from "./interval-run";
@@ -160,7 +161,8 @@ export function QuickActivityReview({
   if (!activity) return null;
 
   const typedName = activity.name === UNNAMED ? "" : activity.name;
-  const own = ownActivities(custom).find((entry) => entry.name === activity.name);
+  // "kayaking" typed by hand is the Kayaking button, whatever its capitals.
+  const own = activity.activityType === "other" ? ownActivities(custom).find((entry) => foldedName(entry.name) === foldedName(activity.name)) : undefined;
   const showDistance = DISTANCE_TYPES.has(activity.activityType) || own?.trackingType === "distance_time" || (activity.activityType === "other" && activity.actualDistanceKm !== null);
   const crossfit = isCrossfit(activity), setup = crossfit && !wodResult;
   const inRounds = !crossfit && ROUND_TYPES.has(activity.activityType) && !activity.segments?.length;
@@ -268,17 +270,18 @@ export function QuickActivityReview({
       const now = new Date().toISOString();
       const finished: WorkoutSession = {
         ...workout,
+        ...(naming && own ? { name: `${own.name} session` } : {}),
         updatedAt: now,
         cardio: workout.cardio.map((c, idx) =>
           idx !== 0 ? c : asPlanned ? completeActivity({ ...c, skipped: false }, now) : c.segments?.length
             // Rounds that were not reached are saved as skipped, never as done.
             ? completeActivity({ ...c, effort: effortTrimmed, skipped: false, segments: c.segments.map((segment) => segment.status === "unknown" ? { ...segment, status: "skipped" as const, updatedAt: now } : segment) }, now)
-            : { ...c, name: c.name.trim(), effort: effortTrimmed, ...(roundsTotal !== null && c.actualDurationMin === null ? { actualDurationMin: roundsTotal } : {}), completed: true, skipped: false, completedAsPlanned: editing && c.completedAsPlanned, updatedAt: now },
+            : { ...c, name: naming && own ? own.name : c.name.trim(), effort: effortTrimmed, ...(roundsTotal !== null && c.actualDurationMin === null ? { actualDurationMin: roundsTotal } : {}), completed: true, skipped: false, completedAsPlanned: editing && c.completedAsPlanned, updatedAt: now },
         ),
       };
       const saved = await onFinish(finished) !== false;
       if (saved && crossfit) forgetRunClock(activity.id);
-      if (saved && naming && keepButton) onSaveOwn?.(makeOwnActivity(typedName, custom, ownSlug ? { svgSlug: ownSlug } : {}));
+      if (saved && naming && keepButton && (!own || ownSlug)) onSaveOwn?.(makeOwnActivity(typedName, custom, ownSlug ? { svgSlug: ownSlug } : {}));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save. Your session is retained — retry when storage is available.");
     } finally {
@@ -351,7 +354,7 @@ export function QuickActivityReview({
             <div className="run-intervals">
               <p className="text-base font-bold text-white" role="status">{finishedIntervals
                 ? lapHeadline(comparableLaps(segments), segments.filter((segment) => segment.status !== "skipped").length, segments.length)
-                : resolved ? `Stopped at interval ${resolved + 1} of ${segments.length}` : "Your plan is ready"}</p>
+                : resolved ? `Stopped at interval ${resolved + 1} of ${segments.length}` : runWasStarted(activity.id) ? "Already started" : "Your plan is ready"}</p>
               <PlanBar segments={segments} captions />
               {!finishedIntervals && <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => setFollowing(true)}><Play /> {resolved || runWasStarted(activity.id) ? `Continue${activity.activityType === "run" ? " run" : ""}` : activity.activityType === "run" ? "Start run" : "Start"}</Button>}
               {canChangePlan && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={changePlan}>Change intervals</Button>}
@@ -362,7 +365,7 @@ export function QuickActivityReview({
           {roundsTotal !== null && activity.actualDurationMin === null && <p className="mt-2 text-sm text-white/70" role="status">{roundsText(activity)} is {minutesText(roundsTotal)}, saved as the total time</p>}
 
           {!setup && (!intervals || resolved > 0) && <>{!activity.tickOnly && <EffortChips effort={activity.effort} onEffort={(effort) => patchActivity({ effort })} />}
-          {naming && onSaveOwn && <label className="keep-button"><Checkbox checked={keepButton} onCheckedChange={(value) => setKeepButton(value === true)} /> Give it its own button for next time</label>}
+          {naming && !own && onSaveOwn && <label className="keep-button"><Checkbox checked={keepButton} onCheckedChange={(value) => setKeepButton(value === true)} /> Give it its own button for next time</label>}
 
           <details className="activity-extra mt-4" open={extraOpen} onToggle={(event) => setExtraOpen(event.currentTarget.open)}>
             <summary>More<span>{activity.tickOnly ? "Notes" : HEART_TYPES.has(activity.activityType) ? "Notes, heart rate" : "Notes"}</span><ChevronDown aria-hidden="true" /></summary>

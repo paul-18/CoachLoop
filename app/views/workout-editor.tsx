@@ -580,7 +580,8 @@ export function WorkoutEditor({
     const detail = weightText && repsText
       ? `${weightText} × ${repsText}`
       : repsText
-        ? `${repsText} reps`
+        // "45 sec" and "8/side" already say what they are.
+        ? /[a-z]/i.test(repsText) ? repsText : `${repsText} ${repsText === "1" ? "rep" : "reps"}`
         : weightText;
     return detail ? `${base} · ${detail}` : base;
   };
@@ -663,8 +664,8 @@ export function WorkoutEditor({
           {renaming ? <Input autoFocus value={workout.name} onChange={(event) => commitUpdate({ ...latestWorkout.current, name: event.target.value })} onBlur={() => { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); }} onKeyDown={(event) => { if (event.key === "Escape") { commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current }); setRenaming(false); } else if (event.key === "Enter") { if (!latestWorkout.current.name.trim()) commitUpdate({ ...latestWorkout.current, name: renameBeforeEditRef.current || "Workout" }); setRenaming(false); } }} aria-label="Workout name" className="h-auto border-0 bg-transparent px-0 py-0 text-[0.95rem] font-black tracking-[-0.03em] shadow-none focus-visible:ring-2 sm:text-lg" /> : <h1 className="truncate text-[0.95rem] font-black leading-tight tracking-[-0.03em] sm:text-lg">{workout.name}</h1>}
           <p className="workout-header-progress mt-1 text-xs text-white/55" title={progress}>
             {headerProgress(progress) || "Nothing to log"}
-            {(demoMode || saveStatus === "error" || saveStatus === "saving")
-              ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{demoMode ? "Demo · not saved" : saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></>
+            {!demoMode && (saveStatus === "error" || saveStatus === "saving")
+              ? <> · <span role={saveStatus === "error" ? "alert" : "status"} aria-live="polite">{saveStatus === "error" ? "Not saved · retry" : "Saving…"}</span></>
               : isOffline
                 ? <> · <span role="status" aria-live="polite">Offline</span></>
                 : null}

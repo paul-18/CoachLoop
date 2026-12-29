@@ -306,6 +306,11 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 @keyframes thumb-letters { from { opacity:0; } }
 .set-menu { padding-bottom:0; scroll-padding-bottom:52px; }
 .set-menu-remove { position:sticky; bottom:0; z-index:1; border-top:1px solid rgba(255,255,255,.14); border-radius:0; background:#20231e; }
+/* A soft edge and a small arrow while more of the list is below. */
+.set-menu-remove::before, .set-menu-remove::after { position:absolute; content:""; opacity:0; pointer-events:none; transition:opacity .15s; }
+.set-menu-remove::before { right:0; bottom:100%; left:0; height:44px; background:linear-gradient(transparent, #171916 80%); }
+.set-menu-remove::after { bottom:calc(100% + 9px); left:50%; width:9px; height:9px; margin-left:-5px; border-right:2px solid rgba(255,255,255,.75); border-bottom:2px solid rgba(255,255,255,.75); transform:rotate(45deg); }
+.set-menu[data-more] .set-menu-remove::before, .set-menu[data-more] .set-menu-remove::after { opacity:1; }
 .set-menu-remove:focus, .set-menu-remove[data-highlighted] { background:#3a2624; }
 /* Room to spare, so a wider font still fits two rows. */
 .coach-range .choice-chips { gap:6px; } .coach-range .choice-chips button { flex:1 1 auto; padding:0 6px; font-size:.9rem; }
@@ -604,6 +609,8 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .starter-guide ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
 .demo-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; max-width: 100%; min-width: 0; border-bottom: 1px solid rgba(255,255,255,.12); background: #2a2414; padding: calc(10px + var(--app-safe-top)) 14px 10px; color: #f3e6c2; }
 .app-main > .demo-bar { margin-top: calc(var(--app-safe-top) * -1); }
+/* An open menu locks the page with a hidden body, which would let go of the sticky demo bar. */
+html body[data-scroll-locked] { overflow: clip !important; }
 .demo-bar strong { font-size: .82rem; }
 .demo-bar span { flex: 1 1 11rem; min-width: 0; font-size: .78rem; line-height: 1.35; overflow-wrap: anywhere; }
 .demo-bar button { min-height: 44px; }

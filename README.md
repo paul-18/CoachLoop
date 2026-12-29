@@ -87,8 +87,18 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v231**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v232**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Your gym's equipment:** typing "Bike rack" in **Anything else?** no longer switches on Bike too. If that happened to you, open the gym and tap the extra button off.
+- **Coach:** the page always shows the equipment that is really copied, also when you typed your own under **All options**.
+- **Combining a backup:** a gym you changed on the other copy stays picked, with its new contents.
+- **Set menu:** a small arrow shows when more lines are below, and every line has an icon.
+- **Rest bar:** the next set reads "45 sec" and "1 rep", not "45 sec reps" and "1 reps".
+- **Your own activities:** typing a name you already have, such as "KAYAKING", uses that button, keeps its name and shows its distance box.
+- **Progress → Cardio:** something you only tick off no longer gives a "no time" warning. With only HYROX logged, the page says so.
+- **Repeating a run:** the closed card shows its distance again, and a run whose clock is going says **Already started**.
+- **Progress:** with every section turned off, Overview says so. It was an empty page.
+- **Demo:** the demo bar stays in place when you open a menu, and City gym is picked.
 - **Coach on one page:** pick the last **7, 14, 30 or 60** days for **My next workout** and **A week of workouts** right on the page. It was hidden, with only 7 and 14.
 - **Shorter Coach page:** slimmer rows, so **Copy for AI** stays in sight on an iPhone 17.
 - **More gym equipment:** 12 new choices, such as EZ bar, trap bar, Smith machine and SkiErg, in four small groups.
@@ -113,7 +123,7 @@ The latest release on `main` is **v231**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v231 release notes](docs/releases/V231-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v232 release notes](docs/releases/V232-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

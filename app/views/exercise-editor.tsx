@@ -3,7 +3,7 @@
 
 import { UNDO_MS } from "../domain/undo-time";
 import { SetEffort } from "./set-effort";
-import { ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Calculator, Check, ChevronDown, ChevronUp, CopyPlus, Minus, MoreHorizontal, Plus, SkipForward, StickyNote, Trash2 } from "lucide-react";
 import { PlateKeypadSheet } from "./plate-keypad-sheet";
 import { ExerciseThumb } from "./exercise-thumb";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -260,6 +260,16 @@ function EffortInput({
   );
 }
 
+/** Marks a long menu while part of it is still below, so the pinned last line does not look like the end. */
+function markMoreBelow(menu: HTMLDivElement | null) {
+  if (!menu || typeof ResizeObserver === "undefined") return;
+  const mark = () => menu.toggleAttribute("data-more", menu.scrollHeight - menu.scrollTop - menu.clientHeight > 8);
+  const sizes = new ResizeObserver(mark);
+  sizes.observe(menu);
+  menu.addEventListener("scroll", mark, { passive: true });
+  return () => { sizes.disconnect(); menu.removeEventListener("scroll", mark); };
+}
+
 function SetRow({
   exerciseName,
   isNext,
@@ -338,7 +348,7 @@ function SetRow({
     <div data-v152="set-card" data-set-id={set.id} className={`set-row compact-set-row ${noWeight ? "no-weight " : ""}${set.warmup ? "is-warmup" : ""} ${set.failure ? "is-failure" : ""} ${set.dropSet ? "is-drop-set" : ""} ${set.completed ? "is-complete" : set.skipped ? "is-skipped" : ""} ${isNext ? "is-next" : ""}`} role="group" aria-label={`${context}${isNext ? ", next unfinished set" : ""}`}>
       <DropdownMenu onOpenChange={(open) => { if (open) closeSetNumberTip(); }}>
         <DropdownMenuTrigger asChild><Button ref={optionsTrigger} variant="ghost" className="set-number" aria-label={`Options for ${context}${pr ? `, ${pr.label}` : ""}${targetEffort ? `, target ${targetEffort}` : ""}${set.failure ? ", failure set" : ""}${set.dropSet ? ", drop set" : ""}${set.notes ? ", note recorded" : ""}`}><span className={`set-number-top ${badgeTone}`}>{badgeLabel}</span>{pr ? <span className="set-pr-badge" title={pr.summary}>PR</span> : !isSpecialType && targetEffort ? <small className="set-target-effort" title={`Target ${targetEffort}`}>{set.plannedRpe ? `@${set.plannedRpe}` : `R${set.plannedRir}`}</small> : null}</Button></DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} onCloseAutoFocus={(event) => { if (!boxAfterMenu.current) return; boxAfterMenu.current = false; event.preventDefault(); document.getElementById(`weight-${set.id}`)?.focus(); }} className="set-menu border-white/10 bg-[#20231e] text-white">
+        <DropdownMenuContent ref={markMoreBelow} side="top" align="start" sideOffset={8} collisionPadding={{ top: 132, bottom: 16 }} onCloseAutoFocus={(event) => { if (!boxAfterMenu.current) return; boxAfterMenu.current = false; event.preventDefault(); document.getElementById(`weight-${set.id}`)?.focus(); }} className="set-menu border-white/10 bg-[#20231e] text-white">
           <div className="mb-1 border-b border-white/10 px-1.5 pt-1 pb-2" role="group" aria-label="Set type">
             <span className="block px-1 pb-1.5 text-sm font-bold text-white/70">Set type</span>
             <div className="grid grid-cols-4 gap-1">
@@ -378,14 +388,14 @@ function SetRow({
           </div>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("before")}><Plus /> Insert set before</DropdownMenuItem>
           <DropdownMenuItem className="min-h-11" onSelect={() => onInsert("after")}><Plus /> Insert set after</DropdownMenuItem>
-          <DropdownMenuItem className="min-h-11" onSelect={onSkip}>{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
-          {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}>+ {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}>− {increment} {set.unit}</DropdownMenuItem></>}
+          <DropdownMenuItem className="min-h-11" onSelect={onSkip}><SkipForward />{set.skipped ? "Unskip set" : "Skip this set"}</DropdownMenuItem>
+          {!!increment && set.loadType !== "bodyweight" && <><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(((set.actualWeight ?? set.plannedWeight ?? 0) + increment).toFixed(2)), loadType:"weighted"})}><Plus /> {increment} {set.unit}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({actualWeight: Number(Math.max(0,(set.actualWeight ?? set.plannedWeight ?? 0)-increment).toFixed(2)), loadType:"weighted"})}><Minus /> {increment} {set.unit}</DropdownMenuItem></>}
           {noWeight && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={() => { boxAfterMenu.current = true; onAddWeight(); }}><Plus /> Add weight</DropdownMenuItem>}
           {noWeight && !timed && !set.skipped && <DropdownMenuItem className="min-h-11" onSelect={() => { boxAfterMenu.current = true; onAddHelp(); }}><Plus /> Add help (machine or band)</DropdownMenuItem>}
           {set.loadType === "weighted" && set.weightMode === "total" && <DropdownMenuItem className="min-h-11" onSelect={() => setKeypadOpen(true)}><Calculator /> Plate keypad</DropdownMenuItem>}
           {onMatchPrevious && <DropdownMenuItem className="min-h-11" onSelect={onMatchPrevious}><CopyPlus /> Match previous set</DropdownMenuItem>}
-          <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}>{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
-          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}>Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null, ...(assisted ? { weightMode: "total" } : {}) })}>Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}>Switch to added load</DropdownMenuItem>{!assisted && !timed && <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", weightMode: "assisted" })}>Switch to help (machine or band)</DropdownMenuItem>}</>}
+          <DropdownMenuItem className="min-h-11" onSelect={() => setNoteOpen(true)}><StickyNote />{set.notes ? "Edit set note" : "Add set note"}</DropdownMenuItem>
+          {(set.completed || set.skipped) && <><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; const convert = (weight: number | null) => weight === null ? null : roundConvertedWeight(weight, set.unit, unit); onChange({ unit, actualWeight: convert(set.actualWeight), plannedWeight: convert(set.plannedWeight) }); }}><ArrowLeftRight /> Switch unit to {set.unit === "lb" ? "kg" : "lb"}</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => { const unit: Unit = set.unit === "lb" ? "kg" : "lb"; onChange({ unit }); }}>Change unit label to {set.unit === "lb" ? "kg" : "lb"} (keep number)</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", actualWeight: null, plannedWeight: null, ...(assisted ? { weightMode: "total" } : {}) })}><ArrowLeftRight /> Switch to bodyweight</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "weighted", weightMode: "added" })}><ArrowLeftRight /> Switch to added load</DropdownMenuItem>{!assisted && !timed && <DropdownMenuItem className="min-h-11" onSelect={() => onChange({ loadType: "bodyweight", weightMode: "assisted" })}><ArrowLeftRight /> Switch to help (machine or band)</DropdownMenuItem>}</>}
           {/* Always in sight: on a finished set the list is longer than its space. */}
           <DropdownMenuItem className="set-menu-remove min-h-11 text-red-300" onSelect={onRemove}><Trash2 /> Remove set</DropdownMenuItem>
         </DropdownMenuContent>

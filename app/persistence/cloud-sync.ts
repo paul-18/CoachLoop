@@ -1,7 +1,7 @@
 import { defaultState, type CardioEntry, type ExerciseBlock, type ExerciseMuscleTarget, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { canonicalExerciseName, exerciseKey } from "../domain/exercise-identity";
-import { mergeGyms } from "../domain/gyms";
+import { mergeGyms, refreshActiveGym } from "../domain/gyms";
 import { mergeSettings } from "./settings-merge";
 import { MAX_STREAK_GOALS } from "../domain/training-streak";
 export type SyncStatus = "connecting" | "synced" | "saving" | "offline" | "error";
@@ -250,12 +250,12 @@ export const mergeTrainingStates = (
   const gyms = mergeGyms(newestSettings, olderSettings);
   const [newestSide, olderSide] = newestSettings === local.settings ? [local, remote] : [remote, local];
   const { settings: chosen, settingsChangedAt } = mergeSettings(newestSide, olderSide, timestampValue);
-  const settings = {
+  const settings = refreshActiveGym({
     ...chosen, ...gyms, ...(streakGoals.length ? { streakGoals } : {}),
     ...(chosen.activeGymId && !gyms.gyms?.some((gym) => gym.id === chosen.activeGymId) ? { activeGymId: null } : {}),
     // Whether this device was backed up is not something another copy can say.
     lastBackupAt: local.settings.lastBackupAt,
-  };
+  }, [local.settings, remote.settings]);
   const localAliasTime = timestampValue(local.exerciseAliasesUpdatedAt);
   const remoteAliasTime = timestampValue(remote.exerciseAliasesUpdatedAt);
   const exerciseAliases: Record<string, string> = {};
