@@ -339,10 +339,22 @@ export function incrementKey(name: string, unit: Unit, mode: string, aliases: Tr
   return `${exerciseIdentity(name, aliases)}|${unit}|${mode}`;
 }
 export const readableNumber = (n:number) => Number(n.toFixed(2)).toLocaleString();
+/** Finished activities, newest first. From a HYROX only the running counts; its stations stay with the HYROX result. */
 export function activityRows(state:TrainingState, type?:string, from='', to='9999-12-31', { includeHyrox = false } = {}) {
-  return state.workouts.filter(w => w.status==='completed' && (includeHyrox || !w.hyrox) && w.date>=from && w.date<=to)
-    .flatMap(workout => workout.cardio.filter(a => hasCompletedActivityWork(a) && (!type || a.activityType===type)).map(activity => ({workout,activity})))
+  return state.workouts.filter(w => w.status==='completed' && w.date>=from && w.date<=to)
+    .flatMap(workout => workout.cardio.filter(a => hasCompletedActivityWork(a) && (includeHyrox || !workout.hyrox || a.activityType==='run') && (!type || a.activityType===type)).map(activity => ({workout,activity})))
     .sort((a,b)=>b.workout.date.localeCompare(a.workout.date));
+}
+/** For lists: the runs of one HYROX are one line, not eight. Totals use the rows as they are. */
+export function joinHyroxRuns(rows:ReturnType<typeof activityRows>):ReturnType<typeof activityRows> {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    if (!row.workout.hyrox || row.activity.activityType !== 'run') return [row];
+    if (seen.has(row.workout.id)) return [];
+    seen.add(row.workout.id);
+    const total = activityTotals(rows.filter(({workout, activity}) => workout.id === row.workout.id && activity.activityType === 'run'));
+    return [{workout:row.workout, activity:{...row.activity, name:'HYROX runs', actualDurationMin:total.minutes || null, actualDistanceKm:total.distance || null}}];
+  });
 }
 export function activityTotals(rows:ReturnType<typeof activityRows>) {
   return rows.reduce((sum, {activity:a}) => {

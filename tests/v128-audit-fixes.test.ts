@@ -159,7 +159,7 @@ test("v128 M6/M7/M8: CSV includes HYROX rows, FITLOG fix hints match accurately,
   assert.ok(recovered.importWarnings?.some((w) => w.includes("Skipped invalid line")));
 });
 
-test("v128 M12/M13 & streak cap: HYROX splits stay isolated, all 15 card types deduplicate by workout, and streak caps at 5/5", () => {
+test("v128 M12/M13 & streak cap: HYROX stations stay isolated, all 15 card types deduplicate by workout, and streak caps at 5/5", () => {
   const today = localDate();
   const state = defaultState();
   state.settings.weeklyCards = ["strength", "run", "circuit", "swim"];
@@ -182,7 +182,9 @@ test("v128 M12/M13 & streak cap: HYROX splits stay isolated, all 15 card types d
 
   state.workouts = [hyrox, swimW];
   const breakdown = activityBreakdownForLastDays(state, "lb", 7, today);
-  assert.equal(breakdown.runs.sessions, 0);
+  // Since v234 the running inside HYROX counts, as one session; its stations are still not circuits.
+  assert.equal(breakdown.runs.sessions, 1);
+  assert.equal(breakdown.runs.distanceKm, 8);
   assert.equal(breakdown.circuits.sessions, 0);
 
   const cards = weeklyCards(state);

@@ -21,7 +21,7 @@ import { trainingCsvRows } from "../app/interchange/training-csv";
 import { buildCoachPrompt } from "../app/interchange/coach-export";
 import { clearCoachDraft, defaultCoachDraft } from "../app/domain/coach-draft";
 
-test("Wave 2 (BUG-CALC-01/03/04): weeklyProgressSummary excludes HYROX runKm & future dates; coverage excludes skipped & warmup-only circuits", () => {
+test("Wave 2 (BUG-CALC-01/03/04): weeklyProgressSummary excludes future dates and, since v234, counts HYROX running; coverage excludes skipped & warmup-only circuits", () => {
   const base = defaultState();
   const hyrox = { ...makeHyroxWorkout("men_open"), date: "2026-12-21", status: "completed" as const, completedAt: "2026-12-21T10:00:00Z" };
   hyrox.cardio = hyrox.cardio.map((c) => c.activityType === "run" ? { ...c, completed: true, actualDistanceKm: 1, actualDurationMin: 4 } : c);
@@ -30,7 +30,7 @@ test("Wave 2 (BUG-CALC-01/03/04): weeklyProgressSummary excludes HYROX runKm & f
 
   const state: TrainingState = { ...base, workouts: [hyrox, futureRun, warmupCircuit] };
   const summary = weeklyProgressSummary(state, "2026-12-21");
-  assert.equal(summary.current.runKm, 0);
+  assert.equal(summary.current.runKm, 8);
   assert.equal(summary.current.daysTrained, 1);
 
   const act = activityBreakdownForLastDays(state, "lb", 7, "2026-12-21");

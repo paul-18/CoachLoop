@@ -87,8 +87,11 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v233**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v234**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **HYROX running counts everywhere:** the kilometers you run in a HYROX are now in **This week**, **Cardio**, the 7-day run card, the month summary and **Activity history**. Before, only the year card had them, so the numbers did not match.
+- **One line per HYROX:** lists show "HYROX runs" once, with the total, not eight runs of 1 km.
+- **Pace** still leaves HYROX out, because those times include the way to each station. Sleds, rowing and the other stations stay with your HYROX result.
 - **Supersets move together:** **Do later**, **Move up** and **Move down** take the whole pair, still A1 and A2. Before, one half moved and another exercise could land in between.
 - **Inside the pair:** **Move down** on A1, or **Move up** on A2, swaps the two.
 - **Other exercises** step over a superset, never into the middle of it.
@@ -126,7 +129,7 @@ The latest release on `main` is **v233**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v233 release notes](docs/releases/V233-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v234 release notes](docs/releases/V234-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

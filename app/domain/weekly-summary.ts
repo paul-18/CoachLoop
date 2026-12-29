@@ -53,16 +53,14 @@ function summarizeWindow(workouts: readonly WorkoutSession[], start: string, end
       }
     }
 
-    if (!w.hyrox) {
-      for (const c of w.cardio) {
-        if (!hasCompletedActivityWork(c)) continue;
-        if (c.activityType === "run") {
-          const dist = performedDistance(c);
-          if (dist !== null && Number.isFinite(dist)) runKm += dist;
-        } else if (c.activityType === "soccer") {
-          const dur = performedDuration(c);
-          if (dur !== null && Number.isFinite(dur)) soccerMin += dur;
-        }
+    for (const c of w.cardio) {
+      if (!hasCompletedActivityWork(c)) continue;
+      if (c.activityType === "run") {
+        const dist = performedDistance(c);
+        if (dist !== null && Number.isFinite(dist)) runKm += dist;
+      } else if (c.activityType === "soccer") {
+        const dur = performedDuration(c);
+        if (dur !== null && Number.isFinite(dur)) soccerMin += dur;
       }
     }
   }

@@ -8,7 +8,7 @@ import { distanceText, performedActivityMeasure, totalTimeText } from "../domain
 import { ownIconFor } from "../domain/activity-icons";
 import { foldedName } from "../domain/exercise-identity";
 import { activityTypeSvg } from "../domain/exercise-catalog";
-import { activityRows } from "../domain/training-workflow";
+import { activityRows, joinHyroxRuns } from "../domain/training-workflow";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { METRE_TYPES, paceLine } from "./activity-numbers";
 import { ExerciseThumb } from "./exercise-thumb";
@@ -90,9 +90,10 @@ export function CardioWeeksCard({ state, today, onOpenWorkout, onLogActivity }: 
   const [allTypes, setAllTypes] = useState(false);
   const active = weeks.find((item) => item.type === picked) ?? weeks[0];
   const type = active?.type;
-  const rows = useMemo(() => type ? activityRows(state, type, "", today).map(({ workout, activity }) => {
+  const rows = useMemo(() => type ? joinHyroxRuns(activityRows(state, type, "", today)).map(({ workout, activity }) => {
     const { minutes, distanceKm } = performedActivityMeasure(activity);
-    return { workout, activity, minutes, distanceKm, pace: activity.segments?.length ? "" : paceLine({ activityType: type, actualDurationMin: minutes, actualDistanceKm: distanceKm }) };
+    return { workout, activity, minutes, distanceKm, // HYROX splits include the way to the next station, so they say nothing about pace.
+      pace: activity.segments?.length || workout.hyrox ? "" : paceLine({ activityType: type, actualDurationMin: minutes, actualDistanceKm: distanceKm }) };
   }) : [], [state, today, type]);
   const own = ownActivities(state.customExercises);
   // An activity of your own keeps the picture you picked for it.

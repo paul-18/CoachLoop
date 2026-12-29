@@ -180,10 +180,11 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
     [result.rucks, new Set()],
     [result.circuits, new Set()],
   ]);
-  state.workouts.filter((workout) => workout.status === "completed" && !workout.hyrox && dateInWindow(workout.date, days, today)).forEach((workout) => {
+  state.workouts.filter((workout) => workout.status === "completed" && dateInWindow(workout.date, days, today)).forEach((workout) => {
     let loggedCircuit = false;
     workout.cardio.forEach((item) => {
-      if (!hasCompletedActivityWork(item)) return;
+      // From a HYROX only the running counts here; its stations are not circuits.
+      if (!hasCompletedActivityWork(item) || (workout.hyrox && item.activityType !== "run")) return;
       const totals = item.activityType === "run" ? result.runs : item.activityType === "water_polo" ? result.waterPolo : item.activityType === "ruck" ? result.rucks : item.activityType === "circuit" ? result.circuits : null;
       if (!totals) return;
       const measure = performedActivityMeasure(item);
@@ -204,7 +205,7 @@ export const activityBreakdownForLastDays = (state: TrainingState, unit: Unit, d
     });
     // A manually titled circuit still counts as a session when its movements
     // were logged as sets instead of as a circuit activity.
-    if (!loggedCircuit && hasTrainingEvidence(workout) && /\bcircuit\b/i.test(workout.name) && !/\bforce\b/i.test(workout.name) && !workout.cardio.some((item) => item.completed && item.activityType === "force") && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup))) {
+    if (!loggedCircuit && !workout.hyrox && hasTrainingEvidence(workout) && /\bcircuit\b/i.test(workout.name) && !/\bforce\b/i.test(workout.name) && !workout.cardio.some((item) => item.completed && item.activityType === "force") && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed && !set.skipped && !set.warmup))) {
       const seenCircuits = counted.get(result.circuits)!;
       if (!seenCircuits.has(workout.id)) {
         seenCircuits.add(workout.id);
