@@ -13,7 +13,7 @@ import { SettingsView } from "../app/views/settings-view";
 import { WorkoutEditor } from "../app/views/workout-editor";
 
 test("v166: APP_RELEASE is current and exerciseIconStyle defaults to light with Zod validation", () => {
-  assert.equal(APP_RELEASE, "v229");
+  assert.equal(APP_RELEASE, "v230");
   const base = defaultState();
   assert.equal(base.settings.exerciseIconStyle, "light");
 
@@ -46,7 +46,8 @@ test("v166: ExerciseThumb renders crisp black-on-light by default and inverted w
   const lightHtml = renderToStaticMarkup(
     createElement(ExerciseThumb, { name: "Barbell Bench Press", svg: "bench-press.svg", size: 48 }),
   );
-  assert.match(lightHtml, /bg-\[#f2f3ee\]/);
+  // Since v230 the light tile comes with the picture (tests/v230-small-fixes.test.ts); until then it is a dark tile with letters.
+  assert.match(lightHtml, /is-waiting/);
   assert.doesNotMatch(lightHtml, /exercise-thumb-dark/);
 
   const darkHtml = renderToStaticMarkup(

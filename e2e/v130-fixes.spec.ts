@@ -120,17 +120,23 @@ SET|8|135 lb total|RIR 2
   await splitCard.getByRole("button", { name: "Preview", exact: true }).click();
   await page.getByRole("button", { name: "Queue for Today", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(1);
-  await splitCard.getByRole("button", { name: "Preview", exact: true }).click();
+  // Since v230 the planned card stands for the split day, so the second try goes through Templates.
+  await expect(splitCard).toHaveCount(0);
+  await page.locator(".template-library-summary").click();
+  await page.getByRole("button", { name: "Preview template Pull Day", exact: true }).click();
   await page.getByRole("button", { name: "Queue for Today", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(1);
 
   // M8: Delete Pull Day template -> split drops -> Undo restores both template and split day 2
   // The list stays closed while a plan or a split says what is next.
-  await page.locator(".template-library-summary").click();
   await page.getByRole("button", { name: "Remove template Pull Day", exact: true }).click();
   await page.getByRole("button", { name: "Remove template", exact: true }).click();
   await expect(splitCard).toContainText("Push Day");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(splitCard).toHaveCount(0);
+  await page.getByRole("button", { name: "More options for Pull Day", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: /Delete|Remove/ }).click();
   await expect(splitCard).toContainText("Day 2 of 2");
   await expect(splitCard).toContainText("Pull Day");
 

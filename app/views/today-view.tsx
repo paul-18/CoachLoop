@@ -163,6 +163,8 @@ function TodayRow({ icon, title, note, onClick }: { icon: ReactNode; title: stri
 
 export function TodayView({
   existingWorkoutRequest,
+  logRequested,
+  onLogOpened,
   onExistingWorkoutOpened,
   state,
   onStartBlank,
@@ -206,6 +208,9 @@ export function TodayView({
   committing = false,
 }: {
   existingWorkoutRequest?: string | null;
+  /** Another page asked for the list of things to log. */
+  logRequested?: boolean;
+  onLogOpened?: () => void;
   onExistingWorkoutOpened?: () => void;
   state: TrainingState;
   onHyrox: () => void;
@@ -279,6 +284,8 @@ export function TodayView({
   const [musclesOpen, setMusclesOpen] = useState(false);
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
   const todayScheduled = !active ? planned.find((w) => w.date === today) ?? null : null;
+  // The split day that is already planned for today is that card; a second one would only repeat it.
+  const splitIsPlanned = Boolean(nextSplit && todayScheduled?.templateId === nextSplit.template.id);
   const otherPlanned = todayScheduled ? planned.filter((w) => w.id !== todayScheduled.id) : planned;
   const todayCompleted = sortCompletedWorkoutsNewestFirst(todayEntries);
   const todayCompletedCount = todayCompleted.length;
@@ -324,7 +331,7 @@ export function TodayView({
   const showMuscles = (state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS).includes("coverage");
   const lastWeek = useMemo(() => active || daysQuiet !== null ? null : lastWeekRecap(state, today), [state, today, active, daysQuiet]);
   const oneButton = !nextSplit && !todayScheduled && state.workouts.some((workout) => workout.status === "completed");
-  const logSomethingElse = <LogSomethingElse main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onMuscles={onStartMuscles ? () => setMusclesOpen(true) : undefined} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
+  const logSomethingElse = <LogSomethingElse requested={logRequested} onOpened={onLogOpened} main={oneButton && todayCompletedCount === 0} settings={state.settings} workouts={state.workouts} disabled={Boolean(active) || committing} onBlank={() => onStartBlank()} onMuscles={onStartMuscles ? () => setMusclesOpen(true) : undefined} onImport={onImport} onCoach={onCoach} onChoose={onQuickCardio} custom={state.customExercises} onChooseOwn={onQuickOwn} onSaveOwn={onSaveOwn} onTogglePin={onToggleQuickLog} onHyrox={onHyrox} onImportTemplates={demoActive ? undefined : onImportTemplates} onContext={onSaveContext ? () => setContextOpen(true) : undefined} />;
 
   return (
     <div className="page-stack today-stack">
@@ -446,7 +453,7 @@ export function TodayView({
         </section>
       )}
 
-      {!active && nextSplit && (
+      {!active && nextSplit && !splitIsPlanned && (
         <section className={`split-next-card ${todayScheduled || todayCompletedCount > 0 ? "today-split-secondary" : "is-hero"}`} aria-label="Next workout in split rotation">
           <p className="eyebrow">Split rotation · Day {nextSplit.index + 1} of {nextSplit.total}</p>
           <div className="mt-1 flex items-start justify-between gap-2">

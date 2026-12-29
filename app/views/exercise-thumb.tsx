@@ -8,6 +8,9 @@ function initialsForName(name: string): string {
   return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
 }
 
+/** Pictures that already arrived once, so they never start with letters again. */
+const arrived = new Set<string>();
+
 export function ExerciseThumb({
   name,
   svg,
@@ -23,18 +26,20 @@ export function ExerciseThumb({
 }) {
   const url = exerciseSvgUrl(svg);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [, setArrivals] = useState(0);
   const showImage = Boolean(url) && failedUrl !== url;
-  const tileClass = showImage && iconStyle === "light"
+  const waiting = showImage && !arrived.has(url!);
+  const tileClass = showImage && !waiting && iconStyle === "light"
     ? "border-black/10 bg-[#f2f3ee]"
     : "border-white/10 bg-white/[0.04]";
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${tileClass} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border ${tileClass} ${className}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {showImage ? (
+      {showImage && (
         <img
           src={url!}
           alt=""
@@ -42,10 +47,14 @@ export function ExerciseThumb({
           height={size}
           loading="lazy"
           decoding="async"
+          onLoad={() => { if (waiting) { arrived.add(url!); setArrivals((count) => count + 1); } }}
           onError={() => setFailedUrl(url)}
-          className={`exercise-thumb ${iconStyle === "dark" ? "exercise-thumb-dark" : ""} h-full w-full p-1`}
+          className={`exercise-thumb ${iconStyle === "dark" ? "exercise-thumb-dark" : ""} h-full w-full p-1 ${waiting ? "is-waiting" : ""}`}
         />
-      ) : (
+      )}
+      {/* Drawn by CSS, so the letters never count as text of the button around them. */}
+      {waiting && <span className="thumb-letters font-black tracking-tight text-[var(--lime)]" data-letters={initialsForName(name)} style={{ fontSize: Math.max(11, Math.round(size * 0.3)) }} />}
+      {!showImage && (
         <span
           className="font-black tracking-tight text-[var(--lime)]"
           style={{ fontSize: Math.max(11, Math.round(size * 0.3)) }}

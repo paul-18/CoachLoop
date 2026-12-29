@@ -13,15 +13,17 @@ function heaviest(sets: TrainingSet[]): TrainingSet | undefined {
   return sets.reduce<TrainingSet | undefined>((best, set) => !best || load(set) > load(best) + 0.01 ? set : best, undefined);
 }
 
+const repsText = (reps: string) => /[a-z]/i.test(reps) ? reps : `${reps} ${reps === "1" ? "rep" : "reps"}`;
+
 function setText(set: TrainingSet): string {
   const reps = performedReps(set);
   const weight = performedWeight(set);
   if (set.loadType === "bodyweight" && !((set.weightMode === "added" || set.weightMode === "assisted") && weight)) {
     if (!reps) return "";
-    return /[a-z]/i.test(reps) ? reps : `${reps} reps`;
+    return repsText(reps);
   }
   const load = formatLoad(set.loadType, weight, set.unit, set.weightMode).replace(/ total$/, "").replace(/^Bodyweight \+ /, "+");
-  if (weight === null) return !reps ? "" : /[a-z]/i.test(reps) ? reps : `${reps} reps`;
+  if (weight === null) return reps ? repsText(reps) : "";
   return reps ? `${load} × ${reps}` : load;
 }
 

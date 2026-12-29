@@ -4,9 +4,12 @@ import type { AppSettings, CardioEntry, CustomExerciseEntry, QuickLogButton, Wor
 import { AddActivityDialog } from "./add-activity";
 
 /** The one button on Today for anything that is not the plan: a blank workout, a pasted plan, or any activity. */
-export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onMuscles, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext, custom, onChooseOwn, onSaveOwn, main = false }: {
+export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, onMuscles, onImport, onCoach, onChoose, onTogglePin, onHyrox, onImportTemplates, onContext, custom, onChooseOwn, onSaveOwn, main = false, requested = false, onOpened }: {
   /** The only button there is, when nothing is planned. */
   main?: boolean;
+  /** Opens the list from another page. */
+  requested?: boolean;
+  onOpened?: () => void;
   custom?: readonly CustomExerciseEntry[];
   onChooseOwn?: (entry: CustomExerciseEntry) => void;
   onSaveOwn?: (entry: CustomExerciseEntry) => void;
@@ -23,13 +26,14 @@ export function LogSomethingElse({ settings, workouts = [], disabled, onBlank, o
   onImportTemplates?: () => void;
   onContext?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenHere] = useState(false);
+  const setOpen = (next: boolean) => { setOpenHere(next); if (!next && requested) onOpened?.(); };
   const label = main ? "Log something" : "Log something else";
   const run = (action?: () => void) => () => { setOpen(false); action?.(); };
   return <>
     <button type="button" className={main ? "today-main-button log-something-else" : "start-second log-something-else"} disabled={disabled} onClick={() => setOpen(true)}><Plus aria-hidden="true" /> {label}</button>
     <AddActivityDialog
-      open={open}
+      open={open || (requested && !disabled)}
       onOpenChange={setOpen}
       title={label}
       workouts={workouts}

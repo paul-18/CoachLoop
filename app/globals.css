@@ -300,6 +300,14 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .set-row.is-warmup:not(.is-complete) { background: rgba(255,191,90,.055); }
 .set-row.is-failure { border-color: rgba(245, 158, 11, 0.34); }
 .set-row.is-drop-set { border-color: rgba(56, 189, 248, 0.32); }
+.exercise-thumb.is-waiting { position:absolute; opacity:0; }
+.thumb-letters::before { content:attr(data-letters); }
+.thumb-letters { animation:thumb-letters .15s .25s both; }
+@keyframes thumb-letters { from { opacity:0; } }
+.set-menu { padding-bottom:0; scroll-padding-bottom:52px; }
+.set-menu-remove { position:sticky; bottom:0; z-index:1; border-top:1px solid rgba(255,255,255,.14); border-radius:0; background:#20231e; }
+.set-menu-remove:focus, .set-menu-remove[data-highlighted] { background:#3a2624; }
+.coach-range .choice-chips { gap:7px; } .coach-range .choice-chips button { flex:1 1 auto; padding:0 9px; font-size:.95rem; }
 .exercise-thumb {
   object-fit: contain;
 }

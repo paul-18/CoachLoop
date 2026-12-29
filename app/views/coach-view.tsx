@@ -151,7 +151,7 @@ export function CoachView({
         </div>
         {kind === "multi_day" && <div className="coach-count" role="group" aria-label="How many workouts"><span>How many workouts?</span>
           <div className="choice-chips">{[2, 3, 4, 5].map((count) => <button key={count} type="button" aria-pressed={planCount === count} onClick={() => setDraft((current) => ({ ...current, planCount: count }))}>{count}</button>)}</div></div>}
-        {kind === "results" && <ChoiceChips label="How much?" value={range} options={RESULT_RANGES} onChange={setRange} />}
+        {kind === "results" && <div className="coach-range"><ChoiceChips label="How much?" value={range} options={RESULT_RANGES} onChange={setRange} /></div>}
         {kind !== "results" && onGymChange && <GymPicker settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
         <Input
           value={quickNote}

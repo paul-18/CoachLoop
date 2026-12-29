@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { cardioWeeks, weekHeadline } from "../domain/progress-overview";
@@ -83,7 +83,7 @@ const LIST_STEP = 5;
 /** "Pace 5:22 per km" in two parts, so the number can be large. */
 const splitPace = (line: string) => /^(?:Pace|Speed) (\S+) (.+)$/.exec(line);
 
-export function CardioWeeksCard({ state, today, onOpenWorkout }: { state: TrainingState; today: string; onOpenWorkout?: (workoutId: string) => void }) {
+export function CardioWeeksCard({ state, today, onOpenWorkout, onLogActivity }: { state: TrainingState; today: string; onLogActivity?: () => void; onOpenWorkout?: (workoutId: string) => void }) {
   const weeks = useMemo(() => cardioWeeks(state, today), [state, today]);
   const [picked, setPicked] = useState<string | null>(null);
   const [shown, setShown] = useState(LIST_STEP);
@@ -97,7 +97,7 @@ export function CardioWeeksCard({ state, today, onOpenWorkout }: { state: Traini
   const own = ownActivities(state.customExercises);
   // An activity of your own keeps the picture you picked for it.
   const pictureOf = (activity: CardioEntry) => { const entry = own.find((item) => foldedName(item.name) === foldedName(activity.name)); return entry ? ownPicture(entry) : activity.activityType === "other" ? ownIconFor(activity.name) : activityTypeSvg(activity.activityType); };
-  if (!active) return <section className="progress-panel"><h2 className="font-bold">No cardio in the last 8 weeks</h2><p className="mt-1 text-sm text-white/65">Finished runs, rides, rucks and circuits show up here.</p></section>;
+  if (!active) return <section className="progress-panel"><h2 className="font-bold">No cardio in the last 8 weeks</h2><p className="mt-1 text-sm text-white/65">Finished runs, rides, rucks and circuits show up here.</p>{onLogActivity && <button type="button" className="start-second mt-3" onClick={onLogActivity}><Plus aria-hidden="true" /> Log an activity</button>}</section>;
   const unit = (value: number) => active.measure === "sessions" ? `${value.toLocaleString()} session${value === 1 ? "" : "s"}` : active.measure === "min" ? value > 0 && value < 1 ? totalTimeText(value) : `${Math.round(value).toLocaleString()} min` : `${value.toLocaleString()} ${active.measure}`;
   const now = active.values.at(-1)!;
   const best = Math.max(...active.values);
