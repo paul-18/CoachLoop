@@ -43,7 +43,7 @@ export function GymPicker({ settings, compact = false, onChange }: { settings: A
   const known = GYM_EQUIPMENT;
   const picked = editing ? equipmentList(editing.equipment) : [];
   const has = (item: string) => picked.some((entry) => entry.toLowerCase() === item.toLowerCase());
-  return <div className="gym-picker">
+  return <div className={`gym-picker${compact ? " is-compact" : ""}`}>
     <div className={compact ? "gym-line" : "contents"}>
     <p className="gym-title">{compact ? "Gym" : "Where are you training?"}</p>
     <div className="choice-chips" role="group" aria-label="Where are you training?">

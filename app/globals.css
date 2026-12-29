@@ -2210,8 +2210,10 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .coach-step h2 span { display:grid; flex:0 0 32px; height:32px; place-items:center; border-radius:50%; background:var(--lime); color:#11140d; font-size:1.02rem; font-weight:850; letter-spacing:0; }
 .coach-step > p { font-size:.98rem; line-height:1.5; color:rgba(255,255,255,.7); }
 .coach-line, .gym-line { display:flex; flex-wrap:wrap; min-width:0; align-items:center; justify-content:space-between; gap:7px 12px; } .coach-line > span, .gym-line .gym-title { color:#fff; font-size:1rem; font-weight:700; }
-.coach-line .choice-chips { gap:7px; } .coach-line .choice-chips button { min-width:56px; padding:0 8px; }
-.gym-line .choice-chips { flex:0 1 auto; min-width:0; max-width:100%; }
+.coach-line .choice-chips { gap:7px; } .coach-line .choice-chips button { min-width:52px; padding:0 8px; }
+.gym-line .choice-chips { flex:0 1 auto; gap:7px; min-width:0; max-width:100%; } .gym-line .choice-chips button { padding:0 14px; }
+/* A long list stays on one line, so Copy for AI stays in sight. A tap shows all of it. */
+.gym-picker.is-compact .gym-has span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .coach-change > summary { min-height:44px; padding:10px 0; cursor:pointer; list-style:none; font-size:.95rem; line-height:1.5; color:rgba(255,255,255,.7); }
 .coach-change > summary::-webkit-details-marker { display:none; }
 .coach-change > summary b { color:var(--lime); }

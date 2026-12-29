@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { defaultState, type AppSettings } from "../app/domain/training-types";
+import { GYM_EQUIPMENT } from "../app/domain/gyms";
 import { makeSeedState, makeSeedWorkout, seedTrainingState } from "./helpers/seed-training-state";
 
 const gym = { id: "g1", name: "Base gym", equipment: "Barbell, Rack, Bench, Dumbbells, Cables" };
@@ -19,10 +20,14 @@ const noOverflow = async (page: Page) => expect(await page.evaluate(() => docume
 
 test("v231: next workout and a week both fit above the tabs on an iPhone 17", async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 874 });
-  await coach(page, withGyms);
+  // Everything a gym can have, and a font much wider than the iPhone's.
+  const full = { ...gym, equipment: GYM_EQUIPMENT.join(", ") };
+  await coach(page, { ...withGyms, gyms: [full, withGyms.gyms![1]], coachCheckIn: { ...withGyms.coachCheckIn!, equipment: `Base gym: ${full.equipment}` } });
   // The room an installed app loses to the clock and the home line.
   await page.addStyleTag({ content: ":root, html[data-app-standalone] { --app-safe-top:62px !important; } .mobile-nav { bottom:44px !important; }" });
-  for (const want of ["My next workout", "A week of workouts"]) {
+  await expect(page.locator(".gym-has")).toContainText("Barbell");
+  for (const [want, font] of [["My next workout", ""], ["A week of workouts", ""], ["A week of workouts", "Verdana, DejaVu Sans"]]) {
+    if (font) await page.addStyleTag({ content: `body * { font-family:${font} !important; }` });
     await page.getByRole("button", { name: want, exact: true }).click();
     const copy = (await page.getByRole("button", { name: "Copy for AI" }).boundingBox())!, tabs = (await page.locator(".mobile-nav").boundingBox())!;
     expect(copy.y + copy.height, want).toBeLessThanOrEqual(tabs.y);
