@@ -67,7 +67,9 @@ test("v230: the result ranges take two rows", async ({ page }) => {
   await load(page, { workouts: [session("Push", 1)] });
   await page.locator("#mobile-tab-coach").click();
   await page.getByRole("button", { name: "Talk about my results" }).click();
-  for (const [width, height] of [[390, 844], [402, 874]] as const) {
+  // Verdana is much wider than the iPhone font.
+  for (const [width, height, font] of [[390, 844, ""], [402, 874, ""], [390, 844, "Verdana, DejaVu Sans"]] as const) {
+    if (font) await page.addStyleTag({ content: `.coach-range * { font-family:${font} !important; }` });
     await page.setViewportSize({ width, height });
     const tops = await page.locator(".coach-range button").evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
     expect(tops).toHaveLength(7);

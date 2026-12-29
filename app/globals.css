@@ -307,7 +307,8 @@ input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.5); opa
 .set-menu { padding-bottom:0; scroll-padding-bottom:52px; }
 .set-menu-remove { position:sticky; bottom:0; z-index:1; border-top:1px solid rgba(255,255,255,.14); border-radius:0; background:#20231e; }
 .set-menu-remove:focus, .set-menu-remove[data-highlighted] { background:#3a2624; }
-.coach-range .choice-chips { gap:7px; } .coach-range .choice-chips button { flex:1 1 auto; padding:0 9px; font-size:.95rem; }
+/* Room to spare, so a wider font still fits two rows. */
+.coach-range .choice-chips { gap:6px; } .coach-range .choice-chips button { flex:1 1 auto; padding:0 6px; font-size:.9rem; }
 .exercise-thumb {
   object-fit: contain;
 }
