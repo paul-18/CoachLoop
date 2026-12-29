@@ -53,7 +53,7 @@ REST|120
   // Swap modal closes cleanly on submit without empty shell remaining
   await page.getByRole("button", { name: "Swap Barbell Bench Press", exact: true }).click();
   const swapDialog = page.getByRole("dialog", { name: /Swap Barbell Bench Press/ });
-  await swapDialog.getByRole("button", { name: "Incline dumbbell press", exact: true }).click();
+  await swapDialog.getByRole("button", { name: "Incline Dumbbell Press", exact: true }).click();
   await swapDialog.getByRole("button", { name: "Swap exercise", exact: true }).click();
   await expect(swapDialog).toBeHidden();
 

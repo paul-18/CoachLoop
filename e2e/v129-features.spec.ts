@@ -120,7 +120,7 @@ REST|90
   // One-tap Swap exercise
   await page.getByRole("button", { name: "Swap Barbell Bench Press", exact: true }).click();
   const swapDialog = page.getByRole("dialog", { name: /Swap Barbell Bench Press/ });
-  await swapDialog.getByRole("button", { name: "Dumbbell bench press", exact: true }).click();
+  await swapDialog.getByRole("button", { name: "Dumbbell Bench Press", exact: true }).click();
   await swapDialog.getByRole("button", { name: "Swap exercise", exact: true }).click();
 
   await expect(page.getByText("Gym swap for Barbell Bench Press")).toBeVisible();
