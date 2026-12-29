@@ -736,7 +736,7 @@ export function WorkoutEditor({
                   onCollapseOthers={workout.exercises.length + workout.cardio.length > 1 ? () => collapseOthers(block.exercise.id) : undefined}
                   increment={state.loadIncrements?.[incrementKey(block.exercise.name, refSet?.unit ?? state.settings.defaultUnit, refSet?.weightMode ?? "total", state.exerciseAliases)]?.value ?? 0}
                   onIncrement={value => onIncrement(incrementKey(block.exercise.name, refSet?.unit ?? state.settings.defaultUnit, refSet?.weightMode ?? "total", state.exerciseAliases), value)}
-                  onLater={() => { commitUpdate(moveBlockLater(latestWorkout.current, block.exercise.id)); toast.success("Moved to the end of this workout"); }}
+                  onLater={() => { commitUpdate(moveBlockLater(latestWorkout.current, block.exercise.id)); toast.success(supersetGroup.length > 1 ? "Superset moved to the end of this workout" : "Moved to the end of this workout"); }}
                   {...moveFor(block.exercise.id)}
                   onSubstitute={(anchor) => { substitutionAnchor.current = anchor; setSubstitutionId(block.exercise.id); }}
                   onChange={(nextExercise) => { dirtyRef.current = true; updateExercise(nextExercise); }}

@@ -87,8 +87,11 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v232**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v233**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Supersets move together:** **Do later**, **Move up** and **Move down** take the whole pair, still A1 and A2. Before, one half moved and another exercise could land in between.
+- **Inside the pair:** **Move down** on A1, or **Move up** on A2, swaps the two.
+- **Other exercises** step over a superset, never into the middle of it.
 - **Your gym's equipment:** typing "Bike rack" in **Anything else?** no longer switches on Bike too. If that happened to you, open the gym and tap the extra button off.
 - **Coach:** the page always shows the equipment that is really copied, also when you typed your own under **All options**.
 - **Combining a backup:** a gym you changed on the other copy stays picked, with its new contents.
@@ -123,7 +126,7 @@ The latest release on `main` is **v232**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v232 release notes](docs/releases/V232-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v233 release notes](docs/releases/V233-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

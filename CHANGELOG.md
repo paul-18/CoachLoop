@@ -1,5 +1,11 @@
 # Changelog
 
+## v233 — release
+
+- **Supersets move together:** **Do later**, **Move up** and **Move down** take the whole pair, still A1 and A2. Before, one half moved and another exercise could land in between.
+- **Inside the pair:** **Move down** on A1, or **Move up** on A2, swaps the two.
+- **Other exercises** step over a superset, never into the middle of it.
+
 ## v232 — release
 
 - **Your gym's equipment:** typing "Bike rack" in **Anything else?** no longer switches on Bike too. If that happened to you, open the gym and tap the extra button off.

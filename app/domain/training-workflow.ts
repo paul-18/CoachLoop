@@ -18,37 +18,59 @@ export function matchedPreviousSetValues(previous: TrainingSet, target: Training
   };
 }
 
-export function moveBlockLater(workout: WorkoutSession, id: string): WorkoutSession {
-  const order = [...workout.blockOrder];
-  for (const e of workout.exercises) if (!order.some(b => b.id === e.id)) order.push({type:'exercise', id:e.id});
-  for (const e of workout.cardio) if (!order.some(b => b.id === e.id)) order.push({type:'activity', id:e.id});
-  const block = order.find(b => b.id === id);
-  return block ? {...workout, blockOrder:[...order.filter(b => b.id !== id), block], updatedAt:new Date().toISOString()} : workout;
+type Block = WorkoutSession["blockOrder"][number];
+
+/** The superset a block belongs to, when at least two of its exercises are on screen. */
+function supersetOf(workout: WorkoutSession): (block: Block | undefined) => string | undefined {
+  const hidden = swappedOriginalExerciseMap(workout);
+  const counts = new Map<string, number>();
+  for (const e of workout.exercises) if (e.supersetId && !hidden.has(e.id)) counts.set(e.supersetId, (counts.get(e.supersetId) ?? 0) + 1);
+  return (block) => {
+    const group = block?.type === "exercise" ? workout.exercises.find(e => e.id === block.id)?.supersetId : undefined;
+    return group && (counts.get(group) ?? 0) >= 2 ? group : undefined;
+  };
 }
 
-/** Move a block one step up or down in the visible (normalized) order.
- *  Repairs missing entries exactly as moveBlockLater does, then swaps the
- *  entry with its adjacent neighbor in the normalized order. The
+/** Move a block to the end. A superset goes there together, in its own order. */
+export function moveBlockLater(workout: WorkoutSession, id: string): WorkoutSession {
+  const order = normalizedBlockOrder(workout);
+  const block = order.find(b => b.id === id);
+  if (!block) return workout;
+  const groupOf = supersetOf(workout), group = groupOf(block);
+  const moves = (b: Block) => b.id === id || (group !== undefined && groupOf(b) === group);
+  return {...workout, blockOrder:[...order.filter(b => !moves(b)), ...order.filter(moves)], updatedAt:new Date().toISOString()};
+}
+
+/** Move a block one step up or down in the visible (normalized) order. The
  *  exercises[]/cardio[] arrays are never reordered. At either end the
- *  workout is returned unchanged (menus disable the button there). */
+ *  workout is returned unchanged (menus disable the button there).
+ *  Inside a superset a step swaps the two exercises; at its edge the whole
+ *  superset moves. Any block steps over a neighbouring superset as one. */
 export function moveBlock(workout: WorkoutSession, id: string, direction: "up" | "down"): WorkoutSession {
-  const order = [...workout.blockOrder];
-  for (const e of workout.exercises) if (!order.some(b => b.id === e.id)) order.push({type:'exercise', id:e.id});
-  for (const e of workout.cardio) if (!order.some(b => b.id === e.id)) order.push({type:'activity', id:e.id});
-  const seen = new Set<string>();
-  const normalized = order.filter(b => {
-    const exists = b.type === "exercise" ? workout.exercises.some(e => e.id === b.id) : workout.cardio.some(c => c.id === b.id);
-    if (!exists || seen.has(b.id)) return false;
-    seen.add(b.id);
-    return true;
-  });
-  const index = normalized.findIndex(b => b.id === id);
-  const target = direction === "up" ? index - 1 : index + 1;
-  if (index < 0 || target < 0 || target >= normalized.length) return workout;
-  const next = [...normalized];
-  const [moved] = next.splice(index, 1);
-  next.splice(target, 0, moved!);
-  return {...workout, blockOrder: next, updatedAt: new Date().toISOString()};
+  const order = normalizedBlockOrder(workout);
+  const step = direction === "up" ? -1 : 1;
+  const index = order.findIndex(b => b.id === id);
+  if (index < 0) return workout;
+  const groupOf = supersetOf(workout), group = groupOf(order[index]);
+  const hidden = swappedOriginalExerciseMap(workout);
+  let target = index + step;
+  // Only a superset looks past an exercise that was swapped out and is not shown.
+  while (group && order[target] && hidden.has(order[target]!.id)) target += step;
+  const neighbour = order[target];
+  if (!neighbour) return workout;
+  const done = (blockOrder: Block[]) => ({...workout, blockOrder, updatedAt: new Date().toISOString()});
+  if (group && groupOf(neighbour) === group) {
+    const next = [...order];
+    [next[index], next[target]] = [neighbour, order[index]!];
+    return done(next);
+  }
+  const moves = (b: Block) => b.id === id || (group !== undefined && groupOf(b) === group);
+  const rest = order.filter(b => !moves(b));
+  const other = groupOf(neighbour);
+  let edge = rest.findIndex(b => b.id === neighbour.id);
+  while (other && groupOf(rest[edge + step]) === other) edge += step;
+  rest.splice(direction === "up" ? edge : edge + 1, 0, ...order.filter(moves));
+  return done(rest);
 }
 
 export type EquipmentFamily = "barbell" | "dumbbell" | "kettlebell" | "cable" | "machine" | "bodyweight" | "other";
