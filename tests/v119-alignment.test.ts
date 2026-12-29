@@ -70,7 +70,7 @@ test("v119 (Task 3): planDifferences cleanly rounds fractional minutes without r
 
   const diffs = planDifferences(workout);
   assert.equal(diffs.length, 1);
-  assert.ok(diffs[0].includes("0.67 min"), `Expected cleanly rounded duration, got: ${diffs[0]}`);
+  assert.ok(diffs[0].includes("40 sec"), `Expected cleanly rounded duration, got: ${diffs[0]}`);
   assert.ok(!diffs[0].includes("0.6666666666666666"), "Must not leak raw repeating decimal into plan differences");
 });
 

@@ -15,7 +15,7 @@ function WorkoutDateForm({ workout, onCancel, onSave, returnFocus }: { workout: 
     <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={event => { if (returnFocus?.current) { event.preventDefault(); returnFocus.current.focus({ preventScroll: true }); } }} className="z-[60] border-white/10 bg-[#151713] text-white sm:max-w-sm">
       <DialogHeader>
         <DialogTitle>Change workout date</DialogTitle>
-        <DialogDescription className="text-white/70">Choose the day you trained. History, the calendar and weekly totals use this date.</DialogDescription>
+        <DialogDescription className="text-white/70">{workout.status === "skipped" ? "Choose the day this skipped workout belongs to. It stays marked as skipped." : "Choose the day you trained. History, the calendar and weekly totals use this date."}</DialogDescription>
       </DialogHeader>
       <label className="field-label block min-w-0">
         Workout date

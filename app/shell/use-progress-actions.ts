@@ -22,6 +22,25 @@ export function restoreDeletedBodyweight(
   };
 }
 
+/** Puts back what a weigh-in replaced. Null when that weigh-in, or a day it came from, was changed since. */
+export function undoReplacedBodyweight(
+  state: TrainingState,
+  saved: BodyweightEntry,
+  before: readonly BodyweightEntry[],
+  now = new Date().toISOString(),
+): TrainingState | null {
+  const current = state.bodyweightEntries.find((item) => item.id === saved.id);
+  const others = state.bodyweightEntries.filter((item) => item.id !== saved.id);
+  if (!current || current.updatedAt !== saved.updatedAt || current.date !== saved.date) return null;
+  if (before.some((old) => others.some((item) => item.id === old.id || item.date === old.date))) return null;
+  const deletedIds = (state.deletedBodyweightIds ?? []).filter((id) => !before.some((old) => old.id === id));
+  return {
+    ...state,
+    bodyweightEntries: [...others, ...before.map((old) => ({ ...old, updatedAt: now }))],
+    deletedBodyweightIds: deletedIds.length ? deletedIds : undefined,
+  };
+}
+
 /** One entry a day. Deleted ones stay marked, so an old backup cannot bring them back. */
 export const withWaistEntry = (entries: readonly WaistEntry[], entry: WaistEntry, replaceId?: string): WaistEntry[] => [
   ...entries.filter((item) => item.id !== entry.id && item.id !== replaceId && (item.date !== entry.date || Boolean(item.deletedAt))),
@@ -34,10 +53,16 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
   const logBodyweight = (weight: number, unit: Unit, date: string, editingId?: string) => {
     if (!validMeasurementDate(date) || date > localDate()) return toast.error("Use a valid date that is not in the future");
     const updatedAt = new Date().toISOString();
+    const wasDemo = demoActiveRef.current, epoch = logEpochRef?.current ?? 0;
+    const change: { saved?: BodyweightEntry; replaced?: BodyweightEntry; before: BodyweightEntry[] } = { before: [] };
     setState((current) => {
       const existingByDate = current.bodyweightEntries.find((entry) => entry.date === date);
       const id = editingId ?? existingByDate?.id ?? uid("bodyweight");
       const entry = { id, date, weight, unit, updatedAt };
+      const same = existingByDate?.weight === weight && existingByDate.unit === unit;
+      change.saved = entry;
+      change.replaced = existingByDate && existingByDate.id !== editingId && !same ? existingByDate : undefined;
+      change.before = current.bodyweightEntries.filter((item) => item.id === id || item.date === date);
       const replacedIds = current.bodyweightEntries
         .filter((item) => item.id !== id && (item.id === editingId || item.date === date))
         .map((item) => item.id);
@@ -49,6 +74,21 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
         ...(nextDeletedIds.length ? { deletedBodyweightIds: nextDeletedIds } : { deletedBodyweightIds: undefined }),
       };
     });
+    const { saved, replaced, before } = change;
+    if (saved && replaced) {
+      const toastId = toast.success(`Replaced ${replaced.weight} ${replaced.unit} on ${formatDate(date)}`, { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
+        toast.dismiss(toastId);
+        if (demoActiveRef.current !== wasDemo || (logEpochRef?.current ?? 0) !== epoch) return void toast.info("The log was changed, so Undo is no longer available");
+        let keptNewer = false;
+        setState((current) => {
+          const next = undoReplacedBodyweight(current, saved, before);
+          keptNewer = next === null;
+          return next ?? current;
+        });
+        queueMicrotask(() => { if (keptNewer) toast.info("Your weigh-ins changed since, so nothing was undone"); });
+      } } });
+      return;
+    }
     toast.success(editingId ? `Bodyweight updated for ${formatDate(date)}` : `Bodyweight logged for ${formatDate(date)}`);
   };
 

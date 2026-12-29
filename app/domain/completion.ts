@@ -111,10 +111,11 @@ const METRE_ACTIVITIES: ReadonlySet<CardioEntry["activityType"]> = new Set(["swi
 /** Swims, rows and sleds are measured in metres, whatever the distance. */
 export const inMetres = (type: CardioEntry["activityType"]) => METRE_ACTIVITIES.has(type);
 
-/** Whole and half minutes read best as minutes; anything measured to the second reads best as a clock: 40 min, 7.5 min, 19:37, 1:04:10. */
+/** One style everywhere: whole minutes as minutes, less than a minute as seconds, anything else as a clock: 40 min, 25 sec, 7:30, 1:04:10. */
 export function minutesText(minutes: number): string {
   const seconds = Math.round(minutes * 60);
-  if (seconds % 30 === 0) return `${formatMeasure(minutes)} min`;
+  if (seconds % 60 === 0) return `${seconds / 60} min`;
+  if (seconds > 0 && seconds < 60) return `${seconds} sec`;
   const hours = Math.floor(seconds / 3600);
   const rest = String(seconds % 60).padStart(2, "0");
   const mins = Math.floor((seconds % 3600) / 60);

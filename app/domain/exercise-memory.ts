@@ -1,5 +1,5 @@
 import { isRecordedWorkingSet, performedReps, performedWeight, repEvidence } from "./completion";
-import { convertWeight, formatLoad, hasAssist } from "./training-metrics";
+import { convertWeight, loadTimesReps, hasAssist } from "./training-metrics";
 import type { TrainingSet, Unit } from "./training-types";
 
 export interface PriorEntry { date: string; sets: TrainingSet[]; notes?: string; }
@@ -23,7 +23,7 @@ export function exerciseMemory(entries: readonly PriorEntry[], unit: Unit): Exer
   const rows = recent.map((entry) => {
     const lines: Array<{ text: string; rpe: string; rir: string; count: number }> = [];
     for (const set of entry.sets) {
-      const text = `${set.warmup ? "Warm-up: " : ""}${formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode)} × ${performedReps(set)}`;
+      const text = `${set.warmup ? "Warm-up: " : ""}${loadTimesReps(set, performedWeight(set), performedReps(set), "")}`;
       const last = lines.at(-1);
       if (last && last.text === text && last.rpe === set.rpe && last.rir === set.rir) last.count += 1;
       else lines.push({ text, rpe: set.rpe, rir: set.rir, count: 1 });

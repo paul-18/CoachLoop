@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { type Unit, type WorkoutSession } from "../domain/training-types";
 import { validMeasurementDate } from "../domain/training-workflow";
-import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, parseHyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
+import { HYROX_DIVISIONS, HYROX_RULEBOOK, HYROX_SEASON, hyroxPreset, hyroxPrescription, makeHyroxWorkout, hyroxCurrentIndex, hyroxSegmentElapsed, hyroxTotal, hyroxTime, hyroxShownSplits, hyroxChanged, parseHyroxTime, updateHyrox, correctHyroxSplit, comparableHyrox, hyroxComparisonKey, type HyroxDivision, type HyroxSegment } from "../domain/hyrox";
 import { readDecimalEntry } from "../domain/decimal-entry";
 import { formatDate } from "./shared";
 import { ChoiceChips } from "./choice-chips";
@@ -59,9 +59,9 @@ export function HyroxSetup({ open, onOpenChange, onSave, onStart, active, unit }
   </DialogContent></Dialog>;
 }
 
-function SplitEdit({ workout, segment, onUpdate }: { workout: WorkoutSession; segment: HyroxSegment; onUpdate: (workout: WorkoutSession) => void }) {
-  const [value, setValue] = useState(hyroxTime(segment.splitMs ?? 0));
-  useEffect(() => setValue(hyroxTime(segment.splitMs ?? 0)), [segment.splitMs]);
+function SplitEdit({ workout, segment, shownMs, onUpdate }: { workout: WorkoutSession; segment: HyroxSegment; shownMs: number; onUpdate: (workout: WorkoutSession) => void }) {
+  const [value, setValue] = useState(hyroxTime(shownMs));
+  useEffect(() => setValue(hyroxTime(shownMs)), [shownMs]);
   return <details className="hyrox-adjust"><summary>Correct split <ChevronDown size={16} /></summary><div className="hyrox-actions"><Input aria-label={`Time for ${segment.name} such as 4:35`} value={value} placeholder="4:35" onChange={(event) => setValue(event.target.value)} /><Button variant="outline" onClick={() => { const ms = parseHyroxTime(value); if (!ms || ms > 6 * 3_600_000) return toast.error("Enter a time such as 4:35 or 1:05:30"); onUpdate(correctHyroxSplit(workout, segment.id, ms)); toast.success("Split corrected; total updated"); }}>Save</Button></div></details>;
 }
 
@@ -69,9 +69,10 @@ export function HyroxResults({ workout, onUpdate, unit = "kg", history = [] }: {
   const session = workout.hyrox;
   if (!session) return null;
   const done = session.segments.filter((s) => s.splitMs !== null);
-  return <div className="hyrox-results"><p className="hyrox-muted">{HYROX_DIVISIONS[session.division]} · {session.season}{session.focused ? " · Focused practice" : ""}{session.setupLabel ? ` · ${session.setupLabel}` : ""} · {session.modified ? "Modified setup" : "Division preset"}</p><div className="hyrox-result-total"><span>{session.endedEarly ? "Partial session" : done.length === session.segments.length ? "Total time" : "Recorded splits"}</span><strong>{hyroxTime(done.reduce((sum,s) => sum + s.splitMs!, 0))}</strong></div><p className="hyrox-muted">{done.length}/{session.segments.length} segments completed{session.paused ? " · Pauses excluded" : ""}{session.segments.some((s) => s.corrected) ? " · Times manually corrected" : ""}. Transitions included in the next split.</p>{session.endedEarly && session.segmentElapsedMs > 0 && <p className="hyrox-muted">You also spent {hyroxTime(session.segmentElapsedMs)} on the segment you didn’t finish. It isn’t counted.</p>}
+  const shown = hyroxShownSplits(session), changed = hyroxChanged(session);
+  return <div className="hyrox-results"><p className="hyrox-muted">{HYROX_DIVISIONS[session.division]} · {session.season}{session.focused ? " · Focused practice" : ""}{session.setupLabel ? ` · ${session.setupLabel}` : ""}{changed ? " · Modified setup" : session.focused ? "" : " · Division preset"}</p><div className="hyrox-result-total"><span>{session.endedEarly ? "Partial session" : done.length === session.segments.length ? "Total time" : "Recorded splits"}</span><strong>{hyroxTime(done.reduce((sum,s) => sum + s.splitMs!, 0))}</strong></div><p className="hyrox-muted">{done.length}/{session.segments.length} segments completed{session.paused ? " · Pauses excluded" : ""}{session.segments.some((s) => s.corrected) ? " · Times manually corrected" : ""}. Transitions included in the next split.</p>{session.endedEarly && session.segmentElapsedMs > 0 && <p className="hyrox-muted">You also spent {hyroxTime(session.segmentElapsedMs)} on the segment you didn’t finish. It isn’t counted.</p>}
     <HyroxComparison workout={workout} history={history} />
-    <ol className="hyrox-plan">{session.segments.map((s,index) => <li key={s.id}><div className="hyrox-plan-line"><span>{index+1}</span><div><strong>{s.name}</strong><small>{hyroxPrescription(s, unit)}</small></div><b>{s.splitMs === null ? "—" : hyroxTime(s.splitMs)}</b></div>{onUpdate && s.splitMs !== null && <SplitEdit workout={workout} segment={s} onUpdate={onUpdate} />}</li>)}</ol>
+    <ol className="hyrox-plan">{session.segments.map((s,index) => <li key={s.id}><div className="hyrox-plan-line"><span>{index+1}</span><div><strong>{s.name}</strong><small>{hyroxPrescription(s, unit)}</small></div><b>{shown[index] === null ? "—" : hyroxTime(shown[index])}</b></div>{onUpdate && shown[index] !== null && <SplitEdit workout={workout} segment={s} shownMs={shown[index]} onUpdate={onUpdate} />}</li>)}</ol>
   </div>;
 }
 
@@ -150,7 +151,7 @@ export function HyroxWorkout({ saveStatus, isOffline = false, workout, onUpdate,
     </> : <div className="grid gap-4">{editing && dateBox}{results}{notesBox}</div>}
     </div>
     <Dialog open={menuOpen} onOpenChange={setMenuOpen}><DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="hyrox-menu border-white/10 bg-[#151713] text-white">
-      <DialogHeader><DialogTitle>This session</DialogTitle><DialogDescription>{HYROX_DIVISIONS[session.division]}{session.modified ? ", your own setup" : ""}.{session.runningSince !== null ? " The clock keeps going." : ""}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>This session</DialogTitle><DialogDescription>{HYROX_DIVISIONS[session.division]}{hyroxChanged(session) ? ", your own setup" : ""}.{session.runningSince !== null ? " The clock keeps going." : ""}</DialogDescription></DialogHeader>
       <div className="hyrox-menu-body">
         <SwitchRow label="Keep the screen on" checked={awake} onChange={setAwake} />
         {current && <details className="hyrox-info"><summary>All parts and times <ChevronDown size={16} /></summary>{results}</details>}
@@ -171,5 +172,6 @@ function HyroxComparison({workout,history}:{workout:WorkoutSession;history:Worko
  const prior=matches.find(w=>w.id===selected)??matches[0];
  if (!workout.hyrox || workout.hyrox.segments.some(s=>s.splitMs===null) || workout.hyrox.endedEarly) return null;
  const delta=(ms:number)=>`${ms<0?'−':ms>0?'+':''}${hyroxTime(Math.abs(ms))}`;
- return <details className="hyrox-info"><summary>Compare matching sessions <ChevronDown size={16}/></summary>{prior ? <><ChoiceChips label="Compare with" value={prior.id} options={matches.slice(0,6).map(w=>[w.id,`${formatDate(w.date)} · ${hyroxTime(hyroxTotal(w.hyrox!))}`] as const)} onChange={setSelected} /><p>Total difference: <strong>{delta(hyroxTotal(workout.hyrox)-hyroxTotal(prior.hyrox!))}</strong> · minus means faster</p><p>Same recorded order, loads, distances, division and pause category. Gym conditions are not measured.{!workout.hyrox.setupLabel?' No gym / route label was recorded.':''}</p><div className="hyrox-compare">{workout.hyrox.segments.map((s,i)=><div key={s.id}><span>{s.name}</span><span>{hyroxTime(s.splitMs!)} vs {hyroxTime(prior.hyrox!.segments[i].splitMs!)}</span><strong>{delta(s.splitMs!-prior.hyrox!.segments[i].splitMs!)}</strong></div>)}</div></> : <p>No matching completed session yet. Repeat this setup to build a comparison. Partial sessions and different pause categories are kept separate.</p>}</details>;
+ const mine=hyroxShownSplits(workout.hyrox),theirs=prior?hyroxShownSplits(prior.hyrox!):[],whole=(ms:number)=>Math.floor(ms/1000)*1000;
+ return <details className="hyrox-info"><summary>Compare matching sessions <ChevronDown size={16}/></summary>{prior ? <><ChoiceChips label="Compare with" value={prior.id} options={matches.slice(0,6).map(w=>[w.id,`${formatDate(w.date)} · ${hyroxTime(hyroxTotal(w.hyrox!))}`] as const)} onChange={setSelected} /><p>Total difference: <strong>{delta(whole(hyroxTotal(workout.hyrox))-whole(hyroxTotal(prior.hyrox!)))}</strong> · minus means faster</p><p>Same recorded order, loads, distances, division and pause category. Gym conditions are not measured.{!workout.hyrox.setupLabel?' No gym / route label was recorded.':''}</p><div className="hyrox-compare">{workout.hyrox.segments.map((s,i)=><div key={s.id}><span>{s.name}</span><span>{hyroxTime(mine[i]!)} vs {hyroxTime(theirs[i]!)}</span><strong>{delta(mine[i]!-theirs[i]!)}</strong></div>)}</div></> : <p>No matching completed session yet. Repeat this setup to build a comparison. Partial sessions and different pause categories are kept separate.</p>}</details>;
 }

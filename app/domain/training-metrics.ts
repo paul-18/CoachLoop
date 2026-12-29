@@ -3,6 +3,7 @@ import { localDate, type TrainingSet, type TrainingState, type WorkoutSession, t
 export { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 import { canonicalExerciseName, exerciseIdentity } from "./exercise-identity";
 export { performedDuration, performedDistance, parseExactReps, performedReps, performedWeight, completedSetValues, repEvidence, formatMeasure, minutesText, roundedMeasure, displayedDistance, totalTimeText, distanceText } from "./completion";
+import { parseRepTarget } from "./rep-target";
 import { parseExactReps, performedReps, performedWeight, repEvidence } from "./completion";
 export const weightModeLabel = (mode: WeightMode) =>
   mode === "per_hand" ? "each" : mode === "added" ? "added" : mode === "assisted" ? "assisted" : "total";
@@ -10,6 +11,7 @@ export const weightModeLabel = (mode: WeightMode) =>
 /** A converted weight keeps its exact value in the log and is shown with two decimals at most. */
 const weightText = (weight: number) => Number(weight.toFixed(2));
 
+const LOAD_NOT_RECORDED = "Load not recorded";
 export const formatLoad = (
   loadType: TrainingSet["loadType"],
   weight: number | null,
@@ -18,18 +20,23 @@ export const formatLoad = (
 ) => {
   if (mode === "assisted" && loadType !== "unrecorded") return weight === null ? "Assisted" : weight > 0 ? `${weightText(weight)} ${unit} assisted` : "Bodyweight";
   if (loadType === "bodyweight") return mode === "added" && weight !== null && weight > 0 ? `Bodyweight + ${weightText(weight)} ${unit}` : "Bodyweight";
-  if (loadType === "unrecorded" || weight === null) return "Load not recorded";
+  if (loadType === "unrecorded" || weight === null) return LOAD_NOT_RECORDED;
   const suffix = mode === "per_hand" ? " each" : mode === "added" ? " added" : " total";
   return `${weightText(weight)} ${unit}${suffix}`;
+};
+
+/** "185 lb total × 5". A plank held without a weight is only its time: "40 sec". */
+export const loadTimesReps = (set: Pick<TrainingSet, "loadType" | "unit" | "weightMode">, weight: number | null, reps: string, noReps = "—") => {
+  const load = formatLoad(set.loadType, weight, set.unit, set.weightMode);
+  return load === LOAD_NOT_RECORDED && parseRepTarget(reps)?.kind === "time" ? reps : `${load} × ${reps || noReps}`;
 };
 
 /** What was done, nothing else: the words for comparing old results. */
 export const describePerformedSet = (set: TrainingSet) => {
   const reps = performedReps(set);
-  const load = formatLoad(set.loadType, performedWeight(set), set.unit, set.weightMode);
   const effortParts = [set.rpe ? `RPE ${set.rpe}` : "", set.rir ? `RIR ${set.rir}` : ""].filter(Boolean);
   const effort = effortParts.length ? ` @ ${effortParts.join(" · ")}` : "";
-  return `${load} × ${reps || "reps not recorded"}${effort}${set.warmup ? " (warm-up)" : ""}`;
+  return `${loadTimesReps(set, performedWeight(set), reps, "reps not recorded")}${effort}${set.warmup ? " (warm-up)" : ""}`;
 };
 
 /** The same line for a coach, who also wants to know the plan was followed. */

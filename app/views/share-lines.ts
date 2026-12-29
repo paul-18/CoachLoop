@@ -2,7 +2,7 @@ import { effortLines } from "../domain/activity-logging";
 import { hasCompletedActivityWork, formatMeasure, hasDoneWork, minutesText, performedDistance, performedDuration, performedReps, roundsScore } from "../domain/completion";
 import { setsLine } from "../domain/copy-sets";
 import { isCrossfit, wodHeading, wodOf } from "../domain/crossfit";
-import { hyroxTime } from "../domain/hyrox";
+import { hyroxTime, hyroxShownSplits } from "../domain/hyrox";
 import { workoutPersonalRecords } from "../domain/personal-records";
 import type { TrainingState, WorkoutSession } from "../domain/training-types";
 import { workoutDisplayTitle } from "../domain/progress-trends";
@@ -17,7 +17,8 @@ export function wholeWorkout(state: TrainingState, workout: WorkoutSession): Who
   const records = workoutPersonalRecords(state, workout);
   const lines: ShareLine[] = [];
   if (workout.hyrox) {
-    for (const segment of workout.hyrox.segments) if (segment.splitMs !== null) lines.push({ name: segment.name, detail: hyroxTime(segment.splitMs), pr: false });
+    const shown = hyroxShownSplits(workout.hyrox);
+    workout.hyrox.segments.forEach((segment, index) => { const time = shown[index]; if (time !== null) lines.push({ name: segment.name, detail: hyroxTime(time), pr: false }); });
   } else for (const block of workout.blockOrder) {
     if (block.type === "exercise") {
       const exercise = workout.exercises.find((item) => item.id === block.id);

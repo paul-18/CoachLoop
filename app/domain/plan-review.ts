@@ -1,19 +1,27 @@
-import { formatLoad, performedDistance, performedDuration, performedReps, performedWeight, formatMeasure } from "./training-metrics";
+import { formatLoad, performedDistance, performedDuration, performedReps, performedWeight, formatMeasure, minutesText } from "./training-metrics";
 import { setDisplayNumbers } from "./completion";
 import { segmentMeasure } from "./activity-segments";
 import { localDate, type WorkoutSession } from "./training-types";
 import { validMeasurementDate } from "./training-workflow";
 import { parseRepTarget } from "./rep-target";
 
+const dayName = (date: string, year = false) =>
+  new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) }).format(new Date(`${date}T12:00:00`));
+/** The name a plan gets when it is added to a day without one: "Jan 1 plan". */
+export const plainPlanName = (date: string) => `${dayName(date)} plan`;
+/** A name the app made from the date moves with the date. A name you typed stays. */
+const nameOnDate = (workout: WorkoutSession, date: string) =>
+  [plainPlanName(workout.date), `${dayName(workout.date, true)} plan`].includes(workout.name) ? plainPlanName(date) : workout.name;
+
 export function reschedulePlannedWorkout(workout: WorkoutSession, date: string, updatedAt: string): WorkoutSession {
   if (workout.status !== "planned" || !validMeasurementDate(date)) throw new Error("Choose a valid date for a saved plan.");
-  return { ...workout, date, updatedAt };
+  return { ...workout, name: nameOnDate(workout, date), date, updatedAt };
 }
 
 /** Correct the calendar date without rewriting when work was actually saved. */
 export function changeWorkoutDate(workout: WorkoutSession, date: string, today = localDate()): WorkoutSession {
   if (!validMeasurementDate(date) || (workout.status !== "planned" && date > today)) throw new Error("Choose a valid workout date up to today.");
-  return { ...workout, date, updatedAt: new Date().toISOString() };
+  return { ...workout, name: nameOnDate(workout, date), date, updatedAt: new Date().toISOString() };
 }
 
 /** 8 reps is what a plan of 6-8, or 8+, asked for. So is 9/side of 8-10/side, 40 sec of 30-45 sec, and any number of AMRAP. */
@@ -76,8 +84,8 @@ export function planDifferences(workout: WorkoutSession): string[] {
     const distanceIncomplete = activity.segments?.length ? (() => { const measure = segmentMeasure(activity, "distance"); return measure !== null && measure.done > 0 && !measure.fullyRecorded; })() : false;
     const actualDurationMin = performedDuration(activity);
     if (plannedDurationMin !== null && (actualDurationMin === null || Math.abs(actualDurationMin - plannedDurationMin) > 0.0001)) {
-      planned.push(`${formatMeasure(plannedDurationMin)} min`);
-      actual.push(actualDurationMin === null ? (durationIncomplete ? "Not fully recorded" : "— min") : `${formatMeasure(actualDurationMin)} min`);
+      planned.push(minutesText(plannedDurationMin));
+      actual.push(actualDurationMin === null ? (durationIncomplete ? "Not fully recorded" : "— min") : minutesText(actualDurationMin));
     }
     if (plannedDistanceKm !== null && (performedDistance(activity) === null || Math.abs(performedDistance(activity)! - plannedDistanceKm) > 0.0001)) {
       planned.push(`${formatMeasure(plannedDistanceKm)} km`);

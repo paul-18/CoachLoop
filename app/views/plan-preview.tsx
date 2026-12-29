@@ -16,7 +16,7 @@ import { previewSegmentRows } from "../domain/activity-segments";
 import { activityPlanLine, exercisePlanLine, unbroken } from "../domain/plan-lines";
 import { canSerializeFitlogV3 } from "../interchange/fitlog";
 import { copyWorkoutFitlog } from "./copy-fitlog";
-import { formatLoad } from "../domain/training-metrics";
+import { loadTimesReps } from "../domain/training-metrics";
 import type { CardioEntry, WorkoutSession } from "../domain/training-types";
 import { setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
 import { ExerciseThumb } from "./exercise-thumb";
@@ -37,7 +37,7 @@ function PreviewRow({ name, svg, line, iconStyle, badge, cue, children }: { name
 export function PlanPreviewExercise({ exercise, supersetLabel, svg = "", iconStyle = "light" }: { exercise: WorkoutSession["exercises"][number]; supersetLabel?: string; svg?: string; iconStyle?: IconStyle }) {
   const numbers = setDisplayNumbers(exercise.sets);
   return <PreviewRow name={exercise.name} svg={svg} iconStyle={iconStyle} badge={supersetLabel} line={exercisePlanLine(exercise)} cue={Boolean(exercise.coachNotes)}>
-    <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps || "—"}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}</strong></li>)}
+    <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{loadTimesReps(set, set.plannedWeight, set.plannedReps)}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}</strong></li>)}
       {exercise.restSec > 0 && <li><span>Rest</span><strong>{formatDuration(exercise.restSec)}</strong></li>}</ol>
     {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}{exercise.notes && <p>{exercise.notes}</p>}
   </PreviewRow>;

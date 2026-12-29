@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isUntouchedActivity, quickActivityId } from "../domain/workout-transitions";
 import { validMeasurementDate } from "../domain/training-workflow";
-import { reschedulePlannedWorkout } from "../domain/plan-review";
+import { plainPlanName, reschedulePlannedWorkout } from "../domain/plan-review";
 import { canUndoFinish, rememberFinish, undoFinishState, type FinishUndo, selectedActiveWorkout, startWorkoutState, resumeWorkoutState, finishWorkoutState, finishSkippedWorkoutState, discardOrRestoreWorkoutState, reopenReturnedPlanState, skipPlannedWorkoutState } from "../domain/workout-transitions";
 import { repeatWorkoutDraft, replanWorkoutDraft, templateWorkoutDraft } from "../domain/workout-copy";
 import { advanceSplitRotation, nextSplitTemplate, removeTemplateFromRotation } from "../domain/split-rotation";
@@ -380,7 +380,7 @@ export function useWorkoutController(
     const planned = {
       ...makeBlankWorkout(current.settings.defaultUnit, current.settings.defaultRestSec),
       date,
-      name: `${formatDate(date)} plan`,
+      name: plainPlanName(date),
       status: "planned" as const,
       startedAt: null,
     };

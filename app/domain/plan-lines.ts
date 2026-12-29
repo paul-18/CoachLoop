@@ -2,7 +2,7 @@
 
 import { effortLines } from "./activity-logging";
 import { distanceText, inMetres, setTypeText } from "./completion";
-import { formatMeasure } from "./training-metrics";
+import { minutesText } from "./training-metrics";
 import type { CardioEntry, ExerciseBlock, TrainingSet } from "./training-types";
 
 const loadText = (set: TrainingSet) => {
@@ -62,7 +62,7 @@ export function activityPlanLine(activity: CardioEntry, { short = false } = {}):
     efforts.length ? efforts.length > (short ? 1 : 2) ? count(activity.efforts!.length, "set") : efforts.join(", ") : "",
     // The sets already say how far; the total would only repeat them.
     activity.plannedDistanceKm && !activity.efforts?.some((effort) => effort.plannedDistanceM !== null) ? distanceText(activity.plannedDistanceKm, inMetres(activity.activityType)) : "",
-    activity.plannedDurationMin ? `${formatMeasure(activity.plannedDurationMin)} min` : "",
+    activity.plannedDurationMin ? minutesText(activity.plannedDurationMin) : "",
     activity.segments?.length ? count(activity.segments.length, "interval") : "",
     moves ? count(moves, "move") : "",
     activity.ruckLoad !== null ? `${activity.ruckLoad} ${activity.ruckLoadUnit} pack` : "",

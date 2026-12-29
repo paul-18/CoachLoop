@@ -252,7 +252,7 @@ test("v129: gym_busy exercise swap preserves set structure and flags Coach brief
 
   const state = defaultState();
   const suggestions = suggestedSubstitutions(state, "Barbell Bench Press");
-  assert.equal(suggestions.includes("Dumbbell bench press"), true);
+  assert.equal(suggestions.includes("Dumbbell Bench Press"), true);
 });
 
 test("v129: computeExerciseImportDiff highlights weight/rep progression, new exercises, and hallucination jumps", () => {

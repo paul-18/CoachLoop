@@ -28,7 +28,7 @@ import { copyWorkoutFitlog } from "./copy-fitlog";
 
 import { exportCompletedHistory } from "../interchange/history-export";
 
-import { formatLoad, performedReps, performedWeight } from "../domain/training-metrics";
+import { loadTimesReps, performedReps, performedWeight } from "../domain/training-metrics";
 
 import { localDate, type TrainingState, type Unit, type WorkoutSession } from "../domain/training-types";
 import { useLocalDay } from "../pwa/use-local-day";
@@ -93,8 +93,8 @@ function compactSegments(activity: WorkoutSession["cardio"][number]) {
     if (!segment) return { key, label: "" };
     const segDist = (m: number) => m >= 1000 ? `${formatMeasure(m / 1000)} km` : `${formatMeasure(m)} m`;
     const metrics = segment.status === "completed"
-      ? [segment.plannedDurationSec != null ? `${formatMeasure(segment.plannedDurationSec / 60)} min` : "", segment.kind !== "rest" && segment.plannedDistanceM != null ? segDist(segment.plannedDistanceM) : ""]
-      : segment.status === "modified" ? [segment.actualDurationSec != null ? `${formatMeasure(segment.actualDurationSec / 60)} min measured` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${segDist(segment.actualDistanceM)} measured` : ""] : [];
+      ? [segment.plannedDurationSec != null ? minutesText(segment.plannedDurationSec / 60) : "", segment.kind !== "rest" && segment.plannedDistanceM != null ? segDist(segment.plannedDistanceM) : ""]
+      : segment.status === "modified" ? [segment.actualDurationSec != null ? `${minutesText(segment.actualDurationSec / 60)} measured` : "", segment.kind !== "rest" && segment.actualDistanceM != null ? `${segDist(segment.actualDistanceM)} measured` : ""] : [];
     return { key, label: `${segment.label?.trim() ? `${segment.label.trim()} · ` : ""}${segment.kind} · ${segment.status}${metrics.filter(Boolean).length ? ` · ${metrics.filter(Boolean).join(" · ")}` : ""}` };
   });
 }
@@ -128,7 +128,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
                       return (
                         <div key={set.id} className={`history-set-compact ${set.completed ? "" : "incomplete"}`}>
                           <span className="history-set-index">{numbers[index]?.short ?? index + 1}</span>
-                          <strong>{formatLoad(set.loadType, weight, set.unit, set.weightMode)} × {reps || "?"}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-xs font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-xs font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
+                          <strong>{loadTimesReps(set, weight, reps, "?")}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-xs font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-xs font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
                           <small>{set.completed ? set.rpe ? `RPE ${set.rpe}` : set.rir ? `${set.rir} RIR` : "" : set.skipped ? "Skipped" : "Not done"}</small>
                           {set.notes && <p className="history-set-note">{set.notes}</p>}
                         </div>

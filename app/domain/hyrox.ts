@@ -54,6 +54,18 @@ export function makeHyroxWorkout(division: HyroxDivision, segments = hyroxPreset
   workout.hyrox = { version: 1, division, season: HYROX_SEASON, setupLabel: setupLabel.trim(), focused: segments.length !== 16, segments: copied, runningSince: null, segmentElapsedMs: 0, started: false, modified: segments.length !== preset.length || segments.some((s,i) => !preset[i] || ["name","distanceM","reps","loadKg","loadCount","targetM"].some((key) => s[key as keyof HyroxSegment] !== preset[i][key as keyof HyroxSegment])), paused: false, endedEarly: false };
   return workout;
 }
+/** Choosing fewer parts is not a change of setup. Only a different name, weight, distance, count or order is. */
+export function hyroxChanged(session: HyroxSession): boolean {
+  if (!session.modified || !session.focused || session.season !== HYROX_SEASON) return session.modified;
+  const preset = hyroxPreset(session.division);
+  let from = 0;
+  return !session.segments.every((segment) => {
+    const at = preset.findIndex((item, index) => index >= from && item.name === segment.name && item.distanceM === segment.distanceM && item.reps === segment.reps
+      && item.loadKg === segment.loadKg && item.loadCount === segment.loadCount && item.targetM === segment.targetM);
+    from = at + 1;
+    return at >= 0;
+  });
+}
 export const hyroxCurrentIndex = (session: HyroxSession) => session.segments.findIndex((segment) => segment.splitMs === null);
 export const hyroxSegmentElapsed = (session: HyroxSession, now = Date.now()) => session.segmentElapsedMs + (session.runningSince === null ? 0 : Math.max(0, now - session.runningSince));
 export const hyroxTotal = (session: HyroxSession, now = Date.now()) =>
@@ -63,6 +75,16 @@ export const hyroxTime = (ms: number) => {
   const s = Math.floor(Math.max(0, ms) / 1000), two = (n: number) => String(n).padStart(2, "0");
   return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 };
+/** Each finished part in whole seconds, so the parts shown always add up to the total shown. The saved times stay exact. */
+export function hyroxShownSplits(session: HyroxSession): (number | null)[] {
+  let sum = 0;
+  return session.segments.map(({ splitMs }) => {
+    if (splitMs === null) return null;
+    const before = Math.floor(sum / 1000);
+    sum += splitMs;
+    return (Math.floor(sum / 1000) - before) * 1000;
+  });
+}
 /** Reads 4:35, 75:30 or 1:15:30. Anything else is 0, never a guess. */
 export const parseHyroxTime = (text: string) => {
   const match = /^(?:(\d+):(?=[0-5]\d:))?(\d+):([0-5]\d)$/.exec(text.trim());
@@ -115,16 +137,16 @@ export function correctHyroxSplit(workout: WorkoutSession, id: string, ms: numbe
   segment.splitMs = ms; segment.corrected = true;
   return applyHyrox(workout, session);
 }
-export const hyroxSummary = (session: HyroxSession) => `${HYROX_DIVISIONS[session.division]}${session.focused ? " · Focused practice" : ""} · ${session.endedEarly ? "Partial" : hyroxCurrentIndex(session) < 0 ? "Complete" : "In progress"} · ${hyroxTime(hyroxTotal(session))}${session.modified ? " · Modified setup" : ""}${session.paused ? " · Pauses excluded" : ""}`;
+export const hyroxSummary = (session: HyroxSession) => `${HYROX_DIVISIONS[session.division]}${session.focused ? " · Focused practice" : ""} · ${session.endedEarly ? "Partial" : hyroxCurrentIndex(session) < 0 ? "Complete" : "In progress"} · ${hyroxTime(hyroxTotal(session))}${hyroxChanged(session) ? " · Modified setup" : ""}${session.paused ? " · Pauses excluded" : ""}`;
 
 export function hyroxExport(workout: WorkoutSession, includePlanned = false): string[] {
   if (!workout.hyrox) return [];
-  const session = workout.hyrox;
+  const session = workout.hyrox, shown = hyroxShownSplits(session);
   return [
     `HYROX gym simulation · ${session.season} · ${workout.status === "planned" ? `${HYROX_DIVISIONS[session.division]} · PLANNED` : hyroxSummary(session)}`,
     "Self-timed; transitions included in the next split.",
     ...(session.setupLabel ? [`Gym / route: ${session.setupLabel}`] : []),
-    ...session.segments.filter((s) => includePlanned || s.splitMs !== null).map((s) => `${s.name}: ${hyroxPrescription(s)} · ${s.splitMs === null ? workout.status === "planned" ? "PLANNED" : "NOT COMPLETED" : hyroxTime(s.splitMs)}${s.corrected ? " (corrected)" : ""}`),
+    ...session.segments.map((s, index) => ({ s, time: shown[index] })).filter(({ time }) => includePlanned || time !== null).map(({ s, time }) => `${s.name}: ${hyroxPrescription(s)} · ${time === null ? workout.status === "planned" ? "PLANNED" : "NOT COMPLETED" : hyroxTime(time)}${s.corrected ? " (corrected)" : ""}`),
     ...(session.endedEarly && session.segmentElapsedMs > 0 ? [`Unfinished segment: ${hyroxTime(session.segmentElapsedMs)} elapsed; no completion or distance credited.`] : []),
   ];
 }

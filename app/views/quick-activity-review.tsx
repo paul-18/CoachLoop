@@ -120,6 +120,7 @@ export function QuickActivityReview({
   const [dateOpen, setDateOpen] = useState(false);
   const dateButton = useRef<HTMLButtonElement>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [pendingChange, setPendingChange] = useState<{ change: () => void; title: string; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [extraOpen, setExtraOpen] = useState(() => Boolean(stored.cardio[0]?.notes.trim()));
   const [intervalsOpen, setIntervalsOpen] = useState(() => workout.cardio[0]?.name === INTERVAL_RUN);
@@ -203,6 +204,8 @@ export function QuickActivityReview({
       actualDistanceKm: null,
     });
   };
+  /** The clock and the time so far cannot be brought back, so a run that was started asks first. */
+  const askIfRunning = (change: () => void, title = "Change the intervals?", label = "Change intervals") => { if (runWasStarted(activity.id)) setPendingChange({ change, title, label }); else change(); };
   const changePlan = () => {
     forgetRunClock(activity.id);
     setLoggedByHand(false);
@@ -317,15 +320,27 @@ export function QuickActivityReview({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        <AlertDialog open={pendingChange !== null} onOpenChange={(open) => { if (!open) setPendingChange(null); }}>
+          <AlertDialogContent className="border-white/10 bg-[#171916] text-white">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{pendingChange?.title}</AlertDialogTitle>
+              <AlertDialogDescription className="text-white/70">{activity.activityType === "run" ? "Your run" : "Your session"} is still going. Its clock stops and the time so far is lost.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11 border-white/10 bg-transparent text-white">Keep {activity.activityType === "run" ? "running" : "going"}</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" className="min-h-11" onClick={() => { pendingChange?.change(); setPendingChange(null); }}>{pendingChange?.label}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </header>
 
-      {dateOpen && <WorkoutDateDialog workout={workout} open onOpenChange={setDateOpen} onUpdate={(next) => onUpdate({ ...workout, date: next.date })} returnFocus={dateButton} />}
+      {dateOpen && <WorkoutDateDialog workout={workout} open onOpenChange={setDateOpen} onUpdate={(next) => onUpdate({ ...workout, name: next.name, date: next.date })} returnFocus={dateButton} />}
       <div className="workout-main mx-auto w-full max-w-2xl px-3 sm:px-4">
         <section aria-label={`Log ${activity.name}`} className="quick-review-card">
           {!crossfit && activity.coachNotes && <CoachCue text={activity.coachNotes} />}
           {hasPlan && <p className="activity-plan">Plan: {planned}</p>}
           {activity.activityType === "run" && canChangePlan && !editing && !hasPlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of run">
-            {RUN_PLACES.map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => chooseKind(name)}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
+            {RUN_PLACES.map((name) => <button key={name} type="button" aria-pressed={!intervals && activity.name === name} onClick={() => askIfRunning(() => chooseKind(name), `Switch to ${name === "Run" ? "an outside run" : "the treadmill"}?`, "Switch")}>{name === "Run" ? "Outside" : "Treadmill"}</button>)}
             <button type="button" aria-pressed={intervals} onClick={chooseIntervals}>Intervals</button>
           </div>}
           {activity.activityType !== "run" && INTERVAL_TYPES.has(activity.activityType) && canChangePlan && !editing && !hasPlan && <div className="choice-chips mb-4" role="group" aria-label="Kind of session">
@@ -357,7 +372,7 @@ export function QuickActivityReview({
                 : resolved ? `Stopped at interval ${resolved + 1} of ${segments.length}` : runWasStarted(activity.id) ? "Already started" : "Your plan is ready"}</p>
               <PlanBar segments={segments} captions />
               {!finishedIntervals && <Button type="button" className="min-h-12 w-full bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90" onClick={() => setFollowing(true)}><Play /> {resolved || runWasStarted(activity.id) ? `Continue${activity.activityType === "run" ? " run" : ""}` : activity.activityType === "run" ? "Start run" : "Start"}</Button>}
-              {canChangePlan && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={changePlan}>Change intervals</Button>}
+              {canChangePlan && <Button type="button" variant="ghost" className="min-h-11 w-full text-sm font-bold text-white/75" onClick={() => askIfRunning(changePlan)}>Change intervals</Button>}
             </div>
           )}
           {!activity.tickOnly && !crossfit && (!intervals || finishedIntervals) && <ActivityNumbers activity={activity} unit={unit} showDistance={showDistance} metres={usesMetres} total={intervals || inRounds} timePlan={roundsTotal} last={lastPace(activity, workout, history)} onPatch={patchActivity} />}
@@ -414,7 +429,7 @@ export function QuickActivityReview({
           soundEnabled={soundEnabled}
           onProgress={(next) => patchActivity({ segments: next })}
           onFinish={(next) => { setFollowing(false); patchActivity({ segments: next }); }}
-          onEdit={() => { if (canChangePlan) changePlan(); else { setFollowing(false); onOpenFullEditor(); } }}
+          onEdit={() => { if (canChangePlan) askIfRunning(changePlan); else { setFollowing(false); onOpenFullEditor(); } }}
           onClose={() => setFollowing(false)}
         />
       )}

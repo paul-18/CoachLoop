@@ -72,8 +72,10 @@ export function UnconfirmedActualsPrompt({ activities, onMarkAndFinish, onFinish
 
 export { CoachCue, WorkoutVolume } from "./workout-badges";
 
+type RestNext = { name: string; detail?: string };
+
 function RestTimer({
-  nextLabel,
+  next,
   restUntil,
   onChange,
   measureRef,
@@ -81,7 +83,8 @@ function RestTimer({
   visualCueEnabled = true,
   onToggleSound,
 }: {
-  nextLabel: string;
+  /** The name gives way first, so the set and its numbers stay readable. */
+  next: RestNext;
   restUntil: number | null;
   onChange: (value: number | null) => void;
   measureRef?: React.RefObject<HTMLDivElement | null>;
@@ -169,7 +172,7 @@ function RestTimer({
           <div className="rest-timer-inner">
             <div className="rest-timer-copy">
               <p className="text-xs font-bold text-white/55">Rest <span className="font-mono text-xl font-black tabular-nums text-white" role="timer" aria-label="Rest remaining">{formatDuration(seconds)}</span></p>
-              <p className="rest-next">{nextLabel ? `Next: ${nextLabel}` : "All work complete"}</p>
+              <p className="rest-next">{next.name ? <><span>Next: {next.name}</span>{next.detail && <span> · {next.detail}</span>}</> : "All work complete"}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {onToggleSound && <Button type="button" variant="ghost" size="icon-sm" className="min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={soundEnabled ? "Mute rest timer chime" : "Unmute rest timer chime"} onClick={() => { if (soundEnabled) suspendRestChime(); else unlockRestAudio(); onToggleSound(); }}>{soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}</Button>}
@@ -564,12 +567,12 @@ export function WorkoutEditor({
   const nextBlock = nextOpenBlock(workout);
   const nextSet = nextBlock?.type === "exercise" ? nextOpenSet(nextBlock.exercise.sets) : undefined;
   const restTarget = restFrom ? nextRestTarget(workout, restFrom.blockId, restFrom.setId) : undefined;
-  const restLabelFor = (exerciseName: string, sets: TrainingSet[], setId: string) => {
+  const restLabelFor = (name: string, sets: TrainingSet[], setId: string): RestNext => {
     const numbers = setDisplayNumbers(sets);
     const at = sets.findIndex((set) => set.id === setId);
     const targetSet = at >= 0 ? sets[at] : undefined;
-    const base = `${exerciseName} · ${numbers[at]?.label ?? ""}`;
-    if (!targetSet) return base;
+    const base = numbers[at]?.label ?? "";
+    if (!targetSet) return { name, detail: base };
     const repsText = (targetSet.actualReps || targetSet.plannedReps).trim();
     const weight = targetSet.actualWeight ?? targetSet.plannedWeight;
     const weightText = hasAssist(targetSet, weight) ? `${weight} ${targetSet.unit} assisted` : isHelpUnknown(targetSet, weight) ? "" : targetSet.loadType === "weighted" && weight !== null
@@ -583,14 +586,14 @@ export function WorkoutEditor({
         // "45 sec" and "8/side" already say what they are.
         ? /[a-z]/i.test(repsText) ? repsText : `${repsText} ${repsText === "1" ? "rep" : "reps"}`
         : weightText;
-    return detail ? `${base} · ${detail}` : base;
+    return { name, detail: detail ? `${base} · ${detail}` : base };
   };
-  const fallbackTarget = nextBlock ? (nextBlock.type === "exercise" && nextSet ? restLabelFor(nextBlock.exercise.name, nextBlock.exercise.sets, nextSet.id) : nextBlock.type === "activity" ? nextBlock.activity.name : "") : "";
+  const fallbackTarget: RestNext = nextBlock ? (nextBlock.type === "exercise" && nextSet ? restLabelFor(nextBlock.exercise.name, nextBlock.exercise.sets, nextSet.id) : nextBlock.type === "activity" ? { name: nextBlock.activity.name } : { name: "" }) : { name: "" };
   // "Start rest" before the first set: the set you are resting for is that very one.
   const restingFor = restFrom ? workout.exercises.find((item) => item.id === restFrom.blockId) : undefined;
   const stillOpen = restingFor?.sets.some((set) => set.id === restFrom?.setId && !set.completed && !set.skipped);
-  const nextLabel = !restUntil ? "" : restFrom?.setId && restingFor && !restingFor.supersetId && stillOpen ? restLabelFor(restingFor.name, restingFor.sets, restFrom.setId) : restFrom
-    ? !restTarget ? fallbackTarget : restTarget.type === "activity" ? restTarget.activity.name : restLabelFor(restTarget.exercise.name, restTarget.exercise.sets, restTarget.set.id)
+  const restNext: RestNext = !restUntil ? { name: "" } : restFrom?.setId && restingFor && !restingFor.supersetId && stillOpen ? restLabelFor(restingFor.name, restingFor.sets, restFrom.setId) : restFrom
+    ? !restTarget ? fallbackTarget : restTarget.type === "activity" ? { name: restTarget.activity.name } : restLabelFor(restTarget.exercise.name, restTarget.exercise.sets, restTarget.set.id)
     : fallbackTarget;
 
   const progress = workoutProgressCopy(workout);
@@ -676,7 +679,7 @@ export function WorkoutEditor({
       </header>
 
       <ExerciseSubstitution returnFocus={substitutionAnchor} exercise={workout.exercises.find(e=>e.id===substitutionId)??null} state={state} onClose={()=>setSubstitutionId(null)} onSelect={(name, opts)=>{swapExercise(substitutionId!, name, opts);setSubstitutionId(null);}} />
-      <RestTimer restUntil={restUntil} onChange={setRestUntil} nextLabel={nextLabel} measureRef={restTimerRef} soundEnabled={soundEnabled} visualCueEnabled={state.settings.restTimerVisualCue === true} onToggleSound={toggleRestSound} />
+      <RestTimer restUntil={restUntil} onChange={setRestUntil} next={restNext} measureRef={restTimerRef} soundEnabled={soundEnabled} visualCueEnabled={state.settings.restTimerVisualCue === true} onToggleSound={toggleRestSound} />
 
       <div className="workout-main mx-auto w-full max-w-4xl space-y-4 px-3 pb-40 sm:px-6">
         {workout.coachNotes?.trim() && <CoachCue text={workout.coachNotes} label="Session coach cue" />}

@@ -17,7 +17,7 @@ import { exampleSafeImportFitlog, extractFitlogBlocks, fitlogRequest, isPlainPla
 import { MovesList } from "./crossfit-card";
 import { isCrossfit, wodHeading, wodOf, workoutFromWod } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
-import { formatLoad, formatMeasure } from "../domain/training-metrics";
+import { loadTimesReps, minutesText } from "../domain/training-metrics";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { previewSegmentRows } from "../domain/activity-segments";
 import { activityPlanLine } from "../domain/plan-lines";
@@ -399,7 +399,7 @@ export function ImportWorkoutDialog({
                   <div className="mt-3 flex flex-wrap gap-2">
                     {block.exercise.sets.map((set) => (
                       <span key={set.id} className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs text-white/65">
-                        {formatLoad(set.loadType, set.plannedWeight, set.unit, set.weightMode)} × {set.plannedReps}{set.warmup ? " · Warm-up" : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : set.plannedRir ? ` · target RIR ${set.plannedRir}` : ""}
+                        {loadTimesReps(set, set.plannedWeight, set.plannedReps, "")}{set.warmup ? " · Warm-up" : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}{set.plannedRpe ? ` · target RPE ${set.plannedRpe}` : set.plannedRir ? ` · target RIR ${set.plannedRir}` : ""}
                       </span>
                     ))}
                   </div>
@@ -410,7 +410,7 @@ export function ImportWorkoutDialog({
                   <p className="min-w-0 font-bold">{block.activity.name}</p>
                   <div className="mt-2"><ActivityTypePicker label={`Category for ${block.activity.name}`} value={block.activity.activityType} onChange={(type) => setPreview((current) => current ? { ...current, cardio: current.cardio.map((item) => item.id === block.activity.id ? sanitizeActivityForTypeChange(item, type) : item) } : current)} /></div>
                   <p className="mt-1 text-sm text-white/60">
-                    {block.activity.plannedDurationMin ? `${formatMeasure(block.activity.plannedDurationMin)} min` : block.activity.segments?.length ? `${block.activity.segments.length} intervals` : "No set time"}
+                    {block.activity.plannedDurationMin ? minutesText(block.activity.plannedDurationMin) : block.activity.segments?.length ? `${block.activity.segments.length} intervals` : "No set time"}
                     {block.activity.plannedDistanceKm ? ` · ${distanceText(block.activity.plannedDistanceKm, inMetres(block.activity.activityType))}` : ""}
                     {block.activity.intensity ? ` · ${block.activity.intensity}` : ""}
                     {block.activity.ruckLoad !== null ? ` · Pack load ${block.activity.ruckLoad} ${block.activity.ruckLoadUnit}` : ""}

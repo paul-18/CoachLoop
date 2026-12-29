@@ -1,7 +1,7 @@
 import type { CardioEntry, TrainingState } from "../domain/training-types";
 import { formatMeasure, hasCompletedActivityWork, performedActivityMeasure, roundsText, setDisplayNumbers } from "../domain/completion";
 import { segmentCountLabel } from "../domain/activity-segments";
-import { HYROX_DIVISIONS, hyroxTime, hyroxTotal } from "../domain/hyrox";
+import { HYROX_DIVISIONS, hyroxTime, hyroxChanged, hyroxTotal } from "../domain/hyrox";
 import { csvSetEffort, toCsv } from "./csv-export";
 /** Every interval done is a finished activity, even if the activity itself was never ticked. */
 const allSegmentsDone = (activity: CardioEntry) =>
@@ -22,7 +22,7 @@ export function trainingCsvRows(state: TrainingState): string[][] {
         w.hyrox.setupLabel,
         w.hyrox.focused ? "Focused practice" : "",
         w.hyrox.paused ? "Pauses excluded" : "",
-        w.hyrox.modified ? "Modified setup" : "",
+        hyroxChanged(w.hyrox) ? "Modified setup" : "",
         w.notes,
       ].filter(Boolean).join(" · ");
       row({

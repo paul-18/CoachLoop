@@ -87,8 +87,19 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v234**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v235**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Weigh-ins:** saving one onto a day that already has one now says what it replaced, with **Undo** for 5 seconds.
+- **Runs with intervals:** **Change intervals**, or switching to Outside or Treadmill, asks first when your run clock was started.
+- **Times look the same everywhere:** 24 min, 26:30 or 25 sec. No more "26.5 min" or "0.42 min".
+- **HYROX:** the parts now add up to the total, and choosing only some parts is no longer called "Modified setup".
+- **Holds without a weight** show only the time, like "40 sec".
+- **Plans:** a plan the app named after its day gets the new day's name when you move it. A name you typed stays.
+- **Skipped workouts:** changing the date no longer asks for the day you trained.
+- **Weight lifted** is a whole number everywhere.
+- **Swap list:** exercise names have capitals like in the rest of the app.
+- **Rest bar:** a long exercise name gets shorter, so the set and reps always show.
+- **Very large text:** wide "Add" buttons in Settings go onto two lines instead of past the edge.
 - **HYROX running counts everywhere:** the kilometers you run in a HYROX are now in **This week**, **Cardio**, the 7-day run card, the month summary and **Activity history**. Before, only the year card had them, so the numbers did not match.
 - **One line per HYROX:** lists show "HYROX runs" once, with the total, not eight runs of 1 km.
 - **Pace** still leaves HYROX out, because those times include the way to each station. Sleds, rowing and the other stations stay with your HYROX result.
@@ -129,7 +140,7 @@ The latest release on `main` is **v234**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v234 release notes](docs/releases/V234-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v235 release notes](docs/releases/V235-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
