@@ -166,7 +166,7 @@ export const storedStateBoundary = z.object({
     quickLogActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility", "crossfit"])).refine(values => new Set(values).size === values.length, "Quick log choices must be unique").optional(),
     hiddenActivities: z.array(z.enum(["run", "walk", "hike", "swim", "bike", "row", "ruck", "circuit", "force", "soccer", "grappling", "yoga", "water_polo", "mobility", "crossfit"])).refine(values => new Set(values).size === values.length, "Hidden choices must be unique").optional(),
     showHyroxOnToday: z.boolean().optional(),
-    gyms: z.array(z.object({ id: identifier, name: shortText.min(1), equipment: shortText, updatedAt: timestamp.optional() })).max(50).refine(values => new Set(values.map(gym => gym.id)).size === values.length, "Duplicate gym IDs").optional(),
+    gyms: z.array(z.object({ id: identifier, name: shortText.min(1), equipment: shortText, notes: shortText.optional(), updatedAt: timestamp.optional() })).max(50).refine(values => new Set(values.map(gym => gym.id)).size === values.length, "Duplicate gym IDs").optional(),
     deletedGyms: z.array(z.object({ id: identifier, at: timestamp })).max(200).optional(),
     activeGymId: identifier.nullable().optional(),
     defaultUnit: unit, defaultRestSec: restSecNumber, barWeightLb: loadNumber.unwrap().nonnegative(), barWeightKg: loadNumber.unwrap().nonnegative(),

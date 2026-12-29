@@ -87,8 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v230**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v231**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Coach on one page:** pick the last **7, 14, 30 or 60** days for **My next workout** and **A week of workouts** right on the page. It was hidden, with only 7 and 14.
+- **Shorter Coach page:** slimmer rows, so **Copy for AI** stays in sight on an iPhone 17.
+- **More gym equipment:** 12 new choices, such as EZ bar, trap bar, Smith machine and SkiErg, in four small groups.
+- **Your own notes for a gym:** for example "Busy after 5 pm". They go to your AI with the equipment. **Anything else?** is still there for other equipment.
+- **Restoring a backup:** older messages go away when the restore window opens. They could cover **Cancel**.
 - **Set menu:** **Remove set** always stays in view at the bottom. On a finished set you had to scroll to find it.
 - **Pictures:** while a drawing loads you see letters, not a white box.
 - **Today:** a split workout you add to Today is shown once, not twice. The split card comes back after that workout.
@@ -108,7 +113,7 @@ The latest release on `main` is **v230**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v230 release notes](docs/releases/V230-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v231 release notes](docs/releases/V231-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

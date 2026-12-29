@@ -1,10 +1,19 @@
 import type { AppSettings, SavedGym } from "./training-types";
 
-/** Things a gym may have. Free text covers the rest. */
-export const GYM_EQUIPMENT = ["Barbell", "Rack", "Bench", "Dumbbells", "Kettlebells", "Cables", "Machines", "Pull-up bar", "Bands", "Treadmill", "Bike", "Rower", "Sled", "Pool"] as const;
+/** Things a gym may have, in small groups. Free text covers the rest. */
+export const GYM_GROUPS: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ["Weights", ["Barbell", "Dumbbells", "Kettlebells", "EZ bar", "Trap bar"]],
+  ["Stations", ["Rack", "Bench", "Cables", "Machines", "Smith machine", "Pull-up bar", "Dip bars"]],
+  ["Cardio", ["Treadmill", "Bike", "Rower", "SkiErg", "Stair climber", "Elliptical", "Pool"]],
+  ["Extras", ["Bands", "Rings or TRX", "Jump box", "Medicine ball", "Jump rope", "Sled", "Weight vest"]],
+];
+export const GYM_EQUIPMENT = GYM_GROUPS.flatMap(([, items]) => items);
 
 /** What the summary for the AI says about where you train. */
-export const gymText = (gym: SavedGym) => gym.equipment.trim() ? `${gym.name}: ${gym.equipment.trim()}` : gym.name;
+export const gymText = (gym: SavedGym) => {
+  const equipment = gym.equipment.trim(), notes = (gym.notes ?? "").replace(/\s+/g, " ").trim();
+  return `${gym.name}${equipment ? `: ${equipment}` : ""}${notes ? `. Notes: ${notes}` : ""}`;
+};
 
 /** The gym in use. Once other equipment is typed, no gym is in use any more. */
 export const activeGym = (settings: Pick<AppSettings, "gyms" | "activeGymId" | "coachCheckIn">): SavedGym | null =>

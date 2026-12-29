@@ -94,16 +94,20 @@ export function SettingsBackup({ state, canonicalState, setState, demoActive, lo
     const controller = new AbortController();
     restoreAbortRef.current = controller;
     setReadingBackup(true);
+    let readingToast: string | number | undefined;
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error("Backup exceeds the 50 MB limit; keep the file and your existing log");
-      if (file.size > LARGE_BACKUP_BYTES) toast("Reading large backup…");
+      if (file.size > LARGE_BACKUP_BYTES) readingToast = toast("Reading large backup…");
       const review = file.size > LARGE_BACKUP_BYTES ? await parseBackupReviewLarge(file, { signal: controller.signal }) : parseBackupReview(await file.text());
       if (id !== restoreReadRequest.current) return;
+      // An older message would cover Cancel in the review, and a touch on it would keep it there.
+      toast.dismiss?.();
       setRestoreMode(emptyLog ? "replace" : "merge"); setRecover(false); setRestoreNotices(review.notices); setRestoreWarning(review.newerReleaseWarning); setRestoreWarningAcknowledged(!review.newerReleaseWarning); setRestoreCandidate(review.state);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       if (id === restoreReadRequest.current) toast.error(error instanceof Error ? error.message : "That file is not a valid Coach Loop backup");
     } finally {
+      if (readingToast !== undefined) toast.dismiss(readingToast);
       if (id === restoreReadRequest.current) setReadingBackup(false);
     }
   };

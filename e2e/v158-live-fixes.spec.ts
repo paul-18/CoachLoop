@@ -28,7 +28,8 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   expect(sevenDaysBox).not.toBeNull();
   expect(fourteenDaysBox).not.toBeNull();
   expect(sliderBox!.width).toBeGreaterThanOrEqual(90);
-  expect(sliderBox!.y + sliderBox!.height).toBeLessThanOrEqual(sevenDaysBox!.y + 1);
+  // Since v231 the days are on the page itself, above the slider.
+  expect(sevenDaysBox!.y + sevenDaysBox!.height).toBeLessThanOrEqual(sliderBox!.y + 1);
   expect(fourteenDaysBox!.x + fourteenDaysBox!.width).toBeLessThanOrEqual(402);
 
   // Touching slider marks it touched, shows numeric clear pill, and never overlaps 7d/14d
@@ -38,7 +39,7 @@ test("v158 live fixes: QuickActivityReview header clearance, Review button, Coac
   await expect(clearEnergyBtn).toBeVisible();
   const clearBox = await clearEnergyBtn.boundingBox();
   expect(clearBox).not.toBeNull();
-  expect(clearBox!.y + clearBox!.height).toBeLessThanOrEqual(sevenDaysBox!.y + 1);
+  expect(clearBox!.y).toBeGreaterThanOrEqual(sevenDaysBox!.y + sevenDaysBox!.height - 1);
   await clearEnergyBtn.click();
   await expect(slider).toHaveAttribute("data-touched", "false");
   await expect(clearEnergyBtn).toHaveCount(0);

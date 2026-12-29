@@ -52,7 +52,7 @@ Already have a backup? Restore it with **Settings → Backup and restore → Res
 4. Copy the summary and paste it into a new conversation in your AI of choice.
 5. Discuss your goals, then ask for your next workout as **one** `[FITLOG:3] ... [/FITLOG]` block, following the instructions in the summary.
 
-After that, **Coach** is enough: choose **My next workout**, **A week of workouts** or **Talk about my results**, then tap **Copy for AI**.
+After that, **Coach** is enough: choose **My next workout**, **A week of workouts** or **Talk about my results**, pick how many days of training to include (7, 14, 30 or 60), then tap **Copy for AI**.
 
 ## The coaching loop
 
@@ -137,7 +137,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Lift balance**: compares recent completed bench, squat, deadlift, and overhead press results, with pull-ups shown separately. These are loose training guides, and the underlying sets and dates stay visible. Missing data does not mean a weakness.
 - **Strength coverage**: shows completed lifting work over the last seven days using a charcoal-to-gold scale. Darker means less coverage; brighter gold means more. Tap a muscle for its effective sets and contributing exercises; selecting it adds an outline without changing its coverage colour. Primary muscles receive 1 credit per working set and secondary muscles 0.5. Warm-ups and cardio are excluded. This is volume coverage, not strength, recovery or effort intensity.
 - **Goal progress**: goals such as "Bench 225 lb for 5", "Run 5 km under 22 minutes" or "Train 4 days a week" show your best so far and a bar (**Settings → Goals and dates**).
-- **Gyms**: save the places you train and what each one has. Pick one on **Coach** and the summary for your AI uses its equipment.
+- **Gyms**: save the places you train, what each one has, and your own notes. Pick one on **Coach** and the summary for your AI uses its equipment and notes.
 - **Tests**: something you repeat the same way, such as a 5 km run. Each test is one line with its latest result and what changed. Tap it for a small chart, every result and **Add a result** (**Settings → Goals and dates**).
 - **Travel, sleep or hard work**: tell your AI about a trip, a field exercise or poor sleep under **Today → Log something else**. While it is going on, Today shows it.
 - **Import template** is also under **Log something else**.

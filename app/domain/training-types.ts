@@ -313,7 +313,7 @@ export type ExerciseTrackingType =
   | "distance_time"
   | "time";
 
-export interface SavedGym { id: string; name: string; equipment: string; updatedAt?: string }
+export interface SavedGym { id: string; name: string; equipment: string; /** Anything the AI should know about this place. */ notes?: string; updatedAt?: string }
 
 export interface CustomExerciseEntry {
   id: string;

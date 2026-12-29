@@ -19,6 +19,8 @@ import { GymPicker } from "./gym-picker";
 
 const RESULT_RANGES: ReadonlyArray<readonly [QuickTrainingRange, string]> = [["last", "Last workout"], ["today", "Today"], ["two-days", "2 days"], ["seven-days", "7 days"], ["fourteen-days", "14 days"], ["thirty-days", "30 days"], ["sixty-days", "60 days"]];
 
+const QUICK_DAYS = [7, 14, 30, 60] as const;
+
 export function CoachView({
   state,
   demoActive = false,
@@ -70,8 +72,8 @@ export function CoachView({
   };
   const [kind, setKind] = useState<"single" | "multi_day" | "results">("single");
   const planCount = Math.min(5, Math.max(2, Math.round(activeDraft.planCount ?? 3)));
-  const quickDays: 7 | 14 = activeDraft.days === 14 ? 14 : 7;
-  const setQuickDays = (days: 7 | 14) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
+  const quickDays = QUICK_DAYS.find((days) => days === activeDraft.days) ?? 7;
+  const setQuickDays = (days: (typeof QUICK_DAYS)[number]) => setDraft((current) => ({ ...current, days, since: null, sinceAt: null }));
   const resolvedQuick = resolveCoachOptionsFromDraft(activeDraft, state, localDate(), {
     planKind: "single",
     days: quickDays,
@@ -117,13 +119,7 @@ export function CoachView({
   );
   const includedCount = COACH_BRIEF_SECTION_ITEMS.filter((item) => activeDraft.includeSections[item.key]).length;
   const on = activeDraft.includeSections;
-  const included = [on.goals && hasGoals ? "goals" : "", on.recentTraining ? `last ${quickDays} days` : "", on.restrictions ? "limits" : ""].filter(Boolean);
-  const includesText = included.length ? included.join(", ") : "only your request";
-  const wants = [
-    ["single", "My next workout", includesText.charAt(0).toUpperCase() + includesText.slice(1)],
-    ["multi_day", "A week of workouts", "Same, for every day you train"],
-    ["results", "Talk about my results", "Just what you did"],
-  ] as const;
+  const wants = [["single", "My next workout"], ["multi_day", "A week of workouts"], ["results", "Talk about my results"]] as const;
   const copySummary = async () => {
     if (kind === "results") { await copy(quickPrompt, "Copied. Paste it into your AI chat"); return; }
     if (!(await copy(quickPrompt, "Copied. Paste it into your AI chat")) || demoActive) return;
@@ -147,12 +143,14 @@ export function CoachView({
       <section className="coach-step" aria-label="Copy for your AI">
         <h2>What do you want?</h2>
         <div className="coach-wants" role="group" aria-label="What to ask for">
-          {wants.map(([value, label, note]) => <button key={value} type="button" aria-label={label} aria-pressed={kind === value} onClick={() => setKind(value)}><i aria-hidden="true">{kind === value && <Check />}</i><span><strong>{label}</strong><small>{note}</small></span></button>)}
+          {wants.map(([value, label]) => <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}><i aria-hidden="true">{kind === value && <Check />}</i><strong>{label}</strong></button>)}
         </div>
-        {kind === "multi_day" && <div className="coach-count" role="group" aria-label="How many workouts"><span>How many workouts?</span>
+        {kind === "multi_day" && <div className="coach-line" role="group" aria-label="How many workouts"><span>Workouts</span>
           <div className="choice-chips">{[2, 3, 4, 5].map((count) => <button key={count} type="button" aria-pressed={planCount === count} onClick={() => setDraft((current) => ({ ...current, planCount: count }))}>{count}</button>)}</div></div>}
+        {kind !== "results" && on.recentTraining && <div className="coach-line" role="group" aria-label="How many days of training to include"><span>Last days</span>
+          <div className="choice-chips">{QUICK_DAYS.map((days) => <button key={days} type="button" aria-label={`${days} days`} aria-pressed={quickDays === days} onClick={() => setQuickDays(days)}>{days}</button>)}</div></div>}
         {kind === "results" && <div className="coach-range"><ChoiceChips label="How much?" value={range} options={RESULT_RANGES} onChange={setRange} /></div>}
-        {kind !== "results" && onGymChange && <GymPicker settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
+        {kind !== "results" && onGymChange && <GymPicker compact settings={state.settings} onChange={(update) => { setDraft((current) => ({ ...current, equipment: undefined })); onGymChange(update); }} />}
         <Input
           value={quickNote}
           onChange={(event) => setQuickNote(event.target.value)}
@@ -211,13 +209,6 @@ export function CoachView({
                 </div>
               );
             })()}
-            <div className="coach-days"><span className="font-bold">Training to include</span><div className="choice-chips" role="group" aria-label="Quick history window">
-              {([7, 14] as const).map((d) => (
-                <button key={d} type="button" aria-pressed={quickDays === d} onClick={() => setQuickDays(d)}>
-                  {d} days
-                </button>
-              ))}
-            </div></div>
           <details className="sheet-more">
             <summary>
               <span>What is included</span>

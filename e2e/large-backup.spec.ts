@@ -22,9 +22,13 @@ test("large backup restores through the worker", async ({ page }) => {
   const largePath = join(dir, "large-backup.json");
   writeFileSync(largePath, JSON.stringify(raw));
 
+  // The list moves up a little when the card above it says so.
+  await expect(page.getByText("Backed up today")).toBeVisible();
   await page.getByRole("button", { name: "Backup and restore", exact: true }).click();
   await page.getByLabel("Choose a backup to restore").setInputFiles(largePath);
   await expect(page.getByRole("dialog", { name: "Restore this backup?" })).toBeVisible({ timeout: 30000 });
+  // Since v231 older messages leave when the review opens; they used to cover Cancel. Shorter than their own 4 seconds.
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 2000 });
   const resources = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
   expect(resources.some((name) => name.includes("backup-worker"))).toBe(true);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
