@@ -104,7 +104,7 @@ const normalizedFitlogText = (source: string) => plainTags(source
   .replace(/[\u2013\u2014]/g, "-")
   .replace(/\uFF5C/g, "|")
   // The heading of a table and the dashes under it.
-  .replace(/^[ \t]*\|[^\n]*\n(?=[ \t]*\|[ \t]*:?-{2,})/gm, "\n")
+  .replace(/^[ \t]*\|(?![^\n]*FITLOG)[^\n]*\n(?=[ \t]*\|[ \t]*:?-{2,})/gm, "\n")
   .replace(/^[ \t]*\|[-:| \t]*-{2}[-:| \t]*$/gm, "")
   .replace(/^[ \t]*\|[ \t]*ENDREPEAT[ \t|]*$/gmi, "ENDREPEAT")
   .replace(TABLE_ROW, "$1"))
@@ -646,6 +646,8 @@ const repairSetLine = (line: string): { line: string; times: number; words: stri
   if (!fields.length || fields.some((field) => new RegExp(`^(?:${FITLOG_COMMANDS})$`, "i").test(field))) return null;
   let [reps = "", load = "", effort = "", type = ""] = fields;
   const words: string[] = [], reads: string[] = [];
+  // An effort one column late is still an effort.
+  if (!effort && type && isReadable(() => parseEffortTarget(type))) { effort = type; type = ""; fields[3] = ""; }
   const several = parseRepTarget(reps) ? null : /^(\d{1,2}) ?(?:[x×]|sets? ?(?:of|[x×])?) ?(\S.*)$/i.exec(reps);
   if (several) {
     const one = tidyFitlogLine(`SET|${several[2]}`).split("|")[1]!.trim(), target = parseRepTarget(one);
@@ -741,14 +743,19 @@ const repairFitlog = (cleaned: string): { lines: FitlogLine[]; reads: string[] }
   return { lines, reads };
 };
 
-const NAME_LABEL = /^(?:([A-H])(\d{1,2})|(\d{1,2})([A-H])?)[ \t]*(?:[.):]|[ \t]-)[ \t]*(?=\p{L})|^([A-H])(\d)[ \t]+(?=\p{Lu}\p{Ll})/iu;
+const NAME_LABEL = /^(?:([A-H])(\d{1,2})|(\d{1,2})([A-H])?)[ \t]*(?:[.):]|[ \t]-)[ \t]*(?=\p{L})|^([A-H])(\d)[ \t]+(?=\p{L})/iu;
 /** "A1. Barbell Row" is Barbell Row. A1 with A2, or 1a with 1b, is how coaches write a superset. */
 const withoutNameLabels = (workout: WorkoutSession, aliases: Record<string, string>, knownNames: ReadonlySet<string>): WorkoutSession => {
   const groups = new Map<string, Array<{ id: string; label: string }>>(), renamed = new Map<string, string>();
   const exercises = workout.exercises.map((exercise) => {
-    const match = knownNames.has(exercise.name.trim().toLowerCase()) ? null : NAME_LABEL.exec(exercise.name);
+    const match = NAME_LABEL.exec(exercise.name);
     if (!match) return exercise;
-    const bare = exercise.name.slice(match[0].length).trim(), name = canonicalExerciseName(bare, aliases) || bare;
+    // C2 Rower is a machine. Without a dot, a label counts only next to its partner, such as A1 Row and A2 Curl.
+    if (match[5] && !workout.exercises.some((other) => { const label = NAME_LABEL.exec(other.name); return label?.[5]?.toUpperCase() === match[5]!.toUpperCase() && label[6] !== match[6]; })) return exercise;
+    const bare = exercise.name.slice(match[0].length).trim();
+    // Your own "1. My lift" keeps its number, unless it only got there from an older paste.
+    if (knownNames.has(exercise.name.trim().toLowerCase()) && !knownNames.has(bare.toLowerCase())) return exercise;
+    const name = canonicalExerciseName(bare, aliases) || bare;
     const group = match[1] ?? (match[4] ? match[3] : match[5]);
     if (group) groups.set(group.toUpperCase(), [...(groups.get(group.toUpperCase()) ?? []), { id: exercise.id, label: `${match[1] ?? match[3] ?? match[5]}${match[2] ?? match[4] ?? match[6]}` }]);
     renamed.set(exercise.name, name);
@@ -760,7 +767,11 @@ const withoutNameLabels = (workout: WorkoutSession, aliases: Record<string, stri
   if (!exercises.some((exercise) => exercise.supersetId)) for (const members of groups.values()) {
     if (members.length < 2 || new Set(members.map((member) => member.label.toUpperCase())).size !== members.length) continue;
     const supersetId = uid("superset");
-    members.forEach((member) => paired.set(member.id, supersetId));
+    members.forEach((member) => {
+      paired.set(member.id, supersetId);
+      const lost = `${exercises.find((exercise) => exercise.id === member.id)!.name} is not in a superset.`, at = warnings.findIndex((warning) => warning.startsWith(lost));
+      if (at >= 0) warnings.splice(at, 1);
+    });
     warnings.push(`${members.map((member) => `“${member.label}”`).join(" and ")} are read as one superset (${members.map((member) => exercises.find((exercise) => exercise.id === member.id)!.name).join(", ")}).`);
   }
   return { ...workout, importWarnings: warnings, exercises: exercises.map((exercise) => paired.has(exercise.id) ? { ...exercise, supersetId: paired.get(exercise.id) } : exercise) };
@@ -1343,14 +1354,15 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     exerciseSupersets.forEach((group, index) => { if (used.filter((other) => other === group).length < 2) exerciseSupersets.set(index, group.replace(/^([a-z]+)\d+$/, "$1")); });
     // SUPERSET|Barbell Curl under Barbell Row names the partner. Joined only when the names match.
     const plainName = (name: string) => name.replace(NAME_LABEL, "").trim().toLowerCase();
-    const alone = [...exerciseSupersets].filter(([, group]) => [...exerciseSupersets.values()].filter((other) => other === group).length < 2);
-    for (const [index, group] of alone) {
-      const partner = workout.exercises.findIndex((exercise, at) => at !== index && plainName(exercise.name) === plainName(group));
-      if (partner < 0) continue;
-      const pair = `pair:${Math.min(index, partner)}`, back = exerciseSupersets.get(partner);
-      if (back !== undefined && !back.startsWith("pair:") && plainName(back) !== plainName(workout.exercises[index]!.name)) continue;
-      exerciseSupersets.set(index, back?.startsWith("pair:") ? back : pair);
-      if (!back?.startsWith("pair:")) exerciseSupersets.set(partner, pair);
+    const alone = new Map([...exerciseSupersets].filter(([, group]) => [...exerciseSupersets.values()].filter((other) => other === group).length < 2));
+    const partnerOf = (index: number) => { const named = alone.get(index); return named === undefined ? -1 : workout.exercises.findIndex((exercise, at) => at !== index && plainName(exercise.name) === plainName(named)); };
+    for (const index of alone.keys()) {
+      const partner = partnerOf(index), back = exerciseSupersets.get(partner);
+      // The partner has a superset of its own already.
+      if (partner < 0 || (back !== undefined && !back.startsWith("pair:") && partnerOf(partner) < 0)) continue;
+      const pair = `pair:${index}`, joined = [exerciseSupersets.get(index), back].filter((group) => group?.startsWith("pair:"));
+      exerciseSupersets.set(index, pair); exerciseSupersets.set(partner, pair);
+      exerciseSupersets.forEach((group, at) => { if (joined.includes(group)) exerciseSupersets.set(at, pair); });
     }
     exerciseSupersets.forEach((group) => counts.set(group, (counts.get(group) ?? 0) + 1));
     exerciseSupersets.forEach((group, index) => {

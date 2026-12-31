@@ -87,8 +87,14 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v241**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v242**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **C2 Rower** keeps its name. 2.17 took "C2" for a superset label.
+- **Supersets of three** that name each other in turn are kept together.
+- **"1. Barbell Row"** finds your Barbell Row even if an older paste saved the name with the number.
+- **RPE one column late** is saved as the target effort, not as a note.
+- **A table** that starts with the FITLOG tag is read.
+- **No mixed messages**: a pair found from A1 and A2 is no longer also called lost.
 - **3x5** is read as three sets of 5.
 - **One odd word** such as TOP or "moderate" no longer costs the whole set. The set stays and the word goes to the notes.
 - **Supersets** that name the other exercise are paired. If a pair is lost, the preview says so.
@@ -171,7 +177,7 @@ The latest release on `main` is **v241**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v241 release notes](docs/releases/V241-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v242 release notes](docs/releases/V242-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
