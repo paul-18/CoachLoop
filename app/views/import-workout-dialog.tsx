@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { ActivityTypePicker } from "./list-picker";
 import { Textarea } from "@/components/ui/textarea";
-import { exampleSafeImportFitlog, extractFitlogBlocks, fitlogRequest, isPlainPlan, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, suggestFitlogFix } from "../interchange/fitlog";
+import { exampleSafeImportFitlog, countFitlogStarts, extractFitlogBlocks, fitlogRequest, isPlainPlan, isReadingNote, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, plainImportWarning, suggestFitlogFix } from "../interchange/fitlog";
 import { MovesList } from "./crossfit-card";
 import { isCrossfit, wodHeading, wodOf, workoutFromWod } from "../domain/crossfit";
 import { validMeasurementDate } from "../domain/training-workflow";
@@ -91,7 +91,7 @@ export function ImportWorkoutDialog({
   const [destination, setDestination] = useState<"workout" | "template">(initialMode === "template" ? "template" : "workout");
   const [preview, setPreview] = useState<WorkoutSession | null>(null);
   const [batchPreview, setBatchPreview] = useState<WorkoutSession[] | null>(null);
-  const [batchSkipped, setBatchSkipped] = useState<Array<{ index: number; error: string }>>([]);
+  const [batchSkipped, setBatchSkipped] = useState<Array<{ index: number; name: string; error: string }>>([]);
   const [addBatchToSplit, setAddBatchToSplit] = useState(false);
   const [error, setError] = useState("");
   const [keepImportedDate, setKeepImportedDate] = useState(true);
@@ -101,6 +101,8 @@ export function ImportWorkoutDialog({
   const [manualRequest, setManualRequest] = useState("");
 
   const deferredText = useDeferredValue(text);
+  /** Names already in use keep a number in front, such as "1. My own lift". */
+  const knownNames = useMemo(() => [...new Set([...state.customExercises ?? [], ...state.workouts.flatMap((workout) => workout.exercises)].map((item) => item.name.trim().toLowerCase()))].sort().join("\n"), [state.customExercises, state.workouts]);
   const resolvedMode: ImportMode = destination === "template" ? "template" : batchPreview ? "week" : "single";
 
   useEffect(() => {
@@ -129,6 +131,8 @@ export function ImportWorkoutDialog({
       setKeepImportedDate(true);
       return;
     }
+    // Compared as text, so saving something else does not read the paste again and undo changed dates.
+    const known = new Set(knownNames.split("\n"));
     if (deferredText.length > 500_000) {
       setPreview(null);
       setBatchPreview(null);
@@ -137,20 +141,11 @@ export function ImportWorkoutDialog({
       return;
     }
     let blockCount = 0;
-    try { blockCount = extractFitlogBlocks(deferredText).length; } catch (cause) {
-      // With several workouts, only this error can say which one is cut off.
-      if ((deferredText.match(/\[FITLOG:\d\]/gi)?.length ?? 0) > 1) {
-        setPreview(null);
-        setBatchPreview(null);
-        setBatchSkipped([]);
-        setError(cause instanceof Error ? cause.message : "These workouts could not be read.");
-        return;
-      }
-      blockCount = 0;
-    }
+    // One cut-off day in a week is left out by name; the others can still be saved.
+    try { blockCount = extractFitlogBlocks(deferredText).length; } catch { blockCount = countFitlogStarts(deferredText); }
     if (destination === "template" || blockCount > 1) {
       try {
-        const parsed = parseFitlogBatchWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases);
+        const parsed = parseFitlogBatchWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases, known);
         setBatchPreview(parsed.workouts);
         setBatchSkipped(parsed.skippedBlocks);
         setPreview(null);
@@ -173,7 +168,7 @@ export function ImportWorkoutDialog({
       return;
     }
     try {
-      setPreview(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases));
+      setPreview(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases, known));
       setBatchPreview(null);
       setBatchSkipped([]);
       setError("");
@@ -183,7 +178,7 @@ export function ImportWorkoutDialog({
       setBatchSkipped([]);
       setError(cause instanceof Error ? cause.message : "This workout could not be read.");
     }
-  }, [open, deferredText, destination, state.settings.defaultUnit, state.settings.defaultRestSec, state.exerciseAliases]);
+  }, [open, deferredText, destination, state.settings.defaultUnit, state.settings.defaultRestSec, state.exerciseAliases, knownNames]);
 
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)
@@ -206,9 +201,11 @@ export function ImportWorkoutDialog({
     [resolvedMode, batchPreview, state],
   );
   const batchWarnings = [
-    ...batchSkipped.map((item) => `Skipped workout ${item.index}: ${item.error}`),
+    ...batchSkipped.map((item) => /is cut off/.test(item.error)
+      ? `${item.error.replace(/: missing closing.*$/, "")}, so it was left out. Ask your AI to send it again.`
+      : `Workout ${item.index}${item.name ? ` (${item.name})` : ""} was left out. ${item.error}`),
     ...(batchPreview ?? []).flatMap((workout, index) =>
-      (workout.importWarnings ?? []).map((warning) => `${workout.name || `Workout ${index + 1}`}: ${warning}`),
+      (workout.importWarnings ?? []).map((warning) => `${workout.name || `Workout ${index + 1}`}: ${plainImportWarning(warning)}`),
     ),
     ...batchDiffWarnings,
   ];
@@ -218,7 +215,8 @@ export function ImportWorkoutDialog({
     const validDates = batchPreview.map((item) => item.date).filter((d) => validMeasurementDate(d));
     return new Set(validDates).size < validDates.length;
   }, [resolvedMode, batchPreview]);
-  const singleHasReviewables = Boolean(preview?.importWarnings?.length || singleDiffWarnings.length);
+  const singleWarnings = (preview?.importWarnings ?? []).map(plainImportWarning), notes = singleWarnings.filter(isReadingNote), missing = singleWarnings.filter((warning) => !isReadingNote(warning));
+  const singleHasReviewables = Boolean(missing.length || singleDiffWarnings.length);
   const plain = Boolean(error) && isPlainPlan(text);
   const copyRequest = async (plan: string) => {
     const request = fitlogRequest(plan);
@@ -364,14 +362,14 @@ export function ImportWorkoutDialog({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-bold text-[var(--lime)]">
-                      {preview.importWarnings?.length ? "Check before saving" : "Ready to import"}
+                      {missing.length ? "Check before saving" : "Ready to import"}
                     </p>
                     <h3 className="mt-2 text-xl font-black tracking-[-0.035em]">{preview.name}</h3>
                     {preview.name.startsWith("Example session") && <p className="mt-2 text-sm leading-6 text-white/60">Example only. Edit loads after starting if needed.</p>}
                     <p className="mt-1 text-sm text-white/60">{formatDate(preview.date)}</p>
                   </div>
-                  <Badge className={preview.importWarnings?.length ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-[var(--lime)]/20 bg-[var(--lime)]/10 text-[var(--lime)]"}>
-                    {preview.importWarnings?.length ? "Warnings" : preview.importFingerprint ? "Valid FITLOG" : "CrossFit"}
+                  <Badge className={missing.length ? "border-amber-300/20 bg-amber-300/10 text-amber-100" : "border-[var(--lime)]/20 bg-[var(--lime)]/10 text-[var(--lime)]"}>
+                    {missing.length ? "Warnings" : preview.importFingerprint ? "Valid FITLOG" : "CrossFit"}
                   </Badge>
                 </div>
                 {preview.coachNotes && <p className="coach-cue mt-3"><strong>Session coach cue</strong>{preview.coachNotes}</p>}
@@ -382,11 +380,17 @@ export function ImportWorkoutDialog({
                   </div>
                 )}
               </div>
+              {notes.length > 0 && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.035] p-3 text-sm text-white/75">
+                  <strong className="text-white/90">How it was read</strong>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
+                </div>
+              )}
               {singleHasReviewables ? (
                 <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100/85">
                   <strong>Heads up</strong>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
-                    {(preview.importWarnings ?? []).map((warning) => <li key={warning}>{warning}</li>)}
+                    {missing.map((warning) => <li key={warning}>{warning}</li>)}
                     {singleDiffWarnings.map((warning) => <li key={warning}>{warning}</li>)}
                   </ul>
                 </div>
@@ -440,7 +444,7 @@ export function ImportWorkoutDialog({
                   {resolvedMode === "template" ? "Save as templates" : "Multi-day schedule"}
                 </p>
                 <h3 className="mt-1 text-xl font-black tracking-[-0.035em]">
-                  Found {countLabel(batchPreview.length, "workout")}
+                  {batchSkipped.length ? `Found ${batchPreview.length} of ${countLabel(batchPreview.length + batchSkipped.length, "workout")}` : `Found ${countLabel(batchPreview.length, "workout")}`}
                 </h3>
                 {resolvedMode === "template" && (
                   <SwitchRow label="Also add to split rotation on Today" checked={addBatchToSplit} onChange={setAddBatchToSplit} />

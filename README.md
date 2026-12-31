@@ -87,8 +87,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v240**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v241**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **3x5** is read as three sets of 5.
+- **One odd word** such as TOP or "moderate" no longer costs the whole set. The set stays and the word goes to the notes.
+- **Supersets** that name the other exercise are paired. If a pair is lost, the preview says so.
+- **"A1. Barbell Row"** is read as Barbell Row, so its history is found. A1 with A2 becomes a superset. Your own exercises with a number in front keep it.
+- **A cut-off day** in a week of plans costs only that day. The others can be saved, and the preview names the one that is missing.
+- **Also read**: tables, extra \ marks, [END FITLOG], [FITLOG], "January 2, 2027", a missing date (today is used) and "REST 2-3 min" (the longer one is used).
+- **Plain words**: the preview says "1 set was left out" and quotes the line. When it had to interpret something, it says how under "How it was read".
 - **One short line above the next set**, such as "Then straight to A2, no rest." or "Straight from A1, no rest. Then rest 60s."
 - **One rest for the pair.** The last exercise shows it, such as "60s after both". Changing it changes it for every exercise in the superset.
 - **The longest rest counts.** Before, a 0 on the last exercise meant no rest at all. If all of them are 0, there is still no rest.
@@ -164,7 +171,7 @@ The latest release on `main` is **v240**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v240 release notes](docs/releases/V240-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v241 release notes](docs/releases/V241-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

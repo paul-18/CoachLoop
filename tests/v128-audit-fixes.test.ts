@@ -156,7 +156,7 @@ test("v128 M6/M7/M8: CSV includes HYROX rows, FITLOG fix hints match accurately,
   );
   assert.equal(recovered.exercises.length, 1);
   assert.equal(recovered.exercises[0].sets.length, 1);
-  assert.ok(recovered.importWarnings?.some((w) => w.includes("Skipped invalid line")));
+  assert.ok(recovered.importWarnings?.some((w) => w === "Barbell Bench Press: 1 set was left out. Line 5 says “SET|0|185 lb total|RPE 8”."));
 });
 
 test("v128 M12/M13 & streak cap: HYROX stations stay isolated, all 15 card types deduplicate by workout, and streak caps at 5/5", () => {

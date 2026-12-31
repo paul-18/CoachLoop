@@ -194,7 +194,9 @@ test("v140 A-S-1, F-10, C-m-4, N-5, S-9: weeklyCards, date bounds, activity logg
 });
 
 test("v140 D m-2/3/5/7: FITLOG control char strip, whitespace version tag, MOVE clear & warning", () => {
-  assert.throws(() => parseFitlogWithRecovery("[FITLOG: 3]\nWORKOUT|Test\n[/FITLOG]", "lb"), /Malformed FITLOG version tag/);
+  // Since v241 a space in the tag is read as the tag it clearly is; an unknown version is still refused.
+  assert.equal(parseFitlogWithRecovery("[FITLOG: 3]\nWORKOUT|Test|2026-12-02\nEXERCISE|Row\nSET|5|95 lb total\n[/FITLOG]", "lb").exercises.length, 1);
+  assert.throws(() => parseFitlogWithRecovery("[FITLOG: 4]\nWORKOUT|Test\n[/FITLOG]", "lb"), /FITLOG version/);
   const block = `[FITLOG:3]\nWORKOUT|Clean\u0007|2026-12-02\nCARDIO|Mobility\nTYPE|mobility\nMODE|summary\nDURATION|15\nINTERVALS|2 x (30s stretch / 15s rest)\nMOVE|Hip Flexor|2x30s\n[/FITLOG]`;
   const parsed = parseFitlogWithRecovery(block, "lb");
   assert.equal(parsed.name, "Clean");

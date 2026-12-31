@@ -35,28 +35,67 @@ const plainFitlogLine = (_line: string, opening: string, command?: string, closi
 /** Fields each line can hold, so a stray | at the end of a line is not one more. */
 const FIELDS: Record<string, number> = { WORKOUT: 2, EXERCISE: 1, CARDIO: 1, MOBILITY: 1, MOVE: 2, REST: 1, TYPE: 1, MODE: 1, DURATION: 1, DISTANCE: 1, RUCKLOAD: 1, HR: 1, ELEVATION: 1, PACE: 1, INTENSITY: 1, INTERVALS: 1, NOTES: 1, SUPERSET: 1, REPEAT: 1, SET: 4, EFFORT: 4 };
 const TYPE_WORDS: Record<string, string> = { running: "run", jog: "run", jogging: "run", cycling: "bike", cycle: "bike", biking: "bike", rowing: "row", walking: "walk", hiking: "hike", swimming: "swim", rucking: "ruck" };
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** "Saturday, January 2, 2027" and "2 Jan 2027" are clear. 01/02/2027 could be two dates, so it is left alone. */
+const writtenDate = (text: string) => {
+  const day = text.replace(/^(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s+/i, "").trim();
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(day);
+  if (iso) return `${iso[1]}-${iso[2]!.padStart(2, "0")}-${iso[3]!.padStart(2, "0")}`;
+  const monthFirst = /^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})$/i.exec(day), dayFirst = /^(\d{1,2})(?:st|nd|rd|th)? ([a-z]{3,9})\.?,? (\d{4})$/i.exec(day);
+  const [word, number, year] = monthFirst ? [monthFirst[1]!, monthFirst[2]!, monthFirst[3]!] : dayFirst ? [dayFirst[2]!, dayFirst[1]!, dayFirst[3]!] : [];
+  if (!word || !number || !year) return text;
+  const month = MONTHS.indexOf(word.slice(0, 3).toLowerCase());
+  const full = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"][month];
+  return full && (full.startsWith(word.toLowerCase()) || word.toLowerCase() === "sept") ? `${year}-${String(month + 1).padStart(2, "0")}-${number.padStart(2, "0")}` : text;
+};
 const setTypeWord = /^(?:warm[\s_-]*up|drop(?:[\s_-]*set)?|(?:to[\s_-]*)?failure|drop[\s_-]+failure)$/i;
 /** Other ways AI chats write the same thing. Anything that could mean two things is left for the reader to refuse. */
-const tidyFitlogLine = (line: string) => {
+const tidyFitlogLine = (written: string) => {
+  const line = written.replace(/^([ \t]*SET)[ \t]*#?\d{1,2}(?=[ \t]*\|)/i, "$1");
   const parts = line.split("|"), command = parts[0]!.trim().toUpperCase(), most = FIELDS[command];
   if (parts.length < 2 || most === undefined) return line;
   while (parts.length > most + 1 && !parts.at(-1)!.trim()) parts.pop();
   const edit = (at: number, change: (text: string) => string) => { if (parts[at] !== undefined) parts[at] = change(parts[at]!.trim()); };
-  if (command === "WORKOUT") edit(2, (text) => { const date = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(text); return date ? `${date[1]}-${date[2]!.padStart(2, "0")}-${date[3]!.padStart(2, "0")}` : text; });
+  if (command === "WORKOUT") edit(2, writtenDate);
   else if (command === "TYPE") edit(1, (text) => TYPE_WORDS[text.toLowerCase()] ?? text);
   else if (command === "REST") edit(1, (text) => { const both = /^(\d+) ?m(?:in(?:ute)?s?)?(?: (\d+) ?s(?:ec(?:ond)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
   else if (command === "DURATION") edit(1, (text) => { const both = /^(\d+(?:\.\d+)?) ?h(?:(?:ou)?rs?)?(?: (\d+) ?m(?:in(?:ute)?s?)?)?$/i.exec(text); return both ? String(Number(both[1]) * 60 + Number(both[2] ?? 0)) : text; });
   else if (command === "SET") {
     edit(1, (text) => /^max(?: reps)?$/i.test(text) ? "AMRAP" : text.replace(/^(\d+(?:\s*-\s*\d+)?) ?reps?(?= |\/|$)/i, "$1").replace(/^0?0:(?:0([1-9])|([1-5]\d))(?=\D|$)/, "$1$2 sec"));
     edit(2, (text) => /^(?:-|n\/?a|none)$/i.test(text) ? "" : text.replace(/^(.*\d) ?(?:pounds?)\b/i, "$1 lb").replace(/^(.*\d) ?(?:kgs|kilos?|kilograms?)\b/i, "$1 kg").replace(/ (?:per|each) (?:dumbbell|db|arm)$/i, " each"));
-    edit(3, (text) => text.replace(/^@ ?(?=\d)/, "RPE ").replace(/^(\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)?) ?(RPE|RIR)$/i, "$2 $1").replace(/^(RPE|RIR) ?[@~:]? ?(\d.*?)(?:\/10)?$/i, "$1 $2"));
+    edit(3, (text) => text.replace(/ ?\[(?:cite: ?)?\d[\d, ]*\]$/i, "").replace(/^@ ?(?=\d)/, "RPE ").replace(/^(\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)?) ?(RPE|RIR)$/i, "$2 $1").replace(/^(RPE|RIR) ?[@~:]? ?(\d.*?)(?:\/10)?$/i, "$1 $2"));
     // The kind of set one column too early.
     if (setTypeWord.test(parts[3]?.trim() ?? "") && !parts[4]?.trim()) parts.splice(3, 2, "", parts[3]!);
   }
   return parts.join("|");
 };
 
-const normalizedFitlogText = (source: string) => source
+const COMMAND_CELL = String.raw`[*_\x60]{0,3}(?:${FITLOG_COMMANDS})[*_\x60]{0,3}[ \t]*\|`;
+/** A reply copied as a table: "| SET | 5 | 100 lb |" is the line without its outer pipes. */
+const TABLE_ROW = new RegExp(String.raw`^[ \t]*\|[ \t]*(${COMMAND_CELL}.*?)[ \t]*\|?[ \t]*$`, "gmi");
+/** Near misses of the two tags, only on a line of their own. */
+const plainTags = (text: string) => {
+  // Short lines only: a tag is never long, and long junk must not slow the app down.
+  const lines = text.split("\n").map((line) => line.length > 60 || !/FITLOG/i.test(line) ? line : line
+    .replace(/^[ \t>*_\x60|-]*\[[ \t]*(?:END[ \t:/]*FITLOG|[/\\][ \t]*FITLOG[ \t:]*v?\d?|FITLOG[ \t:/]*END)[ \t]*\][ \t*_\x60|]*$/i, "[/FITLOG]")
+    .replace(/^[ \t>*_\x60|-]*\[[ \t]*FITLOG[ \t:]+v?[ \t]*([123])[ \t]*\][ \t*_\x60|]*$/i, "[FITLOG:$1]"));
+  // [FITLOG] with no number opens a workout when WORKOUT follows, and closes the one that is still open.
+  let open = false;
+  return lines.map((line, index) => {
+    if (/^[ \t]*\[FITLOG:/i.test(line)) open = true;
+    if (/\[\/FITLOG\]/i.test(line)) open = false;
+    if (line.length > 60 || !/^[ \t>*_\x60|-]*\[[ \t]*FITLOG[ \t]*\][ \t*_\x60|]*$/i.test(line)) return line;
+    if (/^[ \t>*_\x60|-]*WORKOUT\b/i.test(lines.slice(index + 1).find((next) => next.trim()) ?? "")) { open = true; return "[FITLOG:3]"; }
+    if (!open) return line;
+    open = false;
+    return "[/FITLOG]";
+  }).join("\n");
+};
+
+const normalizedFitlogText = (source: string) => plainTags(source
+  .replace(/\r\n?/g, "\n")
+  .replace(/[\u200B\u2060]/g, "")
+  .replace(/\\([|[\]_])/g, "$1")
   .replace(/\uFEFF/g, "")
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
   .replace(/\u00a0/g, " ")
@@ -64,6 +103,11 @@ const normalizedFitlogText = (source: string) => source
   .replace(/[\u201c\u201d]/g, '"')
   .replace(/[\u2013\u2014]/g, "-")
   .replace(/\uFF5C/g, "|")
+  // The heading of a table and the dashes under it.
+  .replace(/^[ \t]*\|[^\n]*\n(?=[ \t]*\|[ \t]*:?-{2,})/gm, "\n")
+  .replace(/^[ \t]*\|[-:| \t]*-{2}[-:| \t]*$/gm, "")
+  .replace(/^[ \t]*\|[ \t]*ENDREPEAT[ \t|]*$/gmi, "ENDREPEAT")
+  .replace(TABLE_ROW, "$1"))
   .replace(DECORATED_LINE, plainFitlogLine)
   .split("\n").map(tidyFitlogLine).join("\n");
 
@@ -502,6 +546,24 @@ export const extractFitlogBlocks = (source: string): string[] => {
   return blocks;
 };
 
+const blockName = (text: string) => /^\s*WORKOUT\|([^|\r\n]+)/im.exec(text)?.[1]?.trim() ?? "";
+const openingTagsOf = (cleaned: string) => [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)];
+/** How many workouts a paste starts, whether or not each one is complete. */
+export const countFitlogStarts = (source: string) => openingTagsOf(normalizedFitlogText(source)).length;
+
+/** Every workout in a paste. One that is cut off or has a wrong version keeps its place, with the reason it cannot be read. */
+const fitlogBlocksForBatch = (source: string): Array<{ text: string; error?: string }> => {
+  try { return extractFitlogBlocks(source).map((text) => ({ text })); } catch (cause) {
+    const cleaned = source.length > 500_000 ? "" : normalizedFitlogText(source), tags = openingTagsOf(cleaned);
+    if (tags.length < 2) throw cause;
+    return tags.map((tag, index) => {
+      const slice = cleaned.slice(tag.index, tags[index + 1]?.index), end = /\[\/FITLOG\]/i.exec(slice), name = blockName(slice);
+      if (!["1", "2", "3"].includes(tag[1] ?? "")) return { text: slice, error: `Unsupported FITLOG version ${tag[1]}. Use FITLOG:1, FITLOG:2, or FITLOG:3.` };
+      return end ? { text: slice.slice(0, end.index + end[0].length) } : { text: slice, error: `Workout ${index + 1}${name ? ` (${name})` : ""} is cut off: missing closing [/FITLOG] line.` };
+    });
+  }
+};
+
 /** Parses 1 to 14 complete FITLOG blocks independently, preserving per-workout recovery and fingerprints. */
 export const parseFitlogBatch = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession[] => {
   const blocks = extractFitlogBlocks(source);
@@ -527,8 +589,9 @@ export const parseFitlogBatchWithRecovery = (
   source: string,
   defaultUnit: Unit = "lb",
   aliases: Record<string, string> = {},
-): { workouts: WorkoutSession[]; skippedBlocks: Array<{ index: number; error: string }> } => {
-  const blocks = extractFitlogBlocks(source);
+  knownNames: ReadonlySet<string> = new Set(),
+): { workouts: WorkoutSession[]; skippedBlocks: Array<{ index: number; name: string; error: string }> } => {
+  const blocks = fitlogBlocksForBatch(source);
   if (!blocks.length) {
     throw new Error("No complete [FITLOG]...[/FITLOG] workouts found. Check that each block starts with [FITLOG:3] and ends with [/FITLOG].");
   }
@@ -536,14 +599,15 @@ export const parseFitlogBatchWithRecovery = (
     throw new Error(`Import up to ${MAX_BATCH_FITLOG_WORKOUTS} workouts at once (found ${blocks.length}).`);
   }
   const workouts: WorkoutSession[] = [];
-  const skippedBlocks: Array<{ index: number; error: string }> = [];
-  blocks.forEach((block, index) => {
+  const skippedBlocks: Array<{ index: number; name: string; error: string }> = [];
+  blocks.forEach(({ text, error: broken }, index) => {
     try {
-      workouts.push(parseFitlogWithRecovery(block, defaultUnit, aliases));
+      if (broken) throw new Error(broken);
+      workouts.push(parseFitlogWithRecovery(text, defaultUnit, aliases, knownNames));
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Could not read this workout.";
       if (blocks.length === 1) throw error;
-      skippedBlocks.push({ index: index + 1, error: reason });
+      skippedBlocks.push({ index: index + 1, name: blockName(text), error: reason });
     }
   });
   if (!workouts.length) {
@@ -568,43 +632,196 @@ export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: R
   return parseFitlogV1(source, defaultUnit, aliases);
 };
 
-/** Try strict parsing first; when an import fails only on isolated malformed lines,
- * preview the valid workout with explicit line-skip warnings so the user can review before importing. */
-export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
-  try {
-    return parseFitlog(source, defaultUnit, aliases);
-  } catch (initialError) {
-    const cleaned = normalizedFitlogText(source);
-    const lines = cleaned.split(/\r?\n/);
-    const removed = new Set<number>();
-    const skippedWarnings: string[] = [];
-    let currentSource = cleaned;
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      try {
-        const recovered = parseFitlog(currentSource, defaultUnit, aliases);
-        if (recovered.exercises.length + recovered.cardio.length === 0) throw initialError;
-        return {
-          ...recovered,
-          importFingerprint: fitlogFingerprint(cleaned),
-          importWarnings: [...skippedWarnings, ...(recovered.importWarnings ?? [])],
-        };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "";
-        const match = /^Line (\d+)(?:\s*·[^:]*)?:\s*(.+)$/.exec(message);
-        if (!match) throw initialError;
-        const lineNum = Number(match[1]);
-        if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > lines.length || removed.has(lineNum)) {
-          throw initialError;
-        }
-        if (/^(?:\[\/?FITLOG[^\]]*\]|(?:WORKOUT|EXERCISE|CARDIO|MOBILITY|REPEAT)\|)|^ENDREPEAT\b/i.test(lines[lineNum - 1].trim())) throw initialError;
-        removed.add(lineNum);
-        skippedWarnings.push(`Skipped invalid line ${lineNum}: ${match[2]}`);
-        lines[lineNum - 1] = "";
-        currentSource = lines.join("\n");
+/** A message that only says how something was read. Nothing is missing, so the plan is still ready to import. */
+export const isReadingNote = (warning: string) => /^“[^”]+”(?: and “[^”]+”)* (?:is|are) read as /.test(warning);
+
+const WORKING_WORD = /^(?:(?:working|work|normal|regular|straight|main)(?: sets?)?|-|n\/?a|none)$/i;
+const LOAD_WORD = /^(.*\d ?(?:kg|lbs?)(?: (?:total|each|added|assisted))?) \(?(barbell|machine|cable|stack|kettlebell|approx\.?|moderate|light|heavy|easy|hard)\)?$/i;
+const isReadable = (read: () => unknown) => { try { return Boolean(read()); } catch { return false; } };
+const isLoad = (text: string) => !text || /^(?:body\s*weight|bw)$/i.test(text) || loadPattern.test(joinThousands(text).replace(/(\d),(\d{1,2})(?!\d)/, "$1.$2"));
+
+/** One SET line the reader refused. Null when the numbers themselves are unclear: those are never guessed. */
+const repairSetLine = (line: string): { line: string; times: number; words: string[]; warmup: boolean; reads: string[] } | null => {
+  const fields = line.split("|").slice(1).map((field) => field.trim());
+  if (!fields.length || fields.some((field) => new RegExp(`^(?:${FITLOG_COMMANDS})$`, "i").test(field))) return null;
+  let [reps = "", load = "", effort = "", type = ""] = fields;
+  const words: string[] = [], reads: string[] = [];
+  const several = parseRepTarget(reps) ? null : /^(\d{1,2}) ?(?:[x×]|sets? ?(?:of|[x×])?) ?(\S.*)$/i.exec(reps);
+  if (several) {
+    const one = tidyFitlogLine(`SET|${several[2]}`).split("|")[1]!.trim(), target = parseRepTarget(one);
+    // "5 x 185" is a weight, not 185 reps.
+    if (!target || Number(several[1]) < 1 || Number(several[1]) > 10 || (target.kind === "reps" && target.high > 100)) return null;
+    reads.push(`“${reps}” is read as ${several[1]} ${several[1] === "1" ? "set" : "sets"} of ${one}`);
+    reps = one;
+  }
+  if (!parseRepTarget(reps)) return null;
+  if (!isLoad(load)) {
+    const word = LOAD_WORD.exec(load);
+    if (word && isLoad(word[1]!)) { load = word[1]!; words.push(word[2]!); }
+    else if (!/\d/.test(load) && !/^(?:RPE|RIR)\b/i.test(load)) { words.push(load); reads.push(`“${load}” is read as a note, so no weight is set`); load = ""; }
+    else return null;
+  }
+  if (!isReadable(() => parseEffortTarget(effort))) {
+    const first = /^((?:RPE|RIR) ?\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)?)[ ,;/(]+([a-z].*|\d+(?:\.\d+)?(?: ?- ?\d+(?:\.\d+)?)? ?(?:RPE|RIR)\b.*)$/i.exec(effort);
+    if (first && isReadable(() => parseEffortTarget(first[1]!))) { effort = first[1]!; words.push(first[2]!.replace(/\)$/, "")); }
+    else {
+      // A bare 7 could be RPE or RIR, and RPE 70 is a slip: never guessed.
+      if (/\d/.test(effort)) return null;
+      if (!WORKING_WORD.test(effort)) words.push(effort);
+      effort = "";
+    }
+  }
+  const extra = [...(parseSetType(type) ? [] : [type]), ...fields.slice(4)].filter(Boolean);
+  if (extra.length) {
+    const said = extra.join(", "), sure = !/\b(?:no|not|never|without|before|short of)\b/i.test(said);
+    if (!parseSetType(type)) {
+      const warm = sure && /\bwarm[\s_-]*up\b/i.test(said), drop = sure && /\bdrop(?:[\s_-]*set)?\b/i.test(said), fail = sure && /\bfailure\b/i.test(said);
+      type = warm ? "WARMUP" : [drop && "DROP", fail && "FAILURE"].filter(Boolean).join(" ");
+    }
+    if (!WORKING_WORD.test(said)) words.push(said);
+  }
+  return { line: `SET|${reps}|${load}|${effort}|${type}`, times: several ? Number(several[1]) : 1, words, warmup: Boolean(parseSetType(type)?.warmup), reads };
+};
+
+type FitlogLine = { text: string; /** The line in what was pasted. */ origin: number };
+/** Mends lines that mean one clear thing. Words with no place of their own go to the exercise's notes, so nothing is lost. */
+const repairFitlog = (cleaned: string): { lines: FitlogLine[]; reads: string[] } => {
+  const lines: FitlogLine[] = [], reads: string[] = [];
+  let name = "", sets: Array<{ label: string; words: string }> = [], working = 0, warmups = 0, at = 0;
+  const say = (text: string) => { const line = name && !text.startsWith("No date") ? `${text} (${name}).` : `${text}.`; if (!reads.includes(line)) reads.push(line); };
+  const writeNotes = () => {
+    const said = [...new Set(sets.map((set) => set.words).filter(Boolean))];
+    const note = said.map((words) => {
+      const labels = sets.filter((set) => set.words === words).map((set) => set.label);
+      return `${labels.length === sets.length && labels.length > 1 ? "All sets" : `${labels.length > 1 ? "Sets" : "Set"} ${labels.join(", ")}`}: ${words}.`;
+    }).join(" ");
+    // Straight after the last set, so it never lands under the next exercise.
+    if (note) lines.splice(at, 0, { text: `NOTES|${note}`, origin: lines[at - 1]!.origin });
+    sets = []; working = 0; warmups = 0;
+  };
+  cleaned.split("\n").forEach((text, index) => {
+    const origin = index + 1, [command = "", value = ""] = text.split("|").map((part) => part.trim()), kind = command.toUpperCase();
+    if (["WORKOUT", "EXERCISE", "CARDIO", "MOBILITY"].includes(kind) || /^\[\/FITLOG\]/i.test(command)) { writeNotes(); name = kind === "WORKOUT" ? "" : value; }
+    if (kind === "WORKOUT" && value) {
+      const date = text.split("|").slice(2).join("|").trim();
+      if (!date || /^(?:today|YYYY-MM-DD|date|TBD)$/i.test(date)) {
+        if (!/^today$/i.test(date)) say("No date was given, so today is used");
+        lines.push({ text: `WORKOUT|${value}|${localDate()}`, origin });
+        return;
       }
     }
-    throw initialError;
+    // Real lines are short; long junk is left for the reader to refuse.
+    if (text.length > 400) { lines.push({ text, origin }); return; }
+    if (kind === "REST" && !isReadable(() => parseRestSeconds(decimalPoint(value)) !== null)) {
+      const plain = value.replace(/\s*\[[^\]]*\]$/, "").replace(/ (?:rest|between sets|per set)$/i, "");
+      const range = /^(\d+(?:\.\d+)?) ?(s|sec|secs|seconds|m|min|mins|minutes)? ?(?:-|to) ?(\d+(?:\.\d+)?) ?(s|sec|secs|seconds|m|min|mins|minutes)?$/i.exec(plain);
+      const minutes = /^m/i.test(range?.[4] ?? ""), seconds = range ? Number(range[3]) * (minutes ? 60 : 1) : null;
+      // "2-3" alone could be minutes or seconds.
+      if (range && Number(range[3]) > Number(range[1]) && (range[4] || Number(range[1]) >= 20)) {
+        say(`“${plain}” is read as ${minutes ? `${range[3]} min` : `${range[3]} seconds`} of rest`);
+        lines.push({ text: `REST|${seconds}`, origin });
+        return;
+      }
+      if (plain !== value && isReadable(() => parseRestSeconds(plain) !== null)) { lines.push({ text: tidyFitlogLine(`REST|${plain}`), origin }); return; }
+    }
+    if (kind === "SET") {
+      const repaired = repairSetLine(text);
+      if (repaired) {
+        repaired.reads.forEach(say);
+        for (let copy = 0; copy < repaired.times; copy += 1) {
+          sets.push({ label: repaired.warmup ? `W${warmups += 1}` : String(working += 1), words: repaired.words.join(", ") });
+          lines.push({ text: repaired.line, origin });
+        }
+        at = lines.length;
+        return;
+      }
+    }
+    lines.push({ text, origin });
+  });
+  return { lines, reads };
+};
+
+const NAME_LABEL = /^(?:([A-H])(\d{1,2})|(\d{1,2})([A-H])?)[ \t]*(?:[.):]|[ \t]-)[ \t]*(?=\p{L})|^([A-H])(\d)[ \t]+(?=\p{Lu}\p{Ll})/iu;
+/** "A1. Barbell Row" is Barbell Row. A1 with A2, or 1a with 1b, is how coaches write a superset. */
+const withoutNameLabels = (workout: WorkoutSession, aliases: Record<string, string>, knownNames: ReadonlySet<string>): WorkoutSession => {
+  const groups = new Map<string, Array<{ id: string; label: string }>>(), renamed = new Map<string, string>();
+  const exercises = workout.exercises.map((exercise) => {
+    const match = knownNames.has(exercise.name.trim().toLowerCase()) ? null : NAME_LABEL.exec(exercise.name);
+    if (!match) return exercise;
+    const bare = exercise.name.slice(match[0].length).trim(), name = canonicalExerciseName(bare, aliases) || bare;
+    const group = match[1] ?? (match[4] ? match[3] : match[5]);
+    if (group) groups.set(group.toUpperCase(), [...(groups.get(group.toUpperCase()) ?? []), { id: exercise.id, label: `${match[1] ?? match[3] ?? match[5]}${match[2] ?? match[4] ?? match[6]}` }]);
+    renamed.set(exercise.name, name);
+    return { ...exercise, name };
+  });
+  if (!renamed.size) return workout;
+  const warnings = (workout.importWarnings ?? []).map((warning) => [...renamed].reduce((text, [from, to]) => text.replace(from, () => to), warning));
+  const paired = new Map<string, string>();
+  if (!exercises.some((exercise) => exercise.supersetId)) for (const members of groups.values()) {
+    if (members.length < 2 || new Set(members.map((member) => member.label.toUpperCase())).size !== members.length) continue;
+    const supersetId = uid("superset");
+    members.forEach((member) => paired.set(member.id, supersetId));
+    warnings.push(`${members.map((member) => `“${member.label}”`).join(" and ")} are read as one superset (${members.map((member) => exercises.find((exercise) => exercise.id === member.id)!.name).join(", ")}).`);
   }
+  return { ...workout, importWarnings: warnings, exercises: exercises.map((exercise) => paired.has(exercise.id) ? { ...exercise, supersetId: paired.get(exercise.id) } : exercise) };
+};
+
+/** What a line that had to be left out was about, in plain words. */
+const leftOutLine = (cleaned: readonly string[], number: number) => {
+  const text = cleaned[number - 1]!.trim(), quote = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+  const block = cleaned.slice(0, number - 1).reverse().find((line) => /^\s*(?:EXERCISE|CARDIO|MOBILITY|WORKOUT)\|/i.test(line));
+  const owner = block && !/^\s*WORKOUT/i.test(block) ? block.split("|")[1]!.trim() : "";
+  const what = /^SET\|/i.test(text) ? "1 set was left out" : /^REST\|/i.test(text) ? "its rest was left out" : /^SUPERSET\|/i.test(text) ? "its superset was left out" : "1 line was left out";
+  return `${owner ? `${owner}: ${what}` : what.replace(/^./, (first) => first.toUpperCase())}. Line ${number} says “${quote}”.`;
+};
+
+/** Try strict parsing first. When only some lines are refused, mend the ones that are clear, leave out the rest,
+ * and say so, so the user can review before importing. */
+export const parseFitlogWithRecovery = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}, knownNames: ReadonlySet<string> = new Set()): WorkoutSession => {
+  try {
+    return withoutNameLabels(parseFitlog(source, defaultUnit, aliases), aliases, knownNames);
+  } catch (initialError) {
+    const cleaned = normalizedFitlogText(source), written = cleaned.split("\n");
+    const { lines, reads } = repairFitlog(cleaned);
+    const removed = new Set<number>();
+    const skippedWarnings: string[] = [];
+    const atOrigin = (message: string) => message.replace(/^Line (\d+)/, (whole, number: string) => lines[Number(number) - 1] ? `Line ${lines[Number(number) - 1]!.origin}` : whole);
+    // What still stops the import once the clear lines are mended.
+    let stopped: unknown = null;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        const recovered = parseFitlog(lines.map((line) => line.text).join("\n"), defaultUnit, aliases);
+        if (recovered.exercises.length + recovered.cardio.length === 0) throw stopped ?? initialError;
+        return withoutNameLabels({
+          ...recovered,
+          importFingerprint: fitlogFingerprint(cleaned),
+          importWarnings: [...skippedWarnings, ...reads, ...(recovered.importWarnings ?? []).map(atOrigin)],
+        }, aliases, knownNames);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "";
+        stopped ??= new Error(atOrigin(message));
+        const match = /^Line (\d+)(?:\s*·[^:]*)?:\s*(.+)$/.exec(message);
+        if (!match) throw stopped;
+        const lineNum = Number(match[1]);
+        if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > lines.length || removed.has(lineNum)) {
+          throw stopped;
+        }
+        if (/^(?:\[\/?FITLOG[^\]]*\]|(?:WORKOUT|EXERCISE|CARDIO|MOBILITY|REPEAT)\|)|^ENDREPEAT\b/i.test(lines[lineNum - 1]!.text.trim())) throw stopped;
+        removed.add(lineNum);
+        skippedWarnings.push(leftOutLine(written, lines[lineNum - 1]!.origin));
+        lines[lineNum - 1] = { ...lines[lineNum - 1]!, text: "" };
+      }
+    }
+    throw stopped;
+  }
+};
+
+/** The reader's own messages about lines it accepted, in everyday words. */
+export const plainImportWarning = (warning: string): string => {
+  const load = /^Line \d+ · (.+), set \d+: loads without [^(]*\(such as (.+)\) are treated as (per hand|added load|help \(assisted\)|total load)\./.exec(warning);
+  if (load) return `“${load[2]}” is read as ${({ "per hand": "the weight in each hand", "added load": "weight added to your body", "help (assisted)": "help from the machine", "total load": "the total weight" })[load[3]!]} (${load[1]}).`;
+  const unknown = /^Line (\d+): unsupported field (.+?) was ignored\./.exec(warning);
+  return unknown ? `Line ${unknown[1]} was left out. The app does not know “${unknown[2]}”.` : warning;
 };
 
 /** One-line fix for the most common AI mistakes, shown under an import error. Returns null when the error already says what to do. */
@@ -1124,7 +1341,22 @@ function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record
     const used = [...exerciseSupersets.values()];
     // Coaches write one pair as A1 and A2. A label used twice is a pair of its own.
     exerciseSupersets.forEach((group, index) => { if (used.filter((other) => other === group).length < 2) exerciseSupersets.set(index, group.replace(/^([a-z]+)\d+$/, "$1")); });
+    // SUPERSET|Barbell Curl under Barbell Row names the partner. Joined only when the names match.
+    const plainName = (name: string) => name.replace(NAME_LABEL, "").trim().toLowerCase();
+    const alone = [...exerciseSupersets].filter(([, group]) => [...exerciseSupersets.values()].filter((other) => other === group).length < 2);
+    for (const [index, group] of alone) {
+      const partner = workout.exercises.findIndex((exercise, at) => at !== index && plainName(exercise.name) === plainName(group));
+      if (partner < 0) continue;
+      const pair = `pair:${Math.min(index, partner)}`, back = exerciseSupersets.get(partner);
+      if (back !== undefined && !back.startsWith("pair:") && plainName(back) !== plainName(workout.exercises[index]!.name)) continue;
+      exerciseSupersets.set(index, back?.startsWith("pair:") ? back : pair);
+      if (!back?.startsWith("pair:")) exerciseSupersets.set(partner, pair);
+    }
     exerciseSupersets.forEach((group) => counts.set(group, (counts.get(group) ?? 0) + 1));
+    exerciseSupersets.forEach((group, index) => {
+      const name = workout.exercises[index]?.name;
+      if (name && (counts.get(group) ?? 0) < 2) workout.importWarnings = [...(workout.importWarnings ?? []), `${name} is not in a superset. The plan pairs it with “${group.length < 3 ? group.toUpperCase() : group}”, but no other exercise has that.`];
+    });
     const supersetIdForGroup = new Map<string, string>();
     counts.forEach((count, group) => { if (count >= 2) supersetIdForGroup.set(group, uid("superset")); });
     workout.exercises = workout.exercises.map((exercise, index) => {
