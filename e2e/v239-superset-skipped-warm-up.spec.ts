@@ -28,7 +28,7 @@ test("v239: a skipped warm-up neither shows its plates for the next set nor pull
   const heavy = { plannedWeight: 135 }, [warm, r1, r2] = [set({ warmup: true, plannedWeight: 95 }), set(heavy), set(heavy)];
   const [c1, c2] = [set({ plannedWeight: 65 }), set({ plannedWeight: 65, plannedRpe: "8" })];
   await openPair(page, [warm, r1, r2], [c1, c2]);
-  await page.getByRole("button", { name: "Show all 3 sets" }).click();
+  await page.getByRole("button", { name: "2 more sets" }).click();
   await tick(page, r1); await tick(page, c1);
   await next(page, r2);
   const plates = page.locator(".superset-plate-visualizers");

@@ -164,7 +164,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Drop sets and sets to failure**: included in the summary for your AI, text export, CSV and Copy as FITLOG. Your AI can plan them too.
 - **CSV export**: for spreadsheets and analysis, including warm-up labels, `coach_cues`, and actual activity results (view only, not restorable).
 - **Plan preview**: Tap today's card, or **Preview** under Coming up. Each exercise is one line; tap it for every set. Tap the date to move the plan. The dots hold **Copy FITLOG**, **Save as template** and **Delete**.
-- **Supersets**: a linked pair (A1, A2) moves together with **Do later**, **Move up** and **Move down**. **Move down** on A1 swaps the two. The page and the rest bar show whose turn it is; a drop set follows straight on.
+- **Supersets**: a linked pair (A1, A2) moves together with **Do later**, **Move up** and **Move down**. **Move down** on A1 swaps the two. The page and the rest bar show whose turn it is; a drop set follows straight on. One line above the next set says what comes next, and the last exercise shows the one rest for the whole superset, such as **60s after both**. Changing it changes it for all of them; if they differ, the longest counts.
 - **FITLOG v3 export**: **Copy FITLOG** from the dots in Plan Preview and **Copy as FITLOG** from History `⋯` export full workouts with supersets, warm-ups, segments, mobility moves, efforts, and coach cues for round-trip re-import.
 - **Import safeguards**: FITLOG preview, readable validation errors and duplicate warnings with **Open existing** for matching plans or history. **Undo import** is available for the most recent saved import while it remains unstarted.
 

@@ -762,7 +762,7 @@ export function dropSetFollows(exercise: Pick<ExerciseBlock, "sets">, completedS
 }
 
 /** Working sets by round: a drop set belongs to the set before it. */
-function supersetRounds(sets: readonly TrainingSet[]): TrainingSet[][] {
+export function supersetRounds(sets: readonly TrainingSet[]): TrainingSet[][] {
   const rounds: TrainingSet[][] = [];
   for (const set of sets) {
     if (set.warmup) continue;
@@ -779,8 +779,11 @@ export function shouldAutoStartRestForSet(
   supersetGroup?: ExerciseBlock[],
 ): boolean {
   const target = exercise.sets.find((set) => set.id === completedSetId);
-  if (!target || target.warmup || !exercise.restSec || exercise.restSec <= 0) return false;
-  if (supersetGroup && supersetGroup.length >= 2 && exercise.supersetId) {
+  if (!target || target.warmup) return false;
+  // A superset rests as long as its longest rest, so a 0 on one exercise does not cancel the other's.
+  const paired = supersetGroup && supersetGroup.length >= 2 && exercise.supersetId;
+  if (!(paired ? Math.max(exercise.restSec, ...supersetGroup.map((item) => item.restSec)) : exercise.restSec > 0 ? exercise.restSec : 0)) return false;
+  if (paired) {
     if (dropSetFollows(exercise, completedSetId)) return false;
     const round = supersetRounds(exercise.sets).findIndex((sets) => sets.some((set) => set.id === completedSetId));
     if (round < 0) return false;

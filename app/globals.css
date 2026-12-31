@@ -2886,3 +2886,5 @@ button.best-lift { grid-template-columns:minmax(0,1fr) auto 16px; }
 .muscle-plan ul { display:grid; margin-top:8px; border-radius:18px; background:rgba(255,255,255,.055); }
 .muscle-plan li { display:flex; min-height:58px; align-items:center; gap:12px; padding:7px 12px 7px 8px; } .muscle-plan li + li { border-top:1px solid rgba(255,255,255,.08); }
 .muscle-plan li > span:last-child { min-width:0; } .muscle-plan strong, .muscle-plan small { display:block; overflow-wrap:anywhere; } .muscle-plan strong { font-size:1rem; font-weight:700; line-height:1.25; } .muscle-plan small { font-size:.9rem; color:rgba(255,255,255,.68); }
+/* v240: what a superset does next, above the next set. */
+.superset-cue { margin:0 0 8px; padding:9px 14px; border-radius:14px; background:rgba(var(--theme-accent-rgb),.13); color:var(--lime); font-size:.92rem; font-weight:700; line-height:1.35; }

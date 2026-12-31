@@ -39,7 +39,7 @@ test("v238: a drop set in a superset comes before the partner and before the res
 test("v238: after a warm-up is left behind, the superset still takes turns and shows the next set", async ({ page }) => {
   const [warm, r1, r2, c1, c2] = [set({ warmup: true, plannedWeight: 20 }), set(), set(), set(), set()];
   await openPair(page, [warm, r1, r2], [c1, c2]);
-  await page.getByRole("button", { name: "Show all 3 sets" }).click();
+  await page.getByRole("button", { name: "2 more sets" }).click();
   await tick(page, r1);
   await page.getByRole("button", { name: "Hide later sets" }).click();
   await next(page, c1); await tick(page, c1);

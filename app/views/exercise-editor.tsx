@@ -31,6 +31,7 @@ import { HoldTimer } from "./hold-timer";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { dropSetFollows, exerciseProgressCopy, nextOpenSet, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
 import { workingSetsFinished } from "../domain/effort-target";
+import { restShown, supersetRest } from "../domain/superset-guide";
 import { type ExerciseMemory } from "../domain/exercise-memory";
 import { ExerciseMemoryCard } from "./exercise-memory-card";
 import { CoachCue } from "./workout-badges";
@@ -503,6 +504,8 @@ export function ExerciseEditor({
   personalRecords,
   supersetLabel,
   supersetGroup,
+  supersetCue = "",
+  onSupersetRest,
   supersetPlates,
   notice,
   moreHint = null,
@@ -552,6 +555,10 @@ export function ExerciseEditor({
   personalRecords?: Map<string, SetPersonalRecord>;
   supersetLabel?: string;
   supersetGroup?: ExerciseBlock[];
+  /** Shown above the next set: where you came from and what follows. */
+  supersetCue?: string;
+  /** A superset has one rest, so changing it changes every exercise in it. */
+  onSupersetRest?: (seconds: number) => void;
   supersetPlates?: SupersetPlateSpec[];
   /** A question about a set, shown right under the sets, also when the card is closed. */
   notice?: React.ReactNode;
@@ -675,6 +682,13 @@ export function ExerciseEditor({
     if (allDone && !wasAllDoneRef.current && (!document.activeElement || document.activeElement === document.body)) completedBlockRef.current?.focus({ preventScroll: true });
     wasAllDoneRef.current = allDone;
   }, [allDone]);
+  const rest = restShown(exercise, supersetGroup);
+  const restSeconds = supersetGroup && supersetGroup.length > 1 ? supersetRest(supersetGroup) : exercise.restSec;
+  const changeRest = (seconds: number) => {
+    const next = { ...latestExercise.current, restSec: seconds, updatedAt: new Date().toISOString() };
+    latestExercise.current = next;
+    if (onSupersetRest) onSupersetRest(seconds); else onChange(next);
+  };
   const isSupersetPartner = Boolean(supersetGroup && supersetGroup.length > 1);
   const [expandSupersetSets, setExpandSupersetSets] = useState(false);
   const activeSupersetSet = isSupersetPartner && !allDone
@@ -684,6 +698,7 @@ export function ExerciseEditor({
   const visibleSetEntries = compactSuperset
     ? exercise.sets.map((set, index) => ({ set, index })).filter(({ set }) => set.id === activeSupersetSet!.id || set.completed || Boolean(set.skipped))
     : exercise.sets.map((set, index) => ({ set, index }));
+  const hiddenSets = exercise.sets.length - visibleSetEntries.length;
   const hasExercisePr = exercise.sets.some((set) => personalRecords?.has(set.id));
   if (allDone && !showCompleted) {
     const completedSets = exercise.sets.filter((set) => set.completed);
@@ -752,36 +767,32 @@ export function ExerciseEditor({
                 <ExerciseThumb name={exercise.name} svg={catalogSvg} size={48} iconStyle={iconStyle} className="rounded-xl" />
               </button>
             )}
-          <details ref={setupRef} className="exercise-setup" onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}><summary aria-label={`Rest interval; ${exercise.restSec} seconds`}><strong>{exercise.restSec}s</strong><small>rest</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
+          {rest && <details ref={setupRef} className="exercise-setup" onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}><summary aria-label={`Rest interval; ${restSeconds} seconds${rest.words === "rest" ? "" : ` ${rest.words}`}`}><strong>{restSeconds}s</strong><small>{rest.words}</small><ChevronDown /></summary><div className="exercise-options-row rest-only-popover">
             <div className="col-span-2 flex flex-wrap items-center gap-1.5">
               {[30, 60, 90, 120, 180].map((sec) => (
                 <button
                   key={sec}
                   type="button"
-                  aria-pressed={exercise.restSec === sec}
-                  onClick={() => {
-                    const next = { ...latestExercise.current, restSec: sec, updatedAt: new Date().toISOString() };
-                    latestExercise.current = next;
-                    onChange(next);
-                  }}
-                  className={exercise.restSec === sec ? "min-h-11 min-w-11 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-11 min-w-11 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
+                  aria-pressed={restSeconds === sec}
+                  onClick={() => changeRest(sec)}
+                  className={restSeconds === sec ? "min-h-11 min-w-11 rounded-lg border border-[var(--lime)]/40 bg-[var(--lime)]/15 px-2.5 text-xs font-extrabold text-[var(--lime)]" : "min-h-11 min-w-11 rounded-lg border border-white/10 bg-black/25 px-2.5 text-xs font-bold text-white/75 hover:text-white"}
                 >{sec}s</button>
               ))}
             </div>
             <div className="col-span-2 flex items-center gap-1.5">
-              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.max(0, cur.restSec - 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
+              <Button type="button" size="sm" variant="outline" aria-label="Decrease rest 15 seconds" onClick={() => changeRest(Math.max(0, restSeconds - 15))} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">−15s</Button>
               <DecimalInput entryUnit="s"
                 min={0}
                 max={3600}
                 aria-label="Custom rest seconds"
-                value={exercise.restSec}
-                onValueChange={(restSec) => { if (restSec !== null) { const next = { ...latestExercise.current, restSec, updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); } }}
+                value={restSeconds}
+                onValueChange={(seconds) => { if (seconds !== null) changeRest(seconds); }}
                 className="min-h-11 min-w-[44px] flex-1 border-white/10 bg-black/25 px-2 text-center text-base font-bold"
               />
-              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => { const cur = latestExercise.current; const next = { ...cur, restSec: Math.min(3600, cur.restSec + 15), updatedAt: new Date().toISOString() }; latestExercise.current = next; onChange(next); }} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
+              <Button type="button" size="sm" variant="outline" aria-label="Increase rest 15 seconds" onClick={() => changeRest(Math.min(3600, restSeconds + 15))} className="min-h-11 min-w-11 border-white/10 px-2.5 text-xs text-white">+15s</Button>
             </div>
             <p className="col-span-2 text-xs text-white/60">Applies to the next completed set.</p>
-          </div></details>
+          </div></details>}
         <div className="exercise-header-actions flex items-center gap-0">
           {exercise.sets.some((set) => !set.completed && !set.skipped) && (
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} title={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
@@ -907,6 +918,7 @@ export function ExerciseEditor({
         <div className={`set-table-heading${noWeight ? " no-weight" : ""}`} aria-hidden="true"><span>Set</span>{!noWeight && <span>{hasMixedUnits ? "Weight" : helped ? `Help (${refSet?.unit ?? defaultUnit})` : perHand ? `${refSet?.unit ?? defaultUnit} each` : `Weight (${refSet?.unit ?? defaultUnit})`}</span>}<span>{!timed ? "Reps" : exercise.sets.some((set) => /\d\s*m/i.test(set.plannedReps)) ? "Time" : "Seconds"}</span><span>Done</span></div>
         {visibleSetEntries.map(({ set, index }) => (
           <div key={set.id}>
+            {supersetCue && set.id === nextSetId && <p className="superset-cue">{supersetCue}</p>}
             <SetRow
               exerciseName={exercise.name}
               isNext={set.id === nextSetId}
@@ -983,7 +995,7 @@ export function ExerciseEditor({
                   weightMode: currentSet.weightMode,
                 });
                 if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
-                  onCompleteSet(set.id, exercise.restSec);
+                  onCompleteSet(set.id, restSeconds);
                 } else if (completing && dropSetFollows(latestExercise.current, set.id)) {
                   onCompleteSet(set.id, 0);
                 }
@@ -1104,7 +1116,7 @@ export function ExerciseEditor({
                 {moreHint && <small className="more-why">+{step} {activeUnit}? {moreHint}</small>}</>
               );
             })()}
-            {canRest && exercise.restSec > 0 && (
+            {canRest && restSeconds > 0 && (
               <Button
                 type="button"
                 variant="ghost"
@@ -1112,7 +1124,7 @@ export function ExerciseEditor({
                 className="min-h-11 text-white/70 hover:text-white"
                 onClick={() => {
                   const targetId = nextSetId ?? exercise.sets.find((s) => !s.completed && !s.skipped)?.id ?? exercise.sets[0]?.id ?? "";
-                  if (targetId) onCompleteSet(targetId, exercise.restSec);
+                  if (targetId) onCompleteSet(targetId, restSeconds);
                 }}
               >
                 Start rest
@@ -1126,7 +1138,7 @@ export function ExerciseEditor({
                 onClick={() => setExpandSupersetSets((prev) => !prev)}
                 className="min-h-11 text-xs font-semibold text-white/65 hover:text-white"
               >
-                {expandSupersetSets ? "Hide later sets" : `Show all ${exercise.sets.length} sets`}
+                {expandSupersetSets ? "Hide later sets" : `${hiddenSets} more set${hiddenSets === 1 ? "" : "s"}`}
               </Button>
             )}
           </div>

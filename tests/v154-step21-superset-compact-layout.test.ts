@@ -69,9 +69,9 @@ test("Step 21: active superset partner cards show compact active set by default 
     assert.equal(initialSetRows, 2);
 
     const expandBtn = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Show all 3 sets"),
+      b.textContent?.includes("2 more sets"),
     );
-    assert.ok(expandBtn, "Show all 3 sets toggle exists");
+    assert.ok(expandBtn, "2 more sets toggle exists");
     expandBtn.click();
 
     await until(() => container.querySelectorAll(".set-row").length === 4, "expanded first partner sets");

@@ -24,11 +24,19 @@ import { activityPlanLine } from "../domain/plan-lines";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { computeExerciseImportDiff, summarizeWorkoutImportDiff } from "../domain/import-diff";
 import { localDate, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { distanceText, inMetres, setTypeText } from "../domain/completion";
+import { distanceText, inMetres, setTypeText, supersetGroupExercises, supersetLabels } from "../domain/completion";
+import { restShown } from "../domain/superset-guide";
 import { MobilityMoves, copyText, countLabel, formatDate, orderedWorkoutBlocks } from "./shared";
 import { RunPlan } from "./run-plan";
 
 type ImportMode = "single" | "week" | "template";
+
+/** " · 60s rest", or for a superset one shared rest on its last exercise. */
+const restText = (workout: WorkoutSession, exercise: WorkoutSession["exercises"][number]) => {
+  const rest = restShown(exercise, supersetGroupExercises(workout, exercise.supersetId));
+  return rest ? ` · ${rest.seconds}s ${rest.words === "rest" ? "rest" : `rest ${rest.words}`}` : "";
+};
+const supersetCount = (workout: WorkoutSession) => new Set([...supersetLabels(workout).values()].map((label) => label.replace(/\d+$/, ""))).size;
 
 function ExerciseDiffBlock({ state, exercise }: { state: TrainingState; exercise: WorkoutSession["exercises"][number] }) {
   const diff = useMemo(() => computeExerciseImportDiff(state, exercise), [state, exercise]);
@@ -391,9 +399,9 @@ export function ImportWorkoutDialog({
               ) : null}
               {orderedWorkoutBlocks(preview).map((block) => block.type === "exercise" ? (
                 <div key={block.exercise.id} className="rounded-xl border border-white/8 bg-white/[0.025] p-4">
-                  <p className="font-bold">{block.exercise.name}</p>
+                  <p className="font-bold">{supersetLabels(preview).has(block.exercise.id) && <span className="superset-badge mr-1.5">{supersetLabels(preview).get(block.exercise.id)}</span>}{block.exercise.name}</p>
                   <p className="mt-1 text-sm text-white/60">
-                    {countLabel(block.exercise.sets.length, "set")} · {block.exercise.restSec}s rest
+                    {countLabel(block.exercise.sets.length, "set")}{restText(preview, block.exercise)}
                   </p>
                   <ExerciseDiffBlock state={state} exercise={block.exercise} />
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -473,7 +481,7 @@ export function ImportWorkoutDialog({
                           <p className="font-bold text-white">{item.name}</p>
                         )}
                         <p className="mt-1 text-xs text-white/60">
-                          {[item.exercises.length ? `${countLabel(item.exercises.length, "exercise")} · ${countLabel(setsCount, "set")}` : "", item.cardio.length ? countLabel(item.cardio.length, "activity", "activities") : ""].filter(Boolean).join(" · ")}
+                          {[item.exercises.length ? `${countLabel(item.exercises.length, "exercise")} · ${countLabel(setsCount, "set")}` : "", supersetCount(item) ? countLabel(supersetCount(item), "superset") : "", item.cardio.length ? countLabel(item.cardio.length, "activity", "activities") : ""].filter(Boolean).join(" · ")}
                           {dup ? " · Already imported before" : ""}
                         </p>
                         {item.cardio.map((activity) => {

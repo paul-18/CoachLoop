@@ -28,6 +28,7 @@ import { WorkoutDateDialog } from "./workout-date-dialog";
 import { duplicateExerciseEntries, editedSet, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { moreWeightHint } from "../domain/ready-for-more";
 import { setMissingEffort, workingSetsFinished } from "../domain/effort-target";
+import { supersetCue } from "../domain/superset-guide";
 import { heaviestSoFar, oddWeights, oddWeightText, withFixedWeight } from "../domain/weight-check";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { hadPlan, planDifferences } from "../domain/plan-review";
@@ -784,9 +785,14 @@ export function WorkoutEditor({
                   soundEnabled={soundEnabled}
                   supersetLabel={supersets.get(block.exercise.id)}
                   supersetGroup={isSuperset ? supersetGroup : undefined}
+                  supersetCue={isSuperset && !isEditingHistory && nextSet && nextBlock?.type === "exercise" && nextBlock.exercise.id === block.exercise.id ? supersetCue(workout, supersetGroup, block.exercise.id, nextSet.id) : ""}
+                  onSupersetRest={isSuperset ? (restSec) => {
+                    const current = latestWorkout.current, ids = new Set(supersetGroup.map((item) => item.id)), updatedAt = new Date().toISOString();
+                    commitUpdate({ ...current, exercises: current.exercises.map((item) => ids.has(item.id) ? { ...item, restSec, updatedAt } : item) });
+                  } : undefined}
                   supersetPlates={supersetPlates}
                   nextExerciseName={canLinkNext ? nextExercise?.name : undefined}
-                  onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(latestWorkout.current, block.exercise.id)); toast.success(`Linked superset with ${nextExercise.name}`); } : undefined}
+                  onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(latestWorkout.current, block.exercise.id)); toast.success(block.exercise.restSec || nextExercise.restSec ? "Paired. One set of each, then rest." : "Paired. One set of each, in turn."); } : undefined}
                   onUnlinkSuperset={block.exercise.supersetId ? () => { commitUpdate(unlinkSuperset(latestWorkout.current, block.exercise.id)); toast.success("Superset unlinked"); } : undefined}
                   swappedTo={swappedMap.get(block.exercise.id)}
                   iconStyle={iconStyle}

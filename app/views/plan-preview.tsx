@@ -18,7 +18,8 @@ import { canSerializeFitlogV3 } from "../interchange/fitlog";
 import { copyWorkoutFitlog } from "./copy-fitlog";
 import { loadTimesReps } from "../domain/training-metrics";
 import type { CardioEntry, WorkoutSession } from "../domain/training-types";
-import { setDisplayNumbers, supersetLabels, setTypeText } from "../domain/completion";
+import { setDisplayNumbers, supersetGroupExercises, supersetLabels, setTypeText } from "../domain/completion";
+import { restShown } from "../domain/superset-guide";
 import { ExerciseThumb } from "./exercise-thumb";
 import { planMeta, usePlanArt } from "./plan-pictures";
 import { MobilityMoves, formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
@@ -34,11 +35,12 @@ function PreviewRow({ name, svg, line, iconStyle, badge, cue, children }: { name
   return <details className="preview-row"><summary className="preview-row-head">{head}<ChevronDown aria-hidden="true" /></summary><div className="plan-preview-block">{children}</div></details>;
 }
 
-export function PlanPreviewExercise({ exercise, supersetLabel, svg = "", iconStyle = "light" }: { exercise: WorkoutSession["exercises"][number]; supersetLabel?: string; svg?: string; iconStyle?: IconStyle }) {
+export function PlanPreviewExercise({ exercise, supersetLabel, svg = "", iconStyle = "light", group }: { exercise: WorkoutSession["exercises"][number]; supersetLabel?: string; svg?: string; iconStyle?: IconStyle; group?: WorkoutSession["exercises"] }) {
+  const rest = restShown(exercise, group);
   const numbers = setDisplayNumbers(exercise.sets);
   return <PreviewRow name={exercise.name} svg={svg} iconStyle={iconStyle} badge={supersetLabel} line={exercisePlanLine(exercise)} cue={Boolean(exercise.coachNotes)}>
     <ol>{exercise.sets.map((set, index) => <li key={set.id}><span>{numbers[index].label}</span><strong>{loadTimesReps(set, set.plannedWeight, set.plannedReps)}{set.plannedRpe ? ` · RPE ${set.plannedRpe}` : set.plannedRir ? ` · RIR ${set.plannedRir}` : ""}{setTypeText(set) && ` · ${setTypeText(set)}`}</strong></li>)}
-      {exercise.restSec > 0 && <li><span>Rest</span><strong>{formatDuration(exercise.restSec)}</strong></li>}</ol>
+      {rest && rest.seconds > 0 && <li><span>Rest</span><strong>{formatDuration(rest.seconds)}{rest.words === "rest" ? "" : ` ${rest.words}`}</strong></li>}</ol>
     {exercise.coachNotes && <CoachCue text={exercise.coachNotes} />}{exercise.notes && <p>{exercise.notes}</p>}
   </PreviewRow>;
 }
@@ -62,7 +64,7 @@ function PreviewRows({ workout, iconStyle }: { workout: WorkoutSession; iconStyl
   const blocks = orderedWorkoutBlocks(workout);
   if (!blocks.length) return null;
   return <div className="preview-rows">{blocks.map((block) => block.type === "exercise"
-    ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} svg={artFor(block)} iconStyle={iconStyle} />
+    ? <PlanPreviewExercise key={block.exercise.id} exercise={block.exercise} supersetLabel={supersets.get(block.exercise.id)} group={supersetGroupExercises(workout, block.exercise.supersetId)} svg={artFor(block)} iconStyle={iconStyle} />
     : <PlanPreviewActivity key={block.activity.id} activity={block.activity} svg={artFor(block)} iconStyle={iconStyle} />)}</div>;
 }
 
