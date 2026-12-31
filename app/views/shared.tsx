@@ -17,6 +17,7 @@ import { localDate, type CardioEntry, type ExerciseBlock, type WorkoutSession } 
 
 import { performedDuration, performedDistance, performedActivityMeasure, hasCompletedActivityWork, roundsScore, unconfirmedActualActivities, distanceText, inMetres, formatMeasure, minutesText, activityHistoryLabel, effortHasTypedActual } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
+import { FormVideoLink } from "./form-video-link";
 export type MainView = "today" | "history" | "coach" | "progress" | "settings";
 
 export const copyText = async (text: string) => {
@@ -180,10 +181,11 @@ export const formatDuration = (seconds: number) => {
 };
 
 /** Mobility moves as a read-only list: the full name on the left, the full dose on the right. */
-export function MobilityMoves({ moves, className = "" }: { moves: CardioEntry["mobilityMoves"]; className?: string }) {
+/** With `videos`, each move has a link to a form video before its name. */
+export function MobilityMoves({ moves, className = "", videos = false }: { moves: CardioEntry["mobilityMoves"]; className?: string; videos?: boolean }) {
   const shown = moves.filter((move) => move.name.trim() || move.prescription.trim());
   if (!shown.length) return null;
-  return <ul className={`mobility-list ${className}`.trim()}>{shown.map((move) => <li key={move.id}><span>{move.name}</span><strong>{move.prescription.replace(/(\d) x (?=\d)/gi, "$1 × ")}</strong></li>)}</ul>;
+  return <ul className={`mobility-list ${videos ? "has-videos " : ""}${className}`.trim()}>{shown.map((move) => <li key={move.id}>{videos && (move.name.trim() ? <FormVideoLink name={move.name} small /> : <i />)}<span>{move.name}</span><strong>{move.prescription.replace(/(\d) x (?=\d)/gi, "$1 × ")}</strong></li>)}</ul>;
 }
 
 export function countLabel(count: number, singular: string, plural = `${singular}s`) {

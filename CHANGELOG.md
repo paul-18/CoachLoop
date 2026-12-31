@@ -1,5 +1,10 @@
 # Changelog
 
+## v246 — release
+
+- **Mobility moves** have a small play button left of the name during a workout. It searches YouTube for that move with the word "form".
+- **Tap an exercise's picture** and there is now a **Watch form on YouTube** button under the steps. An exercise without a picture has the same link under its `⋯`.
+
 ## v245 — release
 
 - **Swap an exercise in the middle of a superset** and the app still knows which round you are in: the right set is next, rest comes after the round, and the line above the set is true. Before, the new exercise started again at round one.

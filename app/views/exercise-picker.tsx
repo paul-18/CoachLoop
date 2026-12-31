@@ -31,6 +31,7 @@ import {
   type WorkoutSession,
 } from "../domain/training-types";
 import { ExerciseThumb } from "./exercise-thumb";
+import { FormVideoLink } from "./form-video-link";
 import { AddActivityGrid, MoreActivitiesButton } from "./add-activity";
 import { CROSSFIT_ITEM } from "../domain/exercise-catalog";
 import { OwnActivityForm, ownActivities } from "./own-activity";
@@ -76,6 +77,7 @@ export function ExerciseThumbPreviewDialog({
           <div className="flex flex-col items-center gap-3 py-2">
             <ExerciseThumb name={item.name} svg={item.svg} size={200} iconStyle={iconStyle} className="rounded-2xl p-3" />
             {lines.length > 0 && <ol className="how-to" aria-label="How to">{lines.map((line) => <li key={line}>{line}</li>)}</ol>}
+            <FormVideoLink name={item.name} className="form-video-button" />
           </div>
         )}
       </DialogContent>

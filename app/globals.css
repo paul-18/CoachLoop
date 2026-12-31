@@ -162,6 +162,12 @@ html[data-keyboard-open="true"] .hyrox-controls { opacity: 0; pointer-events: no
 .activity-summary:has(+ .mobility-list.is-attached) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .mobility-list.is-attached { margin-top: -1px; border-color: rgba(var(--theme-accent-rgb),.15); border-radius: 0 0 17px 17px; }
 .mobility-list.is-attached > li { padding-inline: 16px; }
+.mobility-list.has-videos > li { grid-template-columns: 44px minmax(0, 1fr) fit-content(46%); align-items: center; gap: 0 4px; padding: 1px 16px 1px 6px; }
+.mobility-list.has-videos a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: rgba(255,255,255,.72); }
+.mobility-list.has-videos strong { padding-left: 10px; }
+.mobility-list.has-videos :is(span, strong) { padding-block: 4px; }
+.form-video-button { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(255,255,255,.05); font-weight: 700; }
+:is(.form-video-button, .mobility-list.has-videos a):focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
 .mobility-editor-list .mobility-move-row input,
 .workout-shell .mobility-editor-list .mobility-move-row input { min-height: 32px; height: 32px; line-height: 1.25; padding-block: 4px; }
 .empty-panel { display: flex; align-items: center; gap: 16px; border: 1px dashed rgba(255,255,255,.1); border-radius: 19px; padding: 24px; }

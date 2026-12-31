@@ -1446,7 +1446,7 @@ export function CardioEditor({
     const planLine = activity.segments?.length && !activity.skipped ? summarizeSegmentsToPlanLine(activity.segments) : "";
     return <div className="activity-summary-wrap">
       <button type="button" className="completed-block activity-summary" onClick={() => setCardOpen(true)} aria-label={`${openLabel} ${activity.name}`}><span className="completed-block-copy"><strong>{activity.name}</strong>{(effortsNow || summary) && <small>{effortsNow || summary}</small>}{planLine && <small className="activity-plan-line">{planLine}</small>}</span><span className="completed-block-edit">{openLabel} <ChevronDown /></span></button>
-      {mobilitySessionCard && !activity.skipped && <MobilityMoves moves={activity.mobilityMoves} className="is-attached" />}
+      {mobilitySessionCard && !activity.skipped && <MobilityMoves moves={activity.mobilityMoves} className="is-attached" videos />}
       {warning && <p role="status" className="activity-warning">{warning}</p>}
     </div>;
   }
@@ -1744,7 +1744,7 @@ export function CardioEditor({
                 </Button>}
               </div>
             </div>
-            {activity.mobilityMoves.length && !editingMoves ? <MobilityMoves moves={activity.mobilityMoves} /> : activity.mobilityMoves.length ? (
+            {activity.mobilityMoves.length && !editingMoves ? <MobilityMoves moves={activity.mobilityMoves} videos /> : activity.mobilityMoves.length ? (
               <div className="mobility-editor-list divide-y divide-white/8 overflow-hidden rounded-lg border border-white/8 bg-black/15">
                 {activity.mobilityMoves.map((move, index) => (
                   <div key={move.id} className="mobility-move-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 px-2 py-0.5">

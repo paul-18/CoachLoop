@@ -87,8 +87,10 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v245**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v246**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Mobility moves** have a small play button left of the name during a workout. It searches YouTube for that move with the word "form".
+- **Tap an exercise's picture** and there is now a **Watch form on YouTube** button under the steps. An exercise without a picture has the same link under its `⋯`.
 - **Swap an exercise in the middle of a superset** and the app still knows which round you are in: the right set is next, rest comes after the round, and the line above the set is true. Before, the new exercise started again at round one.
 - **Superset with…** keeps the exercise you are on in the same place on the screen. Before, it could slide off the top when another superset moved under it.
 - **Today** counts sets the same as the workout after a swap. Before, the set that moved was counted twice.
@@ -189,7 +191,7 @@ The latest release on `main` is **v245**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v245 release notes](docs/releases/V245-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v246 release notes](docs/releases/V246-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
