@@ -1,4 +1,5 @@
 import { isWorkoutFullySkipped, nonSubstitutedWorkoutSets } from "./completion";
+import { effortOver, effortRecorded, setsWithEffortTarget } from "./effort-target";
 import { hadPlan, planDifferences } from "./plan-review";
 import { timestampMs, type WorkoutSession } from "./training-types";
 
@@ -65,7 +66,10 @@ export function workoutComplianceSummary(
     && doneActivities === totalActivities
     && (totalSets > 0 || totalActivities > 0)
   ) {
-    return { badge: "As prescribed", detail: null, sessionOrdinal };
+    const asked = setsWithEffortTarget(workingSets);
+    const badge = asked.some((set) => (effortOver(set) ?? 0) >= 1) ? "Harder than planned"
+      : asked.length && !asked.some(effortRecorded) ? "Reps and load as planned" : "As prescribed";
+    return { badge, detail: null, sessionOrdinal };
   }
 
   const badgeParts: string[] = [];

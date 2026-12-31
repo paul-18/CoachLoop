@@ -1,15 +1,16 @@
 import { exactEffort, outOfTen } from "../domain/effort-scale";
+import { effortRecorded, effortTargetText, setsWithEffortTarget } from "../domain/effort-target";
 import { hadPlan } from "../domain/plan-review";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
-import { performedDuration, performedDistance, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { performedDuration, performedDistance, performedWeight, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { formatSegmentMeasure, hasSegmentPrescription, segmentCountLabel, segmentGroupProgress, segmentMeasure, segmentMismatch } from "../domain/activity-segments";
 import { hyroxExport } from "../domain/hyrox";
 import { fitlogV3Instructions, fitlogV3Reminder, ONE_COPY_BOX } from "./fitlog";
 import { usesLevel } from "../domain/activity-logging";
-import { formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
+import { describePerformedSet, formatLoad, formatPerformedSet, strengthRecords } from "../domain/training-metrics";
 import { benchmarkAttempts, benchmarkDueDate } from "../domain/benchmarks";
 import { DEFAULT_COACH_BRIEF_SECTIONS, localDate, timestampMs } from "../domain/training-types";
 import { localDateDaysEarlier } from "../domain/training-insights";
@@ -67,6 +68,17 @@ const typedEffortText = (effort: ActivityEffort, unit: string) => {
 const totalsText = (minutes: number | null, kilometres: number | null) =>
   [minutes !== null ? `${formatMeasure(minutes)} min` : "", kilometres !== null ? `${formatMeasure(kilometres)} km` : ""].filter(Boolean).join(" · ");
 
+/** One line for the exercise when some or all of its planned efforts are unknown. */
+const effortLine = (sets: TrainingSet[]) => {
+  const asked = setsWithEffortTarget(sets), known = asked.filter(effortRecorded).length;
+  if (known === asked.length) return [];
+  return [known ? `- Effort recorded on ${known} of ${asked.length} working sets` : `- Effort: NOT RECORDED (target ${effortTargetText(asked.at(-1)!)})`];
+};
+/** Said once above the training, so a missing effort is never read as a good one. */
+const EFFORT_UNKNOWN = "Effort not recorded means unknown. Do not read it as on target, and do not raise a load because of it. Hold the load or ask me.";
+const effortUnknownNote = (workouts: readonly WorkoutSession[]) =>
+  workouts.some((workout) => workout.status !== "planned" && workout.exercises.some((exercise) => effortLine(exercise.sets).length)) ? EFFORT_UNKNOWN : "";
+
 const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWorkout: boolean, includeNotes: boolean, planWord: "planned" | "target") => {
   const numbers = setDisplayNumbers(sets);
   const entries = sets.map((set, index) => {
@@ -76,7 +88,8 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
     } else if (!set.completed) {
       text = `${set.skipped ? "SKIPPED" : "NOT COMPLETED"} (${planWord} ${plannedSetLine(set)})${typedSetText(set)}`;
     } else {
-      const performedBase = formatPerformedSet(set);
+      const effortTarget = set.warmup ? "" : effortTargetText(set);
+      const performedBase = effortTarget ? describePerformedSet(set) : formatPerformedSet(set);
       const setModifiers = [set.dropSet ? "drop set" : "", set.failure ? "to failure" : ""].filter(Boolean);
       const performed = setModifiers.length ? `${performedBase} (${setModifiers.join(", ")})` : performedBase;
       const planned = plannedSetLine(set);
@@ -88,7 +101,16 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
           && (!set.rir || set.rir === set.plannedRir)
         )
       );
-      text = includePlanned && !actualMatchesPlan ? `actual ${performed}; ${planWord} ${planned}` : performed;
+      if (effortTarget) {
+        // Ticking a set says the reps and the load were met. It says nothing about how hard it was.
+        const loadKnown = set.loadType === "bodyweight" || set.loadType === "weighted" && performedWeight(set) !== null;
+        const met = set.completedAsPlanned || (set.actualReps.trim() === set.plannedReps.trim() && set.actualWeight === set.plannedWeight);
+        const sameWork = met && Boolean(set.failure) === Boolean(set.plannedFailure) && Boolean(set.dropSet) === Boolean(set.plannedDropSet);
+        const effortTyped = Boolean(set.rpe.trim() || set.rir.trim());
+        text = !sameWork && includePlanned ? `actual ${performed}; ${planWord} ${planned}`
+          : effortTyped ? `${performed} (target ${effortTarget})`
+            : sameWork ? `${performed} (${loadKnown ? "reps and load as planned" : "as planned"})` : performed;
+      } else text = includePlanned && !actualMatchesPlan ? `actual ${performed}; ${planWord} ${planned}` : performed;
     }
     if (includeNotes && set.notes) text += `; note: ${set.notes}`;
     const displayNum = numbers[index]?.short ?? String(index + 1);
@@ -107,7 +129,7 @@ const compactSetLines = (sets: TrainingSet[], includePlanned: boolean, plannedWo
     lines.push(`- ${label}: ${entries[index].text}`);
     index = end + 1;
   }
-  return lines;
+  return plannedWorkout ? lines : [...lines, ...effortLine(sets)];
 };
 
 export const workoutToText = (workout: WorkoutSession, includePlanned = true, { includeNotes = true, includeCoachCues = false }: { includeNotes?: boolean; includeCoachCues?: boolean } = {}) => {
@@ -309,7 +331,8 @@ export const buildQuickTrainingExtract = (
     : range === "today"
       ? `COMPLETED WORKOUTS — ${today}`
       : `COMPLETED WORKOUTS — ${localDateDaysEarlier(daysAgo!, today)} TO ${today}`;
-  return `${heading}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, false)).join("\n\n") : "No completed workouts recorded in this period."}`;
+  const unknown = effortUnknownNote(workouts);
+  return `${unknown ? `${unknown}\n\n` : ""}${heading}\n${workouts.length ? workouts.map((workout) => workoutToText(workout, false)).join("\n\n") : "No completed workouts recorded in this period."}`;
 };
 
 const personalRecords = (state: TrainingState, today = localDate()) =>
@@ -504,7 +527,7 @@ ${withoutRepeatedRules(profileForBlockCount(state.coachProfile, blockCount, opti
         : `Design ${count} reusable workout template${count === 1 ? "" : "s"} for my long-term routine. Focus on weekly balance, exercise selection, and progression structure rather than today's short-term fatigue.`)
       : `You are continuing to help build my reusable workout templates. Preserve my goals and preferences below, and ignore short-term daily readiness so these templates stay reusable week to week.`;
     const historyBlock = sections.recentTraining && options.includeRecentHistory
-      ? `\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}`
+      ? `${effortUnknownNote(workouts) && `\n\n${EFFORT_UNKNOWN}`}\n\nRECENT TRAINING REFERENCE — LAST ${effectiveDays} DAYS\n${workouts.length ? workouts.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "No completed workouts recorded in this period."}`
       : "";
     return `${templateOpening}
 
@@ -551,10 +574,13 @@ ${options.includeFitlogRules === false ? sameFormatReminder(count) : fitlogV3Ins
     ? `\n\nADDITIONAL PHYSICAL WORKLOAD — NOT WORKOUTS\n${contextBriefLines(context)}\nUse this for fatigue and recovery only. It is not logged training: do not count sets, volume or distance from it.`
     : "";
 
+  // Only the workouts this summary really prints count.
+  const unknownEffort = effortUnknownNote([...(sections.recentTraining ? workouts : []), ...(active && (sections.recentTraining || sections.futureSchedule) ? [active] : [])]);
+
   return `${opening}
 
 CURRENT DATE
-${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${recentTrainingSection}${contextSection}${sections.futureSchedule || (sections.recentTraining && visiblePlanned.length > 0) ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}${anySectionEnabled ? `\n\nTODAY\n${todayLines}` : ""}
+${today}${goalsSection}${recordsSection}${bodyweightSection}${waistSection}${scheduleSection}${benchmarksSection}${unknownEffort && `\n\n${unknownEffort}`}${recentTrainingSection}${contextSection}${sections.futureSchedule || (sections.recentTraining && visiblePlanned.length > 0) ? `\n\nSAVED PLANS — NOT YET COMPLETED\n${visiblePlanned.length ? visiblePlanned.map((workout) => workoutToText(workout, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues })).join("\n\n") : "- None saved"}` : ""}${sections.recentTraining || sections.futureSchedule ? `\n\nACTIVE SESSION — IN PROGRESS, NOT YET COMPLETED\n${active ? workoutToText(active, true, { includeNotes: sections.workoutNotes, includeCoachCues: sections.coachCues }) : "- None"}` : ""}${anySectionEnabled ? `\n\nTODAY\n${todayLines}` : ""}
 
 REQUEST
 ${coachRequestText(options)}

@@ -1,4 +1,5 @@
 import { performedWeight, repEvidence } from "./completion";
+import { effortOver, effortRecorded, effortTargetText } from "./effort-target";
 import { parseRepTarget } from "./rep-target";
 import { convertWeight, hasAssist } from "./training-metrics";
 import type { TrainingSet } from "./training-types";
@@ -20,4 +21,13 @@ export function gotEveryRep(today: readonly TrainingSet[], lastTime: readonly Tr
     const weight = set.actualWeight ?? set.plannedWeight;
     return set.weightMode === mode && (weight == null || convertWeight(weight, set.unit, "lb") <= top + 0.01);
   });
+}
+
+/** The words beside "+5 lb". None when the last working set was harder than planned: the button stays, the push does not. */
+export function moreWeightHint(today: readonly TrainingSet[], lastTime: readonly TrainingSet[] | undefined): string | null {
+  if (!gotEveryRep(today, lastTime)) return null;
+  const last = lastTime!.filter((set) => !set.warmup).at(-1)!;
+  if (!effortTargetText(last)) return "You got every rep last time.";
+  if (!effortRecorded(last)) return "You got every rep last time. Effort wasn’t recorded.";
+  return (effortOver(last) ?? 0) > 0 ? null : "You got every rep last time.";
 }

@@ -23,10 +23,11 @@ import { FinishCounts } from "./finish-counts";
 import { makeBlankExercise, type CardioEntry, type CustomExerciseEntry, type ExerciseBlock, type TrainingSet, type TrainingState, type WorkoutSession } from "../domain/training-types";
 import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
-import { EffortChips, ExactEffortInput } from "./effort-chips";
+import { EffortChips, ExactEffortInput, SetEffortQuestion } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { duplicateExerciseEntries, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
-import { gotEveryRep } from "../domain/ready-for-more";
+import { duplicateExerciseEntries, editedSet, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { moreWeightHint } from "../domain/ready-for-more";
+import { setMissingEffort, workingSetsFinished } from "../domain/effort-target";
 import { heaviestSoFar, oddWeights, oddWeightText, withFixedWeight } from "../domain/weight-check";
 import { unusualSaveLabel, unusualWorkoutWarning } from "../domain/activity-plausibility";
 import { hadPlan, planDifferences } from "../domain/plan-review";
@@ -428,6 +429,28 @@ export function WorkoutEditor({
     document.querySelector(`[data-set-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center", behavior: calm ? "instant" : "smooth" });
   }));
 
+  /** Exercises still to ask about, one at a time. */
+  const [effortAsks, setEffortAsks] = useState<Array<{ exerciseId: string; setId: string; stays: boolean }>>([]);
+  const closeEffort = (exerciseId: string) => setEffortAsks((asks) => asks.some((ask) => ask.exerciseId === exerciseId) ? asks.filter((ask) => ask.exerciseId !== exerciseId) : asks);
+  const effortQuestionFor = (exercise: ExerciseBlock, group: ExerciseBlock[]) => {
+    if (isEditingHistory || !(group.length ? group : [exercise]).every(workingSetsFinished)) return null;
+    // While it is being answered the set already has an effort, and the answer can still be changed.
+    const ask = effortAsks[0]?.exerciseId === exercise.id ? effortAsks[0] : undefined;
+    const set = ask ? exercise.sets.find((item) => item.id === ask.setId) : setMissingEffort(exercise);
+    // The second half of a superset waits for its turn.
+    if (!set || (!ask && effortAsks.some((item) => item.exerciseId === exercise.id))) return null;
+    return <SetEffortQuestion set={set} asking={ask ? ask.stays ? "open" : "passing" : null}
+      onAsk={() => setEffortAsks([{ exerciseId: exercise.id, setId: set.id, stays: true }])}
+      onClose={() => closeEffort(exercise.id)}
+      onEffort={(effort) => {
+        const live = latestWorkout.current.exercises.find((item) => item.id === exercise.id);
+        if (!live) return;
+        const updatedAt = new Date().toISOString();
+        dirtyRef.current = true;
+        updateExercise({ ...live, updatedAt, sets: live.sets.map((item) => item.id === set.id ? editedSet(item, effort, updatedAt) : item) });
+      }} />;
+  };
+
   const updateExercise = (exercise: ExerciseBlock) => {
     const current = latestWorkout.current;
     const prevExercise = current.exercises.find((item) => item.id === exercise.id);
@@ -448,6 +471,13 @@ export function WorkoutEditor({
         setCollapsedBlockIds((ids) => ids.includes(partnerId) ? ids.filter((id) => id !== partnerId) : ids);
         showSet(upNext.id);
       }
+    }
+    const doneNow = exercise.sets.some((set) => !set.warmup && set.completed && prevExercise?.sets.some((before) => before.id === set.id && !before.completed));
+    if (!workingSetsFinished(exercise)) closeEffort(exercise.id);
+    if (!isEditingHistory && doneNow) {
+      // A superset asks when the whole pair is done: A1 first, then A2.
+      const together = supersetGroupExercises(next, exercise.supersetId), group = together.length ? together : [exercise];
+      if (group.every(workingSetsFinished)) setEffortAsks(group.flatMap((item) => { const set = setMissingEffort(item); return set ? [{ exerciseId: item.id, setId: set.id, stays: false }] : []; }));
     }
     const prevName = prevExercise?.name.trim() ?? "";
     const newName = exercise.name.trim();
@@ -726,7 +756,9 @@ export function WorkoutEditor({
                 ))}
                   tipFor={demoMode || workout.completedAt ? undefined : workout.id}
                   previous={previousFor(block.exercise.name)}
-                  gotEveryRep={!isEditingHistory && gotEveryRep(block.exercise.sets, priorByExercise.get(exerciseIdentity(block.exercise.name, state.exerciseAliases))?.[0]?.sets)}
+                  moreHint={isEditingHistory ? null : moreWeightHint(block.exercise.sets, priorByExercise.get(exerciseIdentity(block.exercise.name, state.exerciseAliases))?.[0]?.sets)}
+                  effortQuestion={effortQuestionFor(block.exercise, supersetGroup)}
+                  onReview={() => closeEffort(block.exercise.id)}
                   copyChoices={setsToCopy(state, workout, block.exercise)}
                   recentHistory={recentHistoryFor(block.exercise.name)}
                   defaultUnit={state.settings.defaultUnit}

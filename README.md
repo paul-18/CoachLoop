@@ -87,8 +87,14 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v235**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v236**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **What your AI reads:** a set planned at RPE 7 and only ticked now says "reps and load as planned" and "Effort: NOT RECORDED". Older workouts get this too, because it is worked out when you copy.
+- **When you wrote an effort down,** it stands beside its target, with a line such as "Effort recorded on 1 of 3 working sets".
+- **One question after the last set:** "How hard was the last set?" It shows for 5 seconds, only when the plan had an RPE or RIR. **Add effort** stays under the exercise if you miss it.
+- **Supersets** ask when both exercises are done, A1 and then A2.
+- **+5 lb:** the hint stays away when your last set was harder than planned, and says so when the effort wasn't recorded.
+- **History:** "Harder than planned" and "Reps and load as planned" are new. "As prescribed" now also looks at effort.
 - **Weigh-ins:** saving one onto a day that already has one now says what it replaced, with **Undo** for 5 seconds.
 - **Runs with intervals:** **Change intervals**, or switching to Outside or Treadmill, asks first when your run clock was started.
 - **Times look the same everywhere:** 24 min, 26:30 or 25 sec. No more "26.5 min" or "0.42 min".
@@ -140,7 +146,7 @@ The latest release on `main` is **v235**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v235 release notes](docs/releases/V235-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v236 release notes](docs/releases/V236-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
