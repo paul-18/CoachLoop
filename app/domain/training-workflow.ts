@@ -31,6 +31,23 @@ function supersetOf(workout: WorkoutSession): (block: Block | undefined) => stri
   };
 }
 
+/** An exercise that was swapped out is not shown, but comes back when the workout is repeated. So it travels right before its replacement. */
+function withSwapsTogether(before: WorkoutSession, order: Block[]): Block[] {
+  const hidden = swappedOriginalExerciseMap(before);
+  if (!hidden.size) return order;
+  const byId = new Map(before.exercises.map(e => [e.id, e])), shown = (b: Block) => b.type === "exercise" && !hidden.has(b.id);
+  const was = normalizedBlockOrder(before), followers = new Map<string, Block[]>(), placed = new Set<string>();
+  was.forEach((block, index) => {
+    if (!hidden.has(block.id)) return;
+    const root = byId.get(block.id)?.substitutedForId ?? block.id;
+    const owner = was.find(b => shown(b) && byId.get(b.id)?.substitutedForId === root) ?? was.slice(index + 1).find(b => shown(b) && byId.get(b.id)?.name === hidden.get(block.id));
+    if (!owner) return;
+    followers.set(owner.id, [...(followers.get(owner.id) ?? []), block]);
+    placed.add(block.id);
+  });
+  return order.flatMap(block => placed.has(block.id) ? [] : [...(followers.get(block.id) ?? []), block]);
+}
+
 /** Move a block to the end. A superset goes there together, in its own order. */
 export function moveBlockLater(workout: WorkoutSession, id: string): WorkoutSession {
   const order = normalizedBlockOrder(workout);
@@ -38,7 +55,7 @@ export function moveBlockLater(workout: WorkoutSession, id: string): WorkoutSess
   if (!block) return workout;
   const groupOf = supersetOf(workout), group = groupOf(block);
   const moves = (b: Block) => b.id === id || (group !== undefined && groupOf(b) === group);
-  return {...workout, blockOrder:[...order.filter(b => !moves(b)), ...order.filter(moves)], updatedAt:new Date().toISOString()};
+  return {...workout, blockOrder:withSwapsTogether(workout, [...order.filter(b => !moves(b)), ...order.filter(moves)]), updatedAt:new Date().toISOString()};
 }
 
 /** Move a block one step up or down in the visible (normalized) order. The
@@ -54,11 +71,11 @@ export function moveBlock(workout: WorkoutSession, id: string, direction: "up" |
   const groupOf = supersetOf(workout), group = groupOf(order[index]);
   const hidden = swappedOriginalExerciseMap(workout);
   let target = index + step;
-  // Only a superset looks past an exercise that was swapped out and is not shown.
-  while (group && order[target] && hidden.has(order[target]!.id)) target += step;
+  // A swapped-out exercise is not shown, so stepping over it alone would look like nothing happened.
+  while (order[target] && hidden.has(order[target]!.id)) target += step;
   const neighbour = order[target];
   if (!neighbour) return workout;
-  const done = (blockOrder: Block[]) => ({...workout, blockOrder, updatedAt: new Date().toISOString()});
+  const done = (blockOrder: Block[]) => ({...workout, blockOrder: withSwapsTogether(workout, blockOrder), updatedAt: new Date().toISOString()});
   if (group && groupOf(neighbour) === group) {
     const next = [...order];
     [next[index], next[target]] = [neighbour, order[index]!];
@@ -304,7 +321,7 @@ export function linkSuperset(workout: WorkoutSession, exerciseId: string, partne
   const order = normalizedBlockOrder(workout), rest = order.filter((block) => !move.joining.includes(block.id));
   rest.splice(rest.findIndex((block) => block.id === move.together.at(-1)) + 1, 0, ...order.filter((block) => move.joining.includes(block.id)));
   return {
-    ...workout, updatedAt, blockOrder: rest,
+    ...workout, updatedAt, blockOrder: withSwapsTogether(workout, rest),
     exercises: workout.exercises.map((exercise) => members.has(exercise.id) ? { ...exercise, supersetId, updatedAt } : alone.has(exercise.id) ? { ...exercise, supersetId: undefined, updatedAt } : exercise),
   };
 }

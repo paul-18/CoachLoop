@@ -1,5 +1,11 @@
 # Changelog
 
+## v244 — release
+
+- **Repeat a workout** where you swapped an exercise because the gym was busy: its superset now comes back side by side. Before, another exercise could end up in between.
+- **Move up and Move down** next to a swapped exercise always move one visible step. Before, a tap could seem to do nothing.
+- **Small messages** no longer block a button under them, such as Remove right after "Start line saved".
+
 ## v243 — release
 
 - **Superset with…** in an exercise's ⋯ menu lists every other exercise in the workout. Tap one: it moves next to this one, and they become A1 and A2.

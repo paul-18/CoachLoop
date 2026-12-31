@@ -546,7 +546,7 @@ export function WorkoutEditor({
   };
 
   const moveFor = (id: string) => {
-    const order = normalizedBlockOrder(workout);
+    const hidden = swappedOriginalExerciseMap(workout), order = normalizedBlockOrder(workout).filter(block => !hidden.has(block.id));
     const index = order.findIndex(block => block.id === id);
     const move = (direction: "up" | "down") => {
       const current = latestWorkout.current;

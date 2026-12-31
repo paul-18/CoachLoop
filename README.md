@@ -87,8 +87,11 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v243**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v244**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Repeat a workout** where you swapped an exercise because the gym was busy: its superset now comes back side by side. Before, another exercise could end up in between.
+- **Move up and Move down** next to a swapped exercise always move one visible step. Before, a tap could seem to do nothing.
+- **Small messages** no longer block a button under them, such as Remove right after "Start line saved".
 - **Superset with…** in an exercise's ⋯ menu lists every other exercise in the workout. Tap one: it moves next to this one, and they become A1 and A2.
 - **Add to superset…** adds a third or more.
 - **Already paired?** The list says what happens first: a pair comes along whole, or the one you pick leaves its superset.
@@ -181,7 +184,7 @@ The latest release on `main` is **v243**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v243 release notes](docs/releases/V243-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v244 release notes](docs/releases/V244-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
