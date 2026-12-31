@@ -13,13 +13,18 @@ Free · No account · Works offline · Your log stays on your device
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="32%" alt="iPhone showing Today: the week, today’s planned workout and what is coming up" />
-  <img src="docs/screenshots/02-workout.png" width="32%" alt="iPhone showing a workout with two sets done, plates per side and the rest timer" />
+  <img src="docs/screenshots/01-today.png" width="32%" alt="iPhone showing Today: the week, today’s planned workout and the start button" />
+  <img src="docs/screenshots/02-workout.png" width="32%" alt="iPhone showing a superset with one set of each done, and the rest timer" />
+  <img src="docs/screenshots/07-mobility.png" width="32%" alt="iPhone showing mobility moves, each with a play button that finds a form video on YouTube" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/08-form-video.png" width="32%" alt="iPhone showing how to do a bench press in three steps, with a button to watch the form on YouTube" />
+  <img src="docs/screenshots/09-superset.png" width="32%" alt="iPhone showing picking any exercise in the workout to superset with" />
   <img src="docs/screenshots/03-best-lifts.png" width="32%" alt="iPhone showing Best lifts, each with how close it is to the best ever" />
 </p>
 <p align="center">
   <img src="docs/screenshots/04-coach.png" width="32%" alt="iPhone showing Coach, which copies a summary for your AI chat" />
-  <img src="docs/screenshots/05-muscles.png" width="32%" alt="iPhone showing a muscle map of the last 7 days" />
+  <img src="docs/screenshots/05-muscles.png" width="32%" alt="iPhone showing a muscle map of the last 7 days, with sets per muscle" />
   <img src="docs/screenshots/06-share-card.png" width="32%" alt="iPhone showing a finished workout as one picture to share" />
 </p>
 
