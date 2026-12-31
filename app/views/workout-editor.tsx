@@ -9,6 +9,7 @@ import { isUntouchedWorkout, setsToCopy, withCopiedSets } from "../domain/copy-s
 import { activityTypeSvg, buildWorkoutItemFromCatalog, findCatalogMatch, getCachedExerciseCatalog, loadExerciseCatalog, trackingShortLabel, type CatalogExercise, type PickerCategory } from "../domain/exercise-catalog";
 import { loggedNameFor } from "../domain/exercise-suggestions";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { formatDate, formatDuration, orderedWorkoutBlocks } from "./shared";
 import { normalizedBlockOrder } from "../domain/block-order";
 import { EffortChips, ExactEffortInput, SetEffortQuestion } from "./effort-chips";
 import { WorkoutDateDialog } from "./workout-date-dialog";
-import { duplicateExerciseEntries, editedSet, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
+import { duplicateExerciseEntries, editedSet, emptyFinishMessage, hasSessionWork, markTypedActivitiesComplete, nextOpenBlock, nextOpenSet, nextRestTarget, roundsBeforeSwap, setDisplayNumbers, shouldPromptForUnconfirmedActuals, supersetGroupExercises, supersetLabels, unconfirmedActualActivities, unconfirmedActualKey, workoutCompletionSummary, workoutProgressCopy, activityStillOpen, nonSubstitutedWorkoutSets, swappedOriginalExerciseMap } from "../domain/completion";
 import { moreWeightHint } from "../domain/ready-for-more";
 import { setMissingEffort, workingSetsFinished } from "../domain/effort-target";
 import { supersetCue } from "../domain/superset-guide";
@@ -466,7 +467,7 @@ export function WorkoutEditor({
       const group = supersetGroupExercises(next, exercise.supersetId);
       // Only the superset counts here: an exercise left open above it must not hold the page back.
       // A partner with only a skipped warm-up left does not pull the page away from the effort question.
-      const partner = group.length > 1 ? nextOpenBlock({ ...next, exercises: group, cardio: [] }) : undefined;
+      const partner = group.length > 1 ? nextOpenBlock({ ...next, exercises: group, cardio: [] }, roundsBeforeSwap(next)) : undefined;
       const upNext = partner?.type === "exercise" && partner.exercise.id !== exercise.id && !workingSetsFinished(partner.exercise) ? nextOpenSet(partner.exercise.sets) : undefined;
       if (upNext && partner?.type === "exercise") {
         const partnerId = partner.exercise.id;
@@ -596,18 +597,27 @@ export function WorkoutEditor({
     } } });
   };
 
+  /** Reorders cards while the one being used stays where it is on the screen. */
+  const reorderAround = (exerciseId: string, next: WorkoutSession) => {
+    const top = () => [...document.querySelectorAll<HTMLElement>("[data-exercise-id]")].find((card) => card.dataset.exerciseId === exerciseId)?.getBoundingClientRect().top;
+    const before = top();
+    flushSync(() => commitUpdate(next));
+    const after = top();
+    if (before !== undefined && after !== undefined) window.scrollBy({ top: after - before, behavior: "instant" });
+  };
+
   const pairExercises = (exerciseId: string, partnerId: string) => {
     const before = latestWorkout.current, linked = linkSuperset(before, exerciseId, partnerId);
     if (linked === before) return;
-    commitUpdate(linked);
+    reorderAround(exerciseId, linked);
     const group = supersetGroupExercises(linked, linked.exercises.find((item) => item.id === exerciseId)?.supersetId);
     const toastId = toast.success(group.some((item) => item.restSec) ? "Paired. One set of each, then rest." : "Paired. One set of each, in turn.", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
-      commitUpdate(undoLinkSuperset(latestWorkout.current, before, linked));
+      reorderAround(exerciseId, undoLinkSuperset(latestWorkout.current, before, linked));
     } } });
   };
 
-  const nextBlock = nextOpenBlock(workout);
+  const swapRounds = roundsBeforeSwap(workout), nextBlock = nextOpenBlock(workout, swapRounds);
   const nextSet = nextBlock?.type === "exercise" ? nextOpenSet(nextBlock.exercise.sets) : undefined;
   const restTarget = restFrom ? nextRestTarget(workout, restFrom.blockId, restFrom.setId) : undefined;
   const restLabelFor = (name: string, sets: TrainingSet[], setId: string): RestNext => {
@@ -791,6 +801,7 @@ export function WorkoutEditor({
                   personalRecords={personalRecords}
                   soundEnabled={soundEnabled}
                   supersetLabel={supersets.get(block.exercise.id)}
+                  swapRounds={swapRounds}
                   supersetGroup={isSuperset ? supersetGroup : undefined}
                   supersetCue={isSuperset && !isEditingHistory && nextSet && nextBlock?.type === "exercise" && nextBlock.exercise.id === block.exercise.id ? supersetCue(workout, supersetGroup, block.exercise.id, nextSet.id) : ""}
                   onSupersetRest={isSuperset ? (restSec) => {

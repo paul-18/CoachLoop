@@ -30,7 +30,7 @@ import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
 import { holdResult } from "../domain/hold-timer";
 import { HoldTimer } from "./hold-timer";
 import { editedSet, setEvidenceError } from "../domain/completion";
-import { dropSetFollows, exerciseProgressCopy, nextOpenSet, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
+import { dropSetFollows, exerciseProgressCopy, nextOpenSet, type roundsBeforeSwap, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
 import { workingSetsFinished } from "../domain/effort-target";
 import { restShown, supersetRest } from "../domain/superset-guide";
 import { type ExerciseMemory } from "../domain/exercise-memory";
@@ -505,6 +505,7 @@ export function ExerciseEditor({
   personalRecords,
   supersetLabel,
   supersetGroup,
+  swapRounds,
   supersetCue = "",
   onSupersetRest,
   supersetPlates,
@@ -556,6 +557,8 @@ export function ExerciseEditor({
   personalRecords?: Map<string, SetPersonalRecord>;
   supersetLabel?: string;
   supersetGroup?: ExerciseBlock[];
+  /** Sets done under the old name of a swapped exercise. */
+  swapRounds?: ReturnType<typeof roundsBeforeSwap>;
   /** Shown above the next set: where you came from and what follows. */
   supersetCue?: string;
   /** A superset has one rest, so changing it changes every exercise in it. */
@@ -748,7 +751,7 @@ export function ExerciseEditor({
     } } });
   };
   return (
-    <Card className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
+    <Card data-exercise-id={exercise.id} className={`exercise-card gap-0 border-white/8 bg-[#171916] py-0 shadow-none ${allDone ? "is-complete" : ""} ${supersetLabel ? "is-superset-linked" : ""}`}>
       <CardHeader className={`gap-3 border-b border-white/7 px-4 ${compactSuperset ? "py-2.5" : "py-4"} sm:px-5`}>
           <div className="exercise-title-line">{supersetLabel && <span className="superset-badge" title={`Superset ${supersetLabel}`}>{supersetLabel}</span>}<Input
             value={exercise.name}
@@ -998,7 +1001,7 @@ export function ExerciseEditor({
                   loadType: currentSet.loadType,
                   weightMode: currentSet.weightMode,
                 });
-                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup)) {
+                if (completing && shouldAutoStartRestForSet({ ...latestExercise.current, restSec: exercise.restSec }, set.id, supersetGroup, swapRounds)) {
                   onCompleteSet(set.id, restSeconds);
                 } else if (completing && dropSetFollows(latestExercise.current, set.id)) {
                   onCompleteSet(set.id, 0);

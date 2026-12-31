@@ -211,15 +211,23 @@ export function computeExerciseImportDiff(
 export function summarizeWorkoutImportDiff(
   state: TrainingState,
   workout: WorkoutSession,
-): { newCount: number; warningCount: number; changedCount: number } {
+): { newCount: number; warningCount: number; changedCount: number; upCount: number; downCount: number } {
   let newCount = 0;
   let warningCount = 0;
   let changedCount = 0;
+  // More on one count and less on another, such as heavier for fewer reps, is neither.
+  let upCount = 0;
+  let downCount = 0;
   for (const exercise of workout.exercises) {
     const diff = computeExerciseImportDiff(state, exercise);
     if (diff.status === "new") newCount += 1;
     else if (diff.status === "warning") warningCount += 1;
-    else if (diff.status === "changed") changedCount += 1;
+    else if (diff.status === "changed") {
+      changedCount += 1;
+      const tones = new Set(diff.badges.map((badge) => badge.tone).filter((tone) => tone !== "neutral"));
+      if (tones.size === 1 && tones.has("up")) upCount += 1;
+      else if (tones.size === 1 && tones.has("down")) downCount += 1;
+    }
   }
-  return { newCount, warningCount, changedCount };
+  return { newCount, warningCount, changedCount, upCount, downCount };
 }

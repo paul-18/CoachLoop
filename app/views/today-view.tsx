@@ -32,7 +32,7 @@ import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 import { localDate, type CardioEntry, type CustomExerciseEntry, type QuickLogButton, type TrainingState, type WorkoutSession } from "../domain/training-types";
-import { leftRunningCopy } from "../domain/completion";
+import { leftRunningCopy, nonSubstitutedWorkoutSets } from "../domain/completion";
 import { welcomePending } from "./first-steps";
 import { blankStartReversible, coachingPromptVisible, starterRemovable, starterRemovalDescription } from "./starter-plan";
 import { countLabel, formatDate, syncCopy } from "./shared";
@@ -297,7 +297,7 @@ export function TodayView({
       const done = active.hyrox.segments.filter((s) => s.splitMs !== null).length;
       return { done, total, percent: total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0 };
     }
-    const workingSets = active.exercises.flatMap((ex) => ex.sets.filter((s) => !s.warmup));
+    const workingSets = nonSubstitutedWorkoutSets(active).filter((s) => !s.warmup);
     const doneSets = workingSets.filter((s) => s.completed || s.skipped).length;
     const doneCardio = active.cardio.filter((c) => c.completed || c.skipped).length;
     const total = workingSets.length + active.cardio.length;

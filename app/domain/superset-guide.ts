@@ -1,5 +1,5 @@
 /** What a superset tells you on screen: when to rest, for how long, and which exercise is next. */
-import { dropSetFollows, nextOpenBlock, nextOpenSet, shouldAutoStartRestForSet, supersetLabels, supersetRounds } from "./completion";
+import { dropSetFollows, nextOpenBlock, nextOpenSet, roundOfSet, roundsBeforeSwap, setsOfRound, shouldAutoStartRestForSet, supersetLabels } from "./completion";
 import { workingSetsFinished } from "./effort-target";
 import type { ExerciseBlock, WorkoutSession } from "./training-types";
 
@@ -21,16 +21,19 @@ export function supersetCue(workout: WorkoutSession, group: readonly ExerciseBlo
   const exercise = group.find((item) => item.id === exerciseId), set = exercise?.sets.find((item) => item.id === setId);
   if (group.length < 2 || !exercise || !set || set.warmup || set.completed || set.skipped) return "";
   const labels = supersetLabels(workout);
-  const round = supersetRounds(exercise.sets).findIndex((sets) => sets.some((item) => item.id === setId));
-  const before = group.filter((item) => item.id !== exerciseId && supersetRounds(item.sets)[round]?.some((done) => done.completed));
+  const swaps = roundsBeforeSwap(workout), round = roundOfSet(exercise, setId, swaps);
+  const before = group.filter((item) => {
+    const theirs = item.id === exerciseId ? undefined : setsOfRound(item, round, swaps);
+    return theirs === "before" || theirs?.some((done) => done.completed);
+  });
   const from = before[before.length - 1];
   const after = group.map((item) => item.id === exerciseId ? { ...item, sets: item.sets.map((done) => done.id === setId ? { ...done, completed: true } : done) } : item);
   const done = after.find((item) => item.id === exerciseId)!;
-  const upNext = nextOpenBlock({ ...workout, exercises: after, cardio: [] });
+  const upNext = nextOpenBlock({ ...workout, exercises: after, cardio: [] }, swaps);
   const partner = upNext?.type === "exercise" && upNext.exercise.id !== exerciseId && !workingSetsFinished(upNext.exercise) && !nextOpenSet(upNext.exercise.sets)?.warmup ? labels.get(upNext.exercise.id) : undefined;
   const lead = set.dropSet ? "Drop set, no rest." : from ? `Straight from ${labels.get(from.id)}, no rest.` : "";
   const then = dropSetFollows(done, setId) ? "the drop set"
-    : shouldAutoStartRestForSet(done, setId, after) ? `rest ${supersetRest(group)}s`
+    : shouldAutoStartRestForSet(done, setId, after, swaps) ? `rest ${supersetRest(group)}s`
     : partner ? lead ? partner : `straight to ${partner}, no rest` : "";
   return [lead, then && `Then ${then}.`].filter(Boolean).join(" ");
 }

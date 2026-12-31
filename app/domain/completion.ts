@@ -374,17 +374,48 @@ export function supersetLabels(workout: WorkoutSession): Map<string, string> {
   return labels;
 }
 
+type SwapRounds = ReadonlyMap<string, { warmups: number; rounds: number }>;
+
+/** What was already done under the old name, for each exercise that took over from another. Without it a swap in round 2 would start again at round 1. */
+export function roundsBeforeSwap(workout: WorkoutSession): SwapRounds {
+  const found = new Map<string, { warmups: number; rounds: number }>();
+  for (const [sourceId, replacement] of swapTargets(workout)) {
+    const sets = workout.exercises.find((exercise) => exercise.id === sourceId)?.sets ?? [];
+    // The sets after the last finished one moved to the replacement.
+    const behind = sets.slice(0, sets.reduce((end, set, index) => set.completed ? index + 1 : end, 0)).filter((set) => !set.dropSet);
+    const sum = found.get(replacement.id) ?? { warmups: 0, rounds: 0 }, warmups = behind.filter((set) => set.warmup).length;
+    found.set(replacement.id, { warmups: sum.warmups + warmups, rounds: sum.rounds + behind.length - warmups });
+  }
+  return found;
+}
+
+/** The round its first working set belongs to. A drop set carried over still belongs to the round before. */
+const firstRound = (exercise: Pick<ExerciseBlock, "sets"> & { id?: string }, before?: SwapRounds) => {
+  const rounds = (exercise.id && before?.get(exercise.id)?.rounds) || 0;
+  return rounds && exercise.sets.find((set) => !set.warmup)?.dropSet ? rounds - 1 : rounds;
+};
+export const roundOfSet = (exercise: Pick<ExerciseBlock, "sets"> & { id?: string }, setId: string, before?: SwapRounds) => {
+  const at = supersetRounds(exercise.sets).findIndex((sets) => sets.some((set) => set.id === setId));
+  return at < 0 ? -1 : at + firstRound(exercise, before);
+};
+/** "before" means that round was done under the old name. */
+export const setsOfRound = (exercise: ExerciseBlock, round: number, before?: SwapRounds): TrainingSet[] | "before" | undefined => {
+  const at = round - firstRound(exercise, before);
+  return at < 0 ? "before" : supersetRounds(exercise.sets)[at];
+};
+
 /** Whose turn it is in a superset: a drop set follows straight on, then warm-ups, then the exercise with the fewest rounds behind it. A warm-up or drop set is not a round. */
-function supersetTurn(exercise: ExerciseBlock) {
+function supersetTurn(exercise: ExerciseBlock, before: SwapRounds) {
   const next = nextOpenSet(exercise.sets), at = next ? exercise.sets.indexOf(next) : -1;
-  if (next?.dropSet && at > 0 && (exercise.sets[at - 1].completed || exercise.sets[at - 1].skipped)) return -20_000;
-  const done = (warmup: boolean) => exercise.sets.filter(set => Boolean(set.warmup) === warmup && !set.dropSet && (set.completed || set.skipped)).length;
+  if (next?.dropSet && (at > 0 ? exercise.sets[at - 1].completed || exercise.sets[at - 1].skipped : before.get(exercise.id)?.rounds)) return -20_000;
+  const done = (warmup: boolean) => exercise.sets.filter(set => Boolean(set.warmup) === warmup && !set.dropSet && (set.completed || set.skipped)).length + (before.get(exercise.id)?.[warmup ? "warmups" : "rounds"] ?? 0);
   // A warm-up left behind does not count: only the set that is really next does.
   const roundsLeft = exercise.sets.some(set => !set.warmup && !set.completed && !set.skipped);
   return next?.warmup ? (roundsLeft ? done(true) - 10_000 : 10_000) : done(false);
 }
 
-export function nextOpenBlock(workout: WorkoutSession) {
+/** Pass `before` from the whole workout when only a part of it is given. */
+export function nextOpenBlock(workout: WorkoutSession, before: SwapRounds = roundsBeforeSwap(workout)) {
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
       const exercise = workout.exercises.find(item => item.id === block.id);
@@ -394,7 +425,7 @@ export function nextOpenBlock(workout: WorkoutSession) {
       if (exercise && (openInGroup.length || exercise.sets.some(set => !set.completed && !set.skipped))) {
         if (openInGroup.length) {
           const chosen = openInGroup.reduce((best, candidate) => {
-            return supersetTurn(candidate) < supersetTurn(best) ? candidate : best;
+            return supersetTurn(candidate, before) < supersetTurn(best, before) ? candidate : best;
           }, openInGroup[0]!);
           return { type: "exercise" as const, exercise: chosen };
         }
@@ -439,7 +470,7 @@ export function nextRestTarget(workout: WorkoutSession, fromBlockId: string, fro
   if (fromExercise && supersetGroup.length >= 2) {
     // The same turn as on the page, so the rest bar never names another set. A rest started before the set is ticked counts it as done.
     const group = supersetGroup.map((item) => item.id === fromBlockId ? { ...item, sets: item.sets.map((set) => set.id === fromSetId ? { ...set, completed: true } : set) } : item);
-    const turn = nextOpenBlock({ ...workout, exercises: group, cardio: [], blockOrder: group.map((item) => ({ type: "exercise" as const, id: item.id })) });
+    const turn = nextOpenBlock({ ...workout, exercises: group, cardio: [], blockOrder: group.map((item) => ({ type: "exercise" as const, id: item.id })) }, roundsBeforeSwap(workout));
     const set = turn?.type === "exercise" ? nextOpenSet(turn.exercise.sets) : undefined;
     if (turn?.type === "exercise" && set) return { type: "exercise" as const, exercise: turn.exercise, set };
   }
@@ -486,7 +517,11 @@ function formatSetCountPiece(sets: Array<{ completed: boolean; skipped?: boolean
 }
 
 /** Maps each swapped-out source exercise ID (including chained A -> B -> C swaps) to its final replacement name without colliding across duplicate exercise names. */
-export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string, string> {
+export const swappedOriginalExerciseMap = (workout: WorkoutSession): Map<string, string> =>
+  new Map([...swapTargets(workout)].map(([id, replacement]) => [id, replacement.name]));
+
+/** The same, with the replacement itself. */
+function swapTargets(workout: WorkoutSession): Map<string, ExerciseBlock> {
   const order = normalizedBlockOrder(workout);
   const byId = new Map(workout.exercises.map((exercise) => [exercise.id, exercise]));
   const ordered = order
@@ -502,7 +537,7 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
     exercise.sets.some((set) => set.skipped && !set.completed) &&
     exercise.sets.every((set) => set.completed || set.skipped);
 
-  const map = new Map<string, string>();
+  const map = new Map<string, ExerciseBlock>();
   const claimedSourceIds = new Set<string>();
   const replacements = ordered.filter((exercise) => Boolean(exercise.substitutedFor?.trim()));
   for (let rIdx = replacements.length - 1; rIdx >= 0; rIdx -= 1) {
@@ -516,7 +551,7 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
       if (claimedSourceIds.has(candidate.id) || !isSwappedSource(candidate)) continue;
       if (candidate.substitutedFor && normalize(candidate.substitutedFor) === rootName) {
         claimedSourceIds.add(candidate.id);
-        map.set(candidate.id, replacement.name);
+        map.set(candidate.id, replacement);
       }
     }
 
@@ -538,7 +573,7 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
     }
     if (rootSource) {
       claimedSourceIds.add(rootSource.id);
-      map.set(rootSource.id, replacement.name);
+      map.set(rootSource.id, replacement);
     }
   }
 
@@ -557,14 +592,14 @@ export function swappedOriginalExerciseMap(workout: WorkoutSession): Map<string,
     }
     if (!reverted) continue;
     claimedSourceIds.add(mid.id);
-    map.set(mid.id, reverted.name);
+    map.set(mid.id, reverted);
     for (let i = mIdx - 1; i >= 0; i -= 1) {
       const earlier = ordered[i]!;
       const matchesRootOrChain = (!earlier.substitutedFor && normalize(earlier.name) === rootName)
         || (Boolean(earlier.substitutedFor) && normalize(earlier.substitutedFor!) === rootName);
-      if (matchesRootOrChain && isSwappedSource(earlier) && (!map.has(earlier.id) || map.get(earlier.id) === mid.name)) {
+      if (matchesRootOrChain && isSwappedSource(earlier) && (!map.has(earlier.id) || map.get(earlier.id)?.name === mid.name)) {
         claimedSourceIds.add(earlier.id);
-        map.set(earlier.id, reverted.name);
+        map.set(earlier.id, reverted);
       }
     }
   }
@@ -777,6 +812,7 @@ export function shouldAutoStartRestForSet(
   exercise: Pick<ExerciseBlock, "restSec" | "sets"> & { id?: string; supersetId?: string },
   completedSetId: string,
   supersetGroup?: ExerciseBlock[],
+  before?: SwapRounds,
 ): boolean {
   const target = exercise.sets.find((set) => set.id === completedSetId);
   if (!target || target.warmup) return false;
@@ -785,12 +821,13 @@ export function shouldAutoStartRestForSet(
   if (!(paired ? Math.max(exercise.restSec, ...supersetGroup.map((item) => item.restSec)) : exercise.restSec > 0 ? exercise.restSec : 0)) return false;
   if (paired) {
     if (dropSetFollows(exercise, completedSetId)) return false;
-    const round = supersetRounds(exercise.sets).findIndex((sets) => sets.some((set) => set.id === completedSetId));
+    const round = roundOfSet(exercise, completedSetId, before);
     if (round < 0) return false;
     // Defer auto-rest if any partner in the superset still has open work in this round.
     for (const partner of supersetGroup) {
       if (partner.id === exercise.id) continue;
-      if (supersetRounds(partner.sets)[round]?.some((set) => !set.completed && !set.skipped)) return false;
+      const theirs = setsOfRound(partner, round, before);
+      if (theirs !== "before" && theirs?.some((set) => !set.completed && !set.skipped)) return false;
     }
     // Start rest only if at least one partner (or this exercise) still has an open working set in a later round.
     return supersetGroup.some((partner) =>

@@ -528,8 +528,10 @@ export function ImportWorkoutDialog({
                     {item.exercises.length > 0 && resolvedMode === "week" && (
                       <div className="import-diff-row">
                         {diffSummary.newCount > 0 && <span className="import-diff-badge import-diff-badge--new">{diffSummary.newCount} new</span>}
-                        {diffSummary.changedCount > 0 && <span className="import-diff-badge import-diff-badge--up">{diffSummary.changedCount} progressed</span>}
-                        {diffSummary.warningCount > 0 && <span className="import-diff-badge import-diff-badge--warn">{diffSummary.warningCount} big jump{diffSummary.warningCount === 1 ? "" : "s"}</span>}
+                        {diffSummary.upCount > 0 && <span className="import-diff-badge import-diff-badge--up">{diffSummary.upCount} progressed</span>}
+                        {diffSummary.downCount > 0 && <span className="import-diff-badge import-diff-badge--down">{diffSummary.downCount} lower</span>}
+                        {diffSummary.changedCount > diffSummary.upCount + diffSummary.downCount && <span className="import-diff-badge">{diffSummary.changedCount - diffSummary.upCount - diffSummary.downCount} changed</span>}
+                        {diffSummary.warningCount > 0 && <span className="import-diff-badge import-diff-badge--warn">{diffSummary.warningCount} big change{diffSummary.warningCount === 1 ? "" : "s"}</span>}
                       </div>
                     )}
                     {item.exercises.length > 0 && (
@@ -538,7 +540,7 @@ export function ImportWorkoutDialog({
                         <div className="mt-2 space-y-2">
                           {item.exercises.map((ex) => (
                             <div key={ex.id} className="rounded-lg border border-white/8 bg-black/20 p-2.5 text-xs">
-                              <p className="font-bold text-white/90">{ex.name} · {countLabel(ex.sets.length, "set")}</p>
+                              <p className="font-bold text-white/90">{supersetLabels(item).has(ex.id) && <span className="superset-badge mr-1.5">{supersetLabels(item).get(ex.id)}</span>}{ex.name} · {countLabel(ex.sets.length, "set")}</p>
                               <ExerciseDiffBlock state={state} exercise={ex} />
                             </div>
                           ))}

@@ -39,7 +39,7 @@ import { workoutComplianceSummary } from "../domain/compliance-summary";
 import { FirstWorkoutNote } from "./first-workout-note";
 import { WorkoutDateDialog } from "./workout-date-dialog";
 
-import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasDoneWork, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels } from "../domain/completion";
+import { activityStillOpen, performedDuration, performedDistance, formatMeasure, minutesText, hasCompletedActivityWork, activityHistoryLabel, exerciseSetProgress, hasDoneWork, isWorkoutFullySkipped, roundsText, setDisplayNumbers, supersetLabels, swappedOriginalExerciseMap } from "../domain/completion";
 import { isCrossfit, wodHeading, wodOf } from "../domain/crossfit";
 import { effortLines } from "../domain/activity-logging";
 import { allWorkoutPersonalRecordIds, workoutPersonalRecords } from "../domain/personal-records";
@@ -102,6 +102,7 @@ function compactSegments(activity: WorkoutSession["cardio"][number]) {
 function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSession; unit: Unit; state: TrainingState }) {
   const prs = useMemo(() => workoutPersonalRecords(state, workout), [state, workout]);
   const supersets = useMemo(() => supersetLabels(workout), [workout]);
+  const swapped = useMemo(() => swappedOriginalExerciseMap(workout), [workout]);
   if (workout.hyrox) return <><Suspense fallback={null}><HyroxResults workout={workout} unit={unit} history={state.workouts} /></Suspense>{workout.notes && <p className="hyrox-muted">Your notes: {workout.notes}</p>}</>;
   return (
     <div className="history-details">
@@ -129,7 +130,7 @@ function HistoryWorkoutDetails({ workout, unit, state }: { workout: WorkoutSessi
                         <div key={set.id} className={`history-set-compact ${set.completed ? "" : "incomplete"}`}>
                           <span className="history-set-index">{numbers[index]?.short ?? index + 1}</span>
                           <strong>{loadTimesReps(set, weight, reps, "?")}{pr && <span className="set-pr-badge ml-1.5" title={pr.summary}>PR</span>}{set.failure && <span className="ml-1.5 rounded bg-amber-400/20 px-1 py-0.5 text-xs font-extrabold text-amber-200" title="Failure set">F</span>}{set.dropSet && <span className="ml-1.5 rounded bg-sky-400/20 px-1 py-0.5 text-xs font-extrabold text-sky-200" title="Drop set">D</span>}</strong>
-                          <small>{set.completed ? set.rpe ? `RPE ${set.rpe}` : set.rir ? `${set.rir} RIR` : "" : set.skipped ? "Skipped" : "Not done"}</small>
+                          <small>{set.completed ? set.rpe ? `RPE ${set.rpe}` : set.rir ? `${set.rir} RIR` : "" : set.skipped ? swapped.has(exercise.id) ? "Swapped" : "Skipped" : "Not done"}</small>
                           {set.notes && <p className="history-set-note">{set.notes}</p>}
                         </div>
                       );

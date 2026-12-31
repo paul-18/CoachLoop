@@ -87,8 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v244**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v245**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Swap an exercise in the middle of a superset** and the app still knows which round you are in: the right set is next, rest comes after the round, and the line above the set is true. Before, the new exercise started again at round one.
+- **Superset with…** keeps the exercise you are on in the same place on the screen. Before, it could slide off the top when another superset moved under it.
+- **Today** counts sets the same as the workout after a swap. Before, the set that moved was counted twice.
+- **History** says "Swapped", not "Skipped", for sets that moved to another exercise.
+- **Pasting a week** no longer calls fewer reps or less weight "progressed": it says "lower", or "changed" when it is a mix. Supersets show A1 and A2 there too.
 - **Repeat a workout** where you swapped an exercise because the gym was busy: its superset now comes back side by side. Before, another exercise could end up in between.
 - **Move up and Move down** next to a swapped exercise always move one visible step. Before, a tap could seem to do nothing.
 - **Small messages** no longer block a button under them, such as Remove right after "Start line saved".
@@ -184,7 +189,7 @@ The latest release on `main` is **v244**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v244 release notes](docs/releases/V244-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v245 release notes](docs/releases/V245-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
