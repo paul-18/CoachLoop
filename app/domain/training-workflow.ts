@@ -283,36 +283,57 @@ export function suggestedSubstitutions(state: TrainingState, exerciseName: strin
   return suggestions.slice(0, limit);
 }
 
-/** Pair an exercise with the next exercise in blockOrder as a superset, or unlink an exercise from its superset. */
-export function linkSupersetWithNext(workout: WorkoutSession, exerciseId: string): WorkoutSession {
-  const swappedOut = swappedOriginalExerciseMap(workout);
-  const order = normalizedBlockOrder(workout).filter(b => b.type === "exercise" && !swappedOut.has(b.id));
-  const idx = order.findIndex(b => b.id === exerciseId);
-  const nextBlock = idx >= 0 ? order[idx + 1] : undefined;
-  if (!nextBlock) return workout;
-  const current = workout.exercises.find(e => e.id === exerciseId);
-  const nextEx = workout.exercises.find(e => e.id === nextBlock.id);
-  if (!current || !nextEx) return workout;
-  const now = new Date().toISOString();
-  const groupId = current.supersetId ?? nextEx.supersetId ?? uid("superset");
-  const displacedOldGroupId = nextEx.supersetId && nextEx.supersetId !== groupId ? nextEx.supersetId : null;
-  const remainingInDisplaced = displacedOldGroupId
-    ? workout.exercises.filter(e => e.id !== nextEx.id && e.supersetId === displacedOldGroupId).length
-    : 0;
-  const clearSingletonDisplaced = displacedOldGroupId !== null && remainingInDisplaced < 2;
+/** What picking a partner does: who joins, and who leaves another superset for it. */
+function supersetMove(workout: WorkoutSession, exerciseId: string, partnerId: string) {
+  const hidden = swappedOriginalExerciseMap(workout), groupOf = supersetOf(workout);
+  const shown = normalizedBlockOrder(workout).filter((block) => block.type === "exercise" && !hidden.has(block.id));
+  const own = groupOf(shown.find((block) => block.id === exerciseId)), theirs = groupOf(shown.find((block) => block.id === partnerId));
+  if (exerciseId === partnerId || (own && own === theirs) || ![exerciseId, partnerId].every((id) => shown.some((block) => block.id === id))) return null;
+  const membersOf = (group: string | undefined) => group ? shown.filter((block) => groupOf(block) === group).map((block) => block.id) : [];
+  // A lone exercise joins the superset it picks. From a superset, only the picked one comes over.
+  const joining = !own && theirs ? membersOf(theirs) : [partnerId];
+  return { own, theirs, joining, together: own ? membersOf(own) : [exerciseId], left: own && theirs ? membersOf(theirs).filter((id) => id !== partnerId) : [] };
+}
+
+/** Pair an exercise with any other one in the workout. The picked one moves right after it, or after its superset. */
+export function linkSuperset(workout: WorkoutSession, exerciseId: string, partnerId: string): WorkoutSession {
+  const move = supersetMove(workout, exerciseId, partnerId);
+  if (!move) return workout;
+  const updatedAt = new Date().toISOString(), supersetId = move.own ?? move.theirs ?? uid("superset");
+  const members = new Set([...move.together, ...move.joining]), alone = new Set(move.left.length < 2 ? move.left : []);
+  const order = normalizedBlockOrder(workout), rest = order.filter((block) => !move.joining.includes(block.id));
+  rest.splice(rest.findIndex((block) => block.id === move.together.at(-1)) + 1, 0, ...order.filter((block) => move.joining.includes(block.id)));
   return {
-    ...workout,
-    updatedAt: now,
-    exercises: workout.exercises.map(e => {
-      if (e.id === current.id || e.id === nextEx.id) return { ...e, supersetId: groupId, updatedAt: now };
-      if (clearSingletonDisplaced && e.supersetId === displacedOldGroupId) {
-        const copy = { ...e, updatedAt: now };
-        delete copy.supersetId;
-        return copy;
-      }
-      return e;
+    ...workout, updatedAt, blockOrder: rest,
+    exercises: workout.exercises.map((exercise) => members.has(exercise.id) ? { ...exercise, supersetId, updatedAt } : alone.has(exercise.id) ? { ...exercise, supersetId: undefined, updatedAt } : exercise),
+  };
+}
+
+/** Takes back a pairing. Sets logged since are kept, and so is an order that was changed since. */
+export function undoLinkSuperset(latest: WorkoutSession, before: WorkoutSession, linked: WorkoutSession): WorkoutSession {
+  const updatedAt = new Date().toISOString(), ids = (workout: WorkoutSession) => normalizedBlockOrder(workout).map((block) => block.id).join("|");
+  const groupIn = (workout: WorkoutSession, id: string) => workout.exercises.find((exercise) => exercise.id === id)?.supersetId;
+  return {
+    ...latest, updatedAt, blockOrder: ids(latest) === ids(linked) ? before.blockOrder : latest.blockOrder,
+    exercises: latest.exercises.map((exercise) => {
+      const was = groupIn(before, exercise.id), became = groupIn(linked, exercise.id);
+      return was !== became && exercise.supersetId === became ? { ...exercise, supersetId: was, updatedAt } : exercise;
     }),
   };
+}
+
+/** Every other exercise in the workout, in order, with what picking it does. */
+export function supersetChoices(workout: WorkoutSession, exerciseId: string): Array<{ id: string; name: string; note: string }> {
+  const named = new Map(workout.exercises.map((exercise) => [exercise.id, exercise]));
+  return normalizedBlockOrder(workout).flatMap((block) => {
+    const exercise = named.get(block.id), move = exercise && !isUnnamedExercise(exercise.name) ? supersetMove(workout, exerciseId, block.id) : null;
+    if (!exercise || !move) return [];
+    const sets = exercise.sets.filter((set) => !set.warmup), done = sets.filter((set) => set.completed).length;
+    const count = done ? `${done} of ${sets.length} sets done` : `${sets.length} ${sets.length === 1 ? "set" : "sets"}`;
+    const others = [...move.left, ...move.joining.filter((id) => id !== exercise.id)].map((id) => named.get(id)!.name).join(" and ");
+    const effect = !others ? "" : move.left.length ? ` · leaves its superset with ${others}` : ` · comes with ${others}`;
+    return [{ id: exercise.id, name: exercise.name, note: count + effect }];
+  });
 }
 
 export function unlinkSuperset(workout: WorkoutSession, exerciseId: string): WorkoutSession {

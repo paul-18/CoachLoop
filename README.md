@@ -87,8 +87,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v242**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v243**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Superset with…** in an exercise's ⋯ menu lists every other exercise in the workout. Tap one: it moves next to this one, and they become A1 and A2.
+- **Add to superset…** adds a third or more.
+- **Already paired?** The list says what happens first: a pair comes along whole, or the one you pick leaves its superset.
+- **Undo** puts the order and the pairs back, and keeps any set you logged.
 - **C2 Rower** keeps its name. 2.17 took "C2" for a superset label.
 - **Supersets of three** that name each other in turn are kept together.
 - **"1. Barbell Row"** finds your Barbell Row even if an older paste saved the name with the number.
@@ -177,7 +181,7 @@ The latest release on `main` is **v242**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v242 release notes](docs/releases/V242-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v243 release notes](docs/releases/V243-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

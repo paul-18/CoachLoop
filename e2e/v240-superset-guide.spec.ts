@@ -56,7 +56,8 @@ test("v240: pairing by hand explains itself", async ({ page }) => {
   await open(page, [60, 60], false);
   await expect(cue(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Options for Barbell Row", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Link superset with Barbell Curl" }).click();
+  await page.getByRole("menuitem", { name: "Superset with…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Barbell Curl/ }).click();
   await expect(page.getByText("Paired. One set of each, then rest.")).toBeVisible();
   await expect(cue(page)).toHaveText("Then straight to A2, no rest.");
 });

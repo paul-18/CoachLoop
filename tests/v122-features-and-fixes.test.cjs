@@ -88,7 +88,7 @@ test('v122 Section 1: interchange, CSV, backup diff, and manifest fixes', () => 
 test('v122 Feature #1 & #5: Personal Records (PR) detection and Superset A1/A2 alternating progression', () => {
   const { defaultState, makeWorkout, makeExercise, makeSet } = require('../app/domain/training-types.ts');
   const { workoutPersonalRecords } = require('../app/domain/personal-records.ts');
-  const { linkSupersetWithNext, unlinkSuperset } = require('../app/domain/training-workflow.ts');
+  const { linkSuperset, unlinkSuperset } = require('../app/domain/training-workflow.ts');
   const { supersetLabels, nextOpenBlock, nextRestTarget } = require('../app/domain/completion.ts');
 
   const state = defaultState();
@@ -144,7 +144,7 @@ test('v122 Feature #1 & #5: Personal Records (PR) detection and Superset A1/A2 a
   assert.equal(prs.has(firstTime.sets[0].id), false, 'first-time exercise without prior history does not trigger false PR');
 
   // Superset linking & alternating round progression
-  current = linkSupersetWithNext(current, bench.id);
+  current = linkSuperset(current, bench.id, pullup.id);
   const labels = supersetLabels(current);
   assert.equal(labels.get(bench.id), 'A1');
   assert.equal(labels.get(pullup.id), 'A2');
@@ -262,8 +262,10 @@ test('v122 UI Journey: Saved Templates library, PR badge in editor/finish/histor
     const benchOptions = document.querySelector('[aria-label="Options for Bench Press"]');
     benchOptions.focus();
     benchOptions.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: false }));
-    await until(() => [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Link superset with Barbell Row')), 'Link superset menu item appears');
-    [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent.includes('Link superset with Barbell Row')).click();
+    await until(() => [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent === 'Superset with…'), 'Superset menu item appears');
+    [...document.querySelectorAll('[role="menuitem"]')].find(m => m.textContent === 'Superset with…').click();
+    await until(() => [...document.querySelectorAll('.pick-rows button')].find(m => m.textContent.includes('Barbell Row')), 'Barbell Row can be picked');
+    [...document.querySelectorAll('.pick-rows button')].find(m => m.textContent.includes('Barbell Row')).click();
     await until(() => document.querySelector('.superset-badge')?.textContent === 'A1', 'A1 superset badge rendered');
 
     // Verify active set shows BOTH superset exercises' plate visualizers (Bench Press 185 lb + Barbell Row 155 lb)

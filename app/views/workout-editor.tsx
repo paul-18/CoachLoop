@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
-import { moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSupersetWithNext, unlinkSuperset } from "../domain/training-workflow";
+import { moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSuperset, supersetChoices, undoLinkSuperset, unlinkSuperset } from "../domain/training-workflow";
 import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { convertWeight, hasAssist, isHelpUnknown, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
 import { FinishCounts } from "./finish-counts";
@@ -596,6 +596,17 @@ export function WorkoutEditor({
     } } });
   };
 
+  const pairExercises = (exerciseId: string, partnerId: string) => {
+    const before = latestWorkout.current, linked = linkSuperset(before, exerciseId, partnerId);
+    if (linked === before) return;
+    commitUpdate(linked);
+    const group = supersetGroupExercises(linked, linked.exercises.find((item) => item.id === exerciseId)?.supersetId);
+    const toastId = toast.success(group.some((item) => item.restSec) ? "Paired. One set of each, then rest." : "Paired. One set of each, in turn.", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      commitUpdate(undoLinkSuperset(latestWorkout.current, before, linked));
+    } } });
+  };
+
   const nextBlock = nextOpenBlock(workout);
   const nextSet = nextBlock?.type === "exercise" ? nextOpenSet(nextBlock.exercise.sets) : undefined;
   const restTarget = restFrom ? nextRestTarget(workout, restFrom.blockId, restFrom.setId) : undefined;
@@ -727,13 +738,9 @@ export function WorkoutEditor({
         </details>
         {(() => {
           const orderedBlocks = orderedWorkoutBlocks(workout);
-          const orderedExercises = orderedBlocks.flatMap(b => b.type === "exercise" ? [b.exercise] : []);
           return orderedBlocks.map((block) => {
             if (block.type === "exercise") {
               const refSet = block.exercise.sets.find((s) => !s.completed && !s.skipped) ?? block.exercise.sets[0];
-              const exIdx = orderedExercises.findIndex(e => e.id === block.exercise.id);
-              const nextExercise = exIdx >= 0 ? orderedExercises[exIdx + 1] : undefined;
-              const canLinkNext = Boolean(nextExercise && (!block.exercise.supersetId || block.exercise.supersetId !== nextExercise.supersetId));
               const supersetGroup = supersetGroupExercises(workout, block.exercise.supersetId);
               const isSuperset = supersetGroup.length > 1;
               const supersetPlates = isSuperset
@@ -791,8 +798,8 @@ export function WorkoutEditor({
                     commitUpdate({ ...current, exercises: current.exercises.map((item) => ids.has(item.id) ? { ...item, restSec, updatedAt } : item) });
                   } : undefined}
                   supersetPlates={supersetPlates}
-                  nextExerciseName={canLinkNext ? nextExercise?.name : undefined}
-                  onLinkSuperset={canLinkNext && nextExercise ? () => { commitUpdate(linkSupersetWithNext(latestWorkout.current, block.exercise.id)); toast.success(block.exercise.restSec || nextExercise.restSec ? "Paired. One set of each, then rest." : "Paired. One set of each, in turn."); } : undefined}
+                  supersetChoices={supersetChoices(workout, block.exercise.id)}
+                  onLinkSuperset={(partnerId) => pairExercises(block.exercise.id, partnerId)}
                   onUnlinkSuperset={block.exercise.supersetId ? () => { commitUpdate(unlinkSuperset(latestWorkout.current, block.exercise.id)); toast.success("Superset unlinked"); } : undefined}
                   swappedTo={swappedMap.get(block.exercise.id)}
                   iconStyle={iconStyle}

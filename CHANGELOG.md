@@ -1,5 +1,12 @@
 # Changelog
 
+## v243 — release
+
+- **Superset with…** in an exercise's ⋯ menu lists every other exercise in the workout. Tap one: it moves next to this one, and they become A1 and A2.
+- **Add to superset…** adds a third or more.
+- **Already paired?** The list says what happens first: a pair comes along whole, or the one you pick leaves its superset.
+- **Undo** puts the order and the pairs back, and keeps any set you logged.
+
 ## v242 — release
 
 - **C2 Rower** keeps its name. 2.17 took "C2" for a superset label.

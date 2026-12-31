@@ -21,6 +21,7 @@ import { makeSet, type ExerciseBlock, type LoadType, type TrainingSet, type Unit
 import { withCopiedSets, type SetsToCopy } from "../domain/copy-sets";
 import { withLadder } from "../domain/rep-ladder";
 import { LadderDialog } from "./ladder-dialog";
+import { SupersetPicker } from "./superset-picker";
 import { ChoiceChips } from "./choice-chips";
 import { DecimalInput } from "./shared";
 import { carriedSet, withCarried, type CarriedSet } from "../domain/carry-sets";
@@ -511,7 +512,7 @@ export function ExerciseEditor({
   moreHint = null,
   effortQuestion,
   onReview,
-  nextExerciseName,
+  supersetChoices,
   onLinkSuperset,
   onUnlinkSuperset,
   onNameBlur,
@@ -568,8 +569,9 @@ export function ExerciseEditor({
   effortQuestion?: React.ReactNode;
   onReview?: () => void;
   isActiveSuperset?: boolean;
-  nextExerciseName?: string;
-  onLinkSuperset?: () => void;
+  /** The other exercises of this workout, to pair with. */
+  supersetChoices?: ReadonlyArray<{ id: string; name: string; note: string }>;
+  onLinkSuperset?: (partnerId: string) => void;
   onUnlinkSuperset?: () => void;
   onNameBlur?: () => void;
   /** Off while you change a workout that is already done. */
@@ -585,6 +587,7 @@ export function ExerciseEditor({
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [loadUnitOpen, setLoadUnitOpen] = useState(false);
+  const [pairOpen, setPairOpen] = useState(false);
   const [ladderOpen, setLadderOpen] = useState(false);
   const [weightAsked, setWeightAsked] = useState(false);
   // Pull-ups need no weight box until some weight is added.
@@ -798,7 +801,8 @@ export function ExerciseEditor({
             <Button type="button" variant="ghost" size="icon" className="swap-exercise-btn min-h-11 min-w-11 text-white/70 hover:bg-white/8 hover:text-white" aria-label={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} title={isUnnamedExercise(exercise.name) ? "Choose exercise" : `Swap ${exercise.name}`} onClick={(event) => onSubstitute(event.currentTarget)}><ArrowLeftRight className="size-4" /></Button>
           )}
           <Button type="button" variant="ghost" size="icon" className="min-h-11 min-w-11 text-white/65 hover:bg-white/8 hover:text-white" aria-label={`Collapse ${exercise.name}`} onClick={() => { if (allDone) setShowCompleted(false); else onToggleCollapse?.(); }}><ChevronUp /></Button>
-          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && nextExerciseName && <DropdownMenuItem className="min-h-11" onSelect={onLinkSuperset}>Link superset with {nextExerciseName}</DropdownMenuItem>}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Swap exercise</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some((set) => !set.completed && !set.skipped)} onSelect={skipSetsLeft}>Skip the sets left</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button ref={exerciseOptionsRef} variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={`Options for ${exercise.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" sideOffset={6} collisionPadding={16} className="border-white/10 bg-[#20231e] text-white">{onCollapseOthers && <DropdownMenuItem className="min-h-11" onSelect={onCollapseOthers}>Close the others</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" onSelect={() => setLoadUnitOpen(true)}>Load &amp; units for remaining sets</DropdownMenuItem>{!timed && <DropdownMenuItem className="min-h-11" onSelect={() => setLadderOpen(true)}>Rep ladder</DropdownMenuItem>}{onLinkSuperset && supersetChoices?.length ? <DropdownMenuItem className="min-h-11" onSelect={() => setPairOpen(true)}>{supersetLabel ? "Add to superset…" : "Superset with…"}</DropdownMenuItem> : null}{supersetLabel && onUnlinkSuperset && <DropdownMenuItem className="min-h-11" onSelect={onUnlinkSuperset}>Unlink superset ({supersetLabel})</DropdownMenuItem>}<DropdownMenuItem className="min-h-11" disabled={!canMoveUp} onSelect={onMoveUp}>Move up</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!canMoveDown} onSelect={onMoveDown}>Move down</DropdownMenuItem><DropdownMenuItem className="min-h-11" onSelect={onLater}>Do later · move to bottom</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some(s=>!s.completed&&!s.skipped)} onSelect={() => onSubstitute(exerciseOptionsRef.current)}>Swap exercise</DropdownMenuItem><DropdownMenuItem className="min-h-11" disabled={!exercise.sets.some((set) => !set.completed && !set.skipped)} onSelect={skipSetsLeft}>Skip the sets left</DropdownMenuItem><DropdownMenuItem className="min-h-11 text-red-300" onSelect={onRemove}>Remove exercise</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+          {pairOpen && onLinkSuperset && <SupersetPicker name={exercise.name} adding={Boolean(supersetLabel)} choices={supersetChoices ?? []} onPick={onLinkSuperset} onClose={() => setPairOpen(false)} onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} />}
           {ladderOpen && <LadderDialog exerciseName={exercise.name} onOpenChange={setLadderOpen} onAdd={(reps) => replaceOpenSets((before) => withLadder(before, reps, defaultUnit), `Ladder added: ${reps.length} sets`)} />}
           <Dialog open={loadUnitOpen} onOpenChange={setLoadUnitOpen}>
             <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} onCloseAutoFocus={(event) => { event.preventDefault(); exerciseOptionsRef.current?.focus(); }} className="border-white/10 bg-[#151713] text-white sm:max-w-sm">
