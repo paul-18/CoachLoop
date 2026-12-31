@@ -822,6 +822,8 @@ function ActivityStepper({
     const toastId = toast("Trailing round removed", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
       toast.dismiss(toastId);
       const current = segmentsRef.current;
+      // A second tap before the message is gone must not put the round back twice.
+      if (current.some(item => removedSegs.some(removed => removed.id === item.id))) return;
       const lastGroupIdx = current.map((s, idx) => s.groupId === groupId ? idx : -1).filter(i => i >= 0).at(-1);
       const restored = [...current];
       if (lastGroupIdx !== undefined) restored.splice(lastGroupIdx + 1, 0, ...removedSegs);

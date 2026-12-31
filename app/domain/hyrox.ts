@@ -13,6 +13,8 @@ export type HyroxSession = {
   version: 1; division: HyroxDivision; season: string; setupLabel?: string; focused?: boolean; segments: HyroxSegment[];
   runningSince: number | null; segmentElapsedMs: number; started: boolean;
   modified: boolean; paused: boolean; endedEarly: boolean;
+  /** When the last part was done, so a Done tapped too early can be undone without losing time. */
+  finishedAt?: number;
 };
 
 // Singles table and wall-ball target heights: official 2026/27 rulebook, pp. 8 and 35.
@@ -90,6 +92,8 @@ export const parseHyroxTime = (text: string) => {
   const match = /^(?:(\d+):(?=[0-5]\d:))?(\d+):([0-5]\d)$/.exec(text.trim());
   return match ? (Number(match[1] ?? 0) * 3600 + Number(match[2]) * 60 + Number(match[3])) * 1000 : 0;
 };
+/** Undo this soon after the last Done is a slip: the race never stopped. Later, the clock really stood still, so it comes back paused. */
+const FINISH_SLIP_MS = 30_000;
 export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" | "complete" | "undo" | "end", now = Date.now()): WorkoutSession {
   if (!workout.hyrox) return workout;
   const session = structuredClone(workout.hyrox);
@@ -101,13 +105,16 @@ export function updateHyrox(workout: WorkoutSession, action: "start" | "pause" |
     session.segmentElapsedMs = 0;
     const finishedAll = current === session.segments.length - 1;
     session.runningSince = finishedAll ? null : now;
-    if (finishedAll) session.endedEarly = false;
+    if (finishedAll) { session.endedEarly = false; session.finishedAt = now; }
   }
   if (action === "undo") {
     const last = current < 0 ? session.segments.length - 1 : current - 1;
     if (last >= 0 && !workout.completedAt) {
-      const wasStopped = session.runningSince === null;
-      session.segmentElapsedMs = hyroxSegmentElapsed(session, now) + (session.segments[last].splitMs ?? 0);
+      const sinceFinish = current < 0 && session.finishedAt !== undefined ? now - session.finishedAt : -1;
+      const slip = sinceFinish >= 0 && sinceFinish <= FINISH_SLIP_MS;
+      const wasStopped = session.runningSince === null && !slip;
+      session.segmentElapsedMs = hyroxSegmentElapsed(session, now) + (session.segments[last].splitMs ?? 0) + (slip ? sinceFinish : 0);
+      delete session.finishedAt;
       session.segments[last].splitMs = null;
       session.runningSince = wasStopped ? null : now;
       if (wasStopped) session.paused = true;
@@ -135,6 +142,7 @@ export function correctHyroxSplit(workout: WorkoutSession, id: string, ms: numbe
   const segment = session.segments.find((s) => s.id === id);
   if (!segment || segment.splitMs === null) return workout;
   segment.splitMs = ms; segment.corrected = true;
+  delete session.finishedAt;
   return applyHyrox(workout, session);
 }
 export const hyroxSummary = (session: HyroxSession) => `${HYROX_DIVISIONS[session.division]}${session.focused ? " · Focused practice" : ""} · ${session.endedEarly ? "Partial" : hyroxCurrentIndex(session) < 0 ? "Complete" : "In progress"} · ${hyroxTime(hyroxTotal(session))}${hyroxChanged(session) ? " · Modified setup" : ""}${session.paused ? " · Pauses excluded" : ""}`;

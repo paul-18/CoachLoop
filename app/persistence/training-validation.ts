@@ -87,7 +87,7 @@ const hyroxSchema = z.object({
   season: shortText, setupLabel: shortText.optional(), focused: z.boolean().optional(),
   segments: z.array(segmentSchema).max(100), runningSince: nullableNumber,
   segmentElapsedMs: finite.nonnegative(), started: z.boolean(), modified: z.boolean(),
-  paused: z.boolean(), endedEarly: z.boolean(),
+  paused: z.boolean(), endedEarly: z.boolean(), finishedAt: finite.optional(),
 }).passthrough();
 const workoutSchema = z.object({
   id: identifier, name: shortText, date, timezone: shortText, createdAt: timestamp,
@@ -103,10 +103,22 @@ const workoutSchema = z.object({
   originKey: shortText.optional(), starterSeed: z.boolean().optional(), isTemplate: z.boolean().optional(), templateId: identifier.optional(), startedFromPlan: z.boolean().optional(), originPlannedDate: date.optional(), originBlockIds: stringArray.optional(), originPlan: z.object({ exercises: z.array(exerciseSchema).max(200), cardio: z.array(activitySchema).max(200), blockOrder: z.array(z.object({ type: z.enum(["exercise", "activity"]), id: identifier })).max(400) }).optional(), updatedAt: timestamp.optional(), hyrox: hyroxSchema.optional(),
 }).passthrough();
 const checkInSchema = z.object({ date: shortText, energy: shortText, sleep: shortText, soreness: shortText, restrictions: noteText, schedule: noteText, equipment: shortText.optional(), timeAvailable: shortText.optional() });
+/** Saving refuses data nested deeper than this, so a backup with it must be refused while it is reviewed. */
+const MAX_FREEZE_DEPTH = 64;
+function nestedWithin(root: unknown, most: number): boolean {
+  let level = [root];
+  for (let depth = 0; level.length; depth += 1) {
+    if (depth > most) return false;
+    level = level.flatMap((value) => value && typeof value === "object" ? Object.values(value).filter((child) => child && typeof child === "object") : []);
+  }
+  return true;
+}
+// A conflict's values sit three levels inside the log.
+const conflictValue = z.unknown().refine((value) => nestedWithin(value, MAX_FREEZE_DEPTH - 3), "nested too deeply");
 const conflictSchema = z.object({
   id: identifier, recordId: identifier, fieldPath: z.string().min(1).max(500).refine(safeConflictPath),
-  base: z.unknown(), remoteValue: z.unknown(), raisingDeviceId: identifier,
-  raisingDeviceValue: z.unknown(), createdAt: timestamp,
+  base: conflictValue, remoteValue: conflictValue, raisingDeviceId: identifier,
+  raisingDeviceValue: conflictValue, createdAt: timestamp,
 });
 
 /** The complete schema used at the cloud boundary and after legacy migration. */
@@ -264,7 +276,6 @@ export type ValidatedState = TrainingState & { readonly [validatedBrand]: true }
 const admittedStates = new WeakSet<object>();
 const admittedWorkouts = new WeakSet<object>();
 const frozenObjects = new WeakSet<object>();
-const MAX_FREEZE_DEPTH = 64;
 function freezeJson(root: unknown): void {
   const stack: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }];
   const postOrder: object[] = [];

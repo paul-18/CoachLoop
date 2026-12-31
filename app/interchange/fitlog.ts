@@ -92,7 +92,21 @@ const plainTags = (text: string) => {
   }).join("\n");
 };
 
-const normalizedFitlogText = (source: string) => plainTags(source
+/** A note may mention [/FITLOG]. While the real closing line still follows, the one in the note closes nothing. */
+const plainNoteTags = (text: string) => {
+  if (!/^NOTES[ \t]*\|.*\[\/FITLOG\]/im.test(text)) return text;
+  const lines = text.split("\n");
+  let closes = false;
+  for (let at = lines.length - 1; at >= 0; at -= 1) {
+    const line = lines[at]!;
+    if (closes && /^[ \t]*NOTES[ \t]*\|/i.test(line)) lines[at] = line.replace(/\[\/FITLOG\]/gi, "(/FITLOG)");
+    else if (/^[ \t]*\[\/FITLOG\][ \t]*$/i.test(line)) closes = true;
+    else if (/\[\/?FITLOG/i.test(line)) closes = false;
+  }
+  return lines.join("\n");
+};
+
+const normalizedFitlogText = (source: string) => plainNoteTags(plainTags(source
   .replace(/\r\n?/g, "\n")
   .replace(/[\u200B\u2060]/g, "")
   .replace(/\\([|[\]_])/g, "$1")
@@ -109,7 +123,7 @@ const normalizedFitlogText = (source: string) => plainTags(source
   .replace(/^[ \t]*\|[ \t]*ENDREPEAT[ \t|]*$/gmi, "ENDREPEAT")
   .replace(TABLE_ROW, "$1"))
   .replace(DECORATED_LINE, plainFitlogLine)
-  .split("\n").map(tidyFitlogLine).join("\n");
+  .split("\n").map(tidyFitlogLine).join("\n"));
 
 /** Stable enough to warn about an exact accidental re-paste; it is not a security hash. */
 export const fitlogFingerprint = (source: string) => {
@@ -509,7 +523,7 @@ export const extractFitlogBlocks = (source: string): string[] => {
     throw new Error("This paste is too large to import. Keep batches within 14 workouts.");
   }
   const cleaned = normalizedFitlogText(source);
-  const openingTags = [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)];
+  const openingTags = [...cleaned.matchAll(/^[^\S\n]*\[FITLOG:([^\]]+)\]/gmi)];
   const malformed = openingTags.find((tag) => !["1", "2", "3"].includes(tag[1] ?? ""));
   if (malformed) {
     const rawVer = malformed[1] ?? "";
@@ -547,7 +561,7 @@ export const extractFitlogBlocks = (source: string): string[] => {
 };
 
 const blockName = (text: string) => /^\s*WORKOUT\|([^|\r\n]+)/im.exec(text)?.[1]?.trim() ?? "";
-const openingTagsOf = (cleaned: string) => [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)];
+const openingTagsOf = (cleaned: string) => [...cleaned.matchAll(/^[^\S\n]*\[FITLOG:([^\]]+)\]/gmi)];
 /** How many workouts a paste starts, whether or not each one is complete. */
 export const countFitlogStarts = (source: string) => openingTagsOf(normalizedFitlogText(source)).length;
 
@@ -619,11 +633,11 @@ export const parseFitlogBatchWithRecovery = (
 export const parseFitlog = (source: string, defaultUnit: Unit = "lb", aliases: Record<string, string> = {}): WorkoutSession => {
   if (source.length > 250_000) throw new Error("This workout text is too large. Paste one workout at a time.");
   const cleaned = normalizedFitlogText(source);
-  const firstTag = cleaned.match(/^\s*\[FITLOG:([^\]]+)\]/im)?.[1] ?? cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
+  const firstTag = cleaned.match(/^[^\S\n]*\[FITLOG:([^\]]+)\]/im)?.[1] ?? cleaned.match(/\[FITLOG:([^\]]+)\]/i)?.[1];
   if (firstTag && !["1", "2", "3"].includes(firstTag) && ["1", "2", "3"].includes(firstTag.trim())) {
     throw new Error(`Malformed FITLOG version tag [FITLOG:${firstTag}]. Use [FITLOG:1], [FITLOG:2], or [FITLOG:3] with no spaces.`);
   }
-  if (/^\s*\[FITLOG:[123]\]/im.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
+  if (/^[^\S\n]*\[FITLOG:[123]\]/im.test(cleaned) && !/\[FITLOG:[123]\][\s\S]*?\[\/FITLOG\]/i.test(cleaned)) {
     throw new Error("Incomplete FITLOG block: missing closing [/FITLOG] tag. Your AI response may have been cut off—ask your AI to output the complete block.");
   }
   const firstVersion = firstTag;
@@ -856,6 +870,10 @@ export const suggestFitlogFix = (message: string): string | null => {
   return null;
 };
 
+/** Farther or longer than this without a unit is more likely metres or seconds. It is still read as written, with a note. */
+const LONGEST_KM: Partial<Record<CardioEntry["activityType"], number>> = { run: 60, walk: 60, hike: 60, ruck: 60, row: 50, swim: 15 };
+const LONGEST_MIN = 900;
+
 const parseFitlogV1 = (
   source: string,
   defaultUnit: Unit,
@@ -869,7 +887,7 @@ const parseFitlogV1 = (
   const versionSlice = blocks.length ? cleanedSource.slice(blocks[0].index!) : cleanedSource;
   const versions = [...versionSlice.matchAll(/\[FITLOG:([^\]]+)\]/gi)].map((match) => match[1]);
   if (versions.some((version) => version !== "1")) throw new Error("This app currently accepts FITLOG version 1, 2, or 3. Your saved history is unchanged.");
-  const openingTags = cleanedSource.match(/^\s*\[FITLOG:1\]/gmi) ?? [];
+  const openingTags = cleanedSource.match(/^[^\S\n]*\[FITLOG:1\]/gmi) ?? [];
   if (blocks.length !== 1 || openingTags.length !== 1) {
     throw new Error("Paste exactly one complete FITLOG workout at a time.");
   }
@@ -897,6 +915,8 @@ const parseFitlogV1 = (
   let workoutCoachNotes = "";
   const scalarFields = new Set<string>();
   const blockRest = new Map<string, number>();
+  /** Distances and times written without a unit, checked once the activity type is known. */
+  const bareTotals: Array<{ activity: CardioEntry; line: number; what: "distance" | "time" }> = [];
   const inferredActivities: { activity: CardioEntry; line: number; explicit: boolean }[] = [];
   const inferredMovesFromIntervals = new Set<CardioEntry>();
   const appendCoachNote = (current: ExerciseBlock | CardioEntry, note: string) => {
@@ -984,7 +1004,8 @@ const parseFitlogV1 = (
         if (loadMatch && (addedBodyweight && /^(?:assist|help)/i.test(loadMeaning) || lessBodyweight && loadMeaning && !/^(?:assist|help)/i.test(loadMeaning))) throw new Error("SET: a load is either added or assisted, not both. Use Bodyweight + 45 lb, or 40 lb assisted.");
         const weightMode = assisted
           ? "assisted"
-          : /^(?:total|combined)$/i.test(loadMeaning)
+          // "Bodyweight + 25 lb total" is 25 lb on top of your body.
+          : /^(?:total|combined)$/i.test(loadMeaning) && !addedBodyweight
           ? "total"
           : /^(?:each|per hand|each hand)$/i.test(loadMeaning)
             ? "per_hand"
@@ -1074,9 +1095,11 @@ const parseFitlogV1 = (
     }
       } else if (command === "DURATION" && currentCardio) {
         currentCardio.plannedDurationMin = parseNonNegativeNumber(bareNumber(value, /^(\d+(?:\.\d+)?) ?(?:min|mins|minutes?)\.?$/i), "DURATION", 10080);
+        if (/^[\d.]+$/.test(value.trim())) bareTotals.push({ activity: currentCardio, line: line.number, what: "time" });
       } else if (command === "DISTANCE" && currentCardio) {
         const metres = /^(\d+(?:\.\d+)?)\s*m(?:et(?:er|re)s?)?$/i.exec(value.trim());
         currentCardio.plannedDistanceKm = metres ? parseNonNegativeNumber(String(Number(metres[1]) / 1000), "DISTANCE", 1000) : parseNonNegativeNumber(bareNumber(value, /^(\d+(?:\.\d+)?) ?(?:km|kilomet(?:er|re)s?)$/i), "DISTANCE", 1000);
+        if (/^[\d.]+$/.test(value.trim())) bareTotals.push({ activity: currentCardio, line: line.number, what: "distance" });
       } else if (command === "RUCKLOAD" && currentCardio) {
         if (currentCardio.activityType !== "ruck" && currentCardio.activityType !== "other") throw new Error("RUCKLOAD is only valid for a ruck activity");
         const load = value ? ruckLoadPattern.exec(value) : null;
@@ -1144,6 +1167,12 @@ const parseFitlogV1 = (
     if (!explicit) warnings.push(`Line ${line} · ${activity.name}: TYPE was omitted; activity type inferred as ${activity.activityType}. Check the preview or add TYPE explicitly (especially for run/walk or football).`);
   }
 
+  for (const { activity, line, what } of bareTotals) {
+    const km = activity.plannedDistanceKm ?? 0, minutes = activity.plannedDurationMin ?? 0;
+    if (what === "distance" && km > (LONGEST_KM[activity.activityType] ?? 250)) warnings.push(`Line ${line} · ${activity.name}: the distance is read as ${km} km. For metres, write ${km} m.`);
+    if (what === "time" && minutes > LONGEST_MIN) warnings.push(`Line ${line} · ${activity.name}: the time is read as ${minutes} minutes. For seconds, write ${Number((minutes / 60).toFixed(2))} min.`);
+  }
+
   if (!exercises.length && !cardio.length) {
     throw new Error("The FITLOG block did not contain an exercise or activity.");
   }
@@ -1207,11 +1236,11 @@ const isCrossfitType = (type: string) => ["crossfit", "cross_fit", "wod", "metco
 /** Shared segmented parser: v3 extends v2 (labels + post-session rejections), it does not copy it. */
 function parseFitlogSegmented(source: string, defaultUnit: Unit, aliases: Record<string, string>, version: 2 | 3): WorkoutSession {
   const cleaned = normalizedFitlogText(source);
-  const versions = [...cleaned.matchAll(/^\s*\[FITLOG:([^\]]+)\]/gmi)].map(match => match[1]);
-  const envelope = new RegExp(`(?:^|\\r?\\n|\\[\\/FITLOG\\])\\s*\\[FITLOG:${version}\\]([\\s\\S]*?)\\[\\/FITLOG\\]`, "gi");
+  const versions = [...cleaned.matchAll(/^[^\S\n]*\[FITLOG:([^\]]+)\]/gmi)].map(match => match[1]);
+  const envelope = new RegExp(`(?:^|\\n|\\[\\/FITLOG\\])[^\\S\\n]*\\[FITLOG:${version}\\]([\\s\\S]*?)\\[\\/FITLOG\\]`, "gi");
   const blocks = [...cleaned.matchAll(envelope)];
   if (versions.length !== 1 || versions[0] !== String(version) || blocks.length !== 1) throw new Error(`Paste exactly one complete FITLOG version ${version} workout at a time.`);
-  const openingCount = cleaned.match(new RegExp(`^\\s*\\[FITLOG:${version}\\]`, "gmi"))?.length ?? 0;
+  const openingCount = cleaned.match(new RegExp(`^[^\\S\\n]*\\[FITLOG:${version}\\]`, "gmi"))?.length ?? 0;
   if (openingCount !== 1) throw new Error(`Paste exactly one complete FITLOG version ${version} workout at a time.`);
   const block = blocks[0];
   const tagOffset = block[0].search(new RegExp(`\\[FITLOG:${version}\\]`, "i"));

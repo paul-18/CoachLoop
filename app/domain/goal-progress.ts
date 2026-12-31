@@ -12,8 +12,10 @@ export type GoalProgress = { label: string; percent: number | null; done: boolea
 const WEIGHT = /(\d+(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/gi;
 const DISTANCE = /(\d+(?:\.\d+)?)\s*-?\s*(k|km|kms|kilomet(?:er|re)s?|mi|miles?|m|met(?:er|re)s?)\b/gi;
 const MOVES: Array<[RegExp, CardioEntry["activityType"]]> = [
-  [/\b(?:run|running|jog|5k|10k|marathon)\b/i, "run"], [/\b(?:row|rowing|erg)\b/i, "row"], [/\b(?:swim|swimming)\b/i, "swim"],
+  [/\b(?:run|running|jog|jogging)\b/i, "run"], [/\b(?:row|rowing|erg)\b/i, "row"], [/\b(?:swim|swimming)\b/i, "swim"],
   [/\b(?:bike|cycle|cycling|ride)\b/i, "bike"], [/\b(?:ruck|rucking)\b/i, "ruck"], [/\b(?:walk|walking)\b/i, "walk"], [/\b(?:hike|hiking)\b/i, "hike"],
+  // On its own a 5k is a run, but "Row 5k" is rowing, so this comes last.
+  [/\b(?:5k|10k|marathon)\b/i, "run"],
 ];
 /** Words that make it a different lift: "Bench 225" must never be measured by an incline or dumbbell bench. */
 const VARIATIONS = ["incline", "decline", "dumbbell", "db", "kettlebell", "kb", "machine", "smith", "cable", "front", "romanian", "rdl", "sumo", "split", "hack", "goblet", "single", "close", "leg", "push", "deficit", "rack", "pause", "paused", "box", "trap", "hex", "stiff", "overhead", "jump", "bulgarian", "seated", "assisted", "banded", "negative", "wall", "zercher", "landmine", "floor", "chest", "supported", "side", "arm", "knee", "pin", "board"];

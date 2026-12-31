@@ -325,6 +325,28 @@ export function segmentPhase(segment: ActivitySegment, allSegments?: readonly Ac
   return "work";
 }
 
+const HOURS = String.raw`(?:hours?|hrs?|h)(?![a-z])`, MINUTES = String.raw`(?:minutes?|mins?|m)(?![a-z])`, SECONDS = String.raw`(?:seconds?|secs?|s)(?![a-z])`, AND = String.raw`\s*(?:and\s+)?`;
+/** A time written in parts: "1 h 30 min", "2 min 30 sec", "1h30m", "1:30:00". One "m" alone is metres, so it is only minutes after hours. */
+const LONG_TIME = /\b(\d{1,2}):([0-5]\d):([0-5]\d)\b/;
+const HOUR_TIME = new RegExp(String.raw`\b(\d+(?:\.\d+)?)\s*${HOURS}(?:${AND}(\d+)\s*${MINUTES})?(?:${AND}(\d+)\s*${SECONDS})?`, "i");
+const MINUTE_TIME = new RegExp(String.raw`\b(\d+(?:\.\d+)?)\s*(?:minutes?|mins?)(?![a-z])(?:${AND}(\d+)\s*${SECONDS})?`, "i");
+/** "2 min 30 hard": the 30 is probably seconds, but that is a guess. */
+const LOOSE_PART = /^\s*[0-5]?\d(?=\s*$|\s+(?!(?:km?|m|mi|miles?|met(?:er|re)s?|bpm|rpm|spm|w|watts?|cal(?:orie)?s?|reps?|x|kg|lbs?)\b)[a-z])/i;
+const DAY_SEC = 86_400;
+
+function timeInStep(text: string): { seconds: number | null; rest: string } | null {
+  const long = LONG_TIME.exec(text), hours = long ? null : HOUR_TIME.exec(text);
+  const clock = long || hours ? null : /\b(\d{1,2}:\d{2})\b/.exec(text), minutes = long || hours || clock ? null : MINUTE_TIME.exec(text);
+  const match = long ?? hours ?? clock ?? minutes ?? /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(text);
+  if (!match) return { seconds: null, rest: text };
+  const after = text.slice(match.index + match[0].length);
+  if ((hours || minutes) && LOOSE_PART.test(after)) return null;
+  const [first, second, third] = [match[1]!, Number(match[2] ?? 0), Number(match[3] ?? 0)];
+  const seconds = long || hours ? Number(first) * 3600 + second * 60 + third : clock ? parseMmSs(first) : minutes ? Number(first) * 60 + second : Number(first);
+  if (seconds !== null && seconds > DAY_SEC) return null;
+  return { seconds: seconds === null ? null : Math.round(seconds), rest: `${text.slice(0, match.index)} ${after}` };
+}
+
 function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment | null {
   const s = step.trim();
   if (!s) return null;
@@ -335,20 +357,16 @@ function parseSingleStep(step: string, defaultLabel?: string): ActivitySegment |
       : /\b(run|stride|sprint|tempo|threshold|jog)\b/i.test(s)
         ? "run"
         : "other";
-  let durationSec: number | null = null;
   let distanceM: number | null = null;
   const targetText = s.replace(/\b\d{1,2}:\d{2}(?:\s*(?:-|–|to)\s*\d{1,2}:\d{2})?\s*(?:\/|per\s)\s*(?:km|mi|mile|100m|500m|m)\b/gi, "");
-  const mmssMatch = /\b(\d{1,2}:\d{2})\b/.exec(targetText);
-  const minMatch = /\b(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/i.exec(targetText);
-  const secMatch = /\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/i.exec(targetText);
-  if (mmssMatch) durationSec = parseMmSs(mmssMatch[1]);
-  else if (minMatch) durationSec = Math.round(Number(minMatch[1]) * 60);
-  else if (secMatch) durationSec = Math.round(Number(secMatch[1]));
-
-  const kmMatch = /\b(\d+(?:\.\d+)?)\s*km\b/i.exec(targetText);
-  const mMatch = /\b(\d+(?:\.\d+)?)\s*(?:m|meter|meters|metre|metres)\b/i.exec(targetText);
+  const time = timeInStep(targetText);
+  if (!time) return null;
+  const durationSec = time.seconds;
+  // "1 km 500 m" is one distance.
+  const kmMatch = /\b(\d+(?:\.\d+)?)\s*km\b(?:\s*(?:and\s+)?(\d+)\s*(?:m|met(?:er|re)s?)\b)?/i.exec(time.rest);
+  const mMatch = /\b(\d+(?:\.\d+)?)\s*(?:m|meter|meters|metre|metres)\b/i.exec(time.rest);
   if (kind !== "rest") {
-    if (kmMatch) distanceM = Math.round(Number(kmMatch[1]) * 1000);
+    if (kmMatch) distanceM = Math.round(Number(kmMatch[1]) * 1000) + Number(kmMatch[2] ?? 0);
     else if (mMatch) distanceM = Math.round(Number(mMatch[1]));
   }
   if (durationSec === null && distanceM === null) return null;
