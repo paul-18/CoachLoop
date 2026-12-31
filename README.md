@@ -87,8 +87,10 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v238**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v239**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Plates** now show the weight of the set that is next. Before, a skipped warm-up kept its own plates there, such as 25 lb per side next to a 135 lb set.
+- **At the end of a superset** the page no longer jumps back up to the skipped warm-up, away from the "How hard was the last set?" question.
 - **Drop sets in a superset** now follow straight on. Before, the partner and a rest came first.
 - **A warm-up you left behind** no longer takes over a superset. Before, one exercise ran through all its sets before the other started, and the next set could be out of sight.
 - **Doing the second exercise first** no longer makes the rest bar name one exercise while the page marks the other.
@@ -156,7 +158,7 @@ The latest release on `main` is **v238**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v238 release notes](docs/releases/V238-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v239 release notes](docs/releases/V239-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -464,8 +464,9 @@ export function WorkoutEditor({
     if (justDone) {
       const group = supersetGroupExercises(next, exercise.supersetId);
       // Only the superset counts here: an exercise left open above it must not hold the page back.
+      // A partner with only a skipped warm-up left does not pull the page away from the effort question.
       const partner = group.length > 1 ? nextOpenBlock({ ...next, exercises: group, cardio: [] }) : undefined;
-      const upNext = partner?.type === "exercise" && partner.exercise.id !== exercise.id ? nextOpenSet(partner.exercise.sets) : undefined;
+      const upNext = partner?.type === "exercise" && partner.exercise.id !== exercise.id && !workingSetsFinished(partner.exercise) ? nextOpenSet(partner.exercise.sets) : undefined;
       if (upNext && partner?.type === "exercise") {
         const partnerId = partner.exercise.id;
         setCollapsedBlockIds((ids) => ids.includes(partnerId) ? ids.filter((id) => id !== partnerId) : ids);

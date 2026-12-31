@@ -30,6 +30,7 @@ import { holdResult } from "../domain/hold-timer";
 import { HoldTimer } from "./hold-timer";
 import { editedSet, setEvidenceError } from "../domain/completion";
 import { dropSetFollows, exerciseProgressCopy, nextOpenSet, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
+import { workingSetsFinished } from "../domain/effort-target";
 import { type ExerciseMemory } from "../domain/exercise-memory";
 import { ExerciseMemoryCard } from "./exercise-memory-card";
 import { CoachCue } from "./workout-badges";
@@ -96,8 +97,9 @@ export function plateSpecForExercise(
   barWeightKg: number,
   supersetLabel?: string,
 ): SupersetPlateSpec | null {
-  const openSet = exercise.sets.find((s) => !s.completed && !s.skipped);
-  if (!openSet || openSet.loadType !== "weighted" || openSet.weightMode !== "total") return null;
+  // The set that is really next, not a warm-up you left behind.
+  const openSet = nextOpenSet(exercise.sets);
+  if (!openSet || (openSet.warmup && workingSetsFinished(exercise)) || openSet.loadType !== "weighted" || openSet.weightMode !== "total") return null;
   const legPress = isLegPress(exercise.name);
   if (!legPress && !isBarbellExercise(exercise.name)) return null;
   const total = openSet.completedAsPlanned ? openSet.plannedWeight : openSet.actualWeight ?? openSet.plannedWeight;

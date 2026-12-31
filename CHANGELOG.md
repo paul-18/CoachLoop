@@ -1,5 +1,10 @@
 # Changelog
 
+## v239 — release
+
+- **Plates** now show the weight of the set that is next. Before, a skipped warm-up kept its own plates there, such as 25 lb per side next to a 135 lb set.
+- **At the end of a superset** the page no longer jumps back up to the skipped warm-up, away from the "How hard was the last set?" question.
+
 ## v238 — release
 
 - **Drop sets in a superset** now follow straight on. Before, the partner and a rest came first.

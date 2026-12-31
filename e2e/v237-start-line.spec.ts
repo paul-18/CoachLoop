@@ -97,7 +97,7 @@ test("v237: an older start line shows only the dashed line in 30 days, and a far
   await expect(page.locator(".start-line-mark.is-start")).toHaveCount(1);
 });
 
-test("v237: the Since card shows real changes, hides in Modify Progress, and is absent without a start line", async ({ page }) => {
+test("v237: the Since card shows real changes and hides in Modify Progress", async ({ page }) => {
   await open(page, log({ startLine: { date: ago(27) } }));
   await expect(box(page, "Barbell Bench Press")).toContainText("205 → 215 lb");
   await expect(box(page, "Barbell Bench Press").locator("b")).toHaveClass("is-better");
@@ -109,6 +109,10 @@ test("v237: the Since card shows real changes, hides in Modify Progress, and is 
   await page.getByRole("checkbox", { name: "Since your start line" }).click();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.locator(".since-card")).toHaveCount(0);
+});
+
+// Its own test, so no save from another log can still be on its way.
+test("v237: without a start line there is no Since card and no switch for it", async ({ page }) => {
   await open(page, log());
   await expect(page.locator(".since-card")).toHaveCount(0);
   await page.getByRole("button", { name: "Modify Progress" }).click();
