@@ -148,6 +148,12 @@ export const storedStateBoundary = z.object({
   }),
   settings: z.object({
     colorTheme: z.enum(COLOR_THEMES.map(theme => theme.id) as [ColorTheme, ...ColorTheme[]]).optional(),
+    startLine: z.object({
+      date,
+      weight: z.object({ value: bodyweightNumber, unit }).optional(),
+      goalWeight: z.object({ value: bodyweightNumber, unit }).optional(),
+    }).optional(),
+    hideStartLineCard: z.boolean().optional(),
     restTimerSound: z.boolean().optional(),
     restTimerVisualCue: z.boolean().optional(),
     splitRotation: z.object({

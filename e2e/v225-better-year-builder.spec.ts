@@ -77,7 +77,7 @@ test("v225: tapping muscles builds a workout from your own exercises and starts 
   await expect(dialog.getByRole("heading", { name: "Chest and triceps" })).toBeVisible();
   await expect(dialog.getByRole("listitem")).toHaveCount(4);
   await noSideways(page);
-  for (const button of await dialog.locator(".muscle-chips button, .picker-footer button").all()) { const box = (await button.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); }
+  for (const button of await dialog.locator(".muscle-chips button, .picker-footer button").all()) await expect.poll(async () => { const box = (await button.boundingBox())!; return Math.min(box.width, box.height); }).toBeGreaterThanOrEqual(44); // the panel may still be sliding in
   await dialog.getByRole("button", { name: "Show less" }).click();
   await expect(dialog.locator(".muscle-chips button")).toHaveText(["Chest", "Triceps", "More"]);
   await shot(page, "muscles");

@@ -3,7 +3,7 @@ import { hasCompletedActivityWork, hasTrainingEvidence, performedDistance, perfo
 import { canonicalExerciseName, foldedName } from "./exercise-identity";
 import { testValue } from "./test-trend";
 import { convertWeight, hasAddedLoad, hasAssist, isHelpUnknown } from "./training-metrics";
-import { localDate, type CardioEntry, type TrainingSet, type TrainingState, type Unit } from "./training-types";
+import { localDate, type CardioEntry, type PinnedBenchmark, type TrainingSet, type TrainingState, type Unit } from "./training-types";
 import { monSunBounds } from "./weekly-summary";
 
 /** How far along a goal is. `percent` is null when a bar would say nothing useful. */
@@ -80,17 +80,20 @@ const joinedWords = (parts: readonly string[], wanted: string) => parts.some((_,
   return joined === wanted;
 });
 
+/** The words of a goal name this exercise, and not a variation of it. */
+function wordsName(written: string[], exercise: string): boolean {
+  if (!written.length) return false;
+  // "Press 135" is the standing press; a bench or leg press is always named.
+  const words = written.length === 1 && written[0] === "bench" ? ["bench", "press"] : written.length === 1 && written[0] === "press" ? ["overhead", "press"] : written;
+  const parts = foldedName(exercise).split(" ");
+  return (words.every((word) => parts.includes(word)) || joinedWords(parts, words.join(""))) && !parts.some((part) => VARIATIONS.includes(part) && !words.includes(part));
+}
+
 /** Finished sets of the exercise a goal names, or nothing when the log holds no clear match. */
 function setsNamed(state: TrainingState, words: string[], today: string) {
   if (!words.length) return [];
-  if (words.length === 1 && words[0] === "bench") words = ["bench", "press"];
-  // "Press 135" is the standing press; a bench or leg press is always named.
-  if (words.length === 1 && words[0] === "press") words = ["overhead", "press"];
-  const wanted = words.join("");
   return state.workouts.filter((workout) => workout.status === "completed" && workout.date <= today).flatMap((workout) => workout.exercises).flatMap((exercise) => {
-    const name = foldedName(canonicalExerciseName(exercise.name, state.exerciseAliases)), parts = name.split(" ");
-    const named = words.every((word) => parts.includes(word)) || joinedWords(parts, wanted);
-    if (!named || parts.some((part) => VARIATIONS.includes(part) && !words.includes(part))) return [];
+    if (!wordsName(words, canonicalExerciseName(exercise.name, state.exerciseAliases))) return [];
     return exercise.sets.filter((set) => set.completed && !set.skipped && !set.warmup);
   });
 }
@@ -173,8 +176,24 @@ function bodyweightGoal(text: string, target: number, unit: Unit, state: Trainin
   return { label: done ? `Now: ${number(now)} ${unit}` : `Now: ${number(now)} ${unit}, ${number(left)} to go`, percent: null, done };
 }
 
+/** The goal without its weight and its date, with short names written out. */
+const liftText = (text: string) => text.replace(WEIGHT, " ").replace(/\b(?:by|before|until)\b.*$/i, " ").replace(/\bohp\b/i, "overhead press").replace(/\b(?:rdl)\b/i, "romanian deadlift");
+
+/** Whether a goal such as "Bench 225 by May" is about this exercise. */
+export const goalNamesLift = (goal: string, exercise: string) => wordsName(wordsOf(liftText(plainNumbers(goal))), exercise);
+
+/** Whether a goal is about this test: the same distance done the same way, or the same words. */
+export function goalNamesTest(goal: string, test: Pick<PinnedBenchmark, "name" | "protocol">): boolean {
+  const text = plainNumbers(goal), type = MOVES.find(([pattern]) => pattern.test(text))?.[1], km = distanceIn(text);
+  if (type && km !== null) {
+    const tested = distanceIn(test.name) ?? distanceIn(test.protocol);
+    return tested !== null && Math.abs(tested - km) <= km * 0.005 && MOVES.find(([pattern]) => pattern.test(`${test.name} ${test.protocol}`))?.[1] === type;
+  }
+  return wordsName(wordsOf(liftText(text)), test.name);
+}
+
 function liftGoal(text: string, target: number, unit: Unit, state: TrainingState, today: string): GoalProgress | null {
-  const plain = text.replace(WEIGHT, " ").replace(/\b(?:by|before|until)\b.*$/i, " ").replace(/\bohp\b/i, "overhead press").replace(/\b(?:rdl)\b/i, "romanian deadlift");
+  const plain = liftText(text);
   const written = /(?:\bx|×|\bfor|\*)\s*(\d{1,2})\b/i.exec(plain) ?? /\b(\d{1,2})\s*(?:reps?|times)\b/i.exec(plain);
   const reps = written ? Number(written[1]) : 1;
   // Any other number (a date, a pace, sets) means the goal says more than this can measure.

@@ -250,7 +250,19 @@ export type SplitRotation = {
 export const MUSCLE_TARGETS = ["fewer", "usual", "more", "off"] as const;
 export type MuscleTarget = (typeof MUSCLE_TARGETS)[number];
 
+/** One date to compare everything with, such as the day after a test. */
+export interface StartLine {
+  /** Local date, today or earlier. */
+  date: string;
+  /** Only when typed by hand. Otherwise the trend on that date is used. */
+  weight?: { value: number; unit: Unit };
+  goalWeight?: { value: number; unit: Unit };
+}
+
 export interface AppSettings {
+  startLine?: StartLine;
+  /** The "Since" card is turned off in Modify Progress. Missing means shown. */
+  hideStartLineCard?: boolean;
   colorTheme?: ColorTheme;
   restTimerSound?: boolean;
   restTimerVisualCue?: boolean;

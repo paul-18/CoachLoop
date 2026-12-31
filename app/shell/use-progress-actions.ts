@@ -137,6 +137,19 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
 
   const updateSettings = (update: (settings: TrainingState["settings"]) => TrainingState["settings"]) =>
     setState(current => ({ ...current, settings: update(current.settings), settingsUpdatedAt: new Date().toISOString() }));
+  /** Only the line goes. Weigh-ins, waist and results are never touched. */
+  const removeStartLine = () => {
+    const wasDemo = demoActiveRef.current, epoch = logEpochRef?.current ?? 0;
+    const change: { removed?: TrainingState["settings"]["startLine"] } = {};
+    updateSettings(({ startLine, ...rest }) => { change.removed = startLine; return rest; });
+    const toastId = toast("Start line removed", { duration: UNDO_MS, action: { label: "Undo", onClick: () => {
+      toast.dismiss(toastId);
+      if (demoActiveRef.current !== wasDemo || (logEpochRef?.current ?? 0) !== epoch) return void toast.info("The log was changed, so Undo is no longer available");
+      const { removed } = change;
+      // A line set since then is newer and stays.
+      if (removed) updateSettings((settings) => settings.startLine ? settings : { ...settings, startLine: removed });
+    } } });
+  };
   const changeActivityType = (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => {
     const now = new Date().toISOString();
     setState(current => ({ ...current, workouts: current.workouts.map(workout => workout.id === workoutId && workout.status === "completed"
@@ -182,5 +195,5 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
       return { ...current, customExercises: next };
     });
   };
-  return { logBodyweight, deleteBodyweight, updateSettings, changeActivityType, saveWaist, saveTrainingContext, updateLoadIncrement, saveMuscleMapping, saveCustomExercise };
+  return { logBodyweight, deleteBodyweight, updateSettings, removeStartLine, changeActivityType, saveWaist, saveTrainingContext, updateLoadIncrement, saveMuscleMapping, saveCustomExercise };
 }

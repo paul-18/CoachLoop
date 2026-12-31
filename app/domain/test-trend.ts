@@ -44,7 +44,7 @@ const amount = (value: number, time: boolean) => {
   return `${minutes}:${String(Number((rounded - minutes * 60).toFixed(1))).padStart(2, "0")}`;
 };
 /** A hold is better when it lasts, so its time is never called faster or slower. */
-const isHold = (item: PinnedBenchmark) => /\b(?:plank|hold|hang|wall ?sit|l-?sit)/i.test(`${item.name} ${item.protocol}`);
+export const isHold = (item: PinnedBenchmark) => /\b(?:plank|hold|hang|wall ?sit|l-?sit)/i.test(`${item.name} ${item.protocol}`);
 
 /** What moved since the result before it: "52 s faster", "2 more". Empty when the two cannot be compared. */
 export function testChange(item: PinnedBenchmark): string {

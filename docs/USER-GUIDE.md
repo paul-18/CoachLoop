@@ -114,6 +114,7 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **How hard was the last set?** When your plan had an RPE or RIR, one question shows for 5 seconds after the last working set. Missed it? Tap **Add effort** under the exercise. Your AI is told when an effort was not recorded, so it does not guess.
 - **Set menu**: tap a set number for warm-up, failure or drop sets, skip, or a note. The set you are on has a small arrow beside its number.
 - **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
+- **Start line**: in **Progress → Body**, under the weight graph, pick one date to compare with. The graph then shows your starting weight and an optional goal weight, and **Overview** gets a "Since" card. Hide the card in **Modify Progress**. **Remove** never deletes a weigh-in.
 - **Assisted pull-ups and dips**: tap the set number, then **Add help (machine or band)** and type how much it helps you. Help is never counted as weight lifted, and less help is a record. In FITLOG it is `40 lb assisted`.
 - **Rep ladder**: tap `⋯` on an exercise, then **Rep ladder**, and choose where to start, how much to go up by and where to stop.
 - **Copy sets**: an exercise you just added offers **Last time** and **Same as** the exercise above it. Tap one to fill in the sets, then change any of them.

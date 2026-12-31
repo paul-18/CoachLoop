@@ -1,5 +1,6 @@
 import { exactEffort, outOfTen } from "../domain/effort-scale";
 import { effortRecorded, effortTargetText, setsWithEffortTarget } from "../domain/effort-target";
+import { startLineBrief } from "../domain/start-line";
 import { hadPlan } from "../domain/plan-review";
 import { trainingWeekStreak } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
@@ -503,8 +504,9 @@ ${withoutRepeatedRules(profileForBlockCount(state.coachProfile, blockCount, opti
       : "This is a new coaching chat. Use the selected context and training log below.")
     : "You are continuing to help me plan my training. Use the recent history below as the latest update instead of assuming what I completed. Preserve the long-term goals and context already established in this chat.";
 
+  const since = sections.goals ? startLineBrief(state, today, { bodyweight: sections.bodyweight, waist: sections.waist }) : "";
   const goalsSection = sections.goals
-    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}${state.settings.streakGoals?.length ? `\n- Weekly training goal: ${trainingWeekStreak(state, today).targetDays} days (Mon–Sun)` : ""}`
+    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}${state.settings.streakGoals?.length ? `\n- Weekly training goal: ${trainingWeekStreak(state, today).targetDays} days (Mon–Sun)` : ""}${since && `\n\n${since}`}`
     : "";
   const recordsSection = sections.profileAndPrs
     ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No estimated 1RM yet (needs a completed barbell-style squat, bench, deadlift or overhead press set of 1–10 reps). Other lifts are in the training log."}`

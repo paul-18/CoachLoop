@@ -2021,6 +2021,28 @@ input[type="date"][data-slot="input"] { display: flex; align-items: center; }
 .bodyweight-chart-cursor { stroke:rgba(255,255,255,.3); stroke-width:1; }
 .bodyweight-chart-read, .bodyweight-chart-note { margin-top:8px; min-height:1.4em; font-size:.84rem; line-height:1.4; color:rgba(255,255,255,.65); }
 
+/* v237: one date to compare everything with. */
+.start-line-day { stroke:rgba(255,255,255,.32); stroke-width:1; }
+.start-line-mark { stroke:rgba(255,255,255,.72); stroke-width:1.5; }
+.start-line-mark.is-start { stroke-dasharray:7 5; }
+.start-line-mark.is-goal { stroke:var(--lime); stroke-width:2.5; stroke-linecap:round; stroke-dasharray:.1 6; }
+.start-line-label { fill:#eef2e8; font-size:12px; font-weight:750; paint-order:stroke; stroke:#171916; stroke-width:4px; stroke-linejoin:round; pointer-events:none; }
+.start-line-row { display:flex; align-items:center; gap:9px; width:100%; min-height:44px; color:rgba(255,255,255,.75); font-size:.92rem; text-align:left; }
+.start-line-row svg { width:17px; height:17px; flex:none; }
+.start-line-row b { color:var(--lime); font-weight:700; }
+.since-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 12px; }
+.since-head h2 { font-size:1.15rem; font-weight:800; }
+.since-head button { min-width:44px; min-height:44px; color:var(--lime); font-size:.95rem; font-weight:700; text-align:right; }
+.since-card > p { color:rgba(255,255,255,.7); font-size:.95rem; }
+.since-card ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr)); gap:8px; margin-top:6px; }
+.since-card li { display:flex; flex-direction:column; min-width:0; padding:12px; border-radius:14px; background:rgba(255,255,255,.05); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.since-card li strong { font-size:.95rem; line-height:1.25; }
+.since-card li small { color:rgba(255,255,255,.62); font-size:.82rem; }
+.since-card li span { margin-top:auto; padding-top:8px; color:rgba(255,255,255,.8); font-size:.92rem; }
+.since-card li i { font-style:normal; }
+.since-card li b { color:rgba(255,255,255,.75); font-size:1.15rem; font-weight:850; }
+.since-card li b.is-better { color:var(--lime); }
+
 /* v183: Settings is a short list, with one page for each topic. */
 .settings-list, .settings-page { gap:18px; }
 .settings-group > h2 { margin:0 0 9px 5px; font-size:.95rem; font-weight:600; color:rgba(255,255,255,.62); }

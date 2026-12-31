@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { ListPicker } from "./list-picker";
 
 import { BestLiftsCard } from "./best-lifts";
+import { SinceCard, StartLineDialog, StartLineRow } from "./start-line";
 import { TestCard } from "./test-card";
 import { MonthSummaryDialog } from "./month-summary";
 import { CardioWeeksCard, OverviewRows, WeekCard, type OverviewRow } from "./progress-overview";
@@ -187,9 +188,11 @@ function focusChartPoint(event: React.KeyboardEvent<SVGCircleElement>) {
   points[next]?.focus();
 }
 
-export function ProgressView({ onLogActivity, startCustomizing = false, onCustomizingOpened, demoActive = false, committing = false, activeWorkoutId = null, initialTab = "all", onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onPlanWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onLogActivity?: () => void; startCustomizing?: boolean; onCustomizingOpened?: () => void; demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; initialTab?: ProgressTabId; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onPlanWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
+export function ProgressView({ onLogActivity, startCustomizing = false, onCustomizingOpened, demoActive = false, committing = false, activeWorkoutId = null, initialTab = "all", onResumeActive, onOpenPlanOnToday, onStartWorkoutOnDate, onPlanWorkoutOnDate, onUpdateSettings, onSaveMuscleMapping, state, onLogBodyweight, onDeleteBodyweight, onRemoveStartLine, onSaveWaist, onChangeActivityType, onOpenWorkoutInHistory, bodyweightPromptOpen = false, onBodyweightPromptChange, calendarRequest = 0, onCalendarOpened }: { onLogActivity?: () => void; startCustomizing?: boolean; onCustomizingOpened?: () => void; demoActive?: boolean; committing?: boolean; activeWorkoutId?: string | null; initialTab?: ProgressTabId; onResumeActive?: (id?: string) => void; onOpenPlanOnToday?: (id: string) => void; onStartWorkoutOnDate?: (date: string) => void; onPlanWorkoutOnDate?: (date: string) => void; onUpdateSettings: UpdateSettings; onSaveMuscleMapping?: (name: string, target: { primary: MuscleGroup[]; secondary: MuscleGroup[] } | null) => void; state: TrainingState; calendarRequest?: number; onCalendarOpened?: () => void; bodyweightPromptOpen?: boolean; onBodyweightPromptChange?: (open: boolean) => void; onSaveWaist: (entry: import("../domain/training-types").WaistEntry, replaceId?: string) => void; onLogBodyweight: (weight: number, unit: Unit, date: string, editingId?: string) => void; onDeleteBodyweight?: (entry: BodyweightEntry) => void; onRemoveStartLine?: () => void; onChangeActivityType: (workoutId: string, activityId: string, type: CardioEntry["activityType"]) => void; onOpenWorkoutInHistory?: (id: string) => void }) {
   const [customizeOpen, setCustomizeOpen] = useState(startCustomizing);
   useEffect(() => { if (startCustomizing) onCustomizingOpened?.(); }, [startCustomizing, onCustomizingOpened]);
+  const [startLineOpen, setStartLineOpen] = useState(false);
+  const startLine = state.settings.startLine, showSince = Boolean(startLine) && !state.settings.hideStartLineCard;
   const [monthOpen, setMonthOpen] = useState(false);
   const visible = state.settings.progressSections ?? DEFAULT_PROGRESS_SECTIONS;
   const show = (section: ProgressSection) => visible.includes(section);
@@ -197,7 +200,7 @@ export function ProgressView({ onLogActivity, startCustomizing = false, onCustom
   const [progressTab, setProgressTab] = useState<ProgressTabId>(initialTab);
   /** The Overview only links to a section; the page behind the link draws it. */
   const onPage = (section: ProgressSection) => progressTab !== "all" && show(section) && progressTabAllowsSection(progressTab, section);
-  const tabHasVisibleSections = hasVisibleSectionsForProgressTab(visible, progressTab);
+  const tabHasVisibleSections = hasVisibleSectionsForProgressTab(visible, progressTab) || (progressTab === "all" && showSince);
   const bwTrend = useMemo(
     () => bodyweightTrendSeries(state.bodyweightEntries.filter((entry) => entry.date <= today), state.settings.defaultUnit),
     [state.bodyweightEntries, state.settings.defaultUnit, today],
@@ -491,11 +494,12 @@ export function ProgressView({ onLogActivity, startCustomizing = false, onCustom
         ))}
       </div>
       <div id="progress-tabpanel" role="tabpanel" {...(progressTab === "calendar" ? { "aria-label": "Training calendar" } : { "aria-labelledby": `progress-tab-${progressTab}` })} className="space-y-4">
-      {progressTab === "all" && <>{show("weekly") && <><WeekCard state={state} today={today} /><ActivityBreakdown state={state} /></>}<OverviewRows rows={overviewRows} /></>}
+      {progressTab === "all" && <>{show("weekly") && <><WeekCard state={state} today={today} /><ActivityBreakdown state={state} /></>}{showSince && <SinceCard state={state} today={today} onChange={() => setStartLineOpen(true)} />}<OverviewRows rows={overviewRows} /></>}
       {progressTab === "cardio" && show("weekly") && <CardioWeeksCard state={state} today={today} onOpenWorkout={onOpenWorkoutInHistory} onLogActivity={onLogActivity} />}
       {onPage("bodyweight") && <section className="progress-panel">
         <div className="bodyweight-quicklog"><div><p className="eyebrow">Bodyweight</p><h2>{currentBodyweight !== null ? `${Number(currentBodyweight.toFixed(1))} ${state.settings.defaultUnit}` : "No bodyweight logged"}</h2><p className="mt-1 text-sm text-white/60">{latestBodyweight ? `Last logged ${dateLabel(latestBodyweight.date)}${latestBodyweight.unit === state.settings.defaultUnit ? "" : ` as ${latestBodyweight.weight} ${latestBodyweight.unit}`}` : "Log when it suits you."}</p></div><Button type="button" onClick={() => openBodyweightDialog()} aria-label="Log bodyweight" className="bg-[var(--lime)] font-black text-[#11140d] hover:bg-[var(--lime)]/90"><Scale /> Log</Button></div>
-        <BodyweightChart points={bwTrend.points} unit={state.settings.defaultUnit} today={today} width={compactChart ? 360 : 760} />
+        <BodyweightChart points={bwTrend.points} unit={state.settings.defaultUnit} today={today} width={compactChart ? 360 : 760} line={startLine} />
+        <StartLineRow line={startLine} today={today} onOpen={() => setStartLineOpen(true)} />
         {latestWaist && <p className="body-composition-line">Waist {Number(latestWaist.cm.toFixed(1))} cm ({dateLabel(latestWaist.date)})</p>}
         {sortedBodyweights.length > 0 && (
           <details className="bodyweight-history">
@@ -660,6 +664,7 @@ export function ProgressView({ onLogActivity, startCustomizing = false, onCustom
       )}
       </div>
 
+      {startLineOpen && <StartLineDialog line={startLine} points={bwTrend.points} unit={state.settings.defaultUnit} today={today} onSave={(next) => { onUpdateSettings((current) => ({ ...current, startLine: next })); toast.success("Start line saved"); }} onRemove={() => onRemoveStartLine?.()} onClose={() => setStartLineOpen(false)} />}
       {monthOpen && <MonthSummaryDialog state={state} today={today} onClose={() => setMonthOpen(false)} />}
       <Dialog open={customizeOpen} onOpenChange={setCustomizeOpen}><DialogContent className="max-h-[85dvh] overflow-y-auto border-white/10 bg-[#151713] text-white sm:max-w-xl"><DialogHeader><DialogTitle>Modify Progress</DialogTitle><DialogDescription className="text-white/60">Selections save automatically. Hiding a section keeps its data.</DialogDescription></DialogHeader><DisplayPreferences settings={state.settings} onUpdate={onUpdateSettings} /><DialogFooter><Button onClick={() => setCustomizeOpen(false)}>Done</Button></DialogFooter></DialogContent></Dialog>
     </div>
