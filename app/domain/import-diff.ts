@@ -46,6 +46,13 @@ function formatDeltaNumber(value: number): string {
   return rounded > 0 ? `+${rounded}` : String(rounded);
 }
 
+/** 10, 8 and 8 is "8-10", so "+2 reps" beside it makes sense. */
+function repsText(reps: string[]): string {
+  if (new Set(reps).size < 2) return reps[0] ?? "?";
+  const numbers = reps.map(parseExactReps);
+  return numbers.every((value) => value !== null) ? `${Math.min(...numbers)}-${Math.max(...numbers)}` : reps.join(", ");
+}
+
 function findLastCompletedMatch(
   state: TrainingState,
   exerciseName: string,
@@ -175,7 +182,7 @@ export function computeExerciseImportDiff(
     badges.push({ label: warmupOnlyImport ? "Warm-up only" : "Matches last session", tone: "neutral" });
   }
 
-  const lastRepText = lastWorking.map((set) => performedReps(set) || set.plannedReps).find(Boolean) ?? "?";
+  const lastRepText = repsText(lastWorking.map((set) => (performedReps(set) || set.plannedReps).trim()).filter(Boolean));
   const displayUnit = importedTop?.unit ?? lastTop?.unit ?? "lb";
   const convertedLastWeight = lastTop ? roundOne(convertWeight(lastTop.weight, lastTop.unit, displayUnit)) : null;
   const lastWeightLabel = lastTop && convertedLastWeight !== null

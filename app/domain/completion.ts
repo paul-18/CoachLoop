@@ -374,20 +374,25 @@ export function supersetLabels(workout: WorkoutSession): Map<string, string> {
   return labels;
 }
 
-/** Whose turn it is in a superset: warm-ups come first, then the exercise with the fewest working sets behind it. A warm-up is not a round. */
+/** Whose turn it is in a superset: a drop set follows straight on, then warm-ups, then the exercise with the fewest rounds behind it. A warm-up or drop set is not a round. */
 function supersetTurn(exercise: ExerciseBlock) {
-  const done = (warmup: boolean) => exercise.sets.filter(set => Boolean(set.warmup) === warmup && (set.completed || set.skipped)).length;
-  return exercise.sets.some(set => set.warmup && !set.completed && !set.skipped) ? done(true) - 10_000 : done(false);
+  const next = nextOpenSet(exercise.sets), at = next ? exercise.sets.indexOf(next) : -1;
+  if (next?.dropSet && at > 0 && (exercise.sets[at - 1].completed || exercise.sets[at - 1].skipped)) return -20_000;
+  const done = (warmup: boolean) => exercise.sets.filter(set => Boolean(set.warmup) === warmup && !set.dropSet && (set.completed || set.skipped)).length;
+  // A warm-up left behind does not count: only the set that is really next does.
+  const roundsLeft = exercise.sets.some(set => !set.warmup && !set.completed && !set.skipped);
+  return next?.warmup ? (roundsLeft ? done(true) - 10_000 : 10_000) : done(false);
 }
 
 export function nextOpenBlock(workout: WorkoutSession) {
   for (const block of normalizedBlockOrder(workout)) {
     if (block.type === "exercise") {
       const exercise = workout.exercises.find(item => item.id === block.id);
-      if (exercise?.sets.some(set => !set.completed && !set.skipped)) {
-        const group = supersetGroupExercises(workout, exercise.supersetId);
-        if (group.length >= 2) {
-          const openInGroup = group.filter(item => item.sets.some(set => !set.completed && !set.skipped));
+      // A finished half still points at its partner, even with another exercise between them.
+      const group = supersetGroupExercises(workout, exercise?.supersetId);
+      const openInGroup = group.filter(item => item.sets.some(set => !set.completed && !set.skipped));
+      if (exercise && (openInGroup.length || exercise.sets.some(set => !set.completed && !set.skipped))) {
+        if (openInGroup.length) {
           const chosen = openInGroup.reduce((best, candidate) => {
             return supersetTurn(candidate) < supersetTurn(best) ? candidate : best;
           }, openInGroup[0]!);
@@ -432,21 +437,11 @@ export function nextRestTarget(workout: WorkoutSession, fromBlockId: string, fro
   const fromExercise = workout.exercises.find((item) => item.id === fromBlockId);
   const supersetGroup = supersetGroupExercises(workout, fromExercise?.supersetId);
   if (fromExercise && supersetGroup.length >= 2) {
-    const groupPos = supersetGroup.findIndex((item) => item.id === fromBlockId);
-    for (const partner of supersetGroup.slice(groupPos + 1)) {
-      const set = partner.sets.find((item) => !item.completed && !item.skipped);
-      if (set) return { type: "exercise" as const, exercise: partner, set };
-    }
-    for (const partner of supersetGroup.slice(0, groupPos + 1)) {
-      let startAt = 0;
-      if (partner.id === fromBlockId && fromSetId) {
-        const found = partner.sets.findIndex((set) => set.id === fromSetId);
-        if (found < 0) continue;
-        startAt = found + 1;
-      }
-      const set = partner.sets.slice(startAt).find((item) => !item.completed && !item.skipped);
-      if (set) return { type: "exercise" as const, exercise: partner, set };
-    }
+    // The same turn as on the page, so the rest bar never names another set. A rest started before the set is ticked counts it as done.
+    const group = supersetGroup.map((item) => item.id === fromBlockId ? { ...item, sets: item.sets.map((set) => set.id === fromSetId ? { ...set, completed: true } : set) } : item);
+    const turn = nextOpenBlock({ ...workout, exercises: group, cardio: [], blockOrder: group.map((item) => ({ type: "exercise" as const, id: item.id })) });
+    const set = turn?.type === "exercise" ? nextOpenSet(turn.exercise.sets) : undefined;
+    if (turn?.type === "exercise" && set) return { type: "exercise" as const, exercise: turn.exercise, set };
   }
   for (let index = start; index < order.length; index += 1) {
     const block = order[index];
@@ -759,7 +754,6 @@ export function markTypedActivitiesComplete(workout: WorkoutSession, ids: readon
   };
 }
 
-/** Auto-start rest only when a working set finishes with open sets still remaining on this exercise (or after the final partner in a superset round). */
 /** True when an open drop set comes straight after this set, so any rest still counting down is out of date. */
 export function dropSetFollows(exercise: Pick<ExerciseBlock, "sets">, completedSetId: string): boolean {
   const index = exercise.sets.findIndex((set) => set.id === completedSetId);
@@ -767,6 +761,18 @@ export function dropSetFollows(exercise: Pick<ExerciseBlock, "sets">, completedS
   return Boolean(next?.dropSet && !next.completed && !next.skipped);
 }
 
+/** Working sets by round: a drop set belongs to the set before it. */
+function supersetRounds(sets: readonly TrainingSet[]): TrainingSet[][] {
+  const rounds: TrainingSet[][] = [];
+  for (const set of sets) {
+    if (set.warmup) continue;
+    if (set.dropSet && rounds.length) rounds[rounds.length - 1].push(set);
+    else rounds.push([set]);
+  }
+  return rounds;
+}
+
+/** Auto-start rest only when a working set finishes with open sets still remaining on this exercise (or after the final partner in a superset round). */
 export function shouldAutoStartRestForSet(
   exercise: Pick<ExerciseBlock, "restSec" | "sets"> & { id?: string; supersetId?: string },
   completedSetId: string,
@@ -775,15 +781,13 @@ export function shouldAutoStartRestForSet(
   const target = exercise.sets.find((set) => set.id === completedSetId);
   if (!target || target.warmup || !exercise.restSec || exercise.restSec <= 0) return false;
   if (supersetGroup && supersetGroup.length >= 2 && exercise.supersetId) {
-    const workingSets = exercise.sets.filter((set) => !set.warmup);
-    const roundIdx = workingSets.findIndex((set) => set.id === completedSetId);
-    if (roundIdx < 0) return false;
-    // Defer auto-rest if any partner in the superset still has an open working set at this round.
+    if (dropSetFollows(exercise, completedSetId)) return false;
+    const round = supersetRounds(exercise.sets).findIndex((sets) => sets.some((set) => set.id === completedSetId));
+    if (round < 0) return false;
+    // Defer auto-rest if any partner in the superset still has open work in this round.
     for (const partner of supersetGroup) {
       if (partner.id === exercise.id) continue;
-      const partnerWorking = partner.sets.filter((set) => !set.warmup);
-      const partnerSet = partnerWorking[roundIdx];
-      if (partnerSet && !partnerSet.completed && !partnerSet.skipped) return false;
+      if (supersetRounds(partner.sets)[round]?.some((set) => !set.completed && !set.skipped)) return false;
     }
     // Start rest only if at least one partner (or this exercise) still has an open working set in a later round.
     return supersetGroup.some((partner) =>

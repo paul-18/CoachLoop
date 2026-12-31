@@ -87,8 +87,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v237**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v238**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Drop sets in a superset** now follow straight on. Before, the partner and a rest came first.
+- **A warm-up you left behind** no longer takes over a superset. Before, one exercise ran through all its sets before the other started, and the next set could be out of sight.
+- **Doing the second exercise first** no longer makes the rest bar name one exercise while the page marks the other.
+- **An exercise between the two halves** of a pasted superset now waits until the superset is done.
+- **Import preview** shows every rep count of last time, such as "3 × 8-10", so "+2 reps" beside it makes sense.
 - **Set it** in Progress, Body, under the weight graph. Pick a date. The starting weight is filled in from your trend, and you can type your own. A goal weight is optional.
 - **Weight graph:** a dashed line at your starting weight, a dotted line at your goal, and "2.3 lb down since Dec 3" above it. The change comes from your trend, not from one weigh-in. A goal too far away to fit is written under the graph.
 - **Since card** on Progress, Overview: up to four boxes with before, now and the change. Bodyweight and waist come first, then the lifts and tests your goals name, in your goal order. A box shows only with a real result on both sides.
@@ -151,7 +156,7 @@ The latest release on `main` is **v237**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v237 release notes](docs/releases/V237-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v238 release notes](docs/releases/V238-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

@@ -29,7 +29,7 @@ import { asHoldResult, holdNumber, isTimedHold } from "../domain/rep-target";
 import { holdResult } from "../domain/hold-timer";
 import { HoldTimer } from "./hold-timer";
 import { editedSet, setEvidenceError } from "../domain/completion";
-import { dropSetFollows, exerciseProgressCopy, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
+import { dropSetFollows, exerciseProgressCopy, nextOpenSet, setDisplayNumbers, shouldAutoStartRestForSet } from "../domain/completion";
 import { type ExerciseMemory } from "../domain/exercise-memory";
 import { ExerciseMemoryCard } from "./exercise-memory-card";
 import { CoachCue } from "./workout-badges";
@@ -676,7 +676,7 @@ export function ExerciseEditor({
   const isSupersetPartner = Boolean(supersetGroup && supersetGroup.length > 1);
   const [expandSupersetSets, setExpandSupersetSets] = useState(false);
   const activeSupersetSet = isSupersetPartner && !allDone
-    ? (exercise.sets.find((s) => !s.completed && !s.skipped) ?? exercise.sets[0])
+    ? (nextOpenSet(exercise.sets) ?? exercise.sets[0])
     : undefined;
   const compactSuperset = Boolean(isSupersetPartner && !expandSupersetSets && !allDone && exercise.sets.length > 1 && activeSupersetSet);
   const visibleSetEntries = compactSuperset
