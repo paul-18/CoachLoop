@@ -37,7 +37,7 @@ test("v249: a freeze saved last week; sick then gives it back, and it is kept af
   await card.getByRole("button", { name: "I was sick or away" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a pause" });
   await expect(dialog.getByRole("button", { name: "Sick" })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.locator(".streak-note")).toContainText("7 days. This week can’t break your streak. You get a freeze back.");
+  await expect(dialog.locator(".streak-note")).toContainText("7 days. That week can’t break your streak. You get a freeze back.");
   await dialog.getByRole("button", { name: "Save pause" }).click();
   await expect(card).toHaveCount(0);
   await pill(page).click();

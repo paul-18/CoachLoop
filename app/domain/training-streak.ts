@@ -89,9 +89,11 @@ export function streakDetails(state: TrainingState, today = localDate()) {
       else weeks = 0;
     }
   }
-  const upcoming = [...planned.keys()].filter((week) => week >= currentWeek && marks.get(week) !== "full" && !weekPlan(state, week).off);
+  const upcoming = [...planned.keys()].filter((week) => week >= currentWeek && marks.get(week) !== "full" && !weekPlan(state, week).off).sort();
   return {
     weeks, marks, freezes, earnedWeek, savedWeek,
+    /** Planned weeks that still have a freeze for them, the first week first; an earlier bad week may have used it. */
+    setAside: new Set(upcoming.slice(0, freezes)),
     /** Saved freezes that are not already set aside for a week. */
     ready: Math.max(0, freezes - upcoming.length),
     /** Full weeks still to go for the next freeze; null while no more can be saved. */
