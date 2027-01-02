@@ -413,7 +413,7 @@ const hasOwnNameLinks = (aliases: Record<string, string>) => {
 /** What a log holds, counted. The untouched sample plan is not history. */
 const logSize = (state: TrainingState) => {
   const workouts = state.workouts.filter((workout) => !(workout.starterSeed && workout.status === "planned")).length;
-  const other = [state.bodyweightEntries, state.waistEntries, state.benchmarks, state.customExercises, state.trainingContext, state.settings.gyms, state.scheduleContext.events, state.scheduleContext.phases]
+  const other = [state.bodyweightEntries, state.waistEntries, state.benchmarks, state.customExercises, state.trainingContext, state.streakBreaks, state.settings.gyms, state.scheduleContext.events, state.scheduleContext.phases]
     .reduce((sum, items) => sum + (items?.length ?? 0), 0)
     + state.goals.filter((goal) => goal.trim()).length + Number(Boolean(state.coachProfile.trim())) + Number(hasOwnNameLinks(state.exerciseAliases));
   return { workouts, total: workouts + other };

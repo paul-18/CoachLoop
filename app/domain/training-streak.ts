@@ -1,4 +1,4 @@
-import { localDate, type AppSettings, type TrainingState } from "./training-types";
+import { localDate, type AppSettings, type StreakBreak, type TrainingState } from "./training-types";
 import { hasTrainingEvidence } from "./completion";
 import { validMeasurementDate } from "./training-workflow";
 
@@ -35,25 +35,90 @@ export function withStreakGoal(settings: AppSettings, days: number, today = loca
   return { ...settings, streakGoals: isPlainDefault ? [] : [...kept, { from, days }].slice(-MAX_STREAK_GOALS) };
 }
 
-/** Completed calendar days, not sessions; a planned rest day does not break a streak. */
-export function trainingWeekStreak(state: TrainingState, today = localDate()) {
-  const weeks = new Map<string, Set<string>>();
+export const MAX_FREEZES = 2;
+export const WEEKS_PER_FREEZE = 4;
+/** This many days away and the week cannot break the streak at all. */
+const WEEK_OFF_DAYS = 5;
+export const PAUSE_REASONS = [["rest", "Rest"], ["sick", "Sick"], ["away", "Away"]] as const;
+
+export const weekOf = monday;
+export function addDays(date: string, days: number) {
+  const day = new Date(`${date}T12:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+export const daysBetween = (start: string, end: string) => Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000) + 1;
+
+export const livePauses = (breaks: readonly StreakBreak[] = []) => breaks.filter((item) => !item.deletedAt && item.kind !== "freeze").sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+export const plannedFreezes = (breaks: readonly StreakBreak[] = []) => new Map(breaks.filter((item) => !item.deletedAt && item.kind === "freeze").map((item) => [monday(item.start), item]));
+
+/** The goal for one week, made smaller by the days away but never below half. */
+export function weekPlan(state: Pick<TrainingState, "settings" | "streakBreaks">, week: string) {
+  const goal = goalForWeek(state.settings.streakGoals, week), end = addDays(week, 6);
+  const pauses = livePauses(state.streakBreaks).filter((item) => item.start <= end && item.end >= week);
+  const paused = pauses.length ? [0, 1, 2, 3, 4, 5, 6].filter((offset) => { const day = addDays(week, offset); return pauses.some((item) => item.start <= day && item.end >= day); }).length : 0;
+  return { goal, paused, need: Math.max(Math.ceil(goal / 2), Math.round(goal * (7 - paused) / 7)), off: paused >= WEEK_OFF_DAYS };
+}
+
+export type WeekMark = "full" | "freeze" | "pause";
+
+/** Goes through the log week by week. Freezes are worked out from the log each time, so editing an old workout or pause puts everything right by itself. */
+export function streakDetails(state: TrainingState, today = localDate()) {
+  const trained = new Map<string, Set<string>>();
   for (const workout of state.workouts) {
     if (workout.status !== "completed" || !hasTrainingEvidence(workout) || workout.date > today || !validMeasurementDate(workout.date)) continue;
     const key = monday(workout.date);
-    if (!weeks.has(key)) weeks.set(key, new Set());
-    weeks.get(key)!.add(workout.date);
+    if (!trained.has(key)) trained.set(key, new Set());
+    trained.get(key)!.add(workout.date);
   }
-  const currentWeek = monday(today);
-  const rawDaysThisWeek = weeks.get(currentWeek)?.size ?? 0;
-  const goals = state.settings.streakGoals;
-  const targetDays = goalForWeek(goals, currentWeek);
-  const daysThisWeek = Math.min(rawDaysThisWeek, targetDays);
-  let cursor = rawDaysThisWeek >= targetDays ? currentWeek : priorWeek(currentWeek);
-  let count = 0;
-  while ((weeks.get(cursor)?.size ?? 0) >= goalForWeek(goals, cursor) && count < 520) {
-    count += 1;
-    cursor = priorWeek(cursor);
+  const currentWeek = monday(today), plan = weekPlan(state, currentWeek), planned = plannedFreezes(state.streakBreaks);
+  const marks = new Map<string, WeekMark>();
+  let weeks = 0, freezes = 0, progress = 0, earnedWeek: string | null = null, savedWeek: string | null = null;
+  const oldest = addDays(currentWeek, -7 * 1040), first = [...trained.keys()].sort()[0] ?? currentWeek;
+  for (let week = first < oldest ? oldest : first; week <= currentWeek; week = addDays(week, 7)) {
+    const { need, off } = weekPlan(state, week);
+    if ((trained.get(week)?.size ?? 0) >= need) {
+      marks.set(week, "full");
+      weeks += 1;
+      if (freezes < MAX_FREEZES && ++progress === WEEKS_PER_FREEZE) { freezes += 1; progress = 0; earnedWeek = week; }
+    } else if (off) marks.set(week, "pause");
+    else if (week === currentWeek) { if (planned.has(week) && freezes > 0) marks.set(week, "freeze"); }
+    else {
+      progress = 0;
+      if (freezes > 0) { freezes -= 1; marks.set(week, "freeze"); savedWeek = week; }
+      else weeks = 0;
+    }
   }
-  return { weeks: count, daysThisWeek, targetDays };
+  const upcoming = [...planned.keys()].filter((week) => week >= currentWeek && marks.get(week) !== "full" && !weekPlan(state, week).off);
+  return {
+    weeks, marks, freezes, earnedWeek, savedWeek,
+    /** Saved freezes that are not already set aside for a week. */
+    ready: Math.max(0, freezes - upcoming.length),
+    /** Full weeks still to go for the next freeze; null while no more can be saved. */
+    weeksToFreeze: freezes >= MAX_FREEZES ? null : WEEKS_PER_FREEZE - progress,
+    daysThisWeek: Math.min(trained.get(currentWeek)?.size ?? 0, plan.need),
+    targetDays: plan.need, goalDays: plan.goal, pausedDays: plan.paused,
+    thisWeek: marks.get(currentWeek) ?? null,
+  };
+}
+
+/** Completed calendar days, not sessions; a planned rest day does not break a streak. */
+export function trainingWeekStreak(state: TrainingState, today = localDate()) {
+  const { weeks, daysThisWeek, targetDays } = streakDetails(state, today);
+  return { weeks, daysThisWeek, targetDays };
+}
+
+/** Ends the pauses that are going on today. One that only started today is taken away. */
+export function endPauses(breaks: readonly StreakBreak[] | undefined, today: string, now = new Date().toISOString()): StreakBreak[] {
+  return livePauses(breaks).filter((item) => item.start <= today && item.end >= today)
+    .map((item) => item.start === today ? { ...item, updatedAt: now, deletedAt: now } : { ...item, end: addDays(today, -1), updatedAt: now });
+}
+
+/** The one thing worth saying on Today about last week or this week, until it is tapped away. */
+export function streakNote(details: ReturnType<typeof streakDetails>, state: TrainingState, today: string): { id: string; kind: "saved" | "earned"; week: string } | null {
+  const lastWeek = priorWeek(monday(today)), { savedWeek, earnedWeek } = details;
+  const note = savedWeek === lastWeek && !plannedFreezes(state.streakBreaks).has(lastWeek) ? { kind: "saved" as const, week: lastWeek }
+    : earnedWeek && earnedWeek >= lastWeek ? { kind: "earned" as const, week: earnedWeek } : null;
+  const id = note && `${note.kind}-${note.week}`;
+  return note && id && state.settings.streakNoteSeen !== id ? { ...note, id } : null;
 }

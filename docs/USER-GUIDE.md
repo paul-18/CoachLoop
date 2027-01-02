@@ -157,7 +157,9 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 - **Training context**: log field work, unit PT, short sleep, travel or heavy work from **Today**. It goes into the summary for your AI and never counts as a workout, volume or streak day.
 - **Same exercise?** When your log has one exercise under two names, **Settings → Muscles and names** asks if they are the same. **Count as one** joins their history and records; **Keep apart** never asks again. To choose the name to keep, link other names or unlink them, open **Exercise names** on the same page.
 - **Holds**: planks, wall sits and hangs are logged in seconds. Tap **Start** for a countdown that saves the time, ticks the set and starts your rest. Or type 45 and it is saved as 45 sec.
-- **Weekly streak**: tap the days count at the top of Today to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place.
+- **Weekly streak**: tap the days count at the top of Today to see your streak on a calendar. Tap **Change** beside the goal to choose how many days a week count, from 1 to 7. Five is the default. A new goal starts that week, and earlier weeks keep the goal they had. The training calendar opens from the same place, and the **?** explains the rules.
+- **Freeze**: 4 full weeks earn one and you can save 2. One freeze saves one whole week that went wrong, by itself. **Freeze a week** sets one aside for this week or a later one.
+- **Pause**: for rest, being sick or being away, from one date to another, in the past or ahead. It is free. The goal for that week gets smaller, never below half, and 5 or more days away means the week cannot break your streak. Workouts while away count.
 
 ### Data
 

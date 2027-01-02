@@ -2,7 +2,7 @@ import { exactEffort, outOfTen } from "../domain/effort-scale";
 import { effortRecorded, effortTargetText, setsWithEffortTarget } from "../domain/effort-target";
 import { startLineBrief } from "../domain/start-line";
 import { hadPlan } from "../domain/plan-review";
-import { trainingWeekStreak } from "../domain/training-streak";
+import { streakDetails } from "../domain/training-streak";
 import { contextBriefLines, contextInWindow } from "../domain/training-context";
 import { performedDuration, performedDistance, performedWeight, performedActivityMeasure, formatMeasure, hasCompletedActivityWork, hasTrainingEvidence, setDisplayNumbers, supersetLabels } from "../domain/completion";
 import { normalizedBlockOrder } from "../domain/block-order";
@@ -506,7 +506,7 @@ ${withoutRepeatedRules(profileForBlockCount(state.coachProfile, blockCount, opti
 
   const since = sections.goals ? startLineBrief(state, today, { bodyweight: sections.bodyweight, waist: sections.waist }) : "";
   const goalsSection = sections.goals
-    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}${state.settings.streakGoals?.length ? `\n- Weekly training goal: ${trainingWeekStreak(state, today).targetDays} days (Mon–Sun)` : ""}${since && `\n\n${since}`}`
+    ? `\n\nGOALS — RANKED IN PRIORITY ORDER\n${state.goals.filter(goal => goal.trim()).map((goal, index) => `${index + 1}. ${goal}`).join("\n") || "- No goals recorded"}${state.settings.streakGoals?.length ? `\n- Weekly training goal: ${streakDetails(state, today).goalDays} days (Mon–Sun)` : ""}${since && `\n\n${since}`}`
     : "";
   const recordsSection = sections.profileAndPrs
     ? `\n\nRECORDED STRENGTH BENCHMARKS — ALL TIME\n${records.length ? records.join("\n") : "- No estimated 1RM yet (needs a completed barbell-style squat, bench, deadlift or overhead press set of 1–10 reps). Other lifts are in the training log."}`

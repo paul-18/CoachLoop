@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { sanitizeActivityForTypeChange } from "../domain/activity-logging";
 import { validMeasurementDate } from "../domain/training-workflow";
 import { coverageExerciseKey, type MuscleGroup } from "../domain/training-coverage";
-import { localDate, uid, type BodyweightEntry, type CustomExerciseEntry, type Unit, type TrainingState, type CardioEntry, type TrainingContextEntry, type WaistEntry } from "../domain/training-types";
+import { localDate, uid, type BodyweightEntry, type CustomExerciseEntry, type Unit, type TrainingState, type CardioEntry, type StreakBreak, type TrainingContextEntry, type WaistEntry } from "../domain/training-types";
 import { formatDate } from "../views/shared";
 import type { useTrainingPersistence } from "../persistence/use-training-persistence";
 
@@ -165,6 +165,10 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
   /** Removal is a save with deletedAt, so a merge cannot bring the entry back. */
   const saveTrainingContext = (entry: TrainingContextEntry) =>
     setState((current) => ({ ...current, trainingContext: [...(current.trainingContext ?? []).filter((item) => item.id !== entry.id), entry] }));
+  const saveStreakBreaks = (entries: StreakBreak[]) => {
+    const ids = new Set(entries.map((entry) => entry.id));
+    setState((current) => ({ ...current, streakBreaks: [...(current.streakBreaks ?? []).filter((item) => !ids.has(item.id)), ...entries] }));
+  };
   const saveWaist = (entry: WaistEntry, replaceId?: string) =>
     setState(current => ({
       ...current,
@@ -195,5 +199,5 @@ export function useProgressActions({ setState, demoActive = false, logEpochRef }
       return { ...current, customExercises: next };
     });
   };
-  return { logBodyweight, deleteBodyweight, updateSettings, removeStartLine, changeActivityType, saveWaist, saveTrainingContext, updateLoadIncrement, saveMuscleMapping, saveCustomExercise };
+  return { logBodyweight, deleteBodyweight, updateSettings, removeStartLine, changeActivityType, saveWaist, saveTrainingContext, saveStreakBreaks, updateLoadIncrement, saveMuscleMapping, saveCustomExercise };
 }

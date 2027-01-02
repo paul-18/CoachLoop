@@ -258,6 +258,10 @@ export function recoverDeleted(current: TrainingState, backup: TrainingState): T
     const localDeleted = new Set(current.trainingContext.filter(e => e.deletedAt).map(e => e.id));
     copy.trainingContext = copy.trainingContext.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.trainingContext, localDeleted) : e);
   }
+  if (copy.streakBreaks && current.streakBreaks) {
+    const localDeleted = new Set(current.streakBreaks.filter(e => e.deletedAt).map(e => e.id));
+    copy.streakBreaks = copy.streakBreaks.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.streakBreaks, localDeleted) : e);
+  }
   if (copy.customExercises && current.customExercises) {
     const localDeleted = new Set(current.customExercises.filter(e => e.deletedAt).map(e => e.id));
     copy.customExercises = copy.customExercises.map(e => (!e.deletedAt && localDeleted.has(e.id)) ? bringBack(e, current.customExercises, localDeleted) : e);
@@ -309,9 +313,9 @@ export function backupChanges(current: TrainingState, merged: TrainingState) {
   const currentById = new Map(tidy.workouts.map(w => [w.id, w]));
   return {
     changed: merged.workouts.filter(w => { const prior = currentById.get(w.id); return prior && JSON.stringify(inOrder(cleanDeleted(prior))) !== JSON.stringify(inOrder(cleanDeleted(w))); }).length,
-    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "customExercises"] as const).filter(key => {
+    sections: (["settings", "goals", "coachProfile", "bodyweightEntries", "waistEntries", "benchmarks", "exerciseAliases", "exerciseMuscleOverrides", "loadIncrements", "scheduleContext", "trainingContext", "streakBreaks", "customExercises"] as const).filter(key => {
       // Merging may put measurements in another order, which changes nothing.
-      const anyOrder = key === "bodyweightEntries" || key === "waistEntries" || key === "benchmarks" || key === "customExercises" || key === "trainingContext";
+      const anyOrder = key === "bodyweightEntries" || key === "waistEntries" || key === "benchmarks" || key === "customExercises" || key === "trainingContext" || key === "streakBreaks";
       return sectionText(tidy[key], anyOrder) !== sectionText(merged[key], anyOrder);
     }),
   };

@@ -14,7 +14,7 @@ import { quietDays } from "../domain/quiet-week";
 import { PlanList, planMeta } from "./plan-pictures";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { sortCompletedWorkoutsNewestFirst } from "../domain/workout-transitions";
-import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Play, Plus, Trash2, X } from "lucide-react";
+import { Eye, MoreHorizontal, SkipForward, ArrowDown, ArrowUp, Bot, Check, ChevronRight, Clipboard, CloudOff, Dumbbell, Flame, Pause, Play, Snowflake, Plus, Trash2, X } from "lucide-react";
 import { bodyweightTrendSeries, workoutDisplayTitle } from "../domain/progress-trends";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -25,10 +25,11 @@ import { type SyncStatus } from "../persistence/cloud-sync";
 import { PlannedAccordion } from "./planned-accordion";
 import { TrainingContext } from "./training-context";
 import { StreakGoalDialog } from "./streak-goal-dialog";
-import type { AppSettings, TrainingContextEntry } from "../domain/training-types";
+import { StreakLine } from "./streak-line";
+import type { AppSettings, StreakBreak, TrainingContextEntry } from "../domain/training-types";
 import { selectedActiveWorkout } from "../domain/workout-transitions";
 import { pendingRetests } from "../domain/benchmarks";
-import { trainingWeekStreak, withStreakGoal } from "../domain/training-streak";
+import { livePauses, streakDetails, withStreakGoal } from "../domain/training-streak";
 import { activeSplitTemplates, nextSplitTemplate } from "../domain/split-rotation";
 import { backupReminderState, isBackupNudgeSnoozed, nextBackupSnoozeDate } from "../domain/backup-reminder";
 import { localDate, type CardioEntry, type CustomExerciseEntry, type QuickLogButton, type TrainingState, type WorkoutSession } from "../domain/training-types";
@@ -180,6 +181,7 @@ export function TodayView({
   onResume,
   onToggleQuickLog,
   onSaveContext,
+  onSaveStreakBreaks,
   onUpdateSettings,
   onStartPlan,
   onSaveTemplate,
@@ -222,6 +224,7 @@ export function TodayView({
   onRepeat?: (id: string) => void;
   onToggleQuickLog?: (type: QuickLogButton) => void;
   onSaveContext?: (entry: TrainingContextEntry) => void;
+  onSaveStreakBreaks?: (entries: StreakBreak[]) => void;
   onUpdateSettings?: (update: (settings: AppSettings) => AppSettings) => void;
   onImport: () => void;
   onImportTemplates?: () => void;
@@ -278,8 +281,9 @@ export function TodayView({
   const today = useLocalDay();
   const backupReminder = useMemo(() => backupReminderState(state, today), [state, today]);
   const todayEntries = state.workouts.filter((workout) => workout.date === today && workout.status === "completed");
-  const streak = trainingWeekStreak(state, today);
-  const [streakOpen, setStreakOpen] = useState(false);
+  const streak = useMemo(() => streakDetails(state, today), [state, today]);
+  const [streakOpen, setStreakOpen] = useState<{ pauseWeek?: string } | null>(null);
+  const streakWaits = streak.thisWeek === "pause" ? "paused" : streak.thisWeek === "freeze" ? "frozen" : null;
   const [contextOpen, setContextOpen] = useState(false);
   const [musclesOpen, setMusclesOpen] = useState(false);
   // [V152-1: TODAY-STATE] Explicit Today state derivation (active -> scheduled today -> post-workout -> idle/split)
@@ -337,7 +341,7 @@ export function TodayView({
     <div className="page-stack today-stack">
       <SavedPlanPreview iconStyle={state.settings.exerciseIconStyle ?? "light"} workout={state.workouts.find((item) => item.id === previewId && item.status === "planned")} active={Boolean(active)} onClose={() => setPreviewId(null)} onStart={onStartPlan} onReschedule={onReschedulePlan} onSaveTemplate={onSaveTemplate} onQueueTemplate={onQueueTemplate} onDeletePlan={onDeletePlan ? (w) => setPendingPlanDelete({ id: w.id, name: w.name }) : undefined} />
       {onUpdateSplitRotation && <SplitRotationDialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen} templates={templates} state={state} onSave={onUpdateSplitRotation} demoActive={demoActive} />}
-      {onUpdateSettings && <StreakGoalDialog open={streakOpen} {...streak} onOpenChange={setStreakOpen} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(false); onTrainingCalendar?.(); }} />}
+      {onUpdateSettings && streakOpen && <StreakGoalDialog state={state} today={today} pauseWeek={streakOpen.pauseWeek} onClose={() => setStreakOpen(null)} onSaveBreaks={onSaveStreakBreaks} onChoose={(days) => onUpdateSettings((settings) => withStreakGoal(settings, days, today))} onOpenCalendar={() => { setStreakOpen(null); onTrainingCalendar?.(); }} />}
       {onStartMuscles && musclesOpen && !active && <Suspense fallback={null}><MuscleWorkoutDialog state={state} today={today} disabled={committing} onClose={() => setMusclesOpen(false)} onStart={(workout) => { setMusclesOpen(false); onStartMuscles(workout); }} /></Suspense>}
       <section className="topline">
         <div className="min-w-0">
@@ -349,18 +353,18 @@ export function TodayView({
             <button
               type="button"
               className="today-streak-link min-h-11 min-w-11"
-              onClick={() => onUpdateSettings ? setStreakOpen(true) : onTrainingCalendar?.()}
+              onClick={() => onUpdateSettings ? setStreakOpen({}) : onTrainingCalendar?.()}
               aria-haspopup={onUpdateSettings ? "dialog" : undefined}
-              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week (Mon–Sun). ${onUpdateSettings ? "Change weekly goal or open training calendar." : "Open training calendar."}`}
+              aria-label={`${streak.weeks}-week training streak, ${streak.daysThisWeek} of ${streak.targetDays} days this week (Mon–Sun)${streakWaits ? `, ${streakWaits}` : ""}. ${onUpdateSettings ? "Change weekly goal or open training calendar." : "Open training calendar."}`}
             >
+              {streakWaits === "paused" ? <Pause className="is-pause" aria-hidden="true" /> : streakWaits ? <Snowflake className="is-freeze" aria-hidden="true" /> : streak.weeks >= 1 && <Flame className="size-3.5 text-amber-400" aria-hidden="true" />}
               {streak.weeks >= 1 && (
                 <>
-                  <Flame className="size-3.5 text-amber-400" aria-hidden="true" />
                   <span className="font-bold text-[var(--lime)] tabular-nums">{streak.weeks}w</span>
                   <span className="text-white/60">·</span>
                 </>
               )}
-              <span className="tabular-nums text-white/80">{streak.daysThisWeek} of {streak.targetDays} days</span>
+              <span className="tabular-nums text-white/80">{streakWaits ?? <>{streak.daysThisWeek} of {streak.targetDays} days</>}</span>
             </button>
           )}
           {updateReady ? (
@@ -379,7 +383,7 @@ export function TodayView({
       </section>
 
       {state.workouts.length > 0 && (() => {
-        const completedDates = new Set(completedSorted.map((w) => w.date));
+        const completedDates = new Set(completedSorted.map((w) => w.date)), pauses = livePauses(state.streakBreaks);
         return (
           <button type="button" data-v157="weekly-summary-card" className="week-row" onClick={onTrainingCalendar} aria-label={`This week: ${streak.daysThisWeek} of ${streak.targetDays} days, ${countLabel(weekCompletedCount, "workout")}. Open training calendar.`}>
             {["M", "T", "W", "T", "F", "S", "S"].map((label, offset) => {
@@ -387,11 +391,13 @@ export function TodayView({
               d.setDate(d.getDate() + offset);
               const dateKey = localDate(d);
               const done = completedDates.has(dateKey);
-              return <span key={dateKey} aria-hidden="true" className={`${done ? "is-done" : ""}${dateKey === today ? " is-today" : ""}`}><small>{label}</small><b>{done ? <Check /> : d.getDate()}</b></span>;
+              return <span key={dateKey} aria-hidden="true" className={`${done ? "is-done" : ""}${dateKey === today ? " is-today" : ""}${pauses.some((item) => item.start <= dateKey && item.end >= dateKey) ? " is-paused" : ""}`}><small>{label}</small><b>{done ? <Check /> : d.getDate()}</b></span>;
             })}
           </button>
         );
       })()}
+
+      {!active && onUpdateSettings && onSaveStreakBreaks && state.workouts.length > 0 && <StreakLine state={state} today={today} details={streak} onSeen={(id) => onUpdateSettings((settings) => ({ ...settings, streakNoteSeen: id }))} onPauseWeek={(pauseWeek) => setStreakOpen({ pauseWeek })} onSaveBreaks={onSaveStreakBreaks} />}
 
       {blankStartReversible(state) && <section className="starter-guide" aria-label="Your first workout"><h2>Your first workout</h2><ol><li>Add an exercise, like Bench Press.</li><li>Type your weight and reps, then tap ✓.</li><li>Tap <strong>Finish workout</strong> when you’re done.</li></ol><div className="first-steps-actions"><Button type="button" disabled={committing} onClick={() => onStartBlank()}>Start my first workout</Button><Button type="button" variant="ghost" onClick={onUndoBlank}>Back</Button></div></section>}
 

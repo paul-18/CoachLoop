@@ -6,7 +6,7 @@ import type { TrainingState } from "../domain/training-types";
 import { restoreDetails } from "../persistence/backup-review";
 
 /** Parts of the log in plain words. */
-export const SECTION_NAMES: Partial<Record<keyof TrainingState, string>> = { settings: "settings", goals: "goals", coachProfile: "coach profile", bodyweightEntries: "bodyweight", waistEntries: "waist", benchmarks: "tests", exerciseAliases: "exercise names", exerciseMuscleOverrides: "muscles", loadIncrements: "weight steps", scheduleContext: "events", trainingContext: "travel and sleep notes", customExercises: "your own exercises" };
+export const SECTION_NAMES: Partial<Record<keyof TrainingState, string>> = { settings: "settings", goals: "goals", coachProfile: "coach profile", bodyweightEntries: "bodyweight", waistEntries: "waist", benchmarks: "tests", exerciseAliases: "exercise names", exerciseMuscleOverrides: "muscles", loadIncrements: "weight steps", scheduleContext: "events", trainingContext: "travel and sleep notes", streakBreaks: "streak pauses and freezes", customExercises: "your own exercises" };
 
 const PAGE = 50;
 const preview = (value: unknown) => {

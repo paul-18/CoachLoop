@@ -269,6 +269,8 @@ export interface AppSettings {
   splitRotation?: SplitRotation;
   /** Training days a week needed for the streak, each from the Monday it was chosen. Earlier weeks keep their own goal. */
   streakGoals?: { from: string; days: number }[];
+  /** The last streak message that was tapped away on Today. */
+  streakNoteSeen?: string;
   weeklyCards?: WeeklyCard[];
   progressSections?: ProgressSection[];
   /** The order of the cards on the Lifts page. Missing means the usual order. */
@@ -342,6 +344,8 @@ export interface CustomExerciseEntry {
 export interface WaistEntry { id: string; date: string; cm: number; updatedAt: string; deletedAt?: string; }
 /** Physical stress outside workouts, for the coach only. */
 export interface TrainingContextEntry { id: string; start: string; end: string; categories: string[]; hours?: number; note: string; updatedAt: string; deletedAt?: string; }
+/** A week to freeze (any day in it), or days off from one date to another. Neither is a workout. */
+export interface StreakBreak { id: string; kind: "freeze" | "rest" | "sick" | "away"; start: string; end: string; updatedAt: string; deletedAt?: string; }
 export interface LoadIncrement { value: number; updatedAt: string; }
 export interface PinnedBenchmark {
   id: string;
@@ -368,6 +372,8 @@ export interface TrainingState {
   deletedBodyweightIds?: string[];
   customExercises?: CustomExerciseEntry[];
   trainingContext?: TrainingContextEntry[];
+  /** Pauses and planned freezes for the weekly streak. Missing means none. */
+  streakBreaks?: StreakBreak[];
   benchmarks?: PinnedBenchmark[];
   deletedWorkoutIds: string[];
   activeWorkoutId: string | null;

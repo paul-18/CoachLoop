@@ -30,14 +30,15 @@ test("v172: the streak pill sets a weekly goal that is kept after a reload", asy
   const pill = page.locator(".today-streak-link");
   await expect(pill).toContainText("of 5 days");
   await pill.click();
-  const dialog = page.getByRole("dialog", { name: "Weekly streak goal" });
-  await expect(dialog.getByRole("button", { name: "5 days a week" })).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("button", { name: "7 days a week" }).click();
+  const dialog = page.getByRole("dialog", { name: "Your streak" });
+  await dialog.getByRole("button", { name: /^Goal: 5 days a week/ }).click();
+  await expect(dialog.getByRole("button", { name: "5 days a week", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "7 days a week", exact: true }).click();
   await expect(dialog.getByText(/no rest day/)).toBeVisible();
-  await dialog.getByRole("button", { name: "3 days a week" }).click();
+  await dialog.getByRole("button", { name: "3 days a week", exact: true }).click();
   await expect(dialog.getByText(/of 3 days this week/)).toBeVisible();
   for (const width of [320, 402]) { await page.setViewportSize({ width, height: 874 }); await noOverflow(page); }
-  expect((await dialog.getByRole("button", { name: "3 days a week" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await dialog.getByRole("button", { name: "3 days a week", exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.keyboard.press("Escape");
   await expect(pill).toContainText("of 3 days");
   await page.waitForTimeout(500);

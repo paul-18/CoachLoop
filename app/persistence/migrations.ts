@@ -150,9 +150,11 @@ const normalizeLoadedState = (state: TrainingState): TrainingState => {
     ? dedupeByKey(state.customExercises, (c) => c.id, (c) => c.updatedAt ?? "")
     : [];
   const trainingContext = Array.isArray(state.trainingContext) ? dedupeByKey(state.trainingContext, (entry) => entry.id, (entry) => entry.updatedAt ?? "") : [];
+  const streakBreaks = Array.isArray(state.streakBreaks) ? dedupeByKey(state.streakBreaks, (entry) => entry.id, (entry) => entry.updatedAt ?? "") : [];
   return {
     ...defaultState(),
     ...state,
+    ...(streakBreaks.length ? { streakBreaks } : {}),
     ...(trainingContext.length ? { trainingContext } : {}),
     ...(customExercises.length ? { customExercises } : {}),
     settings: cleanSettings(state.settings),

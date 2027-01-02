@@ -145,6 +145,7 @@ export const storedStateBoundary = z.object({
   }).passthrough()).max(500).optional(),
   benchmarks: z.array(z.object({ id: identifier, name: shortText.min(1), protocol: shortText, result: shortText, testedOn: date.nullable(), attempts: z.array(z.object({ id: identifier, date, result: shortText.min(1), protocol: shortText, updatedAt: timestamp })).max(500).optional(), deletedAttemptIds: stringArray.optional(), retestDays: finite.int().min(7).max(365).nullable(), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(500).optional(),
   waistEntries: z.array(z.object({ id: identifier, date, cm: finite.positive().max(500), updatedAt: timestamp, deletedAt: timestamp.optional() })).max(5000).optional(),
+  streakBreaks: z.array(z.object({ id: identifier, kind: z.enum(["freeze", "rest", "sick", "away"]), start: date, end: date, updatedAt: timestamp, deletedAt: timestamp.optional() }).passthrough().refine((item) => item.start <= item.end, "A pause must end on or after the day it starts")).max(2000).optional(),
   trainingContext: z.array(z.object({ id: identifier, start: date, end: date, categories: z.array(shortText).max(20), hours: finite.positive().max(2000).optional(), note: noteText, updatedAt: timestamp, deletedAt: timestamp.optional() }).passthrough()).max(2000).optional(),
   loadIncrements: z.record(shortText, z.object({ value: finite.nonnegative().max(1000), updatedAt: timestamp })).refine(boundedKeys).optional(),
   deletedWorkoutIds: stringArray, activeWorkoutId: identifier.nullable(),
@@ -174,6 +175,7 @@ export const storedStateBoundary = z.object({
       updatedAt: timestamp.optional(),
     }).optional(),
     streakGoals: z.array(z.object({ from: date, days: z.number().int().min(1).max(7) })).max(1000).optional(),
+    streakNoteSeen: shortText.optional(),
     weeklyCards: z.array(z.enum(["strength", "run", "ruck", "water_polo", "circuit", "swim", "bike", "row", "walk", "hike", "soccer", "grappling", "yoga", "mobility", "force", "hyrox", "other"])).refine(values => new Set(values).size === values.length).optional(),
     progressSections: z.array(z.enum(["weekly", "coverage", "balance", "bodyweight", "trends", "benchmarks", "activities", "waist", "monthly", "calendar"])).refine(values => new Set(values).size === values.length).optional(),
     liftsOrder: z.array(z.enum(["trends", "balance", "coverage", "benchmarks"])).refine(values => new Set(values).size === values.length).optional(),
@@ -254,6 +256,7 @@ function validateStateIntegrity(state: TrainingState) {
   unique(state.bodyweightEntries.map(e => e.date), "bodyweight date");
   unique((state.waistEntries ?? []).map(e => e.id), "waist");
   unique((state.trainingContext ?? []).map(e => e.id), "training context");
+  unique((state.streakBreaks ?? []).map(e => e.id), "streak pause");
   unique((state.benchmarks ?? []).map(e => e.id), "benchmark");
   for (const b of state.benchmarks ?? []) {
     unique((b.attempts ?? []).map(a => a.id), "benchmark attempt");

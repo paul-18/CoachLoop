@@ -94,6 +94,6 @@ export function nextBackupSnoozeDate(today: string): string {
 export function isEmptyLog(state: TrainingState): boolean {
   const kept = (items: readonly { deletedAt?: string }[] | undefined) => (items ?? []).some((item) => !item.deletedAt);
   return !state.workouts.length && !state.bodyweightEntries.length && !kept(state.waistEntries) && !kept(state.benchmarks)
-    && !kept(state.customExercises) && !kept(state.trainingContext) && !kept(state.scheduleContext.events) && !kept(state.scheduleContext.phases)
+    && !kept(state.customExercises) && !kept(state.trainingContext) && !kept(state.streakBreaks) && !kept(state.scheduleContext.events) && !kept(state.scheduleContext.phases)
     && !state.goals.some((goal) => goal.trim()) && !state.coachProfile.trim();
 }

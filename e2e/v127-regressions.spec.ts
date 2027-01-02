@@ -63,7 +63,7 @@ test("Today streak pill opens the Training Calendar through its goal dialog", as
   const streakLink = page.locator(".today-streak-link");
   await expect(streakLink).toBeVisible();
   await streakLink.click();
-  await page.getByRole("dialog", { name: "Weekly streak goal" }).getByRole("button", { name: "Open training calendar" }).click();
+  await page.getByRole("dialog", { name: "Your streak" }).getByRole("button", { name: "Open training calendar" }).click();
 
   await expect(page.locator("#panel-progress")).toHaveAttribute("data-state", "active");
   await expect(page.locator("#panel-progress .activity-calendar")).toBeVisible();

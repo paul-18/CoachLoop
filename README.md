@@ -35,7 +35,7 @@ Free · No account · Works offline · Your log stays on your device
 - **Logs strength, cardio, intervals, CrossFit, mobility and HYROX.** Sets, reps, load, RPE, warm-ups, drop sets, supersets, assisted pull-ups, timed holds, plate maths and rest timers.
 - **Works with the AI you already use.** Coach Loop writes a summary from your goals and recent training. You paste it into ChatGPT, Claude, Gemini or another assistant, then import the workout it sends back.
 - **Shows your progress.** Best lifts, strength trends, a muscle map, bodyweight, tests, goals and a training calendar.
-- **Fits your week.** Choose a streak goal from 1 to 7 days, save templates, and log field work, travel or poor sleep as context for your coach.
+- **Fits your week.** Choose a streak goal from 1 to 7 days, pause it when you are sick or away, save templates, and log field work, travel or poor sleep as context for your coach.
 - **Shares your workout.** Turn the whole session into one picture to post or send.
 
 Coach Loop has no built-in AI and never sends your training anywhere. You choose what to copy.
@@ -92,8 +92,15 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v248**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v249**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Tap the flame** on Today for your streak on a calendar: the days you trained, and for each week a flame (full), a snowflake (frozen) or a pause sign.
+- **Freeze:** 4 full weeks at your goal earn one, and you can save 2. If a week goes wrong, one freeze saves that whole week by itself. You can also pick a week ahead to freeze; if you reach your goal anyway, you keep the freeze.
+- **Pause:** for rest, being sick or being away. Tap the first and last day, in the past or ahead. If a freeze had saved that week, you get it back.
+- **Away for part of a week?** Your goal for that week gets smaller, never below half: with a goal of 4 and 3 or 4 days away, 2 workouts make a full week. Away 5 days or more, and the week cannot break your streak. Workouts while away always count.
+- **Today** says when a freeze was used or earned, and **I’m back** ends a pause early.
+- **The ? next to "Your streak"** explains all of it in a few lines.
+- **Your past weeks** are counted with the same rules, so your streak may be higher than before. It is never lower.
 - **Not showing right?** is a new choice under an exercise's `⋯`. Pick how you log it: weight and reps, bodyweight reps, hold for time, distance and load, time and distance, time only, or just tick it off. The app remembers it for that exercise. If you already logged something that would be lost, that choice is greyed out.
 - **Dead hangs, planks and other holds** in a pasted plan open with seconds and a timer, even when your AI wrote them like a sled. The guide for your AI now says how to write them.
 - **How hard was the last set?** shows for 12 seconds and then leaves. "Add effort" no longer stays under each exercise. You can still add it inside the exercise, under **Effort**.
@@ -210,7 +217,7 @@ The latest release on `main` is **v248**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v248 release notes](docs/releases/V248-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v249 release notes](docs/releases/V249-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>
