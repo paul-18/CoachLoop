@@ -10,6 +10,17 @@ const openGuide = async (page: Page) => {
   await page.locator("#settings-guide").click();
   await expect(page.getByRole("heading", { level: 1, name: "How to use the app" })).toBeFocused();
 };
+/** Waits until the ring and the note have stopped moving. Slow computers draw a few frames a second, and a window may still be opening. */
+const settled = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => {
+  let last = "", since = performance.now(), frames = 0;
+  const look = () => {
+    const now = [".guide-ring", ".guide-bubble", '[role="dialog"]', '[role="menu"]'].map((css) => { const box = document.querySelector(css)?.getBoundingClientRect(); return box ? [box.x, box.y, box.width, box.height].map(Math.round).join() : ""; }).join("|");
+    const opening = document.getAnimations().some((motion) => motion.playState === "running" && motion.effect?.getComputedTiming().endTime !== Infinity);
+    if (now !== last || opening || !document.querySelector(".guide-ring")) { last = now; since = performance.now(); frames = 0; } else frames++;
+    if (frames >= 4 && performance.now() - since > 300) resolve(); else requestAnimationFrame(look);
+  };
+  look();
+}));
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 for (const id of GUIDE_GROUPS.flatMap((group) => group.topics)) {
@@ -24,7 +35,7 @@ for (const id of GUIDE_GROUPS.flatMap((group) => group.topics)) {
     for (const [index, stop] of stops.entries()) {
       await expect(bubble).toContainText(stop.say);
       await expect(ring).toBeVisible();
-      await page.waitForTimeout(350);
+      await settled(page);
       if (process.env.GUIDE_SHOTS) await page.screenshot({ path: `${process.env.GUIDE_SHOTS}/${id}-${index + 1}.png` });
       const at = (await ring.boundingBox())!, note = (await bubble.boundingBox())!, screen = page.viewportSize()!;
       expect(note.y).toBeGreaterThanOrEqual(0);
@@ -85,7 +96,7 @@ const walk = async (page: Page, id: Parameters<typeof guideTopic>[0]) => {
   for (const [index, stop] of guideTopic(id).tour!.stops.entries()) {
     await expect(bubble).toContainText(stop.say);
     await expect(ring).toBeVisible();
-    await page.waitForTimeout(350);
+    await settled(page);
     const at = (await ring.boundingBox())!, note = (await bubble.boundingBox())!, screen = page.viewportSize()!;
     expect(note.y, `${id} ${index + 1}`).toBeGreaterThanOrEqual(0);
     expect(note.y + note.height, `${id} ${index + 1}`).toBeLessThanOrEqual(screen.height);
