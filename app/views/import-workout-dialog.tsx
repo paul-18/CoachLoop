@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { ActivityTypePicker } from "./list-picker";
 import { Textarea } from "@/components/ui/textarea";
+import { withRememberedLogAs } from "../domain/log-as";
 import { exampleSafeImportFitlog, countFitlogStarts, extractFitlogBlocks, fitlogRequest, isPlainPlan, isReadingNote, parseFitlogBatchWithRecovery, parseFitlogWithRecovery, plainImportWarning, suggestFitlogFix } from "../interchange/fitlog";
 import { MovesList } from "./crossfit-card";
 import { isCrossfit, wodHeading, wodOf, workoutFromWod } from "../domain/crossfit";
@@ -146,7 +147,7 @@ export function ImportWorkoutDialog({
     if (destination === "template" || blockCount > 1) {
       try {
         const parsed = parseFitlogBatchWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases, known);
-        setBatchPreview(parsed.workouts);
+        setBatchPreview(parsed.workouts.map((workout) => withRememberedLogAs(workout, state.customExercises)));
         setBatchSkipped(parsed.skippedBlocks);
         setPreview(null);
         setError("");
@@ -168,7 +169,7 @@ export function ImportWorkoutDialog({
       return;
     }
     try {
-      setPreview(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases, known));
+      setPreview(withRememberedLogAs(parseFitlogWithRecovery(deferredText, state.settings.defaultUnit, state.exerciseAliases, known), state.customExercises));
       setBatchPreview(null);
       setBatchSkipped([]);
       setError("");
@@ -178,7 +179,7 @@ export function ImportWorkoutDialog({
       setBatchSkipped([]);
       setError(cause instanceof Error ? cause.message : "This workout could not be read.");
     }
-  }, [open, deferredText, destination, state.settings.defaultUnit, state.settings.defaultRestSec, state.exerciseAliases, knownNames]);
+  }, [open, deferredText, destination, state.settings.defaultUnit, state.settings.defaultRestSec, state.exerciseAliases, knownNames, state.customExercises]);
 
   const duplicates = preview?.importFingerprint
     ? state.workouts.filter(workout => workout.importFingerprint === preview.importFingerprint)

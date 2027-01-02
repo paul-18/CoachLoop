@@ -92,8 +92,13 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v247**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v248**. GitHub Pages publishes from `main` after the release workflow passes.
 
+- **Not showing right?** is a new choice under an exercise's `⋯`. Pick how you log it: weight and reps, bodyweight reps, hold for time, distance and load, time and distance, time only, or just tick it off. The app remembers it for that exercise. If you already logged something that would be lost, that choice is greyed out.
+- **Dead hangs, planks and other holds** in a pasted plan open with seconds and a timer, even when your AI wrote them like a sled. The guide for your AI now says how to write them.
+- **How hard was the last set?** shows for 12 seconds and then leaves. "Add effort" no longer stays under each exercise. You can still add it inside the exercise, under **Effort**.
+- **Music:** the rest beep now asks your iPhone to play along with your music instead of stopping it. With the sound off, the app does not touch your phone's audio.
+- **Exercise list:** an exercise you changed is listed once, not twice.
 - **Intervals built from a plan** keep the whole time: "2 min 30 sec" is 2:30 and "1 h 30 min" is an hour and a half. Before, the second part was dropped.
 - **A goal like "Row 5k"** follows your rowing. Before, it was measured against your runs.
 - **"Bodyweight + 25 lb total"** in a pasted plan is 25 lb on top of your body. Before, it was read as 25 lb in all.
@@ -205,7 +210,7 @@ The latest release on `main` is **v247**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v247 release notes](docs/releases/V247-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v248 release notes](docs/releases/V248-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

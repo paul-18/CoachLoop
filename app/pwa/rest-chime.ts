@@ -2,10 +2,21 @@
  * oscillator blips (880 Hz, then 1174.66 Hz). iOS Safari only lets an
  * AudioContext run if it was created/resumed inside a user gesture, so the
  * context is unlocked on the first pointerdown/keydown during a workout and
- * reused at expiry; if audio is unavailable the toast still fires. */
+ * reused at expiry; if audio is unavailable the toast still fires.
+ * The beep asks to play along with other sound, so it should not stop your music. */
 
 let sharedContext: AudioContext | null = null;
 let chimeToken = 0;
+
+/** iOS may treat page sound as the main sound and pause a music app. "ambient" means: play on top of it. */
+function mixWithMusic() {
+  try {
+    const session = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== "ambient") session.type = "ambient";
+  } catch {
+    // Older phones have no such choice; the beep still works there.
+  }
+}
 
 function ensureContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -13,6 +24,7 @@ function ensureContext(): AudioContext | null {
   if (!sharedContext) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
+    mixWithMusic();
     sharedContext = new Ctor();
   }
   return sharedContext;

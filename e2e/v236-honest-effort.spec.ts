@@ -19,7 +19,7 @@ const question = (page: Page) => page.getByRole("group", { name: "How hard was t
 const add = (page: Page) => page.getByRole("button", { name: "Add effort" });
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test("v236: the question appears after the last working set, leaves, and Add effort stays", async ({ page }) => {
+test("v236: the question appears after the last working set, then leaves with nothing behind it", async ({ page }) => {
   await open(page, [lift("Barbell Bench Press", [todo(), todo()]), lift("Barbell Row", [todo(), todo()])]);
   await tick(page, "Barbell Bench Press", 1);
   await expect(question(page)).toHaveCount(0);
@@ -35,25 +35,19 @@ test("v236: the question appears after the last working set, leaves, and Add eff
   await page.waitForTimeout(600);
   const bar = (await rest.boundingBox())!, box = (await page.locator(".effort-passing").boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-  await expect(question(page)).toHaveCount(0, { timeout: 8000 });
+  await expect(question(page)).toHaveCount(0, { timeout: 15_000 });
   await expect(rest).toBeVisible();
-  await expect(add(page)).toBeVisible();
-  const size = (await add(page).boundingBox())!;
-  expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
-  // It is still there after leaving and coming back.
+  await expect(add(page)).toHaveCount(0);
+  // Leaving and coming back does not bring it back.
   await page.reload();
   await page.locator(".active-workout-card").click();
   await expect(question(page)).toHaveCount(0);
-  await add(page).click();
-  await page.waitForTimeout(6000);
-  await expect(question(page)).toBeVisible();
-  await question(page).getByRole("button", { name: "Very hard" }).click();
-  await expect(question(page)).toHaveCount(0, { timeout: 4000 });
   await expect(add(page)).toHaveCount(0);
+  // It can still be added by hand, inside the exercise.
   await page.getByRole("button", { name: "Review Barbell Bench Press" }).click();
   await expect(page.getByRole("button", { name: "Mark Barbell Bench Press, Set 2 incomplete" })).toBeVisible();
-  await page.getByText("Effort · optional · recorded").click();
-  await expect(page.getByRole("button", { name: "How hard was Set 2? Very hard" })).toContainText("RPE 9");
+  await page.getByText("Effort · optional").first().click();
+  await expect(page.getByRole("button", { name: "How hard was Set 2?", exact: true })).toContainText("Choose");
   await expect(page.getByRole("button", { name: "How hard was Set 1?", exact: true })).toContainText("Choose");
   for (const [width, height] of [[390, 844], [874, 402], [1280, 800], [402, 874]] as const) { await page.setViewportSize({ width, height }); expect(await wide(page)).toBeLessThanOrEqual(0); }
 });
@@ -91,7 +85,8 @@ test("v236: a superset asks once both are done, A1 and then A2", async ({ page }
   await question(page).getByRole("button", { name: "Comfortable" }).click();
   await expect(async () => { const next = (await question(page).boundingBox())!; expect(next.y).toBeGreaterThan(first.y + 40); await expect(question(page)).toHaveCount(1); }).toPass({ timeout: 5000 });
   await page.getByRole("button", { name: "Close this question" }).click();
-  await expect(add(page)).toHaveCount(1);
+  await expect(question(page)).toHaveCount(0);
+  await expect(add(page)).toHaveCount(0);
 });
 
 test("v236: no question without a target or for a set to failure", async ({ page }) => {

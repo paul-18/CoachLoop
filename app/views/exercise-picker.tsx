@@ -221,7 +221,10 @@ function ExerciseActivityPickerContent({
     return own && !own.borrowedPicture ? own.slug : "";
   }, [swapFrom, catalog, state.customExercises, aliases]);
   const allItems = useMemo(() => {
-    const items = [...customCatalog, ...catalog];
+    // An exercise you changed is shown once, your way, and is still found by its other names.
+    const twins = new Map(catalog.map((item) => [normalizeExerciseLookup(item.name), item]));
+    const own = new Set(customCatalog.map((item) => normalizeExerciseLookup(item.name)));
+    const items = [...customCatalog.map((item) => ({ ...item, aliases: twins.get(normalizeExerciseLookup(item.name))?.aliases ?? item.aliases })), ...catalog.filter((item) => !own.has(normalizeExerciseLookup(item.name)))];
     return swapFrom ? items.filter((item) => canSwapTo(item, swapFrom, aliases, ownSlug)) : items;
   }, [customCatalog, catalog, swapFrom, aliases, ownSlug]);
 

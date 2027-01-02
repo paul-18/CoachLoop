@@ -111,7 +111,8 @@ If an import fails, see [troubleshooting](#faq-and-troubleshooting).
 ### Training
 
 - **Strength logging**: sets, reps, loads, RPE/RIR, warm-ups, notes, and rest timing. Tap a set’s number/W menu to **Insert set before** or **Insert set after**, including extra warm-ups between existing sets. A new set inherits the selected set’s targets and warm-up type, starts unfinished, and can be edited independently. Planned work stays separate from completed results.
-- **How hard was the last set?** When your plan had an RPE or RIR, one question shows for 5 seconds after the last working set. Missed it? Tap **Add effort** under the exercise. Your AI is told when an effort was not recorded, so it does not guess.
+- **How hard was the last set?** When your plan had an RPE or RIR, one question shows for 12 seconds after the last working set. Missed it? Open **Effort** inside the exercise. Your AI is told when an effort was not recorded, so it does not guess.
+- **Not showing right?** If an exercise has the wrong boxes, tap its `⋯`, then **Not showing right?**, and pick how you log it, such as **Hold for time** or **Just tick it off**. The app remembers it. A choice that would lose something you logged is greyed out.
 - **Set menu**: tap a set number for warm-up, failure or drop sets, skip, or a note. The set you are on has a small arrow beside its number.
 - **Bodyweight moves** ask for reps only. To add weight, tap the set number, then **Add weight**.
 - **Start line**: in **Progress → Body**, under the weight graph, pick one date to compare with. The graph then shows your starting weight and an optional goal weight, and **Overview** gets a "Since" card. Hide the card in **Modify Progress**. **Remove** never deletes a weigh-in.

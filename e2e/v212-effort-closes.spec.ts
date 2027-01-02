@@ -28,14 +28,14 @@ const question = (page: Page) => page.getByRole("group", { name: "How hard was i
 const row = (page: Page) => page.getByRole("button", { name: "Edit completed Sled Drag" });
 const ring = (page: Page) => page.locator(".effort-passing-close circle").nth(1).evaluate((circle) => Number(circle.getAttribute("stroke-dashoffset")));
 
-test("v212: with no answer the wheel empties and the question leaves after about five seconds", async ({ page }) => {
+test("v212: with no answer the wheel empties and the question leaves after about twelve seconds", async ({ page }) => {
   await start(page);
   const began = Date.now(), first = await ring(page);
   await page.waitForTimeout(2000);
-  expect(await ring(page)).toBeGreaterThan(first + 20);
+  expect(await ring(page)).toBeGreaterThan(first + 12);
   await expect(question(page)).toBeVisible();
-  await expect(question(page)).toHaveCount(0, { timeout: 6000 });
-  expect(Date.now() - began).toBeGreaterThan(4000);
+  await expect(question(page)).toHaveCount(0, { timeout: 13_000 });
+  expect(Date.now() - began).toBeGreaterThan(10_000);
   await expect(row(page)).toBeVisible();
   await expect(row(page)).not.toContainText("Effort");
   // It can still be answered: open the sled again.
@@ -75,5 +75,5 @@ test("v212: the question waits while a finger rests on it", async ({ page }) => 
   await page.waitForTimeout(6000);
   await expect(question(page)).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointerup")));
-  await expect(question(page)).toHaveCount(0, { timeout: 6500 });
+  await expect(question(page)).toHaveCount(0, { timeout: 13_500 });
 });

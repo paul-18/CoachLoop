@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { ExerciseSubstitution } from "./exercise-substitution";
-import { moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSuperset, supersetChoices, undoLinkSuperset, unlinkSuperset } from "../domain/training-workflow";
+import { isUnnamedExercise, moveBlock, moveBlockLater, substituteExercise, undoSubstitution, incrementKey, linkSuperset, supersetChoices, undoLinkSuperset, unlinkSuperset } from "../domain/training-workflow";
 import { recordTitle, topRecords, workoutPersonalRecords } from "../domain/personal-records";
 import { convertWeight, hasAssist, isHelpUnknown, exerciseIdentity, performedReps, performedWeight } from "../domain/training-metrics";
 import { FinishCounts } from "./finish-counts";
@@ -41,6 +41,9 @@ import { segmentMismatch } from "../domain/activity-segments";
 import { CoachCue, WorkoutVolume } from "./workout-badges";
 import { CardioEditor } from "./activity-editor";
 import { TickItem } from "./tick-item";
+import { LogAsDialog } from "./log-as-dialog";
+import { LOG_AS, activityLogAs, exerciseLogAs, isHoldName, rememberLogAs, withLogAs, type LogAs } from "../domain/log-as";
+import { isTimedHold } from "../domain/rep-target";
 import { ExerciseEditor, cardProgress, compactSetSummary, plateSpecForExercise } from "./exercise-editor";
 
 const FIRST_QUESTION = "What are you doing first?";
@@ -118,14 +121,16 @@ function RestTimer({
   }, []);
   // Unlock the shared AudioContext on real gestures (e.g. the "Complete set"
   // tap) so the expiry beep can play later from the timer, not a gesture.
+  // With the sound off, the phone's audio is left alone.
   useEffect(() => {
+    if (!soundEnabled) return;
     document.addEventListener("pointerdown", unlockRestAudio);
     document.addEventListener("keydown", unlockRestAudio);
     return () => {
       document.removeEventListener("pointerdown", unlockRestAudio);
       document.removeEventListener("keydown", unlockRestAudio);
     };
-  }, []);
+  }, [soundEnabled]);
   useEffect(() => {
     if (!restUntil) return;
     const tick = () => {
@@ -432,17 +437,16 @@ export function WorkoutEditor({
   }));
 
   /** Exercises still to ask about, one at a time. */
-  const [effortAsks, setEffortAsks] = useState<Array<{ exerciseId: string; setId: string; stays: boolean }>>([]);
+  const [effortAsks, setEffortAsks] = useState<Array<{ exerciseId: string; setId: string }>>([]);
   const closeEffort = (exerciseId: string) => setEffortAsks((asks) => asks.some((ask) => ask.exerciseId === exerciseId) ? asks.filter((ask) => ask.exerciseId !== exerciseId) : asks);
   const effortQuestionFor = (exercise: ExerciseBlock, group: ExerciseBlock[]) => {
     if (isEditingHistory || !(group.length ? group : [exercise]).every(workingSetsFinished)) return null;
     // While it is being answered the set already has an effort, and the answer can still be changed.
+    // The second half of a superset waits for its turn. Once the question has left, nothing stays behind.
     const ask = effortAsks[0]?.exerciseId === exercise.id ? effortAsks[0] : undefined;
-    const set = ask ? exercise.sets.find((item) => item.id === ask.setId) : setMissingEffort(exercise);
-    // The second half of a superset waits for its turn.
-    if (!set || (!ask && effortAsks.some((item) => item.exerciseId === exercise.id))) return null;
-    return <SetEffortQuestion set={set} asking={ask ? ask.stays ? "open" : "passing" : null}
-      onAsk={() => setEffortAsks([{ exerciseId: exercise.id, setId: set.id, stays: true }])}
+    const set = ask && exercise.sets.find((item) => item.id === ask.setId);
+    if (!set) return null;
+    return <SetEffortQuestion set={set}
       onClose={() => closeEffort(exercise.id)}
       onEffort={(effort) => {
         const live = latestWorkout.current.exercises.find((item) => item.id === exercise.id);
@@ -451,6 +455,22 @@ export function WorkoutEditor({
         dirtyRef.current = true;
         updateExercise({ ...live, updatedAt, sets: live.sets.map((item) => item.id === set.id ? editedSet(item, effort, updatedAt) : item) });
       }} />;
+  };
+
+  const [logAsId, setLogAsId] = useState<string | null>(null);
+  const logAsExercise = workout.exercises.find((item) => item.id === logAsId), logAsActivity = workout.cardio.find((item) => item.id === logAsId);
+  const logAsBlock = logAsExercise ?? logAsActivity;
+  const logAsMatch = logAsBlock ? findCatalogMatch(logAsBlock.name, catalog, state.customExercises, state.exerciseAliases) : null;
+  const logAsNow = logAsActivity ? activityLogAs(logAsActivity, logAsMatch?.trackingType) : logAsExercise
+    ? exerciseLogAs(logAsExercise, isTimedHold(logAsExercise.sets, logAsMatch?.trackingType === "bodyweight_optional_load_time" || (!logAsMatch?.isCustom && isHoldName(logAsExercise.name)))) : null;
+  const chooseLogAs = (to: LogAs) => {
+    const next = logAsBlock && withLogAs(latestWorkout.current, logAsBlock.id, to);
+    setLogAsId(null);
+    if (!next) return;
+    dirtyRef.current = true;
+    commitUpdate(next);
+    onSaveCustomExercise?.(rememberLogAs(logAsBlock.name, to, state.customExercises, logAsMatch));
+    toast.success(`${logAsBlock.name}: ${LOG_AS.find((choice) => choice.value === to)!.label.toLowerCase()} from now on`);
   };
 
   const updateExercise = (exercise: ExerciseBlock) => {
@@ -480,7 +500,7 @@ export function WorkoutEditor({
     if (!isEditingHistory && doneNow) {
       // A superset asks when the whole pair is done: A1 first, then A2.
       const together = supersetGroupExercises(next, exercise.supersetId), group = together.length ? together : [exercise];
-      if (group.every(workingSetsFinished)) setEffortAsks(group.flatMap((item) => { const set = setMissingEffort(item); return set ? [{ exerciseId: item.id, setId: set.id, stays: false }] : []; }));
+      if (group.every(workingSetsFinished)) setEffortAsks(group.flatMap((item) => { const set = setMissingEffort(item); return set ? [{ exerciseId: item.id, setId: set.id }] : []; }));
     }
     const prevName = prevExercise?.name.trim() ?? "";
     const newName = exercise.name.trim();
@@ -818,11 +838,12 @@ export function WorkoutEditor({
                     const match = findCatalogMatch(block.exercise.name, catalog, state.customExercises, state.exerciseAliases);
                     return match ? {
                       catalogSvg: match.svg,
-                      timedHold: match.trackingType === "bodyweight_optional_load_time",
+                      timedHold: match.trackingType === "bodyweight_optional_load_time" || (!match.isCustom && isHoldName(block.exercise.name)),
                       catalogSubtitle: `${match.category} · ${trackingShortLabel(match.trackingType)}`,
                       onPreviewThumb: setThumbPreview,
-                    } : {};
+                    } : { timedHold: isHoldName(block.exercise.name) };
                   })()}
+                  onLogAs={isEditingHistory || isUnnamedExercise(block.exercise.name) ? undefined : () => setLogAsId(block.exercise.id)}
                   suggestedNames={[...new Set([
                     ...state.workouts.flatMap((w) => w.exercises.map((e) => e.name.trim())),
                     "Barbell Bench Press", "Barbell Squat", "Deadlift", "Overhead Press", "Barbell Row", "Pull-ups", "Romanian Deadlift", "Dumbbell Row",
@@ -854,6 +875,7 @@ export function WorkoutEditor({
               isNext={nextBlock?.type === "activity" && nextBlock.activity.id === block.activity.id}
               onChange={(next) => { dirtyRef.current = true; updateCardio(next); }}
               {...moveFor(block.activity.id)}
+              onLogAs={isEditingHistory ? undefined : () => setLogAsId(block.activity.id)}
               onRemove={removeActivity}
             />
           );
@@ -885,6 +907,7 @@ export function WorkoutEditor({
               onCompleteEffort={(seconds, setId) => { if (isEditingHistory) return; if (soundEnabled) unlockRestAudio(); setRestUntil(Date.now() + seconds * 1000, { blockId: block.activity.id, setId }); }}
               onLater={() => { commitUpdate(moveBlockLater(latestWorkout.current, block.activity.id)); toast.success("Moved to the end of this workout"); }}
               {...moveFor(block.activity.id)}
+              onLogAs={isEditingHistory || !["other", "force"].includes(block.activity.activityType) || Boolean(block.activity.segments?.length) ? undefined : () => setLogAsId(block.activity.id)}
               onRemove={removeActivity}
             />
           );
@@ -952,6 +975,7 @@ export function WorkoutEditor({
             }
           }}
         />
+        {logAsBlock && <LogAsDialog name={logAsBlock.name} now={logAsNow} possible={(to) => withLogAs(workout, logAsBlock.id, to) !== null} onChoose={chooseLogAs} onClose={() => setLogAsId(null)} />}
         <ExerciseThumbPreviewDialog item={thumbPreview} iconStyle={iconStyle} onOpenChange={(open) => { if (!open) setThumbPreview(null); }} />
 
         <div className="finish-row">
