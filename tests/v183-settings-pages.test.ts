@@ -11,9 +11,10 @@ const show = (state: TrainingState, startPage?: SettingsPage, demoActive = false
 
 test("v183: Settings opens on a short list, and every old setting has a page", () => {
   const list = show(defaultState());
-  assert.equal(list.match(/class="settings-row"/g)?.length, 8);
+  assert.equal(list.match(/class="settings-row"/g)?.length, 9);
   assert.doesNotMatch(list, /<input|<details/, "nothing to edit on the front list");
   const homes: Record<SettingsPage, string[]> = {
+    guide: ["How to use the app", "Search the guide", "Log a workout", "Save a backup"],
     goals: ["Goals", "Add a goal", "Dates", "Add an event, trip or time off", "Tests", "Add a test"],
     you: ["Coach profile", "Use starter guidance", "Equipment", "Time available", "Restrictions"],
     defaults: ["Default unit", "Default rest", "Pound bar weight", "Default weight step (kg)", "Sound when rest ends", "Flash the screen instead"],

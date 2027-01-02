@@ -1,6 +1,6 @@
 # Coach Loop user guide
 
-Detailed instructions. For a short overview, see the [README](../README.md).
+Detailed instructions. For a short overview, see the [README](../README.md). The same basics are in the app, with a ring that shows what to tap: **Settings → How to use the app**.
 
 - [First-time setup](#first-time-setup)
 - [The coaching loop](#the-coaching-loop)

@@ -92,12 +92,12 @@ This is a format example, not a training plan.
 
 ## Updates
 
-The latest release on `main` is **v250**. GitHub Pages publishes from `main` after the release workflow passes.
+The latest release on `main` is **v251**. GitHub Pages publishes from `main` after the release workflow passes.
 
-- **Tapping Save twice** on a pause or a freeze saves it once and stays where you are. Before, the second tap could open the training calendar or another tab.
-- **A planned freeze that was already used** by an earlier week no longer shows a snowflake. The list says “No freeze left for it”, so you know that week is not covered.
-- **Freezes set aside are mentioned**, so “1 freeze ready” and “You have 2 freezes” make sense together.
-- **A pause in another week** says “That week can’t break your streak” instead of “This week”.
+- **How to use the app** is new in Settings, under **The app**. It explains the most common things in short steps, with small pictures of the real buttons, and you can search it.
+- **Show me where** opens the real screen and puts a ring around what to tap, one step at a time. Workouts are practiced on sample data, so your own log is not touched.
+- **Start practice** is a one-minute workout for anyone new.
+- **Every part of Coach** has its own steps: your next workout, a week of workouts, asking about your results, your gym, what your AI sees, all options, templates, photos, and what to do when a paste does not work.
 - **Tap the flame** on Today for your streak on a calendar: the days you trained, and for each week a flame (full), a snowflake (frozen) or a pause sign.
 - **Freeze:** 4 full weeks at your goal earn one, and you can save 2. If a week goes wrong, one freeze saves that whole week by itself. You can also pick a week ahead to freeze; if you reach your goal anyway, you keep the freeze.
 - **Pause:** for rest, being sick or being away. Tap the first and last day, in the past or ahead. If a freeze had saved that week, you get it back.
@@ -221,7 +221,7 @@ The latest release on `main` is **v250**. GitHub Pages publishes from `main` aft
 - **Year map:** on January 1 it opens on your last year of training, not on an empty new year.
 - **Easier to read:** the small "Completed" label in an opened activity in History is brighter.
 
-See the [v250 release notes](docs/releases/V250-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
+See the [v251 release notes](docs/releases/V251-UPDATE-NOTES.md) and the [v225 notes](docs/releases/V225-UPDATE-NOTES.md) for details.
 
 <details>
 <summary><b>For developers</b></summary>

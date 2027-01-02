@@ -1,6 +1,6 @@
 import { keyboardHeight } from "../pwa/keyboard-height";
 import { toast } from "sonner";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppMark, navItems, type MainView } from "../views/shared";
@@ -14,6 +14,8 @@ import { DemoBar } from "../views/demo-bar";
 import { OfflineStatusPill, ReliabilityBar } from "../views/reliability-bar";
 import { resolveSessionReceipt, SessionReceiptCard } from "../views/session-receipt";
 import { TemplateKeepCard } from "../views/template-keep-card";
+import { guideTopic, type GuideTopicId } from "../domain/guide";
+import { GuidePointer } from "../views/guide-pointer";
 import { keepInTemplate, templateOf, undoKeep } from "../domain/template-update";
 import { UNDO_MS } from "../domain/undo-time";
 import type { WorkoutSession } from "../domain/training-types";
@@ -37,7 +39,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
   const { state, displayedState, applyProjectedUpdate, resolveConflict, restoreBackup, resetAll, busy, syncStatus, localSaveStatus, localSaveError, retrySave, failedAction, dismissFailedAction, demoActive, enterDemo, exitDemo } = persistence;
   const { view, navigateTab, returnTabToTop, openSettingsSection, openTrainingCalendar, calendarRequest, consumeCalendarRequest, bodyweightPromptOpen, setBodyweightPromptOpen, settingsSection, consumeSettingsSection } = navigation;
   const [sharingReceipt, setSharingReceipt] = useState(false);
-  const { lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, finishUndo, undoFinish, deleteWorkout, openCoach, openImport, setImportDraft, activeChoices, resumeWorkout, openActiveWorkout, closeEditor, workoutOpen, editingWorkoutId, displayedWorkout, activeWorkout, committing, setHyroxOpen, startBlank, startBuiltWorkout, startFirstWorkout, quickCardio, startPlannedWorkout, saveAsTemplate, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, reschedulePlan, setSkipWorkoutId, editWorkout, repeatWorkout, replanWorkout } = workouts;
+  const { lastImportId, setLastImportId, lastSessionReceipt, setLastSessionReceipt, finishUndo, undoFinish, deleteWorkout, openCoach, openImport, setCoachOpen, setImportOpen, setImportDraft, activeChoices, resumeWorkout, openActiveWorkout, closeEditor, workoutOpen, editingWorkoutId, displayedWorkout, activeWorkout, committing, setHyroxOpen, startBlank, startBuiltWorkout, startFirstWorkout, quickCardio, startPlannedWorkout, saveAsTemplate, queueTemplateForLater, updateSplitRotation, skipNextSplitDay, reschedulePlan, setSkipWorkoutId, editWorkout, repeatWorkout, replanWorkout } = workouts;
   const [sampleOpen, setSampleOpen] = useState(false);
   const [logRequested, setLogRequested] = useState(false);
   const consumeShareParams = useCallback(() => {
@@ -118,6 +120,44 @@ export function AppScreens({ model }: { model: ShellModel }) {
     setHyroxOpen(false);
     setSampleOpen(false);
   };
+  // The guide's hands-on tours. Practice runs on the sample log; the rest points at the real screens.
+  const [guideTour, setGuideTour] = useState<GuideTopicId | null>(null);
+  const [guideReturn, setGuideReturn] = useState<GuideTopicId | null>(null);
+  const showMe = (id: GuideTopicId) => {
+    const { tour } = guideTopic(id);
+    if (!tour) return;
+    if (tour.sample) startDemo();
+    setGuideTour(id);
+    if (tour.view === "settings") {
+      // Its own places in the browser history: back leads to the topic, and finishing takes them away again.
+      window.history.pushState({ view: "settings", guideSteps: 1 }, "");
+      openSettingsSection("home");
+    }
+    else navigateTab(tour.view);
+  };
+  const closeGuideTour = useCallback(() => setGuideTour(null), []);
+  // Coach's own windows belong to no tab, so they would stay open on top of the guide.
+  const closeCoachWindows = () => { setCoachOpen(false); setImportOpen(false); };
+  const backToGuide = () => {
+    if (!guideTour) return;
+    closeCoachWindows();
+    if (guideTopic(guideTour).tour?.sample) leaveDemo();
+    setGuideReturn(guideTour);
+    setGuideTour(null);
+    const steps = (window.history.state as { guideSteps?: number } | null)?.guideSteps;
+    if (steps) { window.history.go(-steps); return; }
+    openSettingsSection("guide");
+  };
+  // Going back to the guide by hand ends the tour too.
+  const guideOpened = () => {
+    if (!guideTour) return;
+    closeCoachWindows();
+    if (guideTopic(guideTour).tour?.sample) leaveDemo();
+    setGuideTour(null);
+  };
+  const latestBackToGuide = useRef(backToGuide);
+  useEffect(() => { latestBackToGuide.current = backToGuide; });
+  const finishGuideTour = useCallback(() => latestBackToGuide.current(), []);
   const answerKeep = (workoutId: string, keepAnswered: boolean) => setLastSessionReceipt((receipt) => receipt?.workout.id === workoutId ? { ...receipt, keepAnswered } : receipt);
   const keepForNextTime = (workout: WorkoutSession, exerciseIds: string[]) => {
     const before = templateOf(state, workout), keptAt = new Date().toISOString();
@@ -250,7 +290,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
         </aside>
 
         <main id="main-content" tabIndex={-1} className={`app-main${showingWorkoutScreen ? " workout-open" : ""}`}>
-          {demoActive && <DemoBar onExit={leaveDemo} />}
+          {demoActive && <DemoBar onExit={() => { setGuideTour(null); leaveDemo(); }} />}
           {offline.isOffline && !workoutOpen && <OfflineStatusPill />}
           {!demoActive && !workoutOpen && lastImportId && displayedState.workouts.some(w => w.id === lastImportId && w.status === "planned" && !w.exercises.some(e => e.sets.some(set => set.completed)) && !w.cardio.some(c => c.completed || c.efforts?.some(e => e.completed))) && <ReliabilityBar onDismiss={() => setLastImportId(null)} onUndo={() => { void deleteWorkout(lastImportId, { showUndo: false }).then((ok) => { if (ok) { setLastImportId(null); toast("Unstarted import undone"); } }); }} />}
 
@@ -264,7 +304,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
           <TabsContent id="panel-history" aria-label="History" value="history"><ViewErrorBoundary onReload={restart} label="History" resetKey={view}>{workoutOpen && Boolean(editingWorkoutId) && Boolean(displayedWorkout) ? <WorkoutScreen model={model} /> : <>{(() => { const resolvedReceipt = !demoActive ? resolveSessionReceipt(lastSessionReceipt, displayedState) : null; return resolvedReceipt ? <div className="mx-auto max-w-4xl px-3 pt-4 sm:px-6"><SessionReceiptCard receipt={resolvedReceipt} onDismiss={() => setLastSessionReceipt(null)} onShare={() => setSharingReceipt(true)} onUndo={finishUndo && finishUndo.after.id === resolvedReceipt.workout.id && canUndoFinish(displayedState, finishUndo) ? () => void undoFinish(finishUndo) : undefined} />{Boolean(resolvedReceipt.keep?.length) && <TemplateKeepCard key={resolvedReceipt.workout.id} changes={resolvedReceipt.keep!} onKeep={(ids) => keepForNextTime(resolvedReceipt.workout, ids)} onSkip={() => answerKeep(resolvedReceipt.workout.id, true)} />}{sharingReceipt && <Suspense fallback={null}><ShareCardDialog state={displayedState} workout={resolvedReceipt.workout} onClose={() => setSharingReceipt(false)} /></Suspense>}</div> : null; })()}<HistoryView existingWorkoutRequest={navigation.existingWorkoutRequest} onExistingWorkoutOpened={navigation.consumeExistingWorkoutRequest} state={displayedState} demoActive={demoActive} committing={committing} onDismissFirstNote={dismissFirstNote} onEdit={editWorkout} onRepeat={repeatWorkout} onReplan={replanWorkout} onSaveTemplate={saveAsTemplate} onDelete={deleteWorkout} onUpdateWorkout={workouts.putWorkout} /></>}</ViewErrorBoundary></TabsContent>
           <TabsContent id="panel-coach" aria-label="Coach" value="coach"><ViewErrorBoundary onReload={restart} label="Coach" resetKey={view}><CoachView key={demoActive ? "demo" : "live"} demoActive={demoActive} state={displayedState} draft={coachDraft} onDraftChange={updateCoachDraft} onClearDraft={resetCoachDraft} onEditGoals={() => openSettingsSection("training-goals")} onEditProfile={() => openSettingsSection("coach-profile")} onBuild={(kind) => openCoach(kind ?? "single")} onImport={() => openImport("single")} onGymChange={(update) => applyProjectedUpdate((current) => ({ ...current, settings: update(current.settings), settingsUpdatedAt: new Date().toISOString() }))} onRememberCheckIn={(coachCheckIn) => applyProjectedUpdate((current) => ({ ...current, settings: { ...current.settings, coachCheckIn }, settingsUpdatedAt: new Date().toISOString() }))} onMarkSent={(stampedAt) => applyProjectedUpdate((current) => ({ ...current, settings: { ...current.settings, lastCoachBriefAt: stampedAt ?? new Date().toISOString() }, settingsUpdatedAt: new Date().toISOString() }))} /></ViewErrorBoundary></TabsContent>
           <TabsContent id="panel-progress" aria-label="Progress" value="progress"><ViewErrorBoundary onReload={restart} label="Progress" resetKey={view}><ProgressView onLogActivity={activeWorkout || welcomePending(displayedState) ? undefined : () => { setSampleOpen(false); setLogRequested(true); navigateTab("today"); }} startCustomizing={modifyProgress} onCustomizingOpened={consumeModifyProgress} demoActive={demoActive} committing={committing} activeWorkoutId={activeWorkout?.id ?? null} onResumeActive={(id) => { if (id && id !== activeWorkout?.id) resumeWorkout(id); else { navigateTab("today"); openActiveWorkout(); } }} onOpenPlanOnToday={(id) => { navigation.setExistingWorkoutRequest(id); navigateTab("today"); }} onStartWorkoutOnDate={(date) => { navigateTab("today"); startBlank(date); }} onPlanWorkoutOnDate={workouts.planWorkoutOnDate} onUpdateSettings={updateSettings} onSaveMuscleMapping={saveMuscleMapping} state={displayedState} calendarRequest={calendarRequest} onCalendarOpened={consumeCalendarRequest} onChangeActivityType={changeActivityType} onLogBodyweight={logBodyweight} onDeleteBodyweight={deleteBodyweight} onRemoveStartLine={removeStartLine} bodyweightPromptOpen={bodyweightPromptOpen} onBodyweightPromptChange={setBodyweightPromptOpen} onSaveWaist={saveWaist} onOpenWorkoutInHistory={(id) => { navigation.setExistingWorkoutRequest(id); navigation.navigateTab("history"); }} /></ViewErrorBoundary></TabsContent>
-          <TabsContent id="panel-settings" aria-label="Settings" value="settings"><ViewErrorBoundary onReload={restart} label="Settings" resetKey={view}><SettingsView onEquipmentChange={() => updateCoachDraft((current) => current.equipment === undefined ? current : { ...current, equipment: undefined })} openSection={settingsSection} onSectionOpened={consumeSettingsSection} onModifyProgress={() => { setModifyProgress(true); navigateTab("progress"); }} state={displayedState} canonicalState={state} demoActive={demoActive} onEnterDemo={startDemo} setState={applyProjectedUpdate} onResolveConflict={resolveConflict} onRestoreBackup={async (...args) => { setLastSessionReceipt(null); await restoreBackup(...args); if (args[2] === "replace") model.purgeCoachDraft(); }} onReset={async () => { setLastSessionReceipt(null); const ok = await resetAll(); if (ok) model.purgeCoachDraft(); }} offlineReady={offlineReady} updateReady={updateReady} updateStatus={offline.updateStatus} release={release} localSaveStatus={localSaveStatus} updateBlocked={demoActive || busy || !!activeWorkout || workoutOpen || localSaveStatus !== "saved"} onCheckUpdates={demoActive ? undefined : checkUpdates} onApplyUpdate={onApplyUpdate} /></ViewErrorBoundary></TabsContent>
+          <TabsContent id="panel-settings" aria-label="Settings" value="settings"><ViewErrorBoundary onReload={restart} label="Settings" resetKey={view}><SettingsView openTopic={guideReturn} onShowMe={showMe} onGuideOpened={guideTour ? guideOpened : undefined} onEquipmentChange={() => updateCoachDraft((current) => current.equipment === undefined ? current : { ...current, equipment: undefined })} openSection={settingsSection} onSectionOpened={consumeSettingsSection} onModifyProgress={() => { setModifyProgress(true); navigateTab("progress"); }} state={displayedState} canonicalState={state} demoActive={demoActive} onEnterDemo={startDemo} setState={applyProjectedUpdate} onResolveConflict={resolveConflict} onRestoreBackup={async (...args) => { setLastSessionReceipt(null); await restoreBackup(...args); if (args[2] === "replace") model.purgeCoachDraft(); }} onReset={async () => { setLastSessionReceipt(null); const ok = await resetAll(); if (ok) model.purgeCoachDraft(); }} offlineReady={offlineReady} updateReady={updateReady} updateStatus={offline.updateStatus} release={release} localSaveStatus={localSaveStatus} updateBlocked={demoActive || busy || !!activeWorkout || workoutOpen || localSaveStatus !== "saved"} onCheckUpdates={demoActive ? undefined : checkUpdates} onApplyUpdate={onApplyUpdate} /></ViewErrorBoundary></TabsContent>
         </main>
 
         {/* No bottom bar during a live workout: the workout header's Back
@@ -275,6 +315,7 @@ export function AppScreens({ model }: { model: ShellModel }) {
           {navItems.map(({ value, label, icon: Icon }) => <TabsTrigger key={value} id={`mobile-tab-${value}`} aria-controls={`panel-${value}`} value={value} data-active={view === value ? "true" : undefined} aria-current={view === value ? "page" : undefined} onClick={() => { closeEditor(); returnTabToTop(value); }} className="mobile-tab"><Icon /><span>{label}</span></TabsTrigger>)}
         </TabsList>
         )}
+        {guideTour && <GuidePointer key={guideTour} tour={guideTopic(guideTour).tour!} onDone={finishGuideTour} onClose={closeGuideTour} />}
       </Tabs>
   );
 }

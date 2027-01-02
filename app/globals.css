@@ -2917,3 +2917,75 @@ body:has([role="dialog"], [role="alertdialog"]) [data-sonner-toast]:not(:has(but
 .streak-card { display:grid; gap:12px; padding:14px 16px; border-radius:20px; background:rgba(143,199,255,.12); } .streak-card p { display:flex; align-items:center; gap:14px; color:rgba(255,255,255,.8); } .streak-card p svg { width:26px; height:26px; flex:none; color:#8fc7ff; } .streak-card b { display:block; color:#fff; font-size:1.02rem; } .streak-card.is-earned { grid-template-columns:1fr auto; align-items:center; } .streak-card div { display:flex; flex-wrap:wrap; gap:8px; } .streak-card button { min-height:44px; padding:0 18px; border-radius:99px; background:rgba(255,255,255,.1); font-weight:700; }
 .streak-line { display:flex; min-height:44px; align-items:center; gap:10px; margin:-8px 0; padding:0 4px; font-size:.95rem; line-height:1.35; color:rgba(255,255,255,.8); } .streak-line svg { width:18px; height:18px; flex:none; } .streak-line p { flex:1; text-wrap:balance; } .streak-line b { color:#fff; } .streak-line button { min-height:44px; flex:none; padding:0 4px; color:var(--lime); font-weight:700; }
 .week-row .is-paused:not(.is-done) b { background:rgba(201,167,255,.3); color:#fff; } .today-streak-link svg.is-freeze, .today-streak-link svg.is-pause { width:14px; height:14px; }
+
+/* The guide in Settings: topics, small copies of the real buttons, and the ring that points at the real ones. */
+.guide-search button:focus-visible, .guide-bubble button:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+.guide-search { position:relative; display:flex; align-items:center; }
+.guide-search > svg { position:absolute; left:15px; width:19px; height:19px; color:rgba(255,255,255,.6); pointer-events:none; }
+.guide-search input { width:100%; min-width:0; height:50px; padding:0 50px 0 45px; border:0; border-radius:16px; background:rgba(255,255,255,.085); color:#fff; font-size:1rem; outline:none; }
+.guide-search input::placeholder { color:rgba(255,255,255,.6); }
+.guide-search input:focus-visible { box-shadow:inset 0 0 0 2px var(--lime); }
+.guide-search button { position:absolute; right:3px; display:grid; width:44px; height:44px; place-items:center; border-radius:12px; color:rgba(255,255,255,.7); }
+.guide-search button svg { width:19px; height:19px; }
+.guide-none { padding:10px 5px; line-height:1.5; color:rgba(255,255,255,.7); }
+.guide-hero { padding:18px; border-radius:20px; background:rgba(var(--theme-accent-rgb),.12); }
+.guide-hero h2 { font-size:1.25rem; font-weight:800; letter-spacing:-.025em; }
+.guide-hero p { margin:4px 0 14px; line-height:1.45; color:rgba(255,255,255,.75); }
+.guide-hero .start-main svg, .guide-try .start-main svg { width:20px; height:20px; }
+.guide-steps { display:grid; gap:0; border-radius:20px; background:rgba(255,255,255,.055); }
+.guide-steps > li { position:relative; display:flex; gap:14px; padding:18px 16px; }
+.guide-steps > li + li { border-top:1px solid rgba(255,255,255,.08); }
+.guide-steps > li > div { flex:1; min-width:0; }
+.guide-number { display:grid; flex:0 0 30px; height:30px; place-items:center; border-radius:50%; background:var(--lime); color:#11140d; font-size:.98rem; font-weight:850; font-variant-numeric:tabular-nums; }
+.guide-steps h2 { padding-top:3px; font-size:1.08rem; font-weight:750; line-height:1.3; letter-spacing:-.015em; overflow-wrap:anywhere; }
+.guide-steps p { margin-top:4px; font-size:.98rem; line-height:1.45; color:rgba(255,255,255,.72); }
+.guide-picture { display:flex; max-width:100%; margin-top:13px; padding:16px 12px; justify-content:center; overflow:hidden; border-radius:14px; background:#10120f; font-size:.92rem; color:#fff; }
+.guide-picture svg { width:17px; height:17px; flex:none; }
+.guide-picture .is-tap { box-shadow:0 0 0 3px #10120f, 0 0 0 5px var(--lime); }
+.guide-button { display:inline-flex; align-items:center; gap:8px; padding:9px 18px; border-radius:12px; background:var(--lime); color:#11140d; font-weight:800; }
+.guide-button.is-quiet { background:#262924; color:#fff; }
+.guide-tabs { display:grid; width:100%; grid-template-columns:repeat(5,minmax(0,1fr)); padding:4px; border:1px solid rgba(255,255,255,.1); border-radius:16px; background:#181b16; }
+.guide-tabs > span { display:flex; min-width:0; flex-direction:column; align-items:center; gap:4px; padding:8px 0 7px; border-radius:12px; color:rgba(255,255,255,.5); font-size:.64rem; font-weight:750; }
+.guide-tabs > .is-on { background:rgba(var(--theme-accent-rgb),.14); color:var(--lime); box-shadow:inset 0 0 0 2px var(--lime); }
+.guide-set { display:flex; width:min(100%,270px); align-items:center; gap:10px; }
+.guide-set b { display:grid; width:38px; height:38px; place-items:center; border-radius:10px; color:rgba(255,255,255,.75); }
+.guide-set i { display:grid; flex:1; grid-template-columns:1.2fr 1fr; gap:6px; border-radius:11px; font-style:normal; }
+.guide-set i span { display:grid; height:38px; place-items:center; border-radius:11px; background:#2b2e29; color:rgba(255,255,255,.62); font-weight:700; }
+.guide-set em { display:grid; width:38px; height:38px; place-items:center; border-radius:50%; background:#2b2e29; }
+.guide-set em.is-done { background:var(--lime); color:#11140d; }
+.guide-exercise { display:flex; width:min(100%,290px); align-items:center; gap:12px; }
+.guide-exercise strong { flex:1; min-width:0; font-weight:800; }
+.guide-exercise > span { display:grid; min-width:36px; height:36px; place-items:center; border-radius:11px; }
+.guide-exercise > span:first-child { height:40px; }
+.guide-menu { display:grid; width:min(100%,230px); gap:2px; padding:6px; border:1px solid rgba(255,255,255,.1); border-radius:12px; background:#20231e; }
+.guide-menu > span { padding:8px 10px; border-radius:8px; color:rgba(255,255,255,.6); }
+.guide-menu > .is-tap { background:rgba(255,255,255,.09); box-shadow:0 0 0 2px var(--lime); color:#fff; font-weight:700; }
+.guide-row { display:flex; width:100%; align-items:center; gap:11px; padding:8px 11px; border-radius:13px; background:#20231f; }
+.guide-row > span:nth-child(2) { flex:1; min-width:0; }
+.guide-row .guide-button { padding:6px 15px; border-radius:999px; }
+.guide-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+.guide-chips > span { padding:8px 13px; border-radius:11px; background:#262924; color:rgba(255,255,255,.72); font-size:.88rem; font-weight:650; }
+.guide-chips > .is-on { background:var(--lime); color:#11140d; font-weight:800; }
+.guide-streak { display:inline-flex; align-items:center; gap:6px; padding:9px 15px; border-radius:999px; background:#1b1e19; }
+.guide-streak svg { color:#ffb020; } .guide-streak b { color:var(--lime); }
+.guide-share { display:grid; width:42px; height:42px; place-items:center; border-radius:12px; background:#20231f; }
+.guide-try > p { margin-top:8px; text-align:center; font-size:.9rem; line-height:1.4; color:rgba(255,255,255,.65); }
+.guide-tips { display:flex; gap:12px; padding:16px; border-radius:20px; background:rgba(255,255,255,.055); }
+.guide-tips > svg { flex:0 0 20px; width:20px; height:20px; margin-top:1px; color:var(--lime); }
+.guide-tips ul { display:grid; gap:9px; min-width:0; font-size:.97rem; line-height:1.45; color:rgba(255,255,255,.78); }
+.guide-layer { position:fixed; inset:0; z-index:90; pointer-events:none; }
+/* iPhones move fixed things while the keyboard is up, so the ring would miss. */
+html[data-keyboard] .guide-layer { visibility:hidden; }
+.guide-ring { position:fixed; border-radius:16px; box-shadow:0 0 0 3px var(--lime), 0 0 0 200vmax rgba(0,0,0,.58); }
+.guide-ring.is-tap::after { content:""; position:absolute; inset:-3px; border:3px solid var(--lime); border-radius:19px; animation:guide-pulse 1.5s ease-out infinite; }
+@keyframes guide-pulse { from { opacity:.9; transform:scale(1); } to { opacity:0; transform:scale(1.07,1.22); } }
+.guide-bubble { position:fixed; right:14px; left:14px; max-width:400px; margin:0 auto; padding:8px 8px 12px 16px; border:1px solid rgba(255,255,255,.16); border-radius:20px; background:#262a23; box-shadow:0 4px 14px rgba(0,0,0,.45); color:#fff; pointer-events:auto; }
+.guide-bubble-head { display:flex; align-items:center; justify-content:space-between; font-size:.85rem; font-weight:650; color:rgba(255,255,255,.65); }
+.guide-bubble-head button { display:grid; width:44px; height:44px; margin:-4px 0; place-items:center; border-radius:12px; }
+.guide-bubble-head svg { width:19px; height:19px; }
+.guide-bubble p { padding-right:8px; font-size:1.06rem; font-weight:600; line-height:1.4; }
+.guide-bubble-foot { display:flex; min-height:44px; margin-top:8px; padding-right:4px; align-items:center; justify-content:flex-end; }
+.guide-bubble-foot span { display:inline-flex; margin-right:auto; align-items:center; gap:7px; font-size:.94rem; font-weight:700; color:var(--lime); }
+.guide-bubble-foot span svg { width:18px; height:18px; }
+.guide-bubble-foot .is-main { min-height:44px; padding:0 24px; border-radius:13px; background:var(--lime); color:#11140d; font-weight:800; }
+@media (prefers-reduced-motion:reduce) { .guide-ring.is-tap::after { animation:none; } }
